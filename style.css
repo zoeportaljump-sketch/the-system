@@ -565,5 +565,5 @@ body.pc #sheet:has(.phone) { max-height: 88dvh; }
 @media (max-width: 979px) { .agrid { display: flex; flex-direction: column; } .amain { order: -1; } }
 .hk .sums p { grid-column: auto; } .hk.one .tip { font-size: 14px; line-height: 1.35; min-height: 0; } .term .tsum { padding-top: 6px; padding-bottom: 6px; } .hk .sums b { white-space: nowrap; } .hk .sums:has(.allon) .say b { padding-right: 58px; white-space: normal; }
 .amain > .go { position: sticky; bottom: 0; z-index: 2; }
-@media (max-width: 699px) { .hk.one .dc { width: 88%; margin: 0 auto; } .hk .sums b { font-size: 14px; } .strip { height: 34px; } .strips { margin-bottom: 6px; } .term .tbar { height: 44px; } } @media (max-width: 359px) { .hk .sums b { font-size: 12px; } .hk .sums p { padding-left: 6px; padding-right: 4px; } }
-@media (min-width: 700px) { .dc, .strips { max-width: 370px; } }
+@media (max-width: 699px) { .hk .sums b { font-size: 14px; } .strip { height: 34px; } .strips { margin-bottom: 6px; } .term .tbar { height: 44px; } } @media (max-width: 359px) { .hk .sums b { font-size: 12px; } .hk .sums p { padding-left: 6px; padding-right: 4px; } }
+@media (min-width: 700px) { .dc, .strips { max-width: none; } }
