@@ -52,7 +52,7 @@ const Engine = (function () {
     // Every company has a fair price that grows with the market. The real price wanders around it and is pulled back.
     grow: { bull: 0.0095, bear: -0.0105 }, moodEnd: { bull: 0.045, bear: 0.12 }, // three days in four are bull market: about +0.45% a day, 3% a week
     fairMax: 100,          // the fair price stops growing at this many times the first price
-    size: { BRD: 0.017, ZAP: 0.1, GLM: 0.05 }, sizeNews: { BRD: 0.035, ZAP: 0.14, GLM: 0.17 }, sizeTip: { BRD: 0.07, ZAP: 0.1, GLM: 0.07 }, tipMin: { BRD: 4, ZAP: 5, GLM: 4 }, // after an inside tip even bread moves: never less than tipMin percent
+    size: { BRD: 0.017, ZAP: 0.1, GLM: 0.05 }, sizeNews: { BRD: 0.035, ZAP: 0.14, GLM: 0.17 }, sizeTip: { BRD: 0.18, ZAP: 0.28, GLM: 0.28 }, tipMin: { BRD: 10, ZAP: 15, GLM: 15 }, // an inside tip is rare, about once a week, but then the price jumps: never less than tipMin percent
     // a normal day's move, before wild or calm times
     share: { BRD: 0.7, ZAP: 1, GLM: 1.1 }, // how much of the market's growth each one gets
     weight: { BRD: 0.8, ZAP: 0.1, GLM: 0.1 }, // the index: big calm companies count more, like a real one
@@ -78,7 +78,7 @@ const Engine = (function () {
     fieldTop: [10, 10, 10, 10, 10, 10], // end one day among this many best, with a profit, and you move up
     fieldSkill: [0.05, 0.1, 0.14, 0.2, 0.25, 0.3, 0.35], // part of them that knows what it is doing, by rank
     homeRank: 5, // the two highest ranks may work from home, everybody else has to go out
-    insideRank: 4, inside: 0.4, insideWait: 3, // from this rank on people tell you things. What they say always happens
+    insideRank: 4, inside: 0.4, insideRest: 5, insideWait: 7, // from this rank on people tell you things. What they say always happens
    
     play: { size: 1, stop: 2, flash: 3 }, // the rank that adds each new way to play at the desk
     chips: 6, chipMax: 4,  // the bank's money is split in this many parts. Two on each stock unless you move them, never more than this on one
@@ -293,10 +293,10 @@ const Engine = (function () {
   function tradeNight(s) {
     const n = T.steps, all = Array.from({ length: n }, () => gauss(s)), wild = s.mkt.wild, idx = idxNow(s), path = {}, ref = T.together;
     for (const t of COMPANIES) {
-      const sure = s.today.inside && s.today.inside.t === t ? s.today.inside.up ? 1 : -1 : 0, news = s.today.big[t] && !sure, size = sure ? T.sizeTip[t] * Math.max(1, wild) : (news ? T.sizeNews : T.size)[t] * wild; let m = leanFor(s.today.p[t]);
+      const sure = s.today.inside && s.today.inside.t === t ? s.today.inside.up ? 1 : -1 : 0, news = s.today.big[t] && !sure, size = sure ? T.sizeTip[t] : (news ? T.sizeNews : T.size)[t] * wild; let m = leanFor(s.today.p[t]);
       const gap = news ? 0.6 : 0.15; // news comes out before the market opens, so the day starts with a jump
       const luck = all.map(g => (ref * g + Math.sqrt(1 - ref * ref) * gauss(s)) / Math.sqrt(n));
-      const sum = luck.reduce((a, b) => a + b, 0); if (sure) m = sure * clamp(Math.abs(gauss(s)), 0.6, 1.4) - sum; // an inside tip never lies. It is worth getting up for, but not as big as news: sure and that big together made people 28 times richer in a month
+      const sum = luck.reduce((a, b) => a + b, 0); if (sure) m = sure * clamp(Math.abs(gauss(s)), 0.6, 1.4) - sum; // an inside tip never lies. Sure, big and often together made people 28 times richer in a month, so it is sure and big, but rare
       const total = m + sum, scale = Math.min(1, T.moveMax / Math.max(1e-9, Math.abs(size * total)));
       const first = s.price[t]; let x = 0; const line = [];
       for (const g of luck) { x += g + m / n; line.push(x); }
@@ -366,8 +366,8 @@ const Engine = (function () {
     today.big[t] = true;
 
     // Somebody inside a company tells you what it will announce. Never about the stock that is in the news already.
-    if (hears(s)) s.desk.quiet = (s.desk.quiet || 0) + 1; // days since the last call. The third day somebody calls for sure
-    if (hears(s) && (rnd(s) < T.inside || s.desk.quiet >= T.insideWait)) {
+    if (hears(s)) s.desk.quiet = (s.desk.quiet || 0) + 1; // days since the last call. Nobody calls for the first few, and on the seventh somebody calls for sure
+    if (hears(s) && s.desk.quiet >= T.insideRest && (rnd(s) < T.inside || s.desk.quiet >= T.insideWait)) {
       s.desk.quiet = 0;
       const k = pick(s, COMPANIES.filter(x => x !== t).map(x => ({ x, w: 1 }))).x, who = Math.floor(rnd(s) * 3), up = rnd(s) < 0.5;
       today.inside = { t: k, up, who, line: Math.floor(rnd(s) * 2), read: false }; today.p[k] = up ? 1 : 0; today.big[k] = true;
