@@ -42,7 +42,7 @@
   }
   /* ---------- Google sign-in: the same progress on every device ---------- */
   const canSign = !TEST && SLOT === 1 && !!(window.ONLINE_TEST || ONLINE.url) && /^http/.test(location.protocol) && window.top === window;
-  let sync = null, cloud = null, account = { state: 'guest', user: null, savedAt: null }, askDone = null;
+  let sync = null, cloud = null, reader = null, account = { state: 'guest', user: null, savedAt: null }, askDone = null;
   function testGame() { // chapter 2, just hired, rank 1
     const g = E.newGame(freshSeed()); g.phase = 'free'; g.debt = 0; g.day = 30; g.job = true; g.home = 'walkup'; g.lets = []; g.cash = 2000000; g.skills = { instinct: 1, nerve: 3, tongue: 1 }; g.me = { name: 'Test', look: 'm' };
     g.today.event = null; g.done = C.missions.map(m => m.id); g.did.ch2 = g.did.clock = g.did.own = true; E.signPower(g); return E.parse(E.serialize(g)) || g;
@@ -67,12 +67,12 @@
     const place = (r, i) => r.me && on ? int(r.place + CAST.filter(c => c[0] > r.worth).length) : (r.me && r.worth < last ? '≈' : '') + int(i + 1);
     const line = (r, i) => `<li class="${r.me ? 'mine' : ''}${r.ghost ? ' ghost' : ''}${r.cast ? ' cast' : ''}"><b>${place(r, i)}</b><span>${esc(r.name)}<small>${r.ghost ? L('Only you see this line', '淨係你自己見到') : r.cast ? L('Character', '遊戲角色') : L('Day ', '第 ') + int(r.day) + L('', ' 日')}</small></span><b>${usd(r.worth)}</b></li>`;
     el.innerHTML = `<h2>${L('Richest people', '富豪榜')}</h2><div class="list"><ol class="num">${rows.map(line).join('')}</ol>
-      ${!board ? '' : on ? `<button type="button" class="quit" data-act="board-leave">${L('Take me off', '退出排行榜')}</button>` : `<button type="button" class="btn line2" data-act="board-ask">${L('Show me to everybody', '我要上榜')}</button>`}</div>`;
+      ${!board || !cloud ? '' : on ? `<button type="button" class="quit" data-act="board-leave">${L('Take me off', '退出排行榜')}</button>` : `<button type="button" class="btn line2" data-act="board-ask">${L('Show me to everybody', '我要上榜')}</button>`}</div>`;
   }
   async function loadBoard(now) {
-    if (!cloud || (!now && Date.now() - boardAt < 5 * 60000)) return;
+    if (!(cloud || reader) || (!now && Date.now() - boardAt < 5 * 60000)) return;
     boardAt = Date.now();
-    try { const r = await cloud.board(); board = Array.isArray(r) ? r : null; } catch (e) { /* keeps the last one */ }
+    try { const r = await (cloud || reader).board(); board = !Array.isArray(r) ? null : cloud ? r : r.map(x => ({ ...x, me: false })); } catch (e) { /* keeps the last one */ }
     drawBoard();
   }
   // Runs after your progress was saved online: once per new day, or when your name changed
@@ -85,7 +85,7 @@
   const pickRun = (mine, online) => new Promise(done => { askDone = done; const row = (w, x, k) => `<button class="btn${k === 'online' ? '' : ' line2'}" data-act="pick-run" data-k="${k}">${w}<small class="num">${L('Day ', '第 ')}${x.day}${L(', ', ' 日，')}${usd(x.worth)}</small></button>`;
     show({ html: `<p class="who">${L('TWO RUNS', '有兩局')}</p><h2>${L('Which one do you keep?', '留邊一局？')}</h2><p>${L('The other one will be gone.', '另一局會冇咗。')}</p>${row(L('The online one', '網上嗰局'), online, 'online')}${row(L('The one on this device', '呢部機嗰局'), mine, 'mine')}<button class="btn line2" data-act="close-pop">${L('Decide later', '遲啲先揀')}</button>`, closed: () => { askDone = null; done(null); } }); });
   function startAccount() {
-    drawAccount(); if (!canSign) return;
+    drawAccount(); if (!canSign) { if (!TEST && ONLINE.url && /^http/.test(location.protocol)) { reader = OnlineCloud(ONLINE, localStorage, location.origin + location.pathname); loadBoard(true); } return; } // the other lives only look at the rich list
     cloud = OnlineCloud(window.ONLINE_TEST || ONLINE, localStorage, location.origin + location.pathname);
     sync = AccountSync.create({ store: localStorage, cloud, ask: pickRun, now: Date.now, later: (f, ms) => setTimeout(f, ms), stopLater: t => clearTimeout(t),
       game: { key: KEY, info: t => { const g = E.parse(t || ''); return g ? { day: g.day, worth: E.worth(g), fresh: g.day === 1 && g.phase === 'play' && g.cash === E.T.startCash && !g.done.length } : null; } },
@@ -551,7 +551,7 @@
   }
 
   function drawThr() {
-    const p = s.thr.post, v = s.thr.viewers;
+    const p = s.thr.post, v = s.thr.usual;
     const step = (k, title) => `<h3>${L('Step ' + k + '. ', '第 ' + k + ' 步：')}${title}</h3>`;
     let find, hint = '';
     if (p.custom) find = `<p>${L('Set in the Creator panel. No clue in this one.', '喺創作者面板設定。呢個冇線索。')}</p>`;
@@ -562,21 +562,21 @@
     if (p.peek) { // the hint is about tonight's viewers. Say what that means next to the last post.
       const [lo, hi] = p.viewers < 200 ? [0, 199] : p.viewers <= 500 ? [200, 500] : [501, Infinity];
       const range = hi < 200 ? L('Under 200 people will look at this post tonight.', '今晚睇呢個帖嘅人會少過 200。') : lo > 500 ? L('Over 500 people will look at this post tonight.', '今晚睇呢個帖嘅人會多過 500。') : L('200 to 500 people will look at this post tonight.', '今晚會有 200 至 500 人睇呢個帖。');
-      const so = hi < v ? L(`The last one had ${int(v)}, so it is fewer.`, `上個帖有 ${int(v)}，即係少過。`) : lo > v ? L(`The last one had ${int(v)}, so it is more.`, `上個帖有 ${int(v)}，即係多過。`) : L(`The last one had ${int(v)}, so it can still go both ways.`, `上個帖有 ${int(v)}，所以多過定少過都仲有可能。`);
+      const so = hi < v ? L(`Usually it is ${int(v)}, so it is fewer.`, `平時有 ${int(v)}，即係少過。`) : lo > v ? L(`Usually it is ${int(v)}, so it is more.`, `平時有 ${int(v)}，即係多過。`) : L(`Usually it is ${int(v)}, so it can still go both ways.`, `平時有 ${int(v)}，所以多過定少過都仲有可能。`);
       hint = `<p><b>${L('System hint:', '系統提示：')}</b> ${range} ${so}</p>`;
     }
     const guess = (d, icon, word) => `<button type="button" class="btn line2" data-act="guess" data-d="${d}" aria-pressed="${s.thr.guess === d}">${icon} ${word}</button>`;
 
     $('thr').innerHTML = `<h2>${L('THR, the strange one', 'THR，最怪嗰隻')}</h2><div class="thr">
-      <div class="top"><div><div class="price num">${price(s.price.THR)}${s.hist.THR.length > 1 ? spark(s.hist.THR) : ''}</div><div class="num">${L(int(v) + ' viewers on the last post', '上個帖有 ' + int(v) + ' 人睇')}</div>${s.pos.THR ? holding('THR') : ''}</div>
+      <div class="top"><div><div class="price num">${price(s.price.THR)}${s.hist.THR.length > 1 ? spark(s.hist.THR) : ''}</div><div class="num">${L(`Usually ${int(v)} viewers a post`, `平時一個帖有 ${int(v)} 人睇`)}<br><span class="soft">${L(`Last one: ${int(s.thr.viewers)}`, `上個帖：${int(s.thr.viewers)}`)}</span></div>${s.pos.THR ? holding('THR') : ''}</div>
       <div class="count">${L('Next result', '下次結果')}<b class="num">${s.thr.count === 1 ? L('Tonight', '今晚') : s.thr.count + L(' days', ' 日')}</b></div></div>
       <div class="post"><span class="soft">${L("Today's post", '今日個帖')}</span> <span class="tag">${p.custom ? L('CREATOR TEST', '創作者測試') : L('TEST DATA', '測試數據')}</span>
       <p>${p.lines.map(l => esc(tr(l))).join('<br>')}</p></div>
       <div class="act">
       <div>${step(1, L('Look for a clue (optional)', '搵線索（可以跳過）'))}${find}</div>
-      <div>${step(2, L('Guess tonight', '估今晚人數'))}<p>${L(`Will this post get more or fewer than ${int(v)} viewers? Only a guess. It does not buy anything.`, `今日個帖會多過定少過 ${int(v)} 人睇？只係估，唔會買賣。`)}</p>${hint}
+      <div>${step(2, L('Guess tonight', '估今晚人數'))}<p>${L(`Will this post beat the usual ${int(v)} viewers? Trust your feel for Threads. Luck can still surprise you. It is only a guess and buys nothing.`, `呢個帖會唔會多過平時嘅 ${int(v)} 人睇？用你平時碌 Threads 嘅感覺去估，不過有時會有意外。只係估，唔會買賣。`)}</p>${hint}
       <div class="two">${guess('up', '▲', L('More', '多過'))}${guess('down', '▼', L('Fewer', '少過'))}</div></div>
-      <div>${step(3, L('Use your guess', '用錢落注'))}<p>${L('More viewers, higher price. Fewer viewers, lower price.', '多人睇，股價升。少人睇，股價跌。')}</p>
+      <div>${step(3, L('Use your guess', '用錢落注'))}<p>${L('More than usual: the price rises. The bigger the hit, the bigger the jump. Fewer than usual: it falls.', '多過平時，股價升，越爆升得越多。少過平時，股價跌。')}</p>
       <button type="button" class="btn" style="width:100%" data-act="open-trade" data-t="THR">${L('Trade THR', '買賣 THR')}</button></div></div></div>`;
   }
 
@@ -927,7 +927,7 @@
     const b = (act, n, label, sub, line) => `<button type="button" class="btn ${line ? 'line2' : ''}" data-act="${act}" data-t="${t}" data-k="${label}" data-n="${n}" ${n < 1 ? 'disabled' : ''}>${L(label, BUTTONS[label])}<small class="num">${sub}</small></button>`;
     const g = p ? E.posValue(s, t) - p.cost : 0, gainNow = p ? usd(E.posValue(s, t)) + (g > 0 ? L(', gain ', '，賺 ') : g < 0 ? L(', loss ', '，蝕 ') : L(', even', '，打和')) + (g ? price(Math.abs(g)) : '') : '';
     const slide = (act, max) => amountBar(t, act, max) + b(act, max, act === 'buy' ? 'Buy max' : 'Short max', shares(max), 1);
-    let h = head(`${t} ${price(s.price[t])}`, t === 'THR' ? L(`${int(s.thr.viewers)} viewers. New price ${days(s.thr.count)}.`, `${int(s.thr.viewers)} 人睇。${days(s.thr.count)}有新價。`) : tr(C.stocks[t].name) + L('. ', '。') + tr(C.stocks[t].kind) + L('.', '。'));
+    let h = head(`${t} ${price(s.price[t])}`, t === 'THR' ? L(`Usually ${int(s.thr.usual)} viewers a post. New price ${days(s.thr.count)}.`, `平時一個帖有 ${int(s.thr.usual)} 人睇。${days(s.thr.count)}有新價。`) : tr(C.stocks[t].name) + L('. ', '。') + tr(C.stocks[t].kind) + L('.', '。'));
     if (t === 'BRD') h += `<p class="supplier">${BRDLOGO}<span>${L('They run the cafe in town too. You can eat and work there', '街上間 BRD 茶餐廳都係佢開。可以去食飯同返工')}</span></p>`;
     if (t === 'GLM') h += `<button type="button" class="supplier" data-act="open-power">${GLMLOGO}<span>${s.power.on ? L('They power your home too. See your contract', '你屋企嘅電都係佢供應。睇合約') : L('They can power your home. See the contract', '佢可以供電俾你屋企。睇合約')}</span></button>`;
     h += chart(t);
@@ -1050,7 +1050,7 @@
     return `<svg class="career" viewBox="0 0 ${W} ${H}" role="img" aria-label="${now ? L(`Your place: ${now} of 100. Top ${top} moves up.`, `你排第 ${now}，一共 100 人。頭 ${top} 名升職。`) : L(`Top ${top} of 100 moves up.`, `100 人入面，頭 ${top} 名升職。`)}">
       <path d="M0 0h${W}v${gy}H0z" fill="#4fe39a" opacity=".18"/><path d="M0 ${gy}h${W}" stroke="#4fe39a" stroke-width="2"/>${[25, 50, 75, 100].map(v => `<path d="M0 ${y(v)}h${W}" stroke="#1f2c38"/><text x="${W - 6}" y="${y(v) - 3}" text-anchor="end" fill="#8ea1b0">${v}</text>`).join('')}
       ${drop ? `<path d="M0 ${y(drop)}h${W}v${+(y1 - y(drop)).toFixed(1)}H0z" fill="#ff7b86" opacity=".18"/><path d="M0 ${y(drop)}h${W}" stroke="#ff7b86" stroke-width="2"/><text x="8" y="${y1 - 6}" fill="#ffb3ba">${L(`Below ${drop}: demoted`, `低過第 ${drop} 名：降級`)}</text>` : ''}
-      <text x="8" y="${gy - 8}" fill="#8ff0bf">${L(`Top ${top}: promoted`, `頭 ${top} 名：升職`)}</text><text x="8" y="${H - 6}" fill="#8ea1b0">${L('Your place, 1 to 100. The others are virtual.', '你嘅名次，1 至 100。對手係虛擬玩家。')}</text>
+      <text x="8" y="${gy - 8}" fill="#8ff0bf">${L(`Top ${top}: promoted`, `頭 ${top} 名：升職`)}</text><text x="8" y="${H - 6}" fill="#8ea1b0">${past.length ? L('Grey: earlier shifts, at the close. Bright: today.', '灰線：之前每更收市排名。亮色：今日。') : L('Your place, 1 to 100. The others are virtual.', '你嘅名次，1 至 100。對手係虛擬玩家。')}</text>
       ${a.length > 1 ? `<polyline points="${a.join(' ')}" fill="none" stroke="#8ea1b0" stroke-width="2"/>` : ''}${old.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="#8ea1b0"/>`).join('')}
       ${b.length > 1 ? `<polyline points="${b.join(' ')}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round"/>` : ''}${live.length ? `<circle cx="${x(from + live.length - 1)}" cy="${y(now)}" r="5.500" fill="${col}" stroke="#0b1118" stroke-width="2"/><text x="${x(from + live.length - 1) + 10}" y="${Math.max(16, y(now) + 5)}" fill="${col}">${L('No. ' + now, '第 ' + now)}</text>` : ''}</svg>`;
   }
@@ -1222,7 +1222,7 @@
     if (!viewing) return site(`<h2>${L('Find your nest', '搵返個竇')}</h2><p class="soft num">${L('No agent fee. Pay a part now, the rest every day. You have ', '免佣。俾首期先，之後日日供。你有 ')}${usd(s.cash)}${L('.', '。')}</p><div class="homes">` + C.homes.map(x => `
       <button type="button" class="listing" data-act="home-view" data-id="${x.id}"><span class="pic">${Room.picture(lookOf(x.id))}<em>${tag(x)}</em></span>${star(x.id)}<span class="info"><b>${tr(x.name)}</b><b class="num">${usd(x.price * 100)}</b><small class="soft num">${E.canLet(s, x.id) ? L(`Rent +${usd(E.letPay(s, x.id))} a day`, `每日收租 +${usd(E.letPay(s, x.id))}`) : x.price * 100 <= value ? '&nbsp;' : L(`From ${usd(E.homeTerms(s, x.id).least)} now`, `首期 ${usd(E.homeTerms(s, x.id).least)} 起`)}</small></span><span class="tags">${PERKS[x.id]().slice(0, 3).map(k => `<i>${k[0]}</i>`).join('')}</span></button>`).join('') + '</div>' + (s.mort ? `<h2 style="margin-top:18px">${L('Pay back your home loan', '還樓債')}</h2>` + loanCard() : ''));
     const x = C.homes.find(k => k.id === viewing), top = `<button type="button" class="back" data-act="home-view" data-id="">${L('← All homes', '← 所有樓盤')}</button><div class="pic big">${Room.picture(lookOf(x.id))}</div>
-      <div class="info"><h2>${tr(x.name)}</h2><b class="num">${usd(x.price * 100)}</b></div>${star(x.id)}<p>${tr(x.text)}</p>${commute(x.id)}<ul class="perks num">${[...PERKS[x.id](), ...(x.id === 'peak' ? [] : [perkOut(x)]), ...(E.canLet(s, x.id) || s.lets.includes(x.id) ? [] : [[L(`Electricity ${usd(E.powerBill(s, x.id))}`, `電費 ${usd(E.powerBill(s, x.id))}`), L(`Every ${E.T.powerEvery} days. A bigger home uses more.`, `每 ${E.T.powerEvery} 日交一次，屋越大越貴。`)]])].map(k => `<li><b>${k[0]}</b><span>${k[1]}</span></li>`).join('')}</ul>`;
+      <div class="info"><h2>${tr(x.name)}</h2><b class="num">${usd(x.price * 100)}</b></div>${star(x.id)}<p>${tr(x.text)}</p>${commute(x.id)}<ul class="perks num">${[...PERKS[x.id](), ...(x.id === 'peak' ? [] : [perkOut(x)]), ...([[L(`Electricity ${usd(E.powerBill(s, x.id))}`, `電費 ${usd(E.powerBill(s, x.id))}`), L(`Every ${E.T.powerEvery} days, on top of your other homes.`, `每 ${E.T.powerEvery} 日交一次，同你其他屋加埋計。`)]])].map(k => `<li><b>${k[0]}</b><span>${k[1]}</span></li>`).join('')}</ul>`;
     if (s.home === x.id) return site(top + (s.mort ? loanCard() : `<p>${L('You live here. It is all yours.', '你而家住緊呢間。已經供晒。')}</p><p class="num">${L(`Buy a bigger home and you can keep this one. Tenants pay ${usd(E.letRent(x.id))} every day.`, `買間大啲嘅，呢間可以留低放租。租客日日交 ${usd(E.letRent(x.id))}。`)}</p>`));
     if (s.lets.includes(x.id)) return site(top + `<div class="terms num"><span>${L('Rent every day', '每日收租')}<b class="up">+${usd(E.letPay(s, x.id))}</b></span><span>${L('To pick up', '等緊你收')}<b>${usd(s.box)}</b></span></div><button type="button" class="btn line2" style="width:100%" data-act="sell-let" data-id="${x.id}">${L('Sell this home', '賣咗呢間')}<small class="num">+${usd(x.price * 100)}</small></button>`);
     if (E.canLet(s, x.id)) { const price = x.price * 100, gap = price - s.cash; return site(top + `<p style="margin-bottom:6px"><b>${L('Buy it to rent it out', '買嚟放租')}</b></p><p>${L('You keep living in your own home. A tenant moves in here and pays you every day.', '你繼續住而家嗰間。呢間即刻有租客，日日交租畀你。')}</p>
@@ -1268,16 +1268,20 @@
   // Accepted: the bank's stamp comes down on the bottom right corner, then the paper goes away. The deal itself is already done.
   /* ---------- electricity ---------- */
   const USES = { rent: () => L('One lamp, one computer', '一盞燈、一部電腦'), walkup: () => L('Air con, fridge, trading computer', '冷氣、雪櫃、炒股電腦'), sea: () => L('Air con in every room, big TV, a few servers', '全屋冷氣、大電視、幾部伺服器'), peak: () => L('Heated pool, bar, a whole server room', '恆溫泳池、酒吧、成間伺服器房') };
-  const powerTable = () => `<table class="num"><tr><th>${L('Home', '住邊')}</th><th>${L(`Every ${E.T.powerEvery} days`, `每 ${E.T.powerEvery} 日`)}</th></tr>${['', ...C.homes.map(h => h.id)].map(h => `<tr${h === s.home ? ' style="font-weight:700"' : ''}><td>${h ? homeName(h) : L('Rented room', '租屋')}${h === s.home ? L(' (you)', '（你而家）') : ''}<small>${USES[h || 'rent']()}</small></td><td>${h ? `${L(`${E.T.powerPart[h] * 100}% of money`, `身家嘅 ${E.T.powerPart[h] * 100}%`)}<small>${L('at most ', '最多 ')}${usd(E.T.powerMost[h])}</small>` : usd(E.T.power[h])}</td></tr>`).join('')}</table><p class="sum num">${L('Your bill now: ', '你而家張單：')}${usd(E.powerBill(s))}<br><small>${L('The more you trade with, the more servers work for you day and night. The homes you own do not count.', '你錢越多，日夜幫你炒股嘅伺服器就越多，用電就越多。你買咗嘅樓唔計入身家。')}</small></p>`;
+  const powerTable = () => `<table class="num"><tr><th>${L('Your homes', '你啲屋')}</th><th>${L(`For ${E.T.powerEvery} days`, `${E.T.powerEvery} 日電費`)}</th></tr>${E.powerList(s).map(({ id, due }) => `<tr><td>${id ? homeName(id) : L('Rented room', '租屋')}${s.lets.includes(id) ? L(' (rented out)', '（放緊租）') : ''}<small>${USES[id || 'rent']()}${id ? L(`. ${E.T.powerPart[id] * 100}% of your money, at most ${usd(E.T.powerMost[id])}`, `。身家嘅 ${E.T.powerPart[id] * 100}%，最多 ${usd(E.T.powerMost[id])}`) : ''}</small></td><td>${usd(due)}</td></tr>`).join('')}<tr class="all"><td>${L('All together', '全部加埋')}</td><td>${usd(E.powerList(s).reduce((n, x) => n + x.due, 0))}</td></tr></table><p class="sum"><small>${L('The more you trade with, the more servers work for you day and night. The value of your homes does not count.', '你錢越多，日夜幫你炒股嘅伺服器就越多，用電就越多。啲樓嘅樓價唔計入身家。')}</small></p>`;
   // The company behind the contract is the GLM you trade: its lamp, its ticker and its price of today
   const GLMLOGO = '<svg class="glm" viewBox="0 0 40 40" aria-hidden="true"><path d="M0 0h40v40H0z" fill="#15161c"/><path d="M20 7a10 10 0 0 0-6 18c1.500 1.200 2 2.200 2 4h8c0-1.800.5-2.800 2-4a10 10 0 0 0-6-18z" fill="#ffd93b"/><path d="M22 11l-5 8h3.500l-1.500 6 5.500-8H21z" fill="#15161c"/><path d="M16 31h8M17.500 34h5" stroke="#fff" stroke-width="2"/></svg>';
   const BRDLOGO = '<svg class="glm" viewBox="0 0 40 40" aria-hidden="true"><path d="M0 0h40v40H0z" fill="#c8303f"/><path d="M7 21a13 11 0 0 1 26 0v2H7z" fill="#e9a84c"/><path d="M13 14l5 7M20 11.500l5 9M11 20l8-8M19 21l8-8" stroke="#b9742a" stroke-width="1.500"/><path d="M6 24h28v3H6z" fill="#fff6e0"/><path d="M8 28h24q0 5-5 5H13q-5 0-5-5z" fill="#e9a84c"/></svg>';
   const brdLine = () => `<p style="font-size:15px;font-weight:700">${L('Run by the same BRD you see on the stock market.', '即係股市入面嗰隻 BRD 開嘅舖。')}</p>`;
   const brandBar = t => { const h = s.hist[t], n = h.length; return `<div class="glmbar">${t === 'GLM' ? GLMLOGO : BRDLOGO}<span><b>${tr(C.stocks[t].name)}</b><small>${L('Stock: ', '股票：')}${t}</small></span>${spark(h)}<span class="r num"><b>${price(s.price[t])}</b><small class="${n > 1 ? cls(h[n - 1] - h[n - 2]) : ''}">${n > 1 ? pct(h[n - 2], h[n - 1]) : L("Today's price", '今日股價')}</small></span></div>`; };
   const powerPaper = () => `<div class="contract">${brandBar('GLM')}<p style="font-size:15px;font-weight:700">${L('The same GLM you see on the stock market. It also supplies the power to your home.', '即係股市入面嗰隻 GLM。你屋企嘅電，都係佢供應。')}</p><h2>${L('Electricity contract', '供電合約')}</h2><p>${L('Supplier: Glimmer Labs (GLM)', '供電公司：微光實驗室（GLM）')}<br>${L('Customer: ', '客戶：')}${s.me ? esc(s.me.name) : L('You', '你')}<br>${L('Day ', '第 ')}${s.day}${L('', ' 日')}</p>
-    ${powerTable()}<ol><li>${L(`Taken from your cash every ${E.T.powerEvery} days. The first bill comes in ${E.T.powerEvery} days.`, `每 ${E.T.powerEvery} 日喺現金度扣一次，第一張單 ${E.T.powerEvery} 日後先嚟。`)}</li><li>${L('Not enough cash: your portfolio, index bet and stocks are sold. Still not enough: the power is cut until you pay.', '現金唔夠，會自動賣你嘅投資組合、大市指數同股票。都唔夠就會截電，交返先有電。')}</li><li>${L('No contract: no computer and no TV. Without a computer you cannot trade.', '唔簽就冇電：電腦同電視都用唔到，冇電腦就買賣唔到股票。')}</li></ol>
-    <button class="btn" data-act="sign-power">${L('Sign', '簽約')}</button><button class="btn line2" data-act="no-power">${L('Not now', '唔簽住')}</button></div>`;
-  const powerCut = () => { const owe = s.power.owe, can = s.cash >= owe; return `${brandBar('GLM')}<p class="who">${L('POWER CUT', '截咗電')}</p><h2>${L(`You owe Glimmer Labs ${usd(owe)}.`, `你欠微光實驗室 ${usd(owe)} 電費。`)}</h2><p>${L('No computer, no TV, no trading until you pay.', '未交之前，電腦同電視都用唔到，亦買賣唔到股票。')}</p>${can ? `<button class="btn" data-act="pay-power">${L('Pay ', '交電費 ')}${usd(owe)}</button>` : `<p><b>${L(`You have ${usd(s.cash)} in cash. A shift at the cafe pays ${usd(E.shiftPay(s))}.`, `你得 ${usd(s.cash)} 現金。去茶餐廳開一更有 ${usd(E.shiftPay(s))}。`)}</b></p>`}<button class="btn ${can ? 'line2' : ''}" data-act="close-pop">${L('Close', '關閉')}</button>`; };
+    ${powerTable()}${powerAsk()}<button class="btn line2" data-act="no-power">${L('Not now', '唔接受住')}</button><ol><li>${L(`This contract lasts ${E.T.powerEvery} days. After that a new one comes, at the new price.`, `呢份合約用 ${E.T.powerEvery} 日。到期會出新合約，用新價錢計。`)}</li><li>${L('You pay when you accept. Not enough cash: your portfolio, index bet and stocks are sold for it.', '接受嗰刻先扣錢。現金唔夠，會自動賣你嘅投資組合、大市指數同股票。')}</li><li>${L('Not accepted: no computer and no TV. Without a computer you cannot trade.', '唔接受就冇電：電腦同電視都用唔到，冇電腦就買賣唔到股票。')}</li></ol></div>`;
+  function powerAsk() { // what accepting does to your money
+    const due = E.powerDue(s), x = E.powerTry(s);
+    if (!due) return `<p class="num"><b>${L(`Your first ${E.T.powerEvery} days are free.`, `頭 ${E.T.powerEvery} 日免費。`)}</b></p><button class="btn" data-act="sign-power">${L('Accept', '接受')}</button>`;
+    if (!x) return `<p class="down"><b>${L(`You cannot pay ${usd(due)} now. You have ${usd(s.cash)} in cash. A shift at the cafe pays ${usd(E.shiftPay(s))}.`, `你而家畀唔起 ${usd(due)}。你得 ${usd(s.cash)} 現金，去茶餐廳開一更有 ${usd(E.shiftPay(s))}。`)}</b></p>`;
+    return `${x.sold.length ? `<p class="down"><b>${L('Not enough cash. Accepting sells: ', '現金唔夠。接受就會賣：')}${x.sold.map(k => k === 'fund' ? L('portfolio', '投資組合') : k === 'IDX' ? L('index', '大市指數') : k).join(L(', ', '、'))}</b></p>` : ''}<button class="btn num" data-act="sign-power">${L(`Accept and pay ${usd(due)}`, `接受，交 ${usd(due)}`)}</button>`;
+  }
   // The wealth tax: what you pay next, and how it is counted
   const taxWhen = () => s.tax.in === 1 ? L('tonight', '今晚收') : L(`in ${s.tax.in} nights`, `仲有 ${s.tax.in} 晚`);
   const taxTable = () => { const v = E.taxed(s), B = E.T.tax, part = i => Math.max(0, Math.min(v, i + 1 < B.length ? B[i + 1][0] : v) - B[i][0]);
@@ -1286,9 +1290,8 @@
   const soldLine = a => a && a.length ? ' ' + L('Not enough cash, so this was sold for you: ', '現金唔夠，自動幫你賣咗：') + a.map(k => k === 'fund' ? L('portfolio', '投資組合') : k === 'IDX' ? L('index bet', '大市指數') : k).join(L(', ', '、')) + L('.', '。') : '';
   const taxPaper = () => `<div class="contract"><p class="bank">${L('TAX OFFICE', '稅務局')}</p><h2>${L('Wealth tax', '富豪稅')}</h2><p class="sum num">${L('Next bill: ', '下張單：')}${usd(E.taxBill(s))}<br><small>${L('Taken ', '')}${taxWhen()}${L('. It changes with your money.', '。會跟你身家升跌。')}</small></p>${taxTable()}
     <ol><li>${L('Every 7 days, once you have more than $1,000,000.', '身家過 $1,000,000 就要交，每 7 日一次。')}</li><li>${L('The homes you own do not count.', '你買咗嘅樓唔計。')}</li><li>${L('Cash goes first. Not enough? Your portfolio, index bet and stocks are sold for you.', '先扣現金。唔夠就會自動賣你嘅投資組合、大市指數同股票。')}</li></ol><button class="btn" data-act="close-pop">${L('Close', '關閉')}</button></div>`;
-  const powerCard = () => `${brandBar('GLM')}<h2>${L('Electricity', '電費')}</h2><p class="num">${s.power.in === 1 ? L(`Tonight: ${usd(E.powerBill(s))}`, `今晚扣 ${usd(E.powerBill(s))}`) : L(`Next bill: ${usd(E.powerBill(s))}, in ${s.power.in} nights`, `下張單：${usd(E.powerBill(s))}，仲有 ${s.power.in} 晚`)}</p><p>${L('It comes out of your cash. A bigger home and more money mean a bigger bill. Not enough cash? Your things are sold for it, and without anything to sell the power is cut.', '會喺現金度自動扣。屋越大、身家越多就越貴。現金唔夠會自動賣你啲投資，冇嘢賣就截電。')}</p>${powerTable()}<button class="btn" data-act="close-pop">${L('Close', '關閉')}</button>`;
+  const powerCard = () => `${brandBar('GLM')}<h2>${L('Electricity', '電費')}</h2><p class="num">${s.power.in === 1 ? L('Your contract ends tonight. A new one comes in the morning.', '份合約今晚到期，聽朝會出新合約。') : L(`Your contract ends in ${s.power.in} nights.`, `份合約仲有 ${s.power.in} 晚到期。`)} ${L('This is what a new one would cost today:', '如果而家續約，係呢個價：')}</p>${powerTable()}<button class="btn" data-act="close-pop">${L('Close', '關閉')}</button>`;
   // Once, for people who signed when electricity was cheap
-  function tellTariff() { if (s.did.tariff) return; s.did.tariff = true; save(); if (s.power.on && s.home && E.powerBill(s) > E.T.power[s.home]) show({ html: `<div class="contract">${brandBar('GLM')}<h2>${L('New prices: electricity costs more', '加價通知：電費貴咗')}</h2>${powerTable()}<button class="btn" data-act="close-pop">${L('I see', '知道')}</button></div>` }); }
   function askPower() { if (E.playing(s) && !s.power.on && !s.power.asked) show({ html: powerPaper(), run() { if (s.power.on) return pop.close(); pop.innerHTML = powerPaper(); } }); } // written again when it opens: by then you have a name
 
   function stamp(who = L('CITY BANK', '城市銀行'), word = L('APPROVED', '已批核')) {
@@ -1347,7 +1350,7 @@
   sheet.addEventListener('input', e => { if (e.target.id === 'plan-own') { typed = e.target.value; planNotes(); } });
 
   const creatorSheet = () => head(L('Creator panel', '創作者面板'), L('Test tool. Replaces the live post and sets its result.', '測試工具。取代而家嘅帖，並設定結果。')) + `
-    <p class="num">${L('Result shows ' + days(s.thr.count) + '. Price = 5 × √viewers.', days(s.thr.count) + '公佈結果。股價 = 5 × √觀看人數。')}</p>
+    <p class="num">${L('Result shows ' + days(s.thr.count) + '. Price = 5 × √usual viewers.', days(s.thr.count) + '公佈結果。股價 = 5 × √平時觀看人數。')}</p>
     <label for="c-text">${L('Post text', '帖文內容')}</label><textarea id="c-text" rows="3" maxlength="1000"></textarea>
     <label for="c-views">${L('Viewers in the first 24 hours', '頭 24 小時觀看人數')}</label><input id="c-views" inputmode="numeric" autocomplete="off" placeholder="246">
     <p class="num" id="c-out" style="margin-top:8px">&nbsp;</p>
@@ -1356,7 +1359,7 @@
   sheet.addEventListener('input', e => {
     if (e.target.id !== 'c-views') return;
     const v = typedViews();
-    $('c-out').textContent = v >= 1 && v <= 1e8 ? int(v) + L(' viewers = ', ' 人睇 = ') + price(E.thrPrice(v)) : '\u00a0';
+    $('c-out').textContent = v >= 1 && v <= 1e8 ? int(v) + L(' viewers = ', ' 人睇 = ') + price(E.thrPrice(E.thrNext(s, v))) : '\u00a0';
   });
   function toggleCreator() {
     if (pop.open || !E.playing(s)) return;
@@ -1379,7 +1382,7 @@
       const x = r.thr, mine = r.moves.find(m => m.t === 'THR');
       h += `<div class="thrbox step"><div class="soft">"${esc(tr(x.lines[0]))}" <span class="tag">${x.custom ? L('CREATOR TEST', '創作者測試') : L('TEST DATA', '測試數據')}</span></div>
         <div class="v num"><span data-count="${x.viewers}" data-from="0" data-kind="int">${int(x.viewers)}</span> ${L('viewers', '人睇')}</div>
-        <div class="num">${L('Last post had ' + int(x.was) + '.', '上個帖有 ' + int(x.was) + ' 人。')}</div>
+        <div class="num">${L('Usually ' + int(x.was) + '.', '平時有 ' + int(x.was) + ' 人。')}</div>${x.luck ? `<div class="late">${esc(tr(E.C.luck[x.luck.kind][x.luck.n]))}</div>` : ''}
         <div class="late num"><span class="${cls(mine.to - mine.from)}">THR ${price(mine.to)} ${pct(mine.from, mine.to)}</span>${mine.qty ? ` <b class="${cls(mine.pnl)}">${signed(mine.pnl)}</b>` : ''}</div>
         ${x.right === null ? '' : `<div class="late ${x.right ? 'up' : 'down'}">${x.right ? L('You called it.', '你估中咗。') : L('You guessed wrong.', '你估錯咗。')}</div>`}</div>`;
     }
@@ -1402,7 +1405,7 @@
       : `<p class="step down"><b>${L(`Home loan missed: ${usd(r.mort.due)}.`, `冇供樓：${usd(r.mort.due)}。`)}</b> ${L('A 10% fee was added.', '加咗一成罰款。')}${missLine()}</p>`;
     if (r.rent) h += r.rent.paid ? `<p class="step">${L('Rent paid: ' + usd(r.rent.due) + '. You keep the roof.', '交咗租：' + usd(r.rent.due) + '。保住個竇。')}</p>`
       : `<p class="step down"><b>${L('Rent missed: ' + usd(r.rent.due) + '.', '冇交租：' + usd(r.rent.due) + '。')}</b> ${r.over ? L('That was the second time.', '已經係第二次。') : L('It goes on your debt with a $25 fee. This is your only warning.', '租金加 $25 罰款入咗條債度。只會警告你呢一次。')}</p>`;
-    if (r.power) h += r.power.paid ? `<p class="step">${L(`Electricity paid to GLM: ${usd(r.power.due)}.`, `交咗電費俾 GLM：${usd(r.power.due)}。`)}${soldLine(r.power.sold)}</p>` : `<p class="step down"><b>${L(`Electricity not paid: ${usd(r.power.due)}. The power is off.`, `電費 ${usd(r.power.due)} 冇錢交，截咗電。`)}</b> ${L('Tap the computer to pay.', '撳電腦可以補交。')}</p>`;
+    if (r.power) h += `<p class="step">${L('Your electricity contract ended. A new one is waiting for you.', '供電合約到期。有份新合約等緊你。')}</p>`;
     if (r.tax) h += r.tax.paid ? `<p class="step down"><b>${L(`Wealth tax paid: ${usd(r.tax.due)}.`, `交咗富豪稅：${usd(r.tax.due)}。`)}</b>${soldLine(r.tax.sold)}</p>`
       : r.tax.first ? `<p class="step down"><b>${L('You are rich now, so you pay wealth tax.', '你而家係有錢人，要交富豪稅。')}</b> ${L(`First bill ${taxWhen()}: about ${usd(r.tax.due)}. See "Wealth tax" on your computer.`, `第一張單${taxWhen()}，大約 ${usd(r.tax.due)}。電腦入面有「富豪稅」可以睇。`)}</p>`
       : `<p class="step down"><b>${L(`Wealth tax tonight: about ${usd(r.tax.due)}.`, `今晚收富豪稅，大約 ${usd(r.tax.due)}。`)}</b> ${L('Keep that much in cash, or your things are sold for you.', '記得留夠現金，唔係就會自動賣你啲嘢。')}</p>`;
@@ -1463,7 +1466,7 @@
     if (!sure && !(E.dueIn(s) === 1 && E.shortOf(s) > 0)) { // one tap must never cost a day
       const due = E.rentNow(s);
       return show({ html: `<p class="who">${L('BEDTIME', '瞓覺')}</p><h2>${L(`Sleep until day ${s.day + 1}?`, `瞓到第 ${s.day + 1} 日？`)}</h2>
-        ${s.desk.shift ? `<p class="warn">${L('Your bank shift is not over. If you sleep now, the bank closes it at this price.', '銀行份工未收工。而家瞓，銀行會即刻幫你平倉。')}</p>` : ''}<p>${L('Prices move overnight. You cannot come back to today.', '股價過咗夜就會變，返唔到今日。')}${E.dueIn(s) === 1 && due ? ' ' + L(`${bill()} of ${usd(due)} is paid tonight.`, `今晚會交${bill()} ${usd(due)}。`) : ''}${s.power.on && s.power.in === 1 ? ' ' + L(`Electricity of ${usd(E.powerBill(s))} is paid tonight.`, `今晚會扣電費 ${usd(E.powerBill(s))}。`) : ''}${E.taxBill(s) && s.tax.in === 1 ? ' ' + L(`Wealth tax of about ${usd(E.taxBill(s))} is paid tonight.`, `今晚會收富豪稅，大約 ${usd(E.taxBill(s))}。`) : ''}</p>${E.taxBill(s) && s.tax.in === 1 && s.cash < E.taxBill(s) ? `<p class="warn">${L('Not enough cash for the tax. Your portfolio, index bet or stocks will be sold.', '現金唔夠交稅，會自動賣你嘅投資組合、大市指數或者股票。')}</p>` : ''}${s.power.on && s.power.in === 1 && s.cash - (E.dueIn(s) === 1 ? due : 0) < E.powerBill(s) ? `<p class="warn">${L('Not enough cash for the electricity. Your investments will be sold for it. Nothing to sell? Then the power is cut.', '現金唔夠交電費，會自動賣你啲投資。冇嘢賣就會截電。')}</p>` : ''}
+        ${s.desk.shift ? `<p class="warn">${L('Your bank shift is not over. If you sleep now, the bank closes it at this price.', '銀行份工未收工。而家瞓，銀行會即刻幫你平倉。')}</p>` : ''}<p>${L('Prices move overnight. You cannot come back to today.', '股價過咗夜就會變，返唔到今日。')}${E.dueIn(s) === 1 && due ? ' ' + L(`${bill()} of ${usd(due)} is paid tonight.`, `今晚會交${bill()} ${usd(due)}。`) : ''}${s.power.on && s.power.in === 1 ? ' ' + L(`Your electricity contract ends tonight. A new one costs about ${usd(E.powerDue(s))}.`, `供電合約今晚到期，聽朝續約大約 ${usd(E.powerDue(s))}。`) : ''}${E.taxBill(s) && s.tax.in === 1 ? ' ' + L(`Wealth tax of about ${usd(E.taxBill(s))} is paid tonight.`, `今晚會收富豪稅，大約 ${usd(E.taxBill(s))}。`) : ''}</p>${E.taxBill(s) && s.tax.in === 1 && s.cash < E.taxBill(s) ? `<p class="warn">${L('Not enough cash for the tax. Your portfolio, index bet or stocks will be sold.', '現金唔夠交稅，會自動賣你嘅投資組合、大市指數或者股票。')}</p>` : ''}
         <button class="btn" data-act="next-sure">${L('Sleep', '確定瞓覺')}</button>
         <button class="btn line2" data-act="close-pop">${L('Not yet', '未住')}</button>` });
     }
@@ -1474,7 +1477,7 @@
     const from = view;
     go('home'); Room.zoom(false); // the night always starts and ends in the room
     if (from !== 'home') Room.put(from === 'pc' ? 'pc' : 'door');
-    Room.sleep(() => { reveal(x.report); missionPops(x.report.missions); if (x.report.mort && x.report.mort.paid && !x.report.mort.left) paidOff(true); });
+    Room.sleep(() => { reveal(x.report); missionPops(x.report.missions); askPower(); if (x.report.mort && x.report.mort.paid && !x.report.mort.left) paidOff(true); });
   }
 
   function newRun() {
@@ -1548,10 +1551,9 @@
     'sell-rent': () => { const r = E.sellForRent(s); pop.close(); if (!r.ok) return toast(r.msg); goNext(true); missionPops(r.missions); },
     'use-pc': () => Room.walk('pc', () => { if (!s.power.on) return acts['open-power'](); go('pc'); drawRoom(); }),
     'open-tax': () => show({ html: taxPaper() }),
-    'open-power': () => show({ html: s.power.on ? powerCard() : s.power.owe ? powerCut() : powerPaper() }),
+    'open-power': () => show({ html: s.power.on ? powerCard() : powerPaper() }),
     'sign-power': () => { const r = E.signPower(s); if (!r.ok) return toast(r.msg); stamp(L('GLIMMER LABS · GLM', '微光實驗室 · GLM'), L('POWER ON', '已通電')); after(r); },
     'no-power': () => { s.power.asked = true; save(); pop.close(); draw(); toast(L('No power. Tap the computer to sign any day.', '冇電用。隨時撳電腦都可以補簽。')); },
-    'pay-power': () => { const r = E.payPower(s); if (r.ok) pop.close(); after(r, r.ok && L('Paid. The power is back.', '交咗，有返電喇。')); },
     'use-bed': () => goNext(false),
     'span': d => { span = +d.n; drawPerf(); },
     'browse-bank': () => openWith(bankSheet),
@@ -1733,7 +1735,7 @@
     if (view === 'pc' && !s.power.on) go('home');
     draw(); if (view === 'pc') Room.put('pc');
     if (!E.playing(s)) show({ html: summary(s.phase === 'won') });
-    chapterTwo(); news(); tellTariff();
+    chapterTwo(); news();
     if (!s.me && E.playing(s)) askMe(); // runs from before names
     askPower();
   } else {
