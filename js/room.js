@@ -175,6 +175,7 @@ const Room = (function () {
     o += box(5.8, 1.42, 31, 1.3, .3, 2, own ? '#f3f5fa' : '#b8ae90') + box(4.8, .8, 31, .28, .28, 8, own ? '#ffc93b' : '#c8303f');
     const [gx, gy] = at(6.1, 2.1, 26);
     o += `<ellipse cx="${gx}" cy="${gy}" rx="52" ry="34" fill="#5cf0a6" opacity=".09"/>`;
+    const [under, rest] = chair(k); o += under + rest;
     // things on the floor
     if (old) {
       const [bx, by] = at(6.6, 5.7);
@@ -190,9 +191,18 @@ const Room = (function () {
     // lamp
     const [lx, ly] = at(3.6, 2.6, 118);
     o += `<g class="bulb">${night ? `<circle cx="${lx}" cy="${ly + 22}" r="125" fill="url(#r-lamp)"/>` : ''}<path d="M${lx} ${V[1]}V${ly + 6}" stroke="#120c1c" stroke-width="1.600"/>` + (old ? '' : `<path d="M${lx - 7} ${ly + 4}h14l9 13h-32z" fill="${c.cover}"/>`) + `<circle cx="${lx}" cy="${ly + (old ? 12 : 18)}" r="6" fill="${night ? '#fff1c4' : '#d9d6cc'}"/></g>`;
-    o += `<g class="who"><g transform="scale(.78) translate(0 -204)">${PERSON}<g class="alert"><circle cx="0" cy="86" r="13" fill="#ffd93b"/><path d="M0 79v8M0 92v.5" stroke="#15161c" stroke-width="4.500" stroke-linecap="round"/></g></g></g>`;
+    o += `<g class="who${under ? ' sits' : ''}"><g transform="scale(.78) translate(0 -204)">${PERSON}<g class="alert"><circle cx="0" cy="86" r="13" fill="#ffd93b"/><path d="M0 79v8M0 92v.5" stroke="#15161c" stroke-width="4.500" stroke-linecap="round"/></g></g></g><g class="rest">${rest}</g>`;
     o += meal(k) + `<rect class="dark" ${full} fill="#0a0818"/><g class="zzz" fill="#fff" ${FONT}><text x="${hx + 18}" y="${hy - 14}" font-size="15">z</text><text x="${hx + 32}" y="${hy - 30}" font-size="21">z</text><text x="${hx + 50}" y="${hy - 50}" font-size="28">Z</text></g></svg>`;
     return o.replace(/(["#])r-(sky|lamp|dim|win)/g, '$1' + id + '$2'); // every copy on a page needs its own ids
+  }
+  // The seat at the computer, better in every home: wooden stool, office chair, leather boss chair. The rented room has none.
+  // [seat, the back of the chair]. The back is drawn again over you while you sit.
+  function chair(k) {
+    const S = I.shade, wheels = col => box(5.75, 2.55, 2, .9, .12, 3, col) + box(6.14, 2.15, 2, .12, .9, 3, col) + box(6.12, 2.52, 4, .16, .16, 10, S(col, 1.3));
+    if (k === 2) { const w = '#b57a45', leg = (x, y) => box(x, y, 0, .12, .12, 15, S(w, .8)); return [shadow(5.85, 2.25, .85, .85) + leg(5.88, 2.28) + leg(6.42, 2.28) + leg(5.88, 2.82) + leg(6.42, 2.82) + box(5.92, 2.86, 6, .56, .06, 2, S(w, .8)) + box(5.8, 2.2, 15, .8, .8, 4, w), '']; }
+    if (k === 3) return [shadow(5.7, 2.1, 1.1, 1.1) + wheels('#8d98a6') + box(5.8, 2.2, 14, .8, .8, 5, '#3a86c8'), box(6.12, 3, 14, .16, .08, 12, '#8d98a6') + box(5.85, 3, 23, .7, .12, 20, '#3a86c8')];
+    if (k === 4) return [shadow(5.6, 2, 1.3, 1.3) + wheels('#c9a24a') + box(5.7, 2.1, 13, 1, .95, 7, '#7a2f3a') + box(5.62, 2.2, 20, .12, .75, 9, '#c9a24a') + box(6.66, 2.2, 20, .12, .75, 9, '#c9a24a'), box(5.66, 3.02, 16, 1.08, .2, 36, '#7a2f3a') + box(5.66, 3.02, 52, 1.08, .2, 3, '#c9a24a') + faceY(5.66, 3.22, 48, '<path d="M9 5v24M17 5v24" stroke="#5a1f2a" stroke-width="1.500"/><g fill="#e8c04a"><circle cx="9" cy="8" r="1.500"/><circle cx="17" cy="8" r="1.500"/><circle cx="9" cy="20" r="1.500"/><circle cx="17" cy="20" r="1.500"/></g>')];
+    return ['', ''];
   }
   // Steam, a pot on the stove and a bowl of noodles. Only seen while you cook or eat.
   const steam = (x, y, n = 3) => `<g class="steam" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round">${Array.from({ length: n }, (_, i) => `<path style="animation-delay:-${i * .5}s" d="M${f1(x + (i - (n - 1) / 2) * 8)} ${f1(y)}q-5-6 0-11t0-11"/>`).join('')}</g>`, f1 = v => Math.round(v * 10) / 10;
