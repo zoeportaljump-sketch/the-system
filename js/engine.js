@@ -37,7 +37,7 @@ const Engine = (function () {
     idxStop: 0.1,          // closes itself when this part of the stake is left
     cap: [0.4, 0.55, 0.7, 0.8, 0.9, 1],
     thrCap: [0.05, 0.1, 0.2, 0.3, 0.4, 0.5], // THR can move several times over in one night, so its limit is lower...
-    thrMost: 20000000,     // ...and nobody can have more than this in it. Without it a rich player made 60 million in one night
+    thrMost: 20000000, thrPart: 0.05, // ...and nobody can have more in it than $200,000 or 5% of their worth, whichever is bigger
     // Wealth tax. [from this much, this part of what is above it], every 7 days. The homes you own do not count.
     tax: [[100000000, 0.1], [1000000000, 0.2], [10000000000, 0.3]], taxEvery: 7,
     thrMin: 10000,         // ...but $100 of it is always allowed, or a new player could not buy one share
@@ -470,6 +470,7 @@ const Engine = (function () {
     return '';
   }
 
+  const thrTop = s => Math.max(T.thrMost, Math.floor(T.thrPart * worth(s)));
   // Shares you may still add. dir = 1 to buy, -1 to short.
   function maxAdd(s, t, dir) {
     const p = s.pos[t], price = s.price[t];
@@ -477,7 +478,7 @@ const Engine = (function () {
     if (p && Math.sign(p.qty) !== dir) return 0;
     if (dir < 0 && level(s, 'nerve') < T.shortLevel) return 0;
     const limit = Math.max(Math.floor(capShare(s, t) * worth(s)), t === 'THR' ? T.thrMin : 0);
-    const room = (t === 'THR' ? Math.min(limit, T.thrMost) : limit) - (p ? Math.abs(p.qty) * price : 0);
+    const room = (t === 'THR' ? Math.min(limit, thrTop(s)) : limit) - (p ? Math.abs(p.qty) * price : 0);
     return Math.max(0, Math.floor(Math.min(room, s.cash) / price));
   }
 
@@ -997,7 +998,7 @@ const Engine = (function () {
     x.field = fieldHour(s, was, wants);
     x.places = (x.places || []).concat(deskPct(x.pnl, x.field));
     // Who bet what, and what it made: you first, then the three next desks. Kept until the shift ends.
-    if (!x.step || x.duel) (x.duel = x.duel || []).push({ pos: [x.pos.slice(), ...bets], got: [x.last.map(v => v || 0), ...got] });
+    if (!x.step || x.duel) (x.duel = x.duel || []).push({ pos: [x.pos.slice(), ...bets], got: [x.last.map(v => v || 0), ...got], told: x.told, move: x.price.map((p, i) => Math.round((p - was[i]) / was[i] * 1e4)) });
     x.line = (x.line || [0]).concat(x.pnl); x.step++; x.pos = x.pos.map(() => 0); x.size = x.pos.map(() => 2); x.stop = x.pos.map(() => 0); // every hour starts with no bet
     if (s.desk.trial) {
       const v = trialPnl(s) + x.last.reduce((a, b) => a + b, 0), size = deskSize(s);
@@ -1383,7 +1384,7 @@ const Engine = (function () {
   function deskOk(d, int) {
     const n = C.desk.stocks.length, x = d.shift, all = (a, f) => Array.isArray(a) && a.length === n && a.every(f);
     return int(d.rank, 0, T.desk.length - 1) && int(d.best, d.rank, T.desk.length - 1) && int(d.profit, 0) && int(d.warn, 0, 2) && int(d.back, 0) && (d.last === undefined || (!!d.last && Array.isArray(d.last.rows) && d.last.rows.length <= 10 && [...d.last.rows, d.last.me].every(v => v && int(v.n, 1, 100) && int(v.id, 0, 99) && Number.isSafeInteger(v.v)) && int(d.last.of, 1, 100) && T.desk.includes(d.last.size) && Number.isSafeInteger(d.last.need) && (d.last.keep === null || (!!d.last.keep && int(d.last.keep.n, 1, 100) && Number.isSafeInteger(d.last.keep.v))))) && [d.places, d.recent].every(v => v === undefined || (Array.isArray(v) && v.length <= 30 && v.every(Number.isSafeInteger))) && (x === null || x.line === undefined || (Array.isArray(x.line) && x.line.length <= T.deskSlots + 1 && x.line.every(Number.isSafeInteger))) && Array.isArray(d.right) && d.right.length === C.desk.sources.length && d.right.every(v => v >= 0 && v <= 1) && (x === null || (
-      int(x.step, 0, T.deskSlots - 1) && Number.isSafeInteger(x.pnl) && (x.told === undefined || (Array.isArray(x.told) && x.told.every(v => v && int(v.t, 0, n - 1) && int(v.src, 0, C.desk.sources.length - 1)))) && (x.score === undefined || (Array.isArray(x.score) && x.score.length === C.desk.sources.length && x.score.every(v => Array.isArray(v) && int(v[1], 0) && int(v[0], 0, v[1])))) && (x.duel === undefined || (Array.isArray(x.duel) && x.duel.length === x.step && x.duel.every(v => v && [[v.pos, k => [-1, 0, 1].includes(k)], [v.got, Number.isSafeInteger]].every(([a, good]) => Array.isArray(a) && a.length === 4 && a.every(b => Array.isArray(b) && b.length === n && b.every(good)))))) && (x.mates === undefined || (Array.isArray(x.mates) && x.mates.length === 3 && x.mates.every(Number.isSafeInteger))) && (x.field === undefined || (Array.isArray(x.field) && x.field.length === T.field && x.field.every(Number.isSafeInteger))) && (x.places === undefined || (Array.isArray(x.places) && x.places.length <= T.deskSlots && x.places.every(v => int(v, 1, T.field + 1)))) && all(x.price, v => int(v, 1)) && all(x.hist, h => Array.isArray(h) && (h.length === x.step + 1 || h.length === x.step + 1 + T.deskPast) && h.every(v => int(v, 1))) &&
+      int(x.step, 0, T.deskSlots - 1) && Number.isSafeInteger(x.pnl) && (x.told === undefined || (Array.isArray(x.told) && x.told.every(v => v && int(v.t, 0, n - 1) && int(v.src, 0, C.desk.sources.length - 1)))) && (x.score === undefined || (Array.isArray(x.score) && x.score.length === C.desk.sources.length && x.score.every(v => Array.isArray(v) && int(v[1], 0) && int(v[0], 0, v[1])))) && (x.duel === undefined || (Array.isArray(x.duel) && x.duel.length === x.step && x.duel.every(v => v && (v.told === undefined || (Array.isArray(v.told) && v.told.every(k => k && int(k.t, 0, n - 1) && int(k.src, 0, C.desk.sources.length - 1)))) && (v.move === undefined || (Array.isArray(v.move) && v.move.length === n && v.move.every(Number.isSafeInteger))) && [[v.pos, k => [-1, 0, 1].includes(k)], [v.got, Number.isSafeInteger]].every(([a, good]) => Array.isArray(a) && a.length === 4 && a.every(b => Array.isArray(b) && b.length === n && b.every(good)))))) && (x.mates === undefined || (Array.isArray(x.mates) && x.mates.length === 3 && x.mates.every(Number.isSafeInteger))) && (x.field === undefined || (Array.isArray(x.field) && x.field.length === T.field && x.field.every(Number.isSafeInteger))) && (x.places === undefined || (Array.isArray(x.places) && x.places.length <= T.deskSlots && x.places.every(v => int(v, 1, T.field + 1)))) && all(x.price, v => int(v, 1)) && all(x.hist, h => Array.isArray(h) && (h.length === x.step + 1 || h.length === x.step + 1 + T.deskPast) && h.every(v => int(v, 1))) &&
       all(x.mood, Number.isFinite) && all(x.z, Number.isFinite) && all(x.p, v => v >= 0 && v <= 1) && all(x.pos, v => [-1, 0, 1].includes(v)) && all(x.last, Number.isSafeInteger) &&
       (x.size === undefined || all(x.size, v => int(v, 1, T.chipMax + 2))) && x.pos.reduce((n, p, i) => n + chipsOf(x, i), 0) <= T.chips + 2 && (x.stop === undefined || all(x.stop, v => int(v, 0, T.stops.length - 1))) && (x.hit === undefined || all(x.hit, v => typeof v === 'boolean')) && (x.due === undefined || int(x.due, -1, T.deskSlots - 1)) &&
       (x.flash === undefined || (x.flash && int(x.flash.t, 0, n - 1) && typeof x.flash.up === 'boolean' && typeof x.flash.done === 'boolean' && int(x.flash.kind, 0, T.flashRight.length - 1) && int(x.flash.line, 0, 2) && int(x.flash.was, 1) && int(x.flash.to, 1) && int(x.flash.at, 0, x.step) && (x.flash.done || x.flash.at === x.step) && Number.isSafeInteger(x.flash.got))) &&
@@ -1464,7 +1465,7 @@ const Engine = (function () {
     T, TICKERS, COMPANIES, C, market, cleanName, NAME_MAX,
     hunger, level, traitLevel, foodNight, deskKeep, deskShare, things, menu, feastOk, dishGains, HABITS, BODY, tired, dull, canDo, TOOLS, TOOLAT, knows, macd, rsi, known, canHome, canLogin, readInside, learned, signs, sway, analyst, taxBill, taxOn, taxed, powerBill, powerList, powerDue, powerTry, signPower, workPay, dayWage, traitNeed, hoursLeft, takesHour, eat: booked('food', eat), order: booked('food', order), deliveryMenu, deliveryFee, train, setAuto, chapter, allDone, fundOpen, fundWeek, fundPays, fundValue, fundPut: booked('fund', fundPut), fundTake: booked('fund', fundTake), fundMix, meet, hiding, index, busy, planRoom, deskPlace, deskOf, deskPct, deskTop, KINDS, letsValue, letRent, letPay, saveCut, mortRate, refinance, dayPay, dayInterest, dueIn, short: booked('trade', short), shortOf: short0, collect: booked('let', collect), sellLet: booked('home', sellLet), canLet, buyLet: booked('home', buyLet),
     newGame, nextDay: booked('event', nextDay), choose: booked('event', choose), choiceState, eventOf, fill, scaleCash, eventCash, idxValue, idxMax, idxOpen: booked('trade', idxOpen), idxClose: booked('trade', idxClose),
-    buy: booked('trade', buy), close: booked('trade', close), closeAll: booked('trade', closeAll), rentPlan, sellForRent: booked('trade', sellForRent), maxAdd, canTrade, repay: booked('debt', repay), invest: booked('plan', invest), work: booked('cafe', work), shiftPay, broke, night, shut, toEvening, noShift, access, meetChair, seeLab, missionList, startTrial: booked('test', startTrial), trialPnl, startShift, setDesk, setSize, setStop, flashPick: booked('desk', flashPick), canPlay, chipsOf, chipsLeft, deskStake, deskNext: booked('desk', deskNext), deskOdds, deskSize, deskPart, deskBase, deskShare, buyHome: booked('home', buyHome), homeTerms, payLoan: booked('loan', payLoan), homeCost, homeValue, upgrade: booked('skill', upgrade), skillCost, instinct,
+    buy: booked('trade', buy), close: booked('trade', close), closeAll: booked('trade', closeAll), rentPlan, sellForRent: booked('trade', sellForRent), maxAdd, thrTop, canTrade, repay: booked('debt', repay), invest: booked('plan', invest), work: booked('cafe', work), shiftPay, broke, night, shut, toEvening, noShift, access, meetChair, seeLab, missionList, startTrial: booked('test', startTrial), trialPnl, startShift, setDesk, setSize, setStop, flashPick: booked('desk', flashPick), canPlay, chipsOf, chipsLeft, deskStake, deskNext: booked('desk', deskNext), deskOdds, deskSize, deskPart, deskBase, deskShare, buyHome: booked('home', buyHome), homeTerms, payLoan: booked('loan', payLoan), homeCost, homeValue, upgrade: booked('skill', upgrade), skillCost, instinct,
     guess, scan, clueText, peekText, setCreatorPost, activeMissions, keepPlaying,
     worth, locked, tied, made, posValue, capShare, rentNow, interestNow, thrPrice, thrNext, playing, serialize, parse
   };

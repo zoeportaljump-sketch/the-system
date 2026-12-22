@@ -896,26 +896,27 @@
 
   /* The amount bar. Its full width is everything you own. The grey end is out of reach. */
   function amountBar(t, act, max) {
-    const p = s.pos[t], w = E.worth(s), pr = s.price[t], share = c => Math.round(c / w * 100) + '%';
-    const total = Math.max(1, max, Math.floor(w / pr)), byCash = max === Math.floor(s.cash / pr);
+    const p = s.pos[t], w = E.worth(s), pr = s.price[t], share = ofWorth;
+    const all = Math.max(1, max, Math.floor(w / pr)), tight = max > 0 && max < all * .15, total = tight ? max : all, byCash = max === Math.floor(s.cash / pr);
     const why = max < 1
-      ? (byCash ? L('Not enough cash for one share.', '現金唔夠買一股。') : t === 'THR' && p && Math.abs(p.qty) * pr > E.T.thrMost - pr ? L('$200,000 is the most anyone can have in THR.', 'THR 每人最多 $200,000，你已經到頂。') : L('You are at your Nerve limit.', '已經到咗膽量上限。'))
-      : byCash ? L('Grey: more than your cash.', '灰色：超出你嘅現金。') : t === 'THR' && E.capShare(s, t) * w > E.T.thrMost ? L('Grey: over the $200,000 THR limit.', '灰色：超出 THR 嘅 $200,000 上限。') : L('Grey: over your Nerve limit.', '灰色：超出膽量上限。');
+      ? (byCash ? L('Not enough cash for one share.', '現金唔夠買一股。') : t === 'THR' && p && Math.abs(p.qty) * pr > E.thrTop(s) - pr ? L(`${usd(E.thrTop(s))} is the most you can have in THR.`, `THR 你最多可以有 ${usd(E.thrTop(s))}，已經到頂。`) : L('You are at your Nerve limit.', '已經到咗膽量上限。'))
+      : byCash ? L('Grey: more than your cash.', '灰色：超出你嘅現金。') : t === 'THR' && E.capShare(s, t) * w > E.thrTop(s) ? L(`${tight ? 'The' : 'Grey: over the'} THR limit${tight ? ' is' : ' of'} ${usd(E.thrTop(s))}.`, `${tight ? 'THR 上限係' : '灰色：超出 THR 上限'} ${usd(E.thrTop(s))}。`) : tight ? L('The end of the bar is your Nerve limit.', '條桿拉到盡就係膽量上限。') : L('Grey: over your Nerve limit.', '灰色：超出膽量上限。');
     const held = p ? L(` You already have ${share(Math.abs(p.qty) * pr)} of your worth in ${t}.`, `你已經有 ${share(Math.abs(p.qty) * pr)} 身家喺 ${t}。`) : '';
     const n = Math.min(1, max), dis = max < 1 ? 'disabled' : '';
     return `<div class="amount" data-t="${t}" data-act2="${act}" data-max="${max}" data-total="${total}" style="--at:${n / total};--ok:${max / total}">
       <div class="nudge"><button type="button" class="btn line2" data-act="nudge" data-n="-1" aria-label="${L('One share less', '少一股')}" ${dis}>−</button>
       <input type="range" class="range" min="0" max="${total}" step="1" value="${n}" aria-label="${L('How many shares', '買幾多股')}" ${dis}>
       <button type="button" class="btn line2" data-act="nudge" data-n="1" aria-label="${L('One share more', '多一股')}" ${dis}>+</button></div>
-      <div class="ends soft num"><span>0%</span><span>${L('100% of your worth', '100% 身家')}</span></div>
+      <div class="ends soft num"><span>0%</span><span>${tight ? L('Most: ', '最多 ') + usd(max * pr) : L('100% of your worth', '100% 身家')}</span></div>
       <p class="soft">${why}${held}</p>
       <p class="rentnote down">${rentNote(t, n)}</p>
       <button type="button" class="btn go" data-act="${act}" data-t="${t}" data-n="${n}" ${dis}>${amountText(t, act, n)}</button></div>`;
   }
+  const ofWorth = c => { const k = c / E.worth(s) * 100; return c > 0 && k < 1 ? (k < .1 ? L('under 0.1%', '唔夠 0.1%') : k.toFixed(1) + '%') : Math.round(k) + '%'; };
   function amountText(t, act, n) {
     const c = n * s.price[t], word = act === 'buy' ? L('Buy ', '買 ') : L('Short ', '沽空 ');
     return n < 1 ? L('Drag the bar to pick an amount', '拉條滑桿揀數量')
-      : `${word}${shares(n)}<small class="num">${price(c)}${L(', ', '，')}${L(Math.round(c / E.worth(s) * 100) + '% of your worth', '佔身家 ' + Math.round(c / E.worth(s) * 100) + '%')}</small>`;
+      : `${word}${shares(n)}<small class="num">${price(c)}${L(', ', '，')}${L(ofWorth(c) + ' of your worth', '佔身家 ' + ofWorth(c))}</small>`;
   }
   // Warns while the bar moves, when the purchase would eat the rent money.
   function rentNote(t, n) {
@@ -968,7 +969,7 @@
     const side = E.level(s, 'nerve') < E.T.shortLevel ? L(`Shorting (winning when ${t} falls) is locked. It needs Nerve ${E.T.shortLevel}, you have ${E.level(s, 'nerve')}.`, `沽空（跌就賺）未開。要膽量 ${E.T.shortLevel} 級，你而家 ${E.level(s, 'nerve')} 級。`)
       : !p ? '' : p.qty > 0 ? L(`Want to short ${t}? Sell all of it first. Owning and shorting the same stock cancel each other out.`, `想沽空 ${t}？先全部賣晒。同一隻股票又買又沽，賺蝕會互相抵銷。`) : L(`Want to buy ${t}? Close your short first.`, `想買 ${t}？先全部平倉。`);
     if (side) h += `<p class="soft" style="margin:6px 0 0;font-size:14px">${side}</p>`;
-    h += `<p class="soft" style="margin:6px 0 0;font-size:14px">${L(`Nerve limit: ${Math.round(E.capShare(s, t) * 100)}% of your worth in ${t}.`, `膽量上限：${t} 最多佔你身家 ${Math.round(E.capShare(s, t) * 100)}%。`)}${t === 'THR' ? L(' THR has a smaller limit because it can move several times over in one night. $100 is always allowed, and $200,000 is the most anyone can have in it.', 'THR 一晚可以升跌幾倍，所以上限細啲。$100 以內一定買得，但係每人最多 $200,000。') : ''}${E.level(s, 'nerve') >= 3 ? L(' A short closes itself before it can cost more than you put in.', '沽空會自動平倉，最多蝕晒你放低嘅錢。') : ''}</p>`;
+    h += `<p class="soft" style="margin:6px 0 0;font-size:14px">${L(`Nerve limit: ${Math.round(E.capShare(s, t) * 100)}% of your worth in ${t}.`, `膽量上限：${t} 最多佔你身家 ${Math.round(E.capShare(s, t) * 100)}%。`)}${t === 'THR' ? L(' THR has a smaller limit because it can move several times over in one night. $100 is always allowed. The most you can have in it is $200,000, or 5% of your worth if that is more.', 'THR 一晚可以升跌幾倍，所以上限細啲。$100 以內一定買得。最多可以有 $200,000，或者身家 5%，邊個大用邊個。') : ''}${E.level(s, 'nerve') >= 3 ? L(' A short closes itself before it can cost more than you put in.', '沽空會自動平倉，最多蝕晒你放低嘅錢。') : ''}</p>`;
     return h;
   };
 
@@ -1034,12 +1035,12 @@
   const HOURS = ['9:30', '11:00', '13:30', '15:00', '16:00'];
   let shiftEnd = null; // the result of the shift that just ended
   function shiftBox(r) {
-    if (r.trial) return trialBox(r.trial) + `<div class="desk" style="margin-top:10px">${myBets(r.duel)}${scoreBox(r.score)}</div>`;
+    if (r.trial) return trialBox(r.trial) + `<div class="desk" style="margin-top:10px">${tradeLog(r.duel, true)}${scoreBox(r.score)}</div>`;
     return `<div class="desk"><p class="who">${L('CLOSED 16:00', '16:00 收市')}</p><div class="total num ${cls(r.pnl)}">${signed(r.pnl)}</div>
       ${r.demoted ? `<p class="bad"><b>${L('Demoted!', '降級！')}</b> ${L(`You ended in place ${r.top.me.n}, below the line at ${r.top.keep.n}. You are now ${tr(C.desk.ranks[s.desk.rank])}. Bank money ${usd(E.T.desk[r.rank])} → ${usd(E.deskSize(s))}.`, `你收市排第 ${r.top.me.n}，低過第 ${r.top.keep.n} 名條線。你而家係${tr(C.desk.ranks[s.desk.rank])}，本金 ${usd(E.T.desk[r.rank])} → ${usd(E.deskSize(s))}。`)}</p>` : ''}
       <p>${r.pnl > 0 ? L('Made for the bank.', '幫銀行賺咗。') : r.pnl < 0 ? L('Lost for the bank. It is not your money.', '幫銀行蝕咗。唔使你賠。') : L('Nothing won, nothing lost.', '冇賺冇蝕。')}</p>
       <p class="num">${L('Your pay ', '你收 ')}<b>+${usd(r.base + r.bonus)}</b>${r.bonus ? L(` (${usd(r.base)} and a ${usd(r.bonus)} bonus)`, `（底薪 ${usd(r.base)}，分紅 ${usd(r.bonus)}）`) : ''}${r.weak ? ` <b class="down">${L('You were tired: 20% less.', '你好攰，少咗兩成。')}</b>` : ''}</p>
-      ${r.promoted ? `<div class="promo"><b>${L('Promoted!', '升職喇！')}</b>${(r.skills || []).map(k => `<p><b>${L('New chart skill: ', '學識新技能：')}${TOOLN[k]()}</b><br>${TOOLW[k]()} ${L('See it in the bank app on your computer.', '返屋企喺電腦登入銀行軟件就見到。')}</p>`).join('')}${(r.skills || []).length && PLAYS[s.desk.rank] ? `<p><b>${L('New way to play: ', '新玩法：')}${PLAYS[s.desk.rank].n()}</b><br>${PLAYS[s.desk.rank].w()}</p>` : ''}<p>${L('You are now ', '你而家係')}${tr(C.desk.ranks[s.desk.rank])}${L('.', '。')}</p><p class="num">${L('Bank money', '本金')} ${usd(E.T.desk[s.desk.rank - 1])} → <b>${usd(E.deskSize(s))}</b></p><p>${s.desk.rank === 1 ? L('You may now enter Research.', '以後入得研究部。') : s.desk.rank === 2 ? L('You may now enter the chairman\'s office.', '以後入得主席房。') : s.desk.rank === E.T.ownRoom ? L('You have your own office now. Go in and look.', '你有自己間房喇，入去睇下。') : s.desk.rank === E.T.homeRank ? L('You may work from home now. Open the bank app on your computer.', '以後可以喺屋企返工。撳電腦上面嘅「銀行軟件」。') : L('Bigger money, bigger bonus.', '本金大咗，分紅都大咗。')}</p></div>` : ''}${!r.places ? '' : career({ rank: r.rank, past: r.past, places: r.places, top: r.top, when: 'end' })}${myBets(r.duel)}${scoreBox(r.score)}</div>`;
+      ${r.promoted ? `<div class="promo"><b>${L('Promoted!', '升職喇！')}</b>${(r.skills || []).map(k => `<p><b>${L('New chart skill: ', '學識新技能：')}${TOOLN[k]()}</b><br>${TOOLW[k]()} ${L('See it in the bank app on your computer.', '返屋企喺電腦登入銀行軟件就見到。')}</p>`).join('')}${(r.skills || []).length && PLAYS[s.desk.rank] ? `<p><b>${L('New way to play: ', '新玩法：')}${PLAYS[s.desk.rank].n()}</b><br>${PLAYS[s.desk.rank].w()}</p>` : ''}<p>${L('You are now ', '你而家係')}${tr(C.desk.ranks[s.desk.rank])}${L('.', '。')}</p><p class="num">${L('Bank money', '本金')} ${usd(E.T.desk[s.desk.rank - 1])} → <b>${usd(E.deskSize(s))}</b></p><p>${s.desk.rank === 1 ? L('You may now enter Research.', '以後入得研究部。') : s.desk.rank === 2 ? L('You may now enter the chairman\'s office.', '以後入得主席房。') : s.desk.rank === E.T.ownRoom ? L('You have your own office now. Go in and look.', '你有自己間房喇，入去睇下。') : s.desk.rank === E.T.homeRank ? L('You may work from home now. Open the bank app on your computer.', '以後可以喺屋企返工。撳電腦上面嘅「銀行軟件」。') : L('Bigger money, bigger bonus.', '本金大咗，分紅都大咗。')}</p></div>` : ''}${!r.places ? '' : career({ rank: r.rank, past: r.past, places: r.places, top: r.top, when: 'end' })}${tradeLog(r.duel, true)}${scoreBox(r.score)}</div>`;
   }
   function deskChart(h, step, name) { // the hours before, then a line where your day starts
     const W = 320, H = 92, lo = Math.min(...h), hi = Math.max(...h), n = E.T.deskPast + E.T.deskSlots, from = h.length - 1 - step, x = i => 4 + (i + E.T.deskPast - from) * (W - 92) / n, y = v => 14 + (hi - v) / (hi - lo || 1) * (H - 32);
@@ -1049,10 +1050,14 @@
       <text x="${W}" y="${y(hi) + 4}" text-anchor="end" fill="#a9b8c4">${L('High ', '高 ')}${price(hi)}</text>${hi > lo ? `<text x="${W}" y="${y(lo) + 4}" text-anchor="end" fill="#a9b8c4">${L('Low ', '低 ')}${price(lo)}</text>` : ''}
       <polyline points="${pts.slice(0, from + 1).join(' ')}" fill="none" stroke="#8ea1b0" stroke-width="2" stroke-linejoin="round"/><polyline points="${pts.slice(from).join(' ')}" fill="none" stroke="${col}" stroke-width="2.500" stroke-linejoin="round"/><circle cx="${ex}" cy="${y(end)}" r="4.500" fill="${step ? col : '#e8eef2'}" stroke="#0f1a24" stroke-width="2"/></svg>`;
   }
-  // What you bet today and what each bet made, closed until you ask
-  function myBets(duel) {
+  // The trade log: the last hour first. For each stock what it did, who was right about it, and what your bet made
+  function tradeLog(duel, all) {
     if (!duel || !duel.length) return '';
-    return `<details class="mybets"><summary>${L('Your bets today', '睇返你今日每一注')}</summary><table class="num"><thead><tr><th scope="col">${L('Time', '時間')}</th>${C.desk.stocks.map(c => `<th scope="col">${c.t}</th>`).join('')}</tr></thead><tbody>${duel.map((v, i) => `<tr><th scope="row">${HOURS[i]}</th>${v.pos[0].map((d, k) => `<td>${d ? `${d > 0 ? L('▲ Rise', '▲ 買升') : L('▼ Fall', '▼ 買跌')}<b class="${cls(v.got[0][k])}">${v.got[0][k] ? signed(v.got[0][k]) : '$0'}</b>` : `<span class="soft">${L('No bet', '冇買')}</span>`}</td>`).join('')}</tr>`).join('')}</tbody></table></details>`;
+    const mark = v => `<i class="${v ? 'up' : 'down'}">${v ? '✓' : '✗'}</i>`, hour = (v, i) => { const sum = v.got[0].reduce((a, b) => a + b, 0);
+      return `<h4 class="num">${HOURS[i]} → ${HOURS[i + 1]}<b class="${cls(sum)}">${sum ? signed(sum) : '$0'}</b></h4><ul class="num">${C.desk.stocks.map((c, k) => { const d = v.pos[0][k], g = v.got[0][k], m = v.move ? v.move[k] : 0, t = (v.told || []).find(x => x.t === k && x.ok !== null);
+        return `<li><b>${c.t}</b>${v.move ? `<span class="${cls(m)}">${m > 0 ? '▲' : m < 0 ? '▼' : ''} ${Math.abs(m / 100).toFixed(1)}%</span>` : '<span></span>'}<span>${d ? `${d > 0 ? L('You: rise', '你買升') : L('You: fall', '你買跌')} ${g ? mark(g > 0) : ''}` : `<em>${L('No bet', '冇買')}</em>`}</span><b class="${cls(g)}">${d || g ? g ? signed(g) : '$0' : ''}</b>${t ? `<small>${tr(C.desk.sources[t.src].name)} ${mark(t.ok)}</small>` : ''}</li>`; }).join('')}</ul>`; };
+    const rows = duel.map(hour).reverse();
+    return `<div class="tlog"><h3>${L('Trade log', '交易記錄')}</h3>${all ? rows.join('') : rows[0] + (rows[1] ? `<details><summary>${L('Earlier today', '之前時段')}</summary>${rows.slice(1).join('')}</details>` : '')}</div>`;
   }
   // What a tip is worth once you have seen today's numbers in Research: 80% right and good news = about 80% to rise. 30% right = it is more likely to fall.
   function tipMeans(t) {
@@ -1157,7 +1162,7 @@
   function deskBoard() { // the trading screen
     if (s.desk.shift.flash && !s.desk.shift.flash.done) return flashBoard(s.desk.shift);
     const x = s.desk.shift, trial = s.desk.trial, size = E.deskSize(s), bet = [[-1, L('Falls', '買跌')], [0, L('Skip', '唔掂')], [1, L('Rises', '買升')]];
-    return shell({ step: x.step, pnl: x.pnl, top: topNow(x), side: `${trial ? `<section class="panel"><h3>${L('Test result so far', '考試表現')}</h3>${trialChart(trial.line, size)}</section>` : career({ places: x.places, short: true, top: topNow(x) })}`,
+    return shell({ step: x.step, pnl: x.pnl, top: topNow(x), side: `${x.duel && x.duel.length ? `<section class="panel mb">${tradeLog(x.duel)}${scoreBox(x.score)}</section>` : ''}${trial ? `<section class="panel"><h3>${L('Test result so far', '考試表現')}</h3>${trialChart(trial.line, size)}</section>` : career({ places: x.places, short: true, top: topNow(x) })}`,
       main: `${labHint()}${E.canPlay(s, 'size') ? chipBar() : ''}${C.desk.stocks.map((c, i) => {
         const h = x.hist[i], odds = E.deskOdds(s, i), t = x.tips.find(k => k.t === i), moved = x.step > 0;
         return `<div class="hk panel"><div><b>${c.t}</b><small>${tr(c.name)}</small></div><div class="r num"><b>${price(x.price[i])}</b><small class="${moved ? cls(h[h.length - 1] - h[h.length - 2]) : ''}">${moved ? pct(h[h.length - 2], h[h.length - 1]) : L('Open', '開市')}</small></div>
