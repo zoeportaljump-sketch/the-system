@@ -554,8 +554,11 @@ const Engine = (function () {
     x.pnl += x.last.reduce((a, b) => a + b, 0);
     x.told = x.tips.map(t => ({ t: t.t, src: t.src, ok: x.price[t.t] === was[t.t] ? null : t.up === x.price[t.t] > was[t.t] })); // who was right this time
     x.score = C.desk.sources.map((c, i) => { const k = (x.score || [])[i] || [0, 0], y = x.told.filter(v => v.src === i && v.ok !== null); return [k[0] + y.filter(v => v.ok).length, k[1] + y.length]; });
-    x.mates = bets.map((b, m) => b.reduce((sum, dir, i) => sum + Math.round(part * dir * (x.price[i] - was[i]) / was[i]), x.mates ? x.mates[m] : 0));
-    x.line = (x.line || [0]).concat(x.pnl); x.step++;
+    const got = bets.map(b => b.map((dir, i) => Math.round(part * dir * (x.price[i] - was[i]) / was[i]) || 0));
+    x.mates = got.map((g, m) => g.reduce((a, b) => a + b, x.mates ? x.mates[m] : 0));
+    // Who bet what, and what it made: you first, then the three next desks. Kept until the shift ends.
+    if (!x.step || x.duel) (x.duel = x.duel || []).push({ pos: [x.pos.slice(), ...bets], got: [x.last.map(v => v || 0), ...got] });
+    x.line = (x.line || [0]).concat(x.pnl); x.step++; x.pos = x.pos.map(() => 0); // every hour starts with no bet
     if (s.desk.trial) {
       const v = trialPnl(s) + x.last.reduce((a, b) => a + b, 0), size = deskSize(s);
       s.desk.trial.line.push(v);
@@ -571,10 +574,10 @@ const Engine = (function () {
     if (d.trial) { // no pay during the test
       const v = trialPnl(s), state = v >= size * T.trialGoal ? 'pass' : v <= -size * T.trialDrop ? 'drop' : s.day >= d.trial.end ? 'late' : 'on';
       s.today.worked = true; d.shift = null;
-      return { pnl: x.pnl, mates: x.mates || null, score: x.score || null, base: 0, bonus: 0, warned: false, fired: false, promoted: false, warn: 0, trial: state === 'on' ? { state, line: d.trial.line, size } : endTrial(s, state), missions: checkMissions(s) };
+      return { pnl: x.pnl, mates: x.mates || null, duel: x.duel || null, score: x.score || null, base: 0, bonus: 0, warned: false, fired: false, promoted: false, warn: 0, trial: state === 'on' ? { state, line: d.trial.line, size } : endTrial(s, state), missions: checkMissions(s) };
     }
     const base = deskBase(s), bonus = x.pnl > 0 ? Math.round(x.pnl * deskShare(s)) : 0;
-    const r = { pnl: x.pnl, mates: x.mates || null, score: x.score || null, base, bonus, warned: false, fired: false, promoted: false };
+    const r = { pnl: x.pnl, mates: x.mates || null, duel: x.duel || null, score: x.score || null, base, bonus, warned: false, fired: false, promoted: false };
     s.cash += base + bonus; s.today.worked = true; d.shift = null;
     const was = d.profit, log = deskLog(s);
     r.rank = d.rank; r.start = was; r.line = log.concat((x.line || [0, x.pnl]).slice(1).map(v => was + v));
@@ -894,7 +897,7 @@ const Engine = (function () {
   function deskOk(d, int) {
     const n = C.desk.stocks.length, x = d.shift, all = (a, f) => Array.isArray(a) && a.length === n && a.every(f);
     return int(d.rank, 0, T.desk.length - 1) && int(d.profit, 0) && int(d.warn, 0, T.deskOut - 1) && int(d.back, 0) && [d.log, d.recent].every(v => v === undefined || (Array.isArray(v) && v.length <= 30 && v.every(Number.isSafeInteger))) && (x === null || x.line === undefined || (Array.isArray(x.line) && x.line.length <= T.deskSlots + 1 && x.line.every(Number.isSafeInteger))) && Array.isArray(d.right) && d.right.length === C.desk.sources.length && d.right.every(v => v >= 0 && v <= 1) && (x === null || (
-      int(x.step, 0, T.deskSlots - 1) && Number.isSafeInteger(x.pnl) && (x.told === undefined || (Array.isArray(x.told) && x.told.every(v => v && int(v.t, 0, n - 1) && int(v.src, 0, C.desk.sources.length - 1)))) && (x.score === undefined || (Array.isArray(x.score) && x.score.length === C.desk.sources.length && x.score.every(v => Array.isArray(v) && int(v[1], 0) && int(v[0], 0, v[1])))) && (x.mates === undefined || (Array.isArray(x.mates) && x.mates.length === 3 && x.mates.every(Number.isSafeInteger))) && all(x.price, v => int(v, 1)) && all(x.hist, h => Array.isArray(h) && (h.length === x.step + 1 || h.length === x.step + 1 + T.deskPast) && h.every(v => int(v, 1))) &&
+      int(x.step, 0, T.deskSlots - 1) && Number.isSafeInteger(x.pnl) && (x.told === undefined || (Array.isArray(x.told) && x.told.every(v => v && int(v.t, 0, n - 1) && int(v.src, 0, C.desk.sources.length - 1)))) && (x.score === undefined || (Array.isArray(x.score) && x.score.length === C.desk.sources.length && x.score.every(v => Array.isArray(v) && int(v[1], 0) && int(v[0], 0, v[1])))) && (x.duel === undefined || (Array.isArray(x.duel) && x.duel.length === x.step && x.duel.every(v => v && [[v.pos, k => [-1, 0, 1].includes(k)], [v.got, Number.isSafeInteger]].every(([a, good]) => Array.isArray(a) && a.length === 4 && a.every(b => Array.isArray(b) && b.length === n && b.every(good)))))) && (x.mates === undefined || (Array.isArray(x.mates) && x.mates.length === 3 && x.mates.every(Number.isSafeInteger))) && all(x.price, v => int(v, 1)) && all(x.hist, h => Array.isArray(h) && (h.length === x.step + 1 || h.length === x.step + 1 + T.deskPast) && h.every(v => int(v, 1))) &&
       all(x.mood, Number.isFinite) && all(x.z, Number.isFinite) && all(x.p, v => v >= 0 && v <= 1) && all(x.pos, v => [-1, 0, 1].includes(v)) && all(x.last, Number.isSafeInteger) &&
       Array.isArray(x.tips) && x.tips.every(t => int(t.t, 0, n - 1) && int(t.src, 0, C.desk.sources.length - 1) && typeof t.up === 'boolean' && int(t.line, 0, 2))));
   }

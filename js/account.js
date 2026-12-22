@@ -1,0 +1,185 @@
+/* Where the online saves live. Empty = no sign-in, the game only saves in the browser.
+   The publishable key may be public: the rules in account/setup.sql protect the saves. NEVER put a secret or service_role key here. */
+const ONLINE = { url: 'https://wggtcnpugaugfafspisd.supabase.co', key: 'sb_publishable_WIZqFris8dognrl5UUVEJA_Fb44USuE' };
+
+/* Guest and signed-in saves. js/account.js is a copy of this file plus the real online storage: change both.
+
+   The game keeps saving in the browser exactly as now. That is guest mode, and it is always the working copy.
+   When a player signs in, this file also keeps one copy online.
+
+   Rules
+   1. Progress is never thrown away without asking. Two different runs = the player picks.
+   2. Refreshing costs nothing. The online copy is checked at most once every CHECK_GAP.
+   3. If the internet fails, the game goes on and the copy is sent later. */
+const AccountSync = (function () {
+  const CHECK_GAP = 20 * 1000;  // ask "is there something newer?" at most this often
+  const SEND_GAP = 30 * 1000;       // send at most this often
+  const MAX_SIZE = 60000;           // characters. A normal save is about 2,000
+
+  /* game:  { key, info(text) -> null for a broken save, or { day, worth, fresh } }
+     cloud: { user(), signIn(), signOut(), peek(), load(), save(text, baseRev, info), remove() } - see cloud-supabase.js
+     ask:   (mine, online) -> Promise of 'mine' | 'online' | null (null = decide later)
+     onChange(state), onReplace(text) - the game must load this text now */
+  function create({ store, game, cloud, ask, onChange = () => {}, onReplace = () => {}, now = Date.now, later = setTimeout, stopLater = clearTimeout }) {
+    const META = game.key + '-account';
+    let user = null, state = 'guest', timer = null, line = Promise.resolve();
+
+    const read = () => { try { return store.getItem(game.key); } catch (e) { return null; } };
+    const meta = () => { try { return JSON.parse(store.getItem(META)) || {}; } catch (e) { return {}; } };
+    const setMeta = m => { try { m ? store.setItem(META, JSON.stringify(m)) : store.removeItem(META); } catch (e) { /* works until reload */ } };
+    const set = x => { state = x; onChange({ state, user, savedAt: meta().savedAt || null }); };
+    const once = job => (line = line.then(job, job)); // one job at a time, so two saves cannot cross
+    const fail = async () => { // no internet, or the sign-in ran out
+      try { if (user && !await cloud.user()) { user = null; set('guest'); return false; } } catch (e) { /* offline */ }
+      set('offline'); return false;
+    };
+
+    function keepOnline(row) { // the online copy becomes the working copy
+      if (!game.info(row.data)) throw new Error('bad online save');
+      store.setItem(game.key, row.data);
+      setMeta({ user: user.id, rev: row.rev, sent: row.data, checked: now(), savedAt: now() });
+      set('saved'); onReplace(row.data);
+      return true;
+    }
+    async function send(base) {
+      const text = read(), info = text && game.info(text);
+      if (!info || text.length > MAX_SIZE) return fail();
+      const r = await cloud.save(text, base, info);
+      if (r.conflict) return settle(); // another device saved in between
+      setMeta({ user: user.id, rev: r.rev, sent: text, checked: now(), savedAt: now() });
+      set('saved');
+      return true;
+    }
+
+    // Compares both copies and only overwrites when nothing can be lost.
+    async function settle() {
+      const row = await cloud.load(), mine = read(), my = mine && game.info(mine), m = meta();
+      if (!row) return my ? send(0) : (set('saved'), true);
+      const their = game.info(row.data);
+      if (!their) return fail(); // never overwrite an online save we cannot read
+      if (mine === row.data || !my) return keepOnline(row);
+      const known = m.user === user.id;
+      if (known && m.sent === mine) return keepOnline(row);          // nothing new here
+      if (known && m.rev === row.rev) return send(row.rev);          // nothing new online
+      if (my.fresh) return keepOnline(row);                          // an untouched new run is not progress
+      if (their.fresh) return send(row.rev);
+      set('choose');
+      const pick = await ask(my, their);
+      if (pick === 'online') return keepOnline(row);
+      if (pick === 'mine') return send(row.rev);
+      return false; // stays on 'choose', nothing is touched
+    }
+
+    // Call when the page opens.
+    const start = () => once(async () => {
+      try {
+        user = await cloud.user();
+        if (!user) { set('guest'); return true; }
+        const m = meta();
+        if (m.user !== user.id) return await settle();
+        const dirty = read() !== m.sent;
+        if (now() - (m.checked || 0) < CHECK_GAP) { set(dirty ? 'waiting' : 'saved'); if (dirty) changed(); return true; }
+        const rev = await cloud.peek(); // a few bytes, not the whole save
+        if (rev === m.rev) { setMeta({ ...m, checked: now() }); return dirty ? await send(m.rev) : (set('saved'), true); }
+        return await settle();
+      } catch (e) { return fail(); }
+    });
+
+    // Call after every save of the game. Bundles many taps into one upload.
+    function changed() {
+      if (!user || state === 'choose' || timer) return;
+      if (state !== 'offline') set('waiting');
+      timer = later(() => { timer = null; push(); }, Math.max(0, SEND_GAP - (now() - (meta().savedAt || 0))));
+    }
+    // Sends now. Call when the page is hidden.
+    const push = () => once(async () => {
+      if (timer) { stopLater(timer); timer = null; }
+      if (!user || state === 'choose') return false;
+      const m = meta();
+      if (m.user === user.id && read() === m.sent) { set('saved'); return true; }
+      try { return m.user === user.id ? await send(m.rev) : await settle(); } catch (e) { return fail(); }
+    });
+    const choose = () => once(async () => { try { return user ? await settle() : false; } catch (e) { return fail(); } });
+
+    async function signIn() { try { await cloud.signIn(); } catch (e) { return false; } return start(); }
+    // Leaves the device clean for the next person, but only after the last progress is safely online.
+    async function signOut() {
+      if (!user) return true;
+      if (!await push()) return false;
+      try { await cloud.signOut(); } catch (e) { return fail(); }
+      user = null; setMeta(null);
+      try { store.removeItem(game.key); } catch (e) { /* nothing to clear */ }
+      onReplace(null); set('guest');
+      return true;
+    }
+    // Deletes the online copy and goes back to guest. The run stays in this browser.
+    const removeOnline = () => once(async () => {
+      if (!user) return false;
+      if (timer) { stopLater(timer); timer = null; }
+      try { await cloud.remove(); await cloud.signOut(); } catch (e) { return fail(); }
+      user = null; setMeta(null); set('guest');
+      return true;
+    });
+
+    return { start, changed, push, choose, signIn, signOut, removeOnline, get state() { return state; }, get user() { return user; } };
+  }
+  return { create, CHECK_GAP, SEND_GAP, MAX_SIZE };
+})();
+
+
+/* The real online storage (Supabase), with plain web requests. The game never sees a Google password. */
+function OnlineCloud({ url, key }, store, home) {
+  const SESSION = 'system-game-session', PROOF = 'system-game-proof';
+  const b64 = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const get = () => { try { return JSON.parse(store.getItem(SESSION)); } catch (e) { return null; } };
+  const put = d => { const s = { access: d.access_token, refresh: d.refresh_token, until: Date.now() + d.expires_in * 1000, id: d.user.id, name: (d.user.user_metadata && d.user.user_metadata.name) || d.user.email || '' }; store.setItem(SESSION, JSON.stringify(s)); return s; };
+  async function call(path, { method = 'GET', body, token, prefer } = {}) {
+    const text = body === undefined ? undefined : JSON.stringify(body);
+    const r = await fetch(url + path, { method, body: text, keepalive: !!text && text.length < 60000, headers: { apikey: key, ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(text ? { 'Content-Type': 'application/json' } : {}), ...(prefer ? { Prefer: prefer } : {}) } });
+    const raw = await r.text(); let data = null; try { data = raw ? JSON.parse(raw) : null; } catch (e) { /* not JSON */ }
+    if (!r.ok) throw Object.assign(new Error('online ' + r.status), { status: r.status, code: data && data.code });
+    return data;
+  }
+  // A sign-in lasts an hour, then is renewed quietly. Two tabs take turns.
+  const inTurn = job => navigator.locks ? navigator.locks.request(SESSION, job) : job();
+  async function token() {
+    let s = get(); if (!s) throw new Error('signed out');
+    if (s.until - Date.now() > 60000) return s.access;
+    return inTurn(async () => {
+      s = get(); if (!s) throw new Error('signed out'); if (s.until - Date.now() > 60000) return s.access;
+      try { return put(await call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: s.refresh } })).access; }
+      catch (e) { if (e.status >= 400 && e.status < 500 && e.status !== 429) store.removeItem(SESSION); throw e; }
+    });
+  }
+  const rest = async (path, o = {}) => call('/rest/v1/' + path, { ...o, token: await token() });
+  const mine = () => 'user_id=eq.' + get().id;
+  return {
+    async user() { const s = get(); return s ? { id: s.id, name: s.name } : null; }, // read from this browser, no traffic
+    // Leaves for Google's own page
+    async signIn() {
+      const proof = b64(crypto.getRandomValues(new Uint8Array(48))); store.setItem(PROOF, proof);
+      const hash = b64(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(proof))));
+      location.href = `${url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(home)}&code_challenge=${hash}&code_challenge_method=s256`;
+      return new Promise(() => {});
+    },
+    // Back from Google: ?code=... becomes a sign-in. Returns null when there was nothing to do.
+    async back() {
+      const q = new URLSearchParams(location.search); if (!q.has('code') && !q.has('error')) return null;
+      history.replaceState(null, '', location.pathname);
+      const proof = store.getItem(PROOF); store.removeItem(PROOF);
+      if (!q.has('code') || !proof) return false;
+      try { put(await call('/auth/v1/token?grant_type=pkce', { method: 'POST', body: { auth_code: q.get('code'), code_verifier: proof } })); return true; } catch (e) { return false; }
+    },
+    async signOut() { try { await call('/auth/v1/logout?scope=local', { method: 'POST', token: await token() }); } catch (e) { if (!e.status) throw e; } store.removeItem(SESSION); },
+    async peek() { const r = await rest('saves?select=rev&' + mine()); return r.length ? r[0].rev : 0; },
+    async load() { const r = await rest('saves?select=data,rev&' + mine()); return r[0] || null; },
+    // Only succeeds if nobody saved since baseRev. Otherwise the caller compares the two copies.
+    async save(text, baseRev, info) {
+      const row = { data: text, day: info.day, rev: baseRev + 1 };
+      if (!baseRev) { try { await rest('saves', { method: 'POST', body: row, prefer: 'return=minimal' }); return { rev: 1 }; } catch (e) { if (e.code === '23505') return { conflict: true }; throw e; } }
+      const r = await rest(`saves?select=rev&${mine()}&rev=eq.${baseRev}`, { method: 'PATCH', body: row, prefer: 'return=representation' });
+      return r.length ? { rev: row.rev } : { conflict: true };
+    },
+    async remove() { await rest('rpc/delete_me', { method: 'POST', body: {} }); store.removeItem(SESSION); }
+  };
+}

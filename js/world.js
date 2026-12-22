@@ -32,7 +32,8 @@ const Town = (function () {
   const PLACE = Object.fromEntries(Object.entries(NODE).map(([k, [x, y]]) => [k, at(x, y)]));
   const roadX = k => k === 'peak' ? 8.9 : NODE[k][0];
   const route = (a, b) => a !== 'peak' && NODE[a][1] === NODE[b][1] ? [] : [at(roadX(a), 9.9), at(roadX(b), 9.9)];
-  const scene = Scene('town', PLACE, 'rent', () => scene.box().classList.contains('driving') ? 3 : 7, { route, cam: CAM });
+  // Milliseconds for each step of the picture: on foot is slow on purpose, so a car is worth having
+  const scene = Scene('town', PLACE, 'rent', () => scene.box().classList.contains('driving') ? 3 : 12, { route, cam: CAM });
   const area = (x, y, w, d, h, low = 0) => { const l = at(x, y + d)[0], r = at(x + w, y)[0], t = at(x, y, h)[1], b = at(x + w, y + d, low)[1]; return [l, t, r - l, b - t]; };
   const RECT = { peak: area(.7, .6, 4.4, 3.8, 52, 20), bank: area(12.6, 5, 3.4, 3, 50), cafe: area(23.1, 5.6, 2.6, 2.4, 34), sea: area(19.7, 5.3, 2.7, 2.6, 122, 20), walkup: area(4.6, 12.4, 2.5, 2.6, 38), rent: area(.9, 12.4, 2.6, 2.6, 48), agent: area(19.9, 12, 2.8, 2.6, 25) };
   // Drawn over the legs of the driver, only when you live on the Peak
