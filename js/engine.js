@@ -84,7 +84,7 @@ const Engine = (function () {
     chips: 6, chipMax: 4,  // the bank's money is split in this many parts. Two on each stock unless you move them, never more than this on one
     bars: 6, ticks: 60, sway: 0.031, // every hour at the desk is a real path: this many candles, each made of this many small steps
     stopMin: 0.005, stopMax: 0.08, // where your stop-loss and take-profit lines may stand. Touch one and you are out at that price
-    read: { ma: 0.2, vol: 0.45, rsi: 1, vwap: 0.35, mood: 0.3, macd: 0.6 }, // how strongly each chart tool moves the real chance at the desk, in log odds: 0.2 = 55%, 1 = 73%, all of them together 87%. When RSI speaks, only RSI counts: the price went too far
+    read: { ma: 0.2, vol: 0.45, rsi: 1, vwap: 0.35, mood: 0.3, macd: 0.6, shape: 0.45 }, deskShape: 0.65, // how strongly each chart tool moves the real chance at the desk, in log odds: 0.2 = 55%, 1 = 73%, all of them together 90%. shape: a famous picture, like a double bottom, everybody can see it. deskShape: how often the day starts with one. When RSI speaks, only RSI counts: the price went too far
     tipKeep: [1, 0.9, 0.75, 0.6, 0.5, 0.45, 0.4], // the higher you stand, the less the people around you know that you do not
     flash: 0.7, flashJump: [0.015, 0.035], // how often a shift has breaking news, and how far the price jumps at once
     flashRight: [0.78, 0.58, 0.3], // how often the price goes on the same way after: the exchange, the news wire, a forum
@@ -1004,17 +1004,40 @@ const Engine = (function () {
     return w.map((v, i) => i === n ? to : Math.max(1, Math.round(from * Math.exp(v - w[n] * i / n + d * i / n))));
   }
   function pathBars(s, path) { const v = crowd(s, T.bars); return v.map((q, b) => { const p = path.slice(b * T.ticks, (b + 1) * T.ticks + 1); return [p[0], Math.max(...p), Math.min(...p), p[p.length - 1], q]; }); }
+  /* Famous pictures: double bottom, double top, waves that climb, waves that fall. The day often starts with one,
+     later they come and go by themselves. Its own dice, so nothing else on the day changes. */
+  const SHAPES = { w: [[0, 1], [.3, 0], [.5, .62], [.72, .04], [1, .58]], up: [[0, 0], [.2, .42], [.36, .18], [.58, .74], [.76, .48], [1, 1]] };
+  function deskDraw(s, i, h) {
+    const o = { rng: (s.rng + 104729 * (i + 1)) >>> 0 }; if (rnd(o) >= T.deskShape) return h;
+    const kind = rnd(o) < .5 ? 'w' : 'up', flip = rnd(o) < .5 ? -1 : 1, tall = flip * between(o, .04, .06), a = SHAPES[kind], n = h.length - 1, end = a[a.length - 1][1];
+    return h.map((p, q) => { if (q === n) return p; const t = q / n, k = Math.max(1, a.findIndex(v => v[0] >= t)), [t0, v0] = a[k - 1], [t1, v1] = a[k], v = v0 + (v1 - v0) * (t - t0) / (t1 - t0) + (rnd(o) - .5) * .13; return Math.max(100, Math.round(h[n] * Math.exp((v - end) * tall))); });
+  }
+  function deskShape(h) { // h = the closing prices on the screen
+    const top = Math.max(...h), low = Math.min(...h), R = top - low, n = h.length - 1, P = []; if (R < 1 || n < 12) return null;
+    let dir = 0, hi = 0, lo = 0; // turning points: only a turn of a sixth of the picture counts
+    for (let q = 1; q <= n; q++) { if (h[q] > h[hi]) hi = q; if (h[q] < h[lo]) lo = q; if (dir >= 0 && h[hi] - h[q] > R * .16) { P.push([hi, h[hi], 1]); dir = -1; lo = q; hi = q; } else if (dir <= 0 && h[q] - h[lo] > R * .16) { P.push([lo, h[lo], -1]); dir = 1; hi = q; lo = q; } }
+    if (P.length < 2) return null;
+    for (const v of [1, -1]) { // v = 1: the bottom, or climbing. -1: the same upside down
+      const y = p => v * p[1], c = [n, h[n], v], a = P.slice(-4);
+      if (a.length > 2 && a[a.length - 1][2] === -v) { const l2 = a[a.length - 1], m = a[a.length - 2], l1 = a[a.length - 3], from = Math.max(...h.slice(0, l1[0] + 1).map(p => v * p)), deep = Math.min(y(l1), y(l2)) - Math.min(...h.map(p => v * p));
+        if (Math.abs(y(l1) - y(l2)) < R * .14 && y(m) - Math.max(y(l1), y(l2)) > R * .35 && from - y(l1) > R * .4 && deep < R * .05 && y(c) - y(l2) > (y(m) - y(l2)) * .3 && n - l2[0] <= 12) return { v, kind: v > 0 ? 'w' : 'm', at: [a[a.length - 4] || [h.findIndex(p => v * p === from), v * from], l1, m, l2, c].map(p => [n - p[0], p[1]]) }; }
+      const z = P.concat([[n, h[n], -P[P.length - 1][2]]]).slice(-5), ups = z.filter(p => p[2] === v), dns = z.filter(p => p[2] === -v), climb = b => b.length > 1 && b.every((p, q) => !q || y(p) - y(b[q - 1]) > R * .08);
+      if (z.length > 3 && climb(ups) && climb(dns) && v * (h[n] - z[0][1]) > R * .4) return { v, kind: v > 0 ? 'up' : 'dn', at: z.map(p => [n - p[0], p[1]]) };
+    }
+    return null;
+  }
   /* What the tools say right now, read from the candles on the screen. v = 1 up, -1 down, 0 nothing. The price really listens to them. */
   function vwap(k) { let a = 0, b = 0; return k.map(c => { a += (c[1] + c[2] + c[3]) / 3 * c[4]; b += c[4]; return a / b; }); }
   const deskShown = x => T.deskOld + x.step * T.bars; // candles on the screen
   function deskRead(x, i) {
     const k = x.k[i], h = k.map(c => c[3]), n = h.length, p = h[n - 1], m = h.slice(-T.deskMa), avg = m.reduce((a, b) => a + b, 0) / m.length, w = vwap(k.slice(-deskShown(x))).pop(), r = rsi(h), g = macd(h).gap;
     const last = k.slice(-T.bars), before = k.slice(-T.bars * 4, -T.bars), mean = a => a.reduce((t, c) => t + c[4], 0) / a.length, rose = p >= last[0][0], full = mean(last) > mean(before);
-    return { ma: { v: p >= avg ? 1 : -1, at: avg }, vol: { v: rose === full ? 1 : -1, rose, full }, rsi: { v: r > 70 ? -1 : r < 30 ? 1 : 0, r }, vwap: { v: p >= w ? 1 : -1, at: w }, mood: { v: x.mood[i] > .4 ? 1 : x.mood[i] < -.4 ? -1 : 0 }, macd: { v: g[n - 1] >= 0 ? 1 : -1, gap: g.slice(-12) } };
+    const pic = deskShape(h.slice(-T.deskOld - (T.deskSlots - 1) * T.bars));
+    return { ...(pic ? { shape: pic } : {}), ma: { v: p >= avg ? 1 : -1, at: avg }, vol: { v: rose === full ? 1 : -1, rose, full }, rsi: { v: r > 70 ? -1 : r < 30 ? 1 : 0, r }, vwap: { v: p >= w ? 1 : -1, at: w }, mood: { v: x.mood[i] > .4 ? 1 : x.mood[i] < -.4 ? -1 : 0 }, macd: { v: g[n - 1] >= 0 ? 1 : -1, gap: g.slice(-12) } };
   }
   const deskSum = c => c.rsi && c.rsi.v ? c.rsi.v * T.read.rsi : Object.keys(c).reduce((a, k) => a + c[k].v * T.read[k], 0); // what these tools add up to
   const deskChance = c => 1 / (1 + Math.exp(-deskSum(c))); // the chance to rise. The screen shows this number, and the price is really thrown with it
-  const deskSigns = (s, i) => { const all = deskRead(s.desk.shift, i); for (const k in all) if (!knows(s, k)) delete all[k]; return all; }; // the ones you have learned
+  const deskSigns = (s, i) => { const all = deskRead(s.desk.shift, i); for (const k in all) if (k !== 'shape' && !knows(s, k)) delete all[k]; if (all.rsi && all.rsi.v) delete all.shape; return all; }; // the ones you have learned
   function deskTips(s) {
     const x = s.desk.shift, who = shuffle(s, C.desk.sources.length); // everybody has a tip, one for each stock
     x.p = x.mood.map((m, i) => { return deskChance(deskSigns(s, i)); }); // only the tools you know count, so what you read is what you get
@@ -1068,7 +1091,7 @@ const Engine = (function () {
     if (!s.job && !s.desk.trial) return no('Not now.');
     const price = C.desk.stocks.map(x => Math.round(x.start * between(s, 0.9, 1.1)));
     s.desk.shift = { step: 0, price, hist: price.map(x => [x]), mood: price.map(() => clamp(gauss(s), -1.5, 1.5)), pos: price.map(() => 0), pnl: 0, last: price.map(() => 0), p: [], z: [], tips: [] };
-    s.desk.shift.hist = price.map((x, i) => deskPast(s, x, s.desk.shift.mood[i])); s.desk.shift.k = s.desk.shift.hist.map(h => pastBars(s, h));
+    s.desk.shift.hist = price.map((x, i) => deskDraw(s, i, deskPast(s, x, s.desk.shift.mood[i]))); s.desk.shift.k = s.desk.shift.hist.map(h => pastBars(s, h));
     if (canPlay(s, 'flash')) s.desk.shift.due = rnd(s) < T.flash ? Math.floor(rnd(s) * T.deskSlots) : -1;
     deskTips(s);
     return yes({});
