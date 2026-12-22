@@ -158,6 +158,10 @@
   let skin = 'white';
   try { skin = (SKINS.find(x => x[0] === localStorage.getItem('system-game-skin')) || SKINS[0])[0]; } catch (e) { /* white */ }
   document.body.dataset.skin = skin;
+  let dark = false;
+  try { dark = localStorage.getItem('system-game-dark') === '1'; } catch (e) { /* light */ }
+  document.body.dataset.dark = +dark;
+  const setSkin = id => { skin = document.body.dataset.skin = id; try { localStorage.setItem('system-game-skin', id); } catch (e) { /* lasts until reload */ } };
   // Web shops that are not built yet: you can look in, nothing to buy
   const LOCK = '<svg class="lock" viewBox="0 0 11 13" aria-hidden="true"><path d="M2.500 6V4a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.600"/><path d="M0 6h11v7H0z" fill="currentColor"/></svg>';
   const SOON = {
@@ -453,7 +457,9 @@
     const a = document.activeElement, back = a && a.dataset && a.dataset.act ? { ...a.dataset } : null;
     document.documentElement.lang = L('en', 'zh-HK');
     document.title = L('The System', '系統');
-    $('lang').textContent = L('廣東話', 'English');
+    $('lang').textContent = L('中', 'EN'); $('lang').setAttribute('aria-label', L('廣東話', 'English')); $('lang').title = L('廣東話', 'English');
+    $('dark').title = dark ? L('Light mode', '淺色模式') : L('Dark mode', '深色模式'); $('dark').setAttribute('aria-label', $('dark').title);
+    $('dark').innerHTML = dark ? '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4" fill="currentColor"/><path d="M10 1v3M10 16v3M1 10h3M16 10h3M3.600 3.600l2.100 2.100M14.300 14.300l2.100 2.100M3.600 16.400l2.100-2.100M14.300 5.700l2.100-2.100" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' : '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 12.500A7.500 7.500 0 0 1 7.500 3 7.500 7.500 0 1 0 17 12.500z" fill="currentColor"/></svg>';
     drawAccount(); $('reset').textContent = L('Reset', '重玩'); $('move').textContent = L('Play on another phone or computer', '搬進度去電話或者另一部機');
     $('skills').textContent = L('Abilities', '能力');
     $('debt').textContent = s.phase === 'free' && !s.debt ? L('Invest', '投資') : L('Debt', '還債');
@@ -1094,7 +1100,12 @@
     'span': d => { span = +d.n; drawPerf(); },
     'browse-bank': () => openWith(bankSheet),
     'browse-soon': d => openWith(() => { const [, url, title, text, art] = SOON[d.id](); return site(`<div class="soon"><svg viewBox="0 0 320 150" aria-hidden="true"><path d="M0 0h320v150H0z" fill="#2b2f3b"/><path d="M0 134h320v16H0z" fill="#1d2029"/>${art}<path d="M148 88v-9a12 12 0 0 1 24 0v9" fill="none" stroke="#fff" stroke-width="5"/><path d="M140 88h40v30h-40z" fill="#ffd93b"/><path d="M160 98v9" stroke="#15161c" stroke-width="5" stroke-linecap="round"/></svg><h2>${title}</h2><p class="soft">${text}</p></div>`, url); }),
-    'skin': d => { skin = document.body.dataset.skin = d.id; try { localStorage.setItem('system-game-skin', skin); } catch (e) { /* lasts until reload */ } drawRoom(); toast(L('Page colour: ', '網頁底色：') + L(...SKINS.find(x => x[0] === skin).slice(2))); },
+    'dark': () => { // a white page turns black with the rest, and back. A colour you picked stays.
+      dark = !dark; document.body.dataset.dark = +dark; try { localStorage.setItem('system-game-dark', +dark); } catch (e) { /* lasts until reload */ }
+      if (skin === (dark ? 'white' : 'black')) setSkin(dark ? 'black' : 'white');
+      draw();
+    },
+    'skin': d => { setSkin(d.id); drawRoom(); toast(L('Page colour: ', '網頁底色：') + L(...SKINS.find(x => x[0] === skin).slice(2))); },
     'browse-homes': () => { viewing = null; openWith(agentSheet); },
     'use-thing': d => { const x = THINGS[d.to](); Room.use(d.to, k => toast(k ? L('Water on, noodles in.', '煲水，落麵。') : x[1 + s.day % (x.length - 1)])); },
     'use-door': () => Room.walk('door', () => { go('map'); drawRoom(); Town.put(homeSpot()); }),

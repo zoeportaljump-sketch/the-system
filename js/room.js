@@ -121,7 +121,7 @@ const Room = (function () {
       <clipPath id="r-win"><path d="M${[at(4.25, 0, 98), at(7.75, 0, 98), at(7.75, 0, 46), at(4.25, 0, 46)].map(p => p.join(' ')).join('L')}Z"/></clipPath>
       <radialGradient id="r-lamp"><stop stop-color="#ffd27a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
       <linearGradient id="r-dim" x2="0" y2="1"><stop stop-color="#120c1c" stop-opacity="${old ? .45 : .18}"/><stop offset="1" stop-color="#120c1c" stop-opacity="0"/></linearGradient></defs>
-      <rect ${full} fill="${k === 4 && !night ? '#d5e8f4' : c.bg || (old ? '#1c1826' : own ? '#dff0ea' : '#2c2f4c')}"/>`;
+      <rect ${full} ${k < 3 ? 'class="plain"' : ''} fill="${k === 4 && !night ? '#d5e8f4' : c.bg || (old ? '#1c1826' : own ? '#dff0ea' : '#2c2f4c')}"/>`;
     // slab, floor boards, walls with a cut edge
     if (k === 3) o += `<rect x="${V[0]}" y="150" width="${V[2]}" height="500" fill="#5fb0d8"/>` + Array.from({ length: 16 }, (_, i) => `<path d="M${V[0] + i * 137 % V[2]} ${175 + i * 61 % 330}h${18 + i % 3 * 8}" stroke="#fff" stroke-width="2.500" opacity=".4"/>`).join('');
     if (k === 4) o += Array.from({ length: 15 }, (_, i) => { const x = V[0] + i * 50, h = 60 + i * 47 % 90; return `<rect x="${x}" y="${190 - h}" width="40" height="500" fill="${night ? '#231c3a' : '#a9bdd2'}"/>` + [0, 1, 2, 3].map(n => `<path d="M${x + 7 + (n + i) % 3 * 10} ${200 - h + n * 14}h5" stroke="${night ? '#ffe39a' : '#dcebf5'}" stroke-width="5" opacity=".7"/>`).join(''); }).join('');
