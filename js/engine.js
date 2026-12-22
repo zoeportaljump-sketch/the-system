@@ -22,6 +22,7 @@ const Engine = (function () {
     interest: 0.05,        // added to the debt every rent day
     borrowFee: 2,          // borrowing for an event choice puts twice its price on the debt
     thrEvery: 1,           // days between THR results
+    riderLeast: 300, riderPart: 0.2, // the delivery fee: a fifth of the dish, at least $3
     thrFirstViewers: 260,   // what the account usually gets on day 1
     thrBase: [70, 125, 220, 480, 1000, 7000], thrWide: 0.55, // viewers by kind of post, and how far a normal night strays from it
     thrLuck: 0.09, thrBoost: [4, 12], thrDrop: [4, 9], // chance that something odd lifts or sinks any post, and how much
@@ -38,7 +39,7 @@ const Engine = (function () {
     thrCap: [0.05, 0.1, 0.2, 0.3, 0.4, 0.5], // THR can move several times over in one night, so its limit is lower...
     thrMost: 20000000,     // ...and nobody can have more than this in it. Without it a rich player made 60 million in one night
     // Wealth tax. [from this much, this part of what is above it], every 7 days. The homes you own do not count.
-    tax: [[100000000, 0.1], [1000000000, 0.25], [5000000000, 0.5]], taxEvery: 7,
+    tax: [[100000000, 0.1], [1000000000, 0.25], [5000000000, 0.3]], taxEvery: 7,
     thrMin: 10000,         // ...but $100 of it is always allowed, or a new player could not buy one share
     shortLevel: 3,
     shortStop: 0.1,        // short closes itself when 10% of the money behind it is left
@@ -593,6 +594,19 @@ const Engine = (function () {
     if (s.cash < x.price * 100) return no('Not enough cash.');
     s.cash -= x.price * 100; s.food = Math.min(T.foodMax, s.food + x.fill);
     return yes({ fill: x.fill, price: x.price * 100, train: x.at === 'bar' ? train(s, 'bar') : null, gains: feast(s, x), missions: [] });
+  }
+  /* Food to your door, from any screen. It costs a delivery fee and only fills you: for the points you have to go there yourself. */
+  const deliveryMenu = s => menu(s, 'cafe').filter(x => x.id !== 'book'); // nobody delivers a whole cafe
+  const deliveryFee = x => Math.max(T.riderLeast, Math.round(x.price * 100 * T.riderPart));
+  function order(s, id) {
+    const x = deliveryMenu(s).find(k => k.id === id);
+    if (!playing(s)) return no('This run is over.');
+    if (s.phase !== 'free' || !x) return no('Not now.');
+    if (s.food > T.foodMax - 20) return no('You are full.');
+    const price = x.price * 100 + deliveryFee(x);
+    if (s.cash < price) return no('Not enough cash.');
+    s.cash -= price; s.food = Math.min(T.foodMax, s.food + x.fill);
+    return yes({ fill: x.fill, price, missions: [] });
   }
   // A good meal does more than fill you: points for a trait, once a day for each place.
   const feastOk = (s, x) => !!x.gain && !((s.today.did || {})['meal-' + x.at]);
@@ -1448,7 +1462,7 @@ const Engine = (function () {
 
   return {
     T, TICKERS, COMPANIES, C, market, cleanName, NAME_MAX,
-    hunger, level, traitLevel, foodNight, deskKeep, deskShare, things, menu, feastOk, dishGains, HABITS, BODY, tired, dull, canDo, TOOLS, TOOLAT, knows, macd, rsi, known, canHome, canLogin, readInside, learned, signs, sway, analyst, taxBill, taxOn, taxed, powerBill, powerList, powerDue, powerTry, signPower, workPay, dayWage, traitNeed, hoursLeft, takesHour, eat: booked('food', eat), train, setAuto, chapter, allDone, fundOpen, fundWeek, fundPays, fundValue, fundPut: booked('fund', fundPut), fundTake: booked('fund', fundTake), fundMix, meet, hiding, index, busy, planRoom, deskPlace, deskOf, deskPct, deskTop, KINDS, letsValue, letRent, letPay, saveCut, mortRate, refinance, dayPay, dayInterest, dueIn, short: booked('trade', short), shortOf: short0, collect: booked('let', collect), sellLet: booked('home', sellLet), canLet, buyLet: booked('home', buyLet),
+    hunger, level, traitLevel, foodNight, deskKeep, deskShare, things, menu, feastOk, dishGains, HABITS, BODY, tired, dull, canDo, TOOLS, TOOLAT, knows, macd, rsi, known, canHome, canLogin, readInside, learned, signs, sway, analyst, taxBill, taxOn, taxed, powerBill, powerList, powerDue, powerTry, signPower, workPay, dayWage, traitNeed, hoursLeft, takesHour, eat: booked('food', eat), order: booked('food', order), deliveryMenu, deliveryFee, train, setAuto, chapter, allDone, fundOpen, fundWeek, fundPays, fundValue, fundPut: booked('fund', fundPut), fundTake: booked('fund', fundTake), fundMix, meet, hiding, index, busy, planRoom, deskPlace, deskOf, deskPct, deskTop, KINDS, letsValue, letRent, letPay, saveCut, mortRate, refinance, dayPay, dayInterest, dueIn, short: booked('trade', short), shortOf: short0, collect: booked('let', collect), sellLet: booked('home', sellLet), canLet, buyLet: booked('home', buyLet),
     newGame, nextDay: booked('event', nextDay), choose: booked('event', choose), choiceState, eventOf, fill, scaleCash, eventCash, idxValue, idxMax, idxOpen: booked('trade', idxOpen), idxClose: booked('trade', idxClose),
     buy: booked('trade', buy), close: booked('trade', close), closeAll: booked('trade', closeAll), rentPlan, sellForRent: booked('trade', sellForRent), maxAdd, canTrade, repay: booked('debt', repay), invest: booked('plan', invest), work: booked('cafe', work), shiftPay, broke, night, shut, toEvening, noShift, access, meetChair, seeLab, missionList, startTrial: booked('test', startTrial), trialPnl, startShift, setDesk, setSize, setStop, flashPick: booked('desk', flashPick), canPlay, chipsOf, chipsLeft, deskStake, deskNext: booked('desk', deskNext), deskOdds, deskSize, deskPart, deskBase, deskShare, buyHome: booked('home', buyHome), homeTerms, payLoan: booked('loan', payLoan), homeCost, homeValue, upgrade: booked('skill', upgrade), skillCost, instinct,
     guess, scan, clueText, peekText, setCreatorPost, activeMissions, keepPlaying,

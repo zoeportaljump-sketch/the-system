@@ -68,6 +68,7 @@
     const line = (r, i) => `<li class="${r.me ? 'mine' : ''}${r.ghost ? ' ghost' : ''}${r.cast ? ' cast' : ''}"><b>${place(r, i)}</b><span>${esc(r.name)}<small>${r.ghost ? L('Only you see this line', '淨係你自己見到') : r.cast ? L('Character', '遊戲角色') : L('Day ', '第 ') + int(r.day) + L('', ' 日')}</small></span><b>${usd(r.worth)}</b></li>`;
     el.innerHTML = `<h2>${L('Richest people', '富豪榜')}</h2><div class="list"><ol class="num">${rows.map(line).join('')}</ol>
       ${!board || !cloud ? '' : on ? `<button type="button" class="quit" data-act="board-leave">${L('Take me off', '退出排行榜')}</button>` : `<button type="button" class="btn line2" data-act="board-ask">${L('Show me to everybody', '我要上榜')}</button>`}</div>`;
+    if (sheet.open && sheet.querySelector('.richapp')) sheet.innerHTML = openSheet();
   }
   async function loadBoard(now) {
     if (!(cloud || reader) || (!now && Date.now() - boardAt < 5 * 60000)) return;
@@ -619,6 +620,7 @@
     $('dark').innerHTML = dark ? '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4" fill="currentColor"/><path d="M10 1v3M10 16v3M1 10h3M16 10h3M3.600 3.600l2.100 2.100M14.300 14.300l2.100 2.100M3.600 16.400l2.100-2.100M14.300 5.700l2.100-2.100" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' : '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 12.500A7.500 7.500 0 0 1 7.500 3 7.500 7.500 0 1 0 17 12.500z" fill="currentColor"/></svg>';
     drawAccount(); drawBoard(); $('reset').textContent = L('Reset', '重玩'); $('lives').hidden = TEST; $('lives').textContent = L(`Life ${SLOT}. Switch or start another`, `人生 ${SLOT}：轉或者開新人生`); $('move').textContent = L('Play on another phone or computer', '搬進度去電話或者另一部機');
     $('skills').textContent = L('Abilities', '能力');
+    const ph = $('phone'); ph.hidden = s.phase !== 'free'; $('bar').classList.toggle('four', !ph.hidden); ph.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v20H7z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10.500 18.500h3" stroke="currentColor" stroke-width="2"/></svg>${L('Phone', '電話')}${s.power.on ? '' : '<i></i>'}`;
     $('debt').textContent = s.phase === 'free' && !s.debt ? L('Invest', '投資') : L('Debt', '還債');
     $('privacy').textContent = L('Privacy', '私隱說明'); $('fine').textContent = L('Virtual money only. Nothing here can be bought or cashed out. All THR posts and viewer numbers are test data.', '全部係虛擬錢，唔可以用真錢買，亦唔可以提現。所有 THR 帖同觀看人數都係測試數據。');
     drawRoom(); drawStats(); drawHold(); drawPerf(); drawFeed(); drawMarket(); drawThr(); drawMissions();
@@ -632,9 +634,33 @@
     }
   }
 
+  /* ---------- the phone: apps you can open anywhere ---------- */
+  let onPhone = false; // this sheet was opened from the phone, so it shows a way back
+  const ICON = {
+    home: '<path d="M8 22 24 9l16 13v18H28V29h-8v11H8z" fill="#fff"/>',
+    food: '<path d="M9 23h30c0 9-5 15-15 15S9 32 9 23zM8 40h32v3H8z" fill="#fff"/><path d="M18 8q-4 4 0 8M25 8q-4 4 0 8M32 8q-4 4 0 8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
+    call: '<path d="M15 7l6 9-4 5c2 5 5 8 10 10l5-4 9 6c-1 6-5 9-10 8C18 38 9 29 7 17c-1-5 2-9 8-10z" fill="#fff"/>',
+    bank: '<path d="M6 19 24 8l18 11v3H6zM10 25h5v11h-5zM21.500 25h5v11h-5zM33 25h5v11h-5zM6 38h36v4H6z" fill="#fff"/>',
+    power: '<path d="M27 5 11 27h11l-3 16 18-24H26z" fill="#15161c"/>',
+    rich: '<path d="M14 8h20v10a10 10 0 0 1-20 0zM22 28h4v7h-4zM15 35h18v5H15z" fill="#15161c"/><path d="M14 11H7c0 7 3 10 8 11M34 11h7c0 7-3 10-8 11" fill="none" stroke="#15161c" stroke-width="3"/>',
+    car: '<path d="M7 26l5-11h24l5 11v11h-6v-4H13v4H7z" fill="#fff"/><circle cx="14" cy="28" r="3" fill="#5b6172"/><circle cx="34" cy="28" r="3" fill="#5b6172"/>',
+    shirt: '<path d="M17 8l7 4 7-4 11 8-5 8-4-3v19H15V21l-4 3-5-8z" fill="#fff"/>'
+  };
+  const APPS = () => [
+    ['home', '#1f8a5b', L('Homes', '地產'), 'browse-homes'], ['food', '#e2552b', L('Food', '外賣'), 'phone-food'], ['call', '#2aa84a', L('Calls', '打電話'), 'phone-calls'],
+    ['bank', '#2b5fd0', L('My bank', '我的銀行'), 'browse-bank'], ['power', '#ffd93b', L('Electricity', '電費'), 'open-power', !s.power.on], ['rich', '#f2b632', L('Rich list', '富豪榜'), 'phone-rich'],
+    ['car', '#5b6172', L('Cars', '買車'), 'browse-soon', false, 'cars'], ['shirt', '#5b6172', L('Clothes', '買衫'), 'browse-soon', false, 'clothes']
+  ];
+  const phoneSheet = () => `<div class="phone"><div class="pbar num"><b>${L('Day ', '第 ')}${s.day}${L('', ' 日')} · ${E.night(s) ? L('PM', '夜晚') : L('AM', '日頭')}</b><button type="button" class="x" data-act="close-sheet">${L('Put away', '收起')}</button></div>
+    <p class="pcash num"><small>${L('Cash', '現金')}</small>${usd(s.cash)}</p>
+    <div class="apps">${APPS().map(([k, c, name, act, dot, soon]) => `<button type="button" data-act="${act}"${soon ? ` data-id="${soon}"` : ''}><span class="icon${soon ? ' soon' : ''}" style="background:${c}"><svg viewBox="0 0 48 48" aria-hidden="true">${ICON[k]}</svg>${dot ? `<i title="${L('Needs you', '要你處理')}"></i>` : ''}</span>${name}${soon ? `<small>${L('Not open yet', '未開')}</small>` : ''}</button>`).join('')}</div></div>`;
+  const deliverySheet = () => head(L('Food delivery', '外賣'), L('Cash ', '現金 ') + usd(s.cash)) + `<p>${foodWord()}${L('.', '。')}</p>` + E.deliveryMenu(s).slice().reverse().map(x => { const fee = E.deliveryFee(x), all = x.price * 100 + fee; return `<div class="skill dish"><div><b>${tr(x.name)}</b><div class="soft num" style="font-size:14px">${L(`Fills you by ${x.fill}%`, `充 ${x.fill}% 飽肚`)}<br>${L(`${usd(x.price * 100)} + ${usd(fee)} delivery`, `${usd(x.price * 100)} + 運費 ${usd(fee)}`)}</div></div><div class="num"><button type="button" class="btn" data-act="order" data-id="${x.id}" ${s.cash < all || !E.playing(s) ? 'disabled' : ''}>${usd(all)}</button></div></div>`; }).join('') + `<p class="soft" style="font-size:14px">${L('Delivery only fills you. For Elegance points, eat at the cafe yourself.', '外賣淨係飽肚。想加氣質，就要親自去茶餐廳食。')}</p>`;
+  const callSheet = () => head(L('Calls', '打電話'), L('Ask how right they are today', '問下佢哋今日幾準')) + (E.canHome(s) ? callList() + `<p class="soft" style="font-size:14px">${L('A low number helps too: do the opposite of what they say.', '數字低都有用：同佢講嘅相反咁買。')}</p>` : `<p>${LOCK} ${L(`They only give you their number once you are "${tr(C.desk.ranks[E.T.homeRank])}" at the bank. Until then, find them there.`, `喺銀行升到「${tr(C.desk.ranks[E.T.homeRank])}」，佢哋先會畀電話你。之前就要去銀行搵佢哋。`)}</p>`);
+  const richSheet = () => head(L('Rich list', '富豪榜')) + `<div class="richapp">${$('board').innerHTML.replace(/<h2>.*?<\/h2>/, '') || `<p>${L('No connection.', '連唔到線。')}</p>`}</div>`;
+
   /* ---------- sheets ---------- */
   function openWith(fn) {
-    openSheet = fn; sheet.innerHTML = fn(); readAll(sheet);
+    openSheet = () => (onPhone && fn !== phoneSheet ? `<button type="button" class="tophone" data-act="open-phone">‹ ${L('Phone', '電話')}</button>` : '') + fn(); sheet.innerHTML = openSheet(); readAll(sheet);
     if (!sheet.open) {
       const top = $('stats').offsetTop + $('stats').offsetHeight + 14; // at the computer the room stays in sight above the sheet
       if (view === 'pc' && window.scrollY < top) window.scrollTo(0, top);
@@ -642,7 +668,7 @@
     }
     sheet.scrollTop = 0;
   }
-  sheet.addEventListener('close', () => { if (sheet.open) return; openSheet = null; document.body.appendChild(toastEl); });
+  sheet.addEventListener('close', () => { if (sheet.open) return; openSheet = null; onPhone = false; document.body.appendChild(toastEl); });
   sheet.addEventListener('click', e => { if (e.target === sheet) { const b = sheet.getBoundingClientRect(); if (e.clientY < b.top || e.clientX < b.left || e.clientX > b.right) sheet.close(); } });
   const head = (title, sub) => `<div class="head"><div><h2>${title}</h2>${sub ? `<div class="soft num">${sub}</div>` : ''}</div><button type="button" class="x" data-act="close-sheet">${L('Close', '關閉')}</button></div>`;
 
@@ -1035,7 +1061,10 @@
     return `<span class="means num ${Math.abs(rise - 50) < 5 ? '' : rise > 50 ? 'up' : 'down'}">${Math.abs(rise - 50) < 5 ? L('So: close to a coin flip', '即係：差唔多擲銀仔') : rise > 50 ? L(`So: about ${k}% to rise`, `即係：約 ${k}% 機會升`) : L(`So: about ${k}% to fall`, `即係：約 ${k}% 機會跌`)}</span>`;
   }
   const heard = (x, i) => { const v = x.step && (x.told || []).find(k => k.t === i); return !v || v.ok === null ? '' : `<p class="heard ${v.ok ? 'up' : 'down'}">${v.ok ? '✓' : '✗'} ${L('Last time: ', '上一輪：')}${tr(C.desk.sources[v.src].name)}${v.ok ? L(' was right', '講啱咗') : L(' was wrong', '講錯咗')}</p>`; };
+  // Working from home: phone the three people instead of looking for them in the bank
+  const callList = () => C.desk.sources.map((c, i) => `<div class="src">${World.face(i)}<b>${tr(c.name)}</b>${s.today.met[i] ? `<span class="num ${s.desk.right[i] >= .55 ? 'up' : s.desk.right[i] <= .45 ? 'down' : ''}">${L(`right ${rightNow(i)}%`, `${rightNow(i)}% 準`)}</span>` : `<button type="button" class="call" data-act="call-src" data-i="${i}" aria-label="${L('Phone ', '打電話俾')}${tr(c.name)}">${L('Phone', '打電話')}</button>`}</div>`).join('');
   const labHint = () => { // who you have not asked yet today
+    if (view !== 'shop' && E.canHome(s)) return s.today.met.every(Boolean) ? '' : `<section class="panel mb"><h3>${L('How right are they today?', '今日邊個準？')}</h3>${callList()}</section>`;
     const lost = !(s.today.met[1] && s.today.met[2]), out = [];
     if (!s.today.met[0]) out.push(E.access(s, 'r') ? L('Research tells you its own number. Look in there first.', '研究部今日準唔準，入去問下就知。') : L('Research opens when you are promoted, or at Market Instinct 3.', '研究部要升職，或者市場直覺 3 級先入得。'));
     if (lost) out.push(L('The printer guy (yellow shirt) and the nephew (dark glasses) stand somewhere else every day. Find them in the bank to see how often they are right.', '影印機同事（黃衫）同老細個姪仔（戴黑超）日日企唔同位。喺銀行搵到佢哋，先知今日幾準。'));
@@ -1159,7 +1188,7 @@
       <section class="panel secret"><h3>${L('Inside information', '內幕消息')}<span>${tip ? tip.t : ''}</span></h3>${!home ? `<p class="soft">${LOCK} ${L(`Opens at ${next}`, `升到「${next}」解鎖`)}</p>` : tip ? `<p class="big">${L('“', '「')}${L(...INSIDE[tip.t][tip.up ? 'up' : 'down'][tip.line])}${L('”', '」')}</p><p class="num soft">${INFO[tip.who]()}${L(`, right ${Math.round(E.T.insideRight[tip.who] * 100)}% of the time`, `，${Math.round(E.T.insideRight[tip.who] * 100)}% 準`)}</p><p class="${tip.up ? 'up' : 'down'}"><b>${tip.up ? L(`${tip.t} may jump tomorrow`, `${tip.t} 聽日可能大升`) : L(`${tip.t} may drop tomorrow`, `${tip.t} 聽日可能大跌`)}</b></p>` : `<p class="soft">${L('Nobody called today. It comes about two days in five.', '今日冇人打嚟。大約五日有兩日會有。')}</p>`}</section></div>
       <section class="panel amain"><div class="atabs num" role="tablist">${['IDX', ...E.COMPANIES].map(tab).join('')}</div>${s.hist.BRD.length > 1 ? candles(key, true) : ''}${key === 'IDX' ? '' : gutLine(key, true)}
         <button type="button" class="btn go" ${key === 'IDX' ? 'data-act="open-index"' : `data-act="open-trade" data-t="${key}"`}>${key === 'IDX' ? L('Bet on the index', '買賣大市指數') : L(`Trade ${key}`, `買賣 ${key}`)}</button></section>
-      <section class="panel awork"><h3>${L('Work from home', '喺屋企開工')}<span class="num">${home ? usd(E.deskSize(s)) : ''}</span></h3>${!home ? `<p class="soft">${LOCK} ${L(`Opens at ${next}`, `升到「${next}」解鎖`)}</p>` : `<p>${L('The same shift as at the bank, without the walk.', '同喺銀行返工一樣，唔使行過去。')}</p><p class="num">${L('Research today: ', '研究部今日：')}${s.today.met[0] ? `<b>${L(`right ${rightNow(0)}%`, `${rightNow(0)}% 準`)}</b>` : `<button type="button" class="link" data-act="call-lab">${L('Phone and ask', '打電話去問')}</button>`}</p>${why ? `<p class="hint"><b>${tr(why)}</b></p>${answerBtn()}` : ''}<button type="button" class="btn line2" data-act="desk-start" ${why ? 'disabled' : ''}>${L('Start the shift', '開工')}<small class="num">+${usd(E.deskBase(s))}</small></button>`}</section></div></div>`;
+      <section class="panel awork"><h3>${L('Work from home', '喺屋企開工')}<span class="num">${home ? usd(E.deskSize(s)) : ''}</span></h3>${!home ? `<p class="soft">${LOCK} ${L(`Opens at ${next}`, `升到「${next}」解鎖`)}</p>` : `<p>${L('The same shift as at the bank, without the walk.', '同喺銀行返工一樣，唔使行過去。')}</p>${callList()}${why ? `<p class="hint"><b>${tr(why)}</b></p>${answerBtn()}` : ''}<button type="button" class="btn line2" data-act="desk-start" ${why ? 'disabled' : ''}>${L('Start the shift', '開工')}<small class="num">+${usd(E.deskBase(s))}</small></button>`}</section></div></div>`;
   }
   const jobSheet = () => {
     if (s.desk.shift) return deskBoard();
@@ -1564,7 +1593,7 @@
     },
     'bank-login': () => { bankIn = s.day; E.readInside(s); save(); draw(); sheet.scrollTop = 0; },
     'app-key': d => { appKey = d.t; draw(); },
-    'call-lab': () => { const r = E.meet(s, 0); if (!r.ok) return toast(r.msg); save(); draw(); },
+    'call-src': d => { const r = E.meet(s, +d.i); if (!r.ok) return toast(r.msg); save(); draw(); },
     'chart-sw': d => { if (!E.knows(s, d.k)) return toast(L(`Reach ${C.desk.ranks[E.TOOLAT[d.k]]} at the bank to learn this.`, `銀行升到「${tr(C.desk.ranks[E.TOOLAT[d.k]])}」就識用。`)); chartOn[d.k] = !chartOn[d.k]; try { localStorage.setItem('system-game-charts2', JSON.stringify(chartOn)); } catch (e) {} draw(); },
     'browse-soon': d => openWith(() => { const [, url, title, text, art] = SOON[d.id](); return site(`<div class="soon"><svg viewBox="0 0 320 150" aria-hidden="true"><path d="M0 0h320v150H0z" fill="#2b2f3b"/><path d="M0 134h320v16H0z" fill="#1d2029"/>${art}<path d="M148 88v-9a12 12 0 0 1 24 0v9" fill="none" stroke="#fff" stroke-width="5"/><path d="M140 88h40v30h-40z" fill="#ffd93b"/><path d="M160 98v9" stroke="#15161c" stroke-width="5" stroke-linecap="round"/></svg><h2>${title}</h2><p class="soft">${text}</p></div>`, url); }),
     'dark': () => { // a white page turns black with the rest, and back. A colour you picked stays.
@@ -1581,6 +1610,9 @@
     'auto-step': d => { auto[d.k] = Math.max(0, Math.min(E.T.traitDay, auto[d.k] + +d.d)); draw(); },
     'auto-save': () => after(E.setAuto(s, auto), L('Saved. Starts tonight.', '儲存咗，今晚開始。')),
     'auto-stop': () => { const r = E.setAuto(s, null); auto = null; after(r, L('Routine stopped', '日常停咗')); },
+    'open-phone': () => { onPhone = true; openWith(phoneSheet); },
+    'phone-food': () => openWith(deliverySheet), 'phone-calls': () => openWith(callSheet), 'phone-rich': () => { openWith(richSheet); loadBoard(); },
+    'order': d => { const x = foodOf(d.id), r = E.order(s, d.id); if (!r.ok) return toast(tr(r.msg)); after(r, [L('Delivered', '外賣到') + L(': ', '：') + tr(x.name), '-' + usd(r.price), foodWord()].join(L('. ', '。'))); },
     'eat': d => {
       const x = foodOf(d.id), r = E.eat(s, d.id); if (!r.ok) return toast(tr(r.msg));
       sheet.close(); after(r); const done = [tr(x.name), '-' + usd(r.price), foodWord(), gained(r.train), ...r.gains.map(gained)].filter(Boolean).join(L('. ', '。'));
