@@ -388,12 +388,12 @@ const SG_CONTENT = {
 
   skills: {
     instinct: { name: 'Market Instinct', cost: [60, 160, 380, 800, 1500], what: [
-      'You feel nothing. Yet.',
-      'Shows the chance each company rises tomorrow. Usually within ±18%.',
+      'You only see what the analysts say. They are mostly guessing.',
+      'The analyst ratings go away. You see the chance each company rises tomorrow, usually within ±18%.',
       'Clearer. Usually within ±13%.',
       'Sharp. Usually within ±8%.',
       'Very sharp. Usually within ±4%.',
-      'You see the true odds. Odds, not certainty.'] },
+      'Your gut is as sharp as it gets. Odds, not certainty.'] },
     nerve: { name: 'Nerve', cost: [80, 180, 350, 800, 1500], what: [
       'Max 40% of your worth in one stock. THR: 5%.',
       'Max 55% in one stock. THR: 10%.',
@@ -466,7 +466,7 @@ const SG_CONTENT = {
   plans: [
     { id: 'deposit', name: 'Fixed deposit', days: 7, p: 1, win: 0.2, lose: 0 },
     { id: 'bond', name: 'Bond fund', days: 7, p: 0.8, win: 0.35, lose: -0.1 },
-    { id: 'gamble', name: 'Go-for-it fund', days: 14, p: 0.55, win: 1.5, lose: -0.4 }
+    { id: 'gamble', name: 'Go-for-it fund', days: 7, p: 0.55, win: 1.5, lose: -0.4 }
   ],
   // Food. at = where you get it. price in dollars. fill = how much it fills you: 20 is one day. Dear meals show up as you get richer.
   food: [
@@ -491,12 +491,13 @@ const SG_CONTENT = {
   traits: {
     fit: { name: 'Fitness', by: ['pool'] }, charm: { name: 'Elegance', by: ['piano'] }, calm: { name: 'Calm', by: ['bath', 'tv', 'air', 'bar'] }
   },
+  // week = [usual, spread] of a whole week with dividends, measured from the game's own nights. The portfolio page shows it.
   // The portfolio. pays = dividend a day. move = [usual, spread] a day; index and tech follow the prices of this game.
   funds: [
-    { id: 'bond', name: 'Bond ETF', text: 'Hardly moves. Pays well.', pays: 0.009, move: [0.0005, 0.003] },
-    { id: 'reit', name: 'Property ETF', text: 'Flats and offices. Moves a little.', pays: 0.009, move: [0.001, 0.015] },
-    { id: 'index', name: 'Market ETF', text: 'Follows the market index.', pays: 0.004 },
-    { id: 'tech', name: 'Tech ETF', text: 'Half ZAP, half GLM. No dividend, wild swings.', pays: 0 }
+    { id: 'bond', name: 'Bond ETF', text: 'Hardly moves. Pays well.', pays: 0.009, move: [0.0005, 0.003], week: [0.067, 0.008] },
+    { id: 'reit', name: 'Property ETF', text: 'Flats and offices. Moves a little.', pays: 0.009, move: [0.001, 0.015], week: [0.07, 0.041] },
+    { id: 'index', name: 'Market ETF', text: 'Follows the market index, and grows a little on top.', pays: 0.004, grow: 0.004, week: [0.104, 0.094] },
+    { id: 'tech', name: 'Tech ETF', text: 'Half ZAP, half GLM. Grows fastest, no dividend, wild swings.', pays: 0, grow: 0.01, week: [0.197, 0.352] }
   ],
   mixes: [
     { id: 'calm', name: 'Cautious', mix: [60, 30, 10, 0] },
@@ -513,7 +514,10 @@ const SG_CONTENT = {
     { id: 'safe', name: 'End the day with enough cash for rent', reward: 15, night: true },
     { id: 'calm', name: 'Do not buy or sell today', reward: 15, night: true },
     { id: 'zap', name: 'Earn money on ZAP tonight', reward: 30, night: true },
-    { id: 'short', name: 'Earn money on a short tonight', reward: 35, night: true }
+    { id: 'short', name: 'Earn money on a short tonight', reward: 35, night: true },
+    // Only while you are in debt: small steps that teach the game
+    { id: 'guess', name: 'Guess THR, right or wrong', reward: 15, debt: true },
+    { id: 'news', name: 'Read the news and buy or short that stock', reward: 20, debt: true }
   ]
 };
 

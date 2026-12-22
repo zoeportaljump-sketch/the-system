@@ -261,7 +261,7 @@ const SG_YUE = (function () {
     clues: [null, '讀書會得九個人。兩個有電話。', '嗰個寵物專頁有 400 萬人 follow，晚晚轉帖。', '半夜 3:40。差唔多冇人醒住睇。',
       '今個禮拜天氣節目應承咗。今晚播。', null, '條 link 壞咗。啲人走咗。唔會返嚟。', null, '食晏時間。個個都碌緊電話。', null, null, '九集之一。啲人會等第九集。', null, '學生電台中午喺每間飯堂播。', null, '獎品係擁抱。啲人即刻掃走。', null, null, '新聞車今晚直播。隻白鴿係頭條。', null, '個個都有業主。個個都 tag 緊。', null, null, '今晚有大波。冇人碌電話。', null, null, '考試週。成間學校都逃避緊溫書。', '冇相。得個灰色格。', null, null],
     skills: {
-      instinct: ['市場直覺', '你乜都感覺唔到。暫時。', '見到每間公司聽日升嘅機會。通常準到 ±18%。', '清楚啲。通常準到 ±13%。', '敏銳。通常準到 ±8%。', '非常敏銳。通常準到 ±4%。', '你見到真正機會率。係機會，唔係保證。'],
+      instinct: ['市場直覺', '淨係睇到分析師評級。佢哋多數靠估。', '分析師評級會消失，換做聽日升嘅機率。通常準到 ±18%。', '清楚啲。通常準到 ±13%。', '敏銳。通常準到 ±8%。', '非常敏銳。通常準到 ±4%。', '直覺去到最準。係機會，唔係保證。'],
       nerve: ['膽量', '一隻股票最多佔你身家 40%。THR 最多 5%。', '一隻股票最多 55%。THR 最多 10%。', '一隻股票最多 70%。THR 最多 20%。', '最多 80%，THR 最多 30%。解鎖沽空：跌價都賺到錢。', '一隻股票最多 90%。THR 最多 40%。', '最多 100%，THR 最多 50%。冇安全帶。'],
       tongue: ['口才', '人哋開幾多你俾幾多。', '租金 -10%。多啲事件選項。', '租金 -18%。再多啲選項。', '租金 -26%。所有選項。', '租金 -34%。', '租金 -42%。業主仲多謝你。']
     },
@@ -277,18 +277,18 @@ const SG_YUE = (function () {
       ]
     },
     plans: ['定期存款', '債券基金', '搏一搏基金'],
-    daily: ['今日買任何一隻股票', '今日賣股票賺到錢', '今日還 ${100} 債', '估中今晚 THR 升定跌', '今晚賺到錢', '今晚揸住 3 隻唔同股票', '今日收工前留夠現金交租', '今日唔買唔賣', '今晚喺 ZAP 賺到錢', '今晚沽空賺到錢']
+    daily: ['今日買任何一隻股票', '今日賣股票賺到錢', '今日還 ${100} 債', '估中今晚 THR 升定跌', '今晚賺到錢', '今晚揸住 3 隻唔同股票', '今日收工前留夠現金交租', '今日唔買唔賣', '今晚喺 ZAP 賺到錢', '今晚沽空賺到錢', '估今晚 THR 升定跌，估錯都得', '睇今日新聞，買或者沽嗰隻股票']
   };
 
   // Messages from the rules, and money that arrives later.
   const map = {
     'Put in at least $1,000.': '最少放 $1,000。',
     'Bond ETF': '債券 ETF', 'Hardly moves. Pays well.': '好少郁，派息多。', 'Property ETF': '地產 ETF', 'Flats and offices. Moves a little.': '住宅同寫字樓，細升細跌。',
-    'Market ETF': '大市 ETF', 'Follows the market index.': '跟住大市指數升跌。', 'Tech ETF': '科技 ETF', 'Half ZAP, half GLM. No dividend, wild swings.': 'ZAP 同 GLM 各一半。冇派息，大上大落。',
+    'Market ETF': '大市 ETF', 'Follows the market index, and grows a little on top.': '跟住大市指數升跌，另外慢慢增長。', 'Tech ETF': '科技 ETF', 'Half ZAP, half GLM. Grows fastest, no dividend, wild swings.': 'ZAP 同 GLM 各一半。增長最快，冇派息，大上大落。',
     'Instant noodles, two eggs': '公仔麵加雙蛋', 'Steak and red wine': '煎牛扒配紅酒', 'Lobster dinner for one': '一人龍蝦大餐', 'A private chef cooks tonight': '私人大廚上門煮', 'A three-star kitchen moves in': '米芝蓮三星成個廚房搬嚟',
     'Pineapple bun and milk tea': '菠蘿油配奶茶', 'Luncheon meat and egg noodles': '餐蛋麵', 'Roast pork rice': '叉燒飯', 'The dish that is not on the menu': '餐牌冇寫嗰味餸', 'Whole abalone set': '原隻鮑魚套餐', 'Book the whole cafe for your colleagues': '包起成間茶餐廳，請全銀行同事食飯',
     'Iced lemon tea and peanuts': '凍檸茶配花生', 'Cocktail and a small burger': '雞尾酒配迷你漢堡', 'Old whisky and wagyu': '陳年威士忌配和牛', 'Wine from the year you were born': '你出世嗰年嘅紅酒', 'The best bottle in the city': '全城最正嗰支酒',
-    'Fitness': '體能', 'Elegance': '氣質', 'Calm': '定力', 'You are full.': '你好飽，食唔落喇。',
+    'Fitness': '體能', 'Elegance': '氣質', 'Calm': '定力', 'You are full.': '你好飽，食唔落喇。', 'Not enough hours left for a shift today.': '今日淨低嘅時間唔夠返一更。',
     'Cautious': '穩健', 'Balanced': '平衡', 'Aggressive': '進取',
     'Your Nerve is too low.': '膽量未夠。',
     'The tea shop has a queue. Your share just came in.': '奶茶舖日日排長龍。你份錢到咗。',
@@ -310,8 +310,10 @@ const SG_YUE = (function () {
     'You already own this or better.': '你已經有呢間或者更好嘅。',
     'Pick at least $10.': '最少放 $10。', 'Too many plans at once.': '同時做得太多計劃。', 'Pay off your home first.': '供晒而家間屋先。', 'Clear the debt first.': '還清債務先。',
     'Nothing to choose.': '冇嘢要揀。', 'Not enough cash': '現金唔夠', 'The bank locks at most 40% of your worth.': '銀行最多收你身家四成。', 'Not enough cash.': '現金唔夠。',
+    'No power. Sign with Glimmer Labs first.': '冇電。要先同微光實驗室簽約。', 'The power is off. Pay the electricity bill first.': '停咗電。要交咗電費先。',
     'This run is over.': '呢局完咗。', 'Answer the System first.': '覆咗系統先。', 'No trading today.': '今日冇得買賣。',
     'Unknown stock.': '冇呢隻股票。', 'Pick at least 1 share.': '最少揀 1 股。', 'Shorting needs Nerve 3.': '沽空要膽量 3 級。',
+    'Answer the news first.': '先決定條突發新聞點做。', 'All the money is in use. Make another bet smaller first.': '本金用晒，減輕另一隻先。',
     'Close your short first.': '平咗個沽空倉先。', 'Sell your shares first.': '賣咗手上啲股先。',
     'Over your cash or your Nerve limit.': '超出現金或者膽量上限。', 'You have none.': '你冇揸到。',
     'You do not have that many.': '你冇咁多。', 'Pick an amount.': '揀個銀碼。', 'That is more than you owe.': '多過你爭嘅數。',

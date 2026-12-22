@@ -277,7 +277,7 @@ const Room = (function () {
       svg.setAttribute('viewBox', from.map((v, i) => v + (to[i] - v) * k).join(' ')); svg.style.height = h0 + (r.height - h0) * k + 'px'; el.style.transform = `translateY(${up * (1 - k)}px)`; frame = requestAnimationFrame(step); };
     svg.setAttribute('viewBox', from.join(' ')); svg.style.height = h0 + 'px'; el.style.transform = `translateY(${up}px)`; frame = requestAnimationFrame(step); end = setTimeout(stop, 2500);
   }
-  function draw({ words, alert, trend, look, night, using, shut }) { // words come from ui.js, already in the right language
+  function draw({ words, alert, trend, look, night, using, shut, nopower }) { // words come from ui.js, already in the right language
     const el = scene.box();
     if (look + ' ' + night !== shown) {
       shown = look + ' ' + night; FULL = view(look); via = {};
@@ -295,7 +295,7 @@ const Room = (function () {
     for (const x of ['bed', 'door', 'pc', 'out']) el.querySelector('.spot.' + x + ' span').textContent = words[x];
     zoom(using);
     el.classList.toggle('alerted', alert);
-    el.classList.toggle('falling', trend < 0); el.classList.toggle('flat', !!shut);
+    el.classList.toggle('falling', trend < 0); el.classList.toggle('flat', !!shut); el.classList.toggle('nopower', !!nopower);
   }
   function sleep(done) {
     scene.walk('bed', () => {
@@ -349,7 +349,7 @@ const Shop = (function () {
       let o = shell({ bg: '#3b2a30', left: '#dcebdc', right: '#eef5e6', floor: '#f1e8d4', line: '#7fb39a', tiles: true, trim: '#2f8a63', door: '#a8433a' });
       const menu = (x, c) => `<rect x="${x}" width="17" height="46" fill="${c}"/><path d="M${x + 4} 6h9M${x + 4} 12h9M${x + 4} 18h9M${x + 4} 24h9M${x + 4} 30h9M${x + 4} 36h6" stroke="#3b2a30" stroke-width="2"/>`;
       o += faceX(0, 6.8, 92, menu(0, '#ffe3a0') + menu(22, '#fff') + menu(44, '#ffc2b0') + menu(66, '#fff') + menu(88, '#ffe3a0'));
-      o += faceY(3.6, 0, 92, '<rect width="94" height="24" fill="#c8303f"/><path d="M8 7h16v7q0 5-5 5h-6q-5 0-5-5zM24 9h5v6h-5" fill="none" stroke="#fff" stroke-width="2.400"/><path d="M38 8h46M38 15h34" stroke="#ffe3a0" stroke-width="3"/>');
+      o += faceY(3.6, 0, 92, '<rect width="94" height="24" fill="#c8303f"/><path d="M8 7h16v7q0 5-5 5h-6q-5 0-5-5zM24 9h5v6h-5" fill="none" stroke="#fff" stroke-width="2.400"/><text x="61" y="18.500" font-family="system-ui, sans-serif" font-weight="800" font-size="18" text-anchor="middle" fill="#ffe3a0">BRD</text>');
       o += npc(6.4, .95, '#f6f1e6', '#4a4a52', '<path d="M-9 156h18v20h-18z" fill="#c8d6e8"/>', true);
       o += shadow(4.6, 1.6, 3.4, 1.4) + box(4.6, 1.4, 0, 3, 1, 27, '#c4563a') + box(4.5, 1.3, 27, 3.2, 1.2, 4, '#e9edf0') + box(4.7, 1.45, 31, .8, .75, 22, '#b9c3cc') + box(4.8, 1.55, 53, .6, .55, 4, '#8f9aa6') + box(7.1, 1.6, 31, .35, .35, 7, '#fff') + box(6.6, 1.8, 31, .35, .35, 7, '#fff');
       // booths: one regular customer

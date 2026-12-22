@@ -30,8 +30,8 @@ const Town = (function () {
   // The dearer the home, the shorter the trip to work. The Peak comes with a car.
   // On foot you keep to the pavement and cross at the stripes. By car you take the road.
   const UP = 8.7, DOWN = 11.15, CROSS = [7.45, 10.35, 16.45, 19.35];
-  const FOOT = { peak: [7.6, 8.6], bank: [14.6, UP], cafe: [21, UP], sea: [24.4, UP], walkup: [5.9, DOWN], rent: [2.2, DOWN], agent: [21.4, DOWN] };
-  const NODE = { peak: [5.35, 6.5, 20], bank: [14.6, 9.3], cafe: [21, 9.3], sea: [24.4, 9.3], walkup: [5.9, 10.5], rent: [2.2, 10.5], agent: [21.4, 10.5] };
+  const FOOT = { peak: [7.6, 8.6], bank: [21.2, UP], cafe: [14.6, UP], sea: [24.4, UP], walkup: [5.9, DOWN], rent: [2.2, DOWN], agent: [21.4, DOWN] };
+  const NODE = { peak: [5.35, 6.5, 20], bank: [21.2, 9.3], cafe: [14.6, 9.3], sea: [24.4, 9.3], walkup: [5.9, 10.5], rent: [2.2, 10.5], agent: [21.4, 10.5] };
   let car = false; const PLACE = {}, place = () => { for (const k in NODE) PLACE[k] = at(...(car ? NODE : FOOT)[k]); }; place();
   const roadX = k => k === 'peak' ? 8.9 : NODE[k][0];
   // The road up is a U: one arm up the side of the hill, a round bend at the back, the other arm to the front of the house.
@@ -55,7 +55,7 @@ const Town = (function () {
   };
   scene.faster = WALK / DRIVE;
   const area = (x, y, w, d, h, low = 0) => { const l = at(x, y + d)[0], r = at(x + w, y)[0], t = at(x, y, h)[1], b = at(x + w, y + d, low)[1]; return [l, t, r - l, b - t]; };
-  const RECT = { peak: area(.7, .6, 4.4, 3.8, 52, 20), bank: area(12.6, 5, 3.4, 3, 50), cafe: area(19.7, 5.6, 2.6, 2.4, 34), sea: area(23, 5.3, 2.7, 2.6, 122, 20), walkup: area(4.6, 12.4, 2.5, 2.6, 38), rent: area(.9, 12.4, 2.6, 2.6, 48), agent: area(19.9, 12, 2.8, 2.6, 25) };
+  const RECT = { peak: area(.7, .6, 4.4, 3.8, 52, 20), bank: area(19.2, 5, 3.4, 3, 50), cafe: area(13.3, 5.6, 2.6, 2.4, 34), sea: area(23, 5.3, 2.7, 2.6, 122, 20), walkup: area(4.6, 12.4, 2.5, 2.6, 38), rent: area(.9, 12.4, 2.6, 2.6, 48), agent: area(19.9, 12, 2.8, 2.6, 25) };
   // Drawn over the legs of the driver, only when you live on the Peak
   const CAR = '<g class="ride"><g class="flip"><ellipse cx="0" cy="205" rx="62" ry="9" fill="#120c1c" opacity=".35"/><path d="M-60 180q4-12 24-14h40l16-20 5 2-10 19q32 1 42 9 6 6 5 20h-122z" fill="#d3273e"/><path d="M-60 180q4-12 24-14h40l-2 5h-38q-16 2-24 9z" fill="#f0596c"/><path d="M50 176h10v6H50z" fill="#fff1b8"/><circle cx="-34" cy="197" r="11" fill="#15161c"/><circle cx="36" cy="197" r="11" fill="#15161c"/><circle cx="-34" cy="197" r="4.500" fill="#c9ccd6"/><circle cx="36" cy="197" r="4.500" fill="#c9ccd6"/></g></g>';
   const tree = (x, y, s = 1) => { const [X, Y] = at(x, y); return shadow(x - .35, y - .3, 1, .9) + `<g transform="translate(${X} ${Y}) scale(${s})"><path d="M0 1v-13" stroke="#6b4a35" stroke-width="4"/><circle cy="-21" r="12" fill="#3d9a68"/><path d="M4-32a12 12 0 0 1 0 22q7-11 0-22z" fill="#2c7a51"/><circle cx="-4" cy="-25" r="4.500" fill="#69c993"/></g>`; };
@@ -95,18 +95,17 @@ const Town = (function () {
     o += flat(.7, .7, 4, 5.6, '#e7e2d8', '', 20) + shadow(0, 0, 0, 0) + box(.9, .9, 20, 3.4, 2.6, 15, '#f4f5f7') + faceY(1.05, 3.5, 33, glassY(44, 12)) + faceX(4.3, 3.35, 33, glassY(44, 12));
     o += box(.8, .8, 35, 3.6, 2.8, 2, '#39404f') + box(1.7, .9, 37, 2.9, 1.9, 13, '#f4f5f7') + faceY(1.9, 2.8, 48, glassY(28, 9)) + `${faceY(3.5, 2.8, 50, '<rect width="21" height="13" fill="#a8703f"/><path d="M4 0v13M8 0v13M12 0v13M16 0v13" stroke="#8a5a30" stroke-width="1.200"/>')}` + faceX(4.6, 2.6, 48, glassY(30, 9)) + box(1.6, .8, 50, 3.1, 2.1, 2, '#39404f');
     o += flat(1.1, 4.2, 2.6, 1.6, night ? '#35b9dc' : '#5fd0e8', 'stroke="#fff" stroke-width="2.500"', 20) + box(4, 5.3, 20, .5, .7, 2, '#fff') + up(6.4, .35, 10, .8) + tree(5.6, 7.7, .7) + tree(2.5, 7.7, .7);
-    // downtown and the bank
+    // downtown and the cafe
     o += tower(10.8, .6, 2.3, 2.4, 134, '#5b7fa8', 1) + box(11.5, 1.3, 134, .8, .8, 14, '#46658a') + tower(13.9, .8, 2.2, 2.2, 96, '#c98a6a', 2);
     // Glimmer Labs: a white lab with a light under its glass dome
     const sign = (x, y, z, w, col, ink, text) => faceY(x, y, z, `<rect width="${w}" height="13" fill="${col}"/><text x="${w / 2}" y="10.500" font-family="system-ui, sans-serif" font-weight="800" font-size="11" text-anchor="middle" fill="${ink}">${text}</text>`);
     const [lx, ly] = at(11.15, 6.2, 44); o += shadow(10.3, 4.9, 2.2, 3) + box(10.2, 4.8, 0, 1.9, 2.9, 36, '#eef3fb') + box(10.1, 4.7, 36, 2.1, 3.1, 4, '#6a5bd0') + sign(10.25, 7.7, 34, 36, '#2a2360', '#b9f3ff', 'GLM') + faceY(10.2, 7.7, 18, '<rect x="4" width="8" height="8" fill="#8fe6ff"/><rect x="26" width="8" height="8" fill="#8fe6ff"/><rect x="15" y="1" width="9" height="17" fill="#2a2360"/>') + faceX(12.1, 7.7, 30, '<rect x="5" y="2" width="46" height="9" fill="#8fe6ff"/><rect x="5" y="16" width="46" height="5" fill="#8fe6ff" opacity=".6"/>') + `<ellipse class="glow" cx="${lx}" cy="${ly - 10}" rx="34" ry="28" fill="url(#t-lab)"/><path d="M${lx - 17} ${ly}a17 19 0 0 1 34 0q-17 9-34 0z" fill="#b9f3ff" opacity=".85" stroke="#fff" stroke-width="1.500"/><circle class="blink" cx="${lx}" cy="${ly - 5}" r="5" fill="#fff6b8"/>`;
-    o += shadow(12.4, 4.8, 4.2, 3.6) + box(12.4, 4.8, 0, 3.8, 3.4, 5, '#d8d2c4') + box(12.6, 5, 5, 3.4, 3, 42, '#efe6d2') + box(12.4, 4.8, 47, 3.8, 3.4, 6, '#d8d2c4') + box(13.2, 5.5, 53, 2.2, 1.9, 9, '#c9a24a') +
-      faceY(12.6, 8, 47, '<path d="M6 0v42M17 0v42M51 0v42M62 0v42" stroke="#fffaf0" stroke-width="5"/><rect x="26" y="14" width="18" height="28" fill="#3b3f5c"/><path d="M35 14v28" stroke="#efe6d2" stroke-width="1.500"/>') + faceX(16, 8, 47, '<path d="M8 0v42M21 0v42M34 0v42M50 0v42" stroke="#c9bfa9" stroke-width="5"/>');
-    o += `<g class="shut">${faceY(14, 8.2, 28, '<rect width="19" height="15" rx="2" fill="#1c1826"/><path d="M5 0v-4a4.500 4.500 0 0 1 9 0v4" fill="none" stroke="#1c1826" stroke-width="3.500"/><circle cx="9.500" cy="7.500" r="2" fill="#ffd27a"/>')}</g>`;
-    // across from the bank: the cafe, then the sea view tower at the water
+    o += shadow(13.3, 5.6, 3, 2.8) + box(13.3, 5.6, 0, 2.6, 2.4, 30, '#d9614c') + box(13.2, 5.5, 30, 2.8, 2.6, 4, '#f6efdc') + faceY(13.3, 8, 30, '<rect x="5" y="12" width="24" height="12" fill="#ffe3a0"/><rect x="36" y="9" width="11" height="21" fill="#3b2a30"/><path d="M0 0h52v8H0z" fill="#f6efdc"/><path d="M0 0h9v8H0zM18 0h9v8h-9zM36 0h9v8h-9z" fill="#0f8a57"/>') + box(14.3, 6.4, 34, 1, .9, 9, '#f6efdc') + box(15.2, 6.7, 37, .3, .3, 4, '#f6efdc') + sign(13.6, 8.05, 49, 40, '#c8303f', '#ffe3a0', 'BRD');
+    // across the road: the bank, then the sea view tower right beside it at the water
     o += tower(23.2, .8, 2.2, 2.2, 74, '#7fa89a', 6) + tower(19.8, 1.4, 2.2, 1.8, 60, '#9a8fb8', 4);
-    o += '';
-    o += shadow(19.7, 5.6, 3, 2.8) + box(19.7, 5.6, 0, 2.6, 2.4, 30, '#d9614c') + box(19.6, 5.5, 30, 2.8, 2.6, 4, '#f6efdc') + faceY(19.7, 8, 30, '<rect x="5" y="12" width="24" height="12" fill="#ffe3a0"/><rect x="36" y="9" width="11" height="21" fill="#3b2a30"/><path d="M0 0h52v8H0z" fill="#f6efdc"/><path d="M0 0h9v8H0zM18 0h9v8h-9zM36 0h9v8h-9z" fill="#0f8a57"/>') + box(20.7, 6.4, 34, 1, .9, 9, '#f6efdc') + box(21.6, 6.7, 37, .3, .3, 4, '#f6efdc');
+    o += shadow(19, 4.8, 4.2, 3.6) + box(19, 4.8, 0, 3.8, 3.4, 5, '#d8d2c4') + box(19.2, 5, 5, 3.4, 3, 42, '#efe6d2') + box(19, 4.8, 47, 3.8, 3.4, 6, '#d8d2c4') + box(19.8, 5.5, 53, 2.2, 1.9, 9, '#c9a24a') +
+      faceY(19.2, 8, 47, '<path d="M6 0v42M17 0v42M51 0v42M62 0v42" stroke="#fffaf0" stroke-width="5"/><rect x="26" y="14" width="18" height="28" fill="#3b3f5c"/><path d="M35 14v28" stroke="#efe6d2" stroke-width="1.500"/>') + faceX(22.6, 8, 47, '<path d="M8 0v42M21 0v42M34 0v42M50 0v42" stroke="#c9bfa9" stroke-width="5"/>');
+    o += `<g class="shut">${faceY(20.6, 8.2, 28, '<rect width="19" height="15" rx="2" fill="#1c1826"/><path d="M5 0v-4a4.500 4.500 0 0 1 9 0v4" fill="none" stroke="#1c1826" stroke-width="3.500"/><circle cx="9.500" cy="7.500" r="2" fill="#ffd27a"/>')}</g>`;
     o += tower(23, 5.3, 2.7, 2.6, 122, '#e9f1f5', 8, '#5fb0d8') + box(22.9, 5.2, 122, 2.9, 2.8, 4, '#2f7f79') + box(23.7, 6, 126, 1, 1, 8, '#e9f1f5');
     // cars and people on the road
     o += car(0, 9.1, 25, 0, '#e0524a', 13, 2) + car(0, 9.1, 25, 0, '#ffc93b', 17, 11) + car(25, 10.2, -25, 0, '#4b86c9', 15, 5) + car(8.15, 0, 0, 15, '#58b983', 12, 4) + car(18.2, 15, 0, -15, '#f6efdc', 14, 8);
