@@ -476,3 +476,9 @@ body[data-dark="1"] #room .plain { fill: #161a22; } @media (max-width: 460px) { 
 .picks { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; } .picks button { min-height: 76px; padding: 8px 4px; background: #1c2b38; color: #e8eef2; border: 1.5px solid #3a4c5b; text-align: center; min-width: 0; } .picks b { display: block; font-size: 18px; } .picks small { font-size: 12px; }
 .panel.flash .split b + b { white-space: nowrap; } .panel.flash .split { display: flex; justify-content: space-between; } .picks + .soft, .tgo .soft { color: #a9b8c4; } .picks + .soft { margin-top: 12px; }
 #pop .contract .sum small { font-weight: 400; } .contract td:nth-child(n+2), .contract th:nth-child(n+2) { text-align: right; }
+.move .fundsum { font-size: 13px; line-height: 1.35; text-align: right; }
+:is(.contract, #pop) td small { display: block; font-size: 13px; opacity: .75; } #pop table.num + .sum { font-weight: 700; margin: 0 0 14px; } #pop .sum small { font-weight: 400; }
+/* the day's top 10 on the trading desk */
+.top10 { margin: 10px 0 0; padding-top: 8px; border-top: 1px solid #22303c; font-size: 14px; } .top10 h4 { display: flex; justify-content: space-between; margin: 0 0 4px; font-size: 14px; } .top10 h4 small { color: #a9b8c4; font-weight: 400; }
+.top10 ol { list-style: none; margin: 0; padding: 0; } .top10 li { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; padding: 3px 6px; border-bottom: 1px solid #182430; } .top10 li i { font-style: normal; color: #a9b8c4; } .top10 li.me { background: #ffd93b; color: #0b1118; font-weight: 700; } .top10 li.me :is(i, b) { color: #0b1118; } .top10 li.out { margin-top: 6px; } .top10 p { margin: 6px 0 0; color: #ffd93b; }
+@media (max-width: 359px) { .desk .mates b { font-size: 13px; letter-spacing: -.02em; } }
