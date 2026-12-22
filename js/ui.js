@@ -1141,7 +1141,7 @@
     const side = know.vwap ? `<g class="gap${pop('vwap')}">${k.map((c, q) => { if (q <= old) return ''; const va = lines.vwap[q - 1 - old], vb = lines.vwap[q - old], a = k[q - 1][3] - va, b = c[3] - vb; return `<path class="${a + b >= 0 ? 'gu' : 'gd'}" d="M${f(X(q - .5))} ${f(y(k[q - 1][3]))}L${f(X(q + .5))} ${f(y(c[3]))}V${f(y(vb))}L${f(X(q - .5))} ${f(y(va))}z"/>`; }).join('')}</g>` : '';
     const marks = (know.macd ? turns(E.macd(all.map(c => c[3])).gap.slice(-n), 'macd') : '') + (know.rsi && know.rsi.v ? `<circle class="hot${pop('rsi')}" cx="${f(X(n - .5))}" cy="${f(y(now))}" r="9"/>` : '');
     const drawn = pic ? `<g class="pic ${pic.v > 0 ? 'su' : 'sd'}"><polyline points="${pic.at.map(([q, v]) => f(X(n - q - .5)) + ',' + f(y(v))).join(' ')}"/>${pic.at.slice(1, -1).map(([q, v]) => `<circle cx="${f(X(n - q - .5))}" cy="${f(y(v))}" r="3"/>`).join('')}<text x="2" y="12">${pic.v > 0 ? '▲' : '▼'} ${PICS[pic.kind]()}</text></g>` : '';
-    const lean = Object.keys(know).length && !rsiHid(i) ? E.deskChance(know) - .5 : 0, ax = X(n) + 3, ay = y(now), bx = ax + nw * .8, by = Math.max(T0, Math.min(B0, ay - lean * 130)), an = Math.atan2(by - ay, bx - ax), tip = (o, r) => `${f(bx + Math.cos(an + o) * r)} ${f(by + Math.sin(an + o) * r)}`;
+    const lean = oneChance(i) - .5, ax = X(n) + 3, ay = y(now), bx = ax + nw * .8, by = Math.max(T0, Math.min(B0, ay - lean * 130)), an = Math.atan2(by - ay, bx - ax), tip = (o, r) => `${f(bx + Math.cos(an + o) * r)} ${f(by + Math.sin(an + o) * r)}`;
     const aim = Math.abs(lean) < .03 || stop || take ? '' : `<g class="aim ${lean > 0 ? 'su' : 'sd'}${drew ? ' draw' : ''}"><path class="shaft" d="M${f(ax)} ${f(ay)}L${f(bx)} ${f(by)}"/><path class="head" d="M${tip(0, 5)}L${tip(2.4, 9)}L${tip(-2.4, 9)}z"/></g>`;
     const stake = dir ? E.deskStake(s, E.chipsOf(x, i)) : 0, box = (v, t) => { const a = y(now), b = y(t ? pt(v) : at(v)), h = Math.abs(a - b); return `<g class="zone ${t ? 'ztp' : 'zsl'}"><rect x="${f(nx)}" width="${f(nw)}" y="${f(Math.min(a, b))}" height="${f(h)}"/><text class="zt" x="${f(nx + nw / 2)}" y="${f((a + b) / 2 + 3.5)}" text-anchor="middle"${h < 13 ? ' visibility="hidden"' : ''}>${zoneCash(stake * v, t)}</text></g>`; };
     const was = o ? `<g class="was"><path class="e" d="M${f(X(fresh))} ${f(y(o.from))}H${f(X(n))}"/>${o.sl ? `<path class="sl" d="M${f(X(fresh))} ${f(y(o.sl))}H${f(X(n))}"/>` : ''}${o.tp ? `<path class="tp" d="M${f(X(fresh))} ${f(y(o.tp))}H${f(X(n))}"/>` : ''}${o.bar >= 0 ? (c => `<circle class="${c}" cx="${f(X(fresh + o.bar + .5))}" cy="${f(y(x.hit[i] === 1 ? o.sl : o.tp))}" r="5"/>`)(x.hit[i] === 1 ? 'sl' : 'tp') : ''}</g>` : '';
@@ -1163,10 +1163,10 @@
     document.addEventListener('pointercancel', () => { if (g) { g = null; after({ ok: true }); } });
     document.addEventListener('keydown', e => { const el = e.target.classList && e.target.classList.contains('ln') ? e.target : null, k = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key]; if (!el || !k) return; e.preventDefault(); const i = +el.dataset.i, t = el.dataset.take, x = s.desk.shift, v = x[t === '1' ? 'take' : 'stop'][i]; after(E.setStop(s, i, Math.max(E.T.stopMin, Math.min(E.T.stopMax, v + k * .001)), t === '1')); const again = document.querySelector(`.ln[data-i="${i}"][data-take="${t}"]`); if (again) again.focus(); });
   }
-  /* Tools you switch on at the desk. Each one draws on the chart, for all three stocks, and is remembered on this device. */
-  let deskOn, drew = ''; try { deskOn = JSON.parse(localStorage.getItem('system-game-desk')); } catch (e) {} if (!deskOn || typeof deskOn !== 'object') deskOn = {};
-  const deskOnly = g => { const o = {}; for (const k in g) if (deskOn[k]) o[k] = g[k]; if (g.shape && Object.keys(o).length) o.shape = g.shape; return o; }; // the famous picture needs no switch
-  const rsiHid = i => { const g = E.deskSigns(s, i); return !!(g.rsi && g.rsi.v && !deskOn.rsi); }; // RSI has something to say but is switched off: no number then, it would be wrong
+  /* The tools at the desk. All are on at first; tap one to hide its drawing, for all three stocks. Remembered on this device. The number below never changes with them. */
+  let deskOn, drew = ''; try { deskOn = JSON.parse(localStorage.getItem('system-game-desk2')); } catch (e) {} if (!deskOn || typeof deskOn !== 'object') deskOn = {};
+  const deskSee = k => deskOn[k] !== false, deskOnly = g => { const o = {}; for (const k in g) if (k === 'shape' || deskSee(k)) o[k] = g[k]; return o; };
+  const oneChance = i => { const p = E.deskBoth(s, i); return p === null ? E.deskChance(E.deskSigns(s, i)) : p; }; // the only number on the screen: every tool you learned, and the tip once you know how right that person is
   const workWarn = () => E.mustWork(s) ? L('Last day: work at the bank today, or you drop a rank tonight.', '最後一日：今日再唔返銀行開工，今晚就降一級。') : L(`You skipped work yesterday. Stay away ${E.workLeft(s)} more days and you drop a rank.`, `你尋日冇返工。再 ${E.workLeft(s)} 日唔返銀行，就降一級。`);
   const quest = (name, text) => `<button type="button" class="q" aria-label="${L('What is ', '咩係 ')}${name}">?</button><span class="qtip" role="tooltip"><b>${name}</b>${text}</span>`; // point at it or tap it
   const heatSay = r => r >= 80 ? L('far overbought', '嚴重超買') : r > 70 ? L('overbought', '超買') : r <= 20 ? L('far oversold', '嚴重超賣') : r < 30 ? L('oversold', '超賣') : L('normal', '正常');
@@ -1187,14 +1187,9 @@
   const PICS = { w: () => L('Double bottom (W): held twice, often rises', '雙底（W 底）：兩次跌唔穿，通常會升'), m: () => L('Double top (M): stopped twice, often falls', '雙頂（M 頭）：兩次升唔過，通常會跌'), up: () => L('Higher and higher waves: often rises on', '一浪高過一浪：升勢，通常會再升'), dn: () => L('Lower and lower waves: often falls on', '一浪低過一浪：跌勢，通常會再跌') };
   const DNAME = { ma: () => L('Average', '平均線'), vol: () => L('Volume', '交易量'), rsi: () => 'RSI', vwap: () => 'VWAP', mood: () => L('Mood', '氣氛'), macd: () => 'MACD' };
   const DTIP = { ma: () => L('The orange line is the average price of the last few hours. Above it is strong, below it is weak.', '橙色線係最近幾個鐘嘅平均價。高過佢偏強，低過佢偏弱。'), macd: () => L('It feels the push behind the price. An arrow marks every turn. The strongest tool.', '睇條價背後嘅力。每次轉勢，圖上會有箭嘴。係最勁嘅工具。'), mood: () => L('How people feel about this stock today. Green light: they like it. Red: they avoid it.', '今日大家對呢隻股票嘅感覺。個圖泛綠係睇好，泛紅係睇淡。'), vwap: () => L('The average price everybody paid today. Green: buyers are winning. Red: sellers are winning.', '今日所有人嘅平均成交價。綠色嗰忽係買家贏緊，紅色係賣家贏緊。'), rsi: () => L('0 to 100. Over 70: too hot, it often falls back. Under 30: too cold, it often bounces. When it speaks, ignore the others.', '0 至 100 分。過 70 係炒過龍，通常會跌返。低過 30 係跌過龍，通常會彈返。佢出聲嗰陣，唔使理其他。'), vol: () => L('How many shares changed hands. A move with a crowd goes on. A move with nobody turns back.', '有幾多人買賣。多人跟嘅升跌會繼續，冇人跟就會掉頭。') };
-  function sayLine(i) {
-    const all = E.deskSigns(s, i), g = deskOnly(all), keys = E.TOOLS.filter(k => all[k]), on = keys.filter(k => g[k]), hid = rsiHid(i), p = Math.round(100 * E.deskChance(g)), up = p >= 50, q = Math.max(p, 100 - p), flat = q < 53;
-    const say = !on.length ? L('Tap a tool to read the chart', '撳一個指標睇圖') : hid ? L('RSI sees something. Switch it on', 'RSI 有嘢講，撳開佢') : flat ? L('No clear answer', '睇唔出') : on.length < keys.length ? (up ? L('▲ leans up', '▲ 偏向升') : L('▼ leans down', '▼ 偏向跌')) + ` ${on.length}/${keys.length}` : up ? L(`▲ about ${q}% to rise`, `▲ 約 ${q}% 機會升`) : L(`▼ about ${q}% to fall`, `▼ 約 ${q}% 機會跌`);
-    return `<p class="say ${flat || hid || !on.length ? '' : up ? 'up' : 'down'}"><span>${L('The chart says', '圖表話')}</span><b class="num">${say}</b>${on.length < keys.length ? `<button type="button" class="allon" data-act="desk-tool" data-k="all">${L('All on', '開晒')}</button>` : ''}</p>`;
-  }
   function deskTools(i) {
-    const all = E.deskSigns(s, i), g = deskOnly(all), keys = E.TOOLS.filter(k => all[k]), hid = rsiHid(i), x = s.desk.shift, hs = x.k[i].map(c => c[3]), n = Math.min(hs.length, DESKN);
-    return `<div class="dt">${g.macd || g.rsi ? `<div class="strips">${['macd', 'rsi'].filter(k => g[k]).map(k => strip(k, n, hs)).join('')}</div>` : ''}<div class="dchips">${keys.map(k => { const v = g[k] ? g[k].v : 0; return `<span class="${g[k] ? 'on' : ''}${hid && k === 'rsi' ? ' ask' : ''}"><button type="button" data-act="desk-tool" data-k="${k}" aria-pressed="${!!g[k]}">${DNAME[k]()}${g[k] ? ` <em class="${v > 0 ? 'up' : v < 0 ? 'down' : ''}">${v > 0 ? '▲' : v < 0 ? '▼' : '–'}</em>` : ''}</button>${quest(DNAME[k](), (g[k] ? `<strong>${DSAY[k](g[k])}</strong>` : '') + DTIP[k]())}</span>`; }).join('')}</div></div>`;
+    const all = E.deskSigns(s, i), g = deskOnly(all), keys = E.TOOLS.filter(k => all[k]), x = s.desk.shift, hs = x.k[i].map(c => c[3]), n = Math.min(hs.length, DESKN);
+    return `<div class="dt">${g.macd || g.rsi ? `<div class="strips">${['macd', 'rsi'].filter(k => g[k]).map(k => strip(k, n, hs)).join('')}</div>` : ''}<div class="dchips">${keys.map(k => { const v = g[k] ? g[k].v : 0; return `<span class="${g[k] ? 'on' : ''}"><button type="button" data-act="desk-tool" data-k="${k}" aria-pressed="${!!g[k]}">${DNAME[k]()}${g[k] ? ` <em class="${v > 0 ? 'up' : v < 0 ? 'down' : ''}">${v > 0 ? '▲' : v < 0 ? '▼' : '–'}</em>` : ''}</button>${quest(DNAME[k](), (g[k] ? `<strong>${DSAY[k](g[k])}</strong>` : '') + DTIP[k]())}</span>`; }).join('')}</div></div>`;
   }
   function deskHelp() { // what the next promotion teaches you
     const n = E.learned(s), next = E.TOOLS.find(k => k !== 'fair' && k !== 'sum' && E.TOOLAT[k] > n);
@@ -1209,17 +1204,10 @@
     const rows = duel.map(hour).reverse();
     return `<div class="tlog"><h3>${L('Trade log', '交易記錄')}</h3>${all ? rows.join('') : rows[0] + (rows[1] ? `<details><summary>${L('Earlier today', '之前時段')}</summary>${rows.slice(1).join('')}</details>` : '')}</div>`;
   }
-  // What a tip is worth once you have seen today's numbers in Research: 80% right and good news = about 80% to rise. 30% right = it is more likely to fall.
-  function tipMeans(t) {
-    if (!s.today.met[t.src]) return '';
-    const q = Math.round(s.desk.right[t.src] * 100), rise = t.up ? q : 100 - q, k = Math.max(rise, 100 - rise);
-    return `<span class="means num ${Math.abs(rise - 50) < 5 ? '' : rise > 50 ? 'up' : 'down'}">${Math.abs(rise - 50) < 5 ? L('So: close to a coin flip', '即係：差唔多擲銀仔') : rise > 50 ? L(`This person alone: about ${k}% to rise`, `淨係聽佢：約 ${k}% 機會升`) : L(`This person alone: about ${k}% to fall`, `淨係聽佢：約 ${k}% 機會跌`)}</span>`;
-  }
   // The one number to look at. The price is thrown with exactly this chance.
   function bothLine(i) {
-    const p = E.deskBoth(s, i); if (p === null || Object.keys(E.deskSigns(s, i)).some(k => k !== 'shape' && !deskOn[k])) return ''; // it counts every tool, so every tool has to be on
-    const up = p >= .5, q = Math.round(100 * Math.max(p, 1 - p)), flat = q < 53;
-    return `<p class="both num ${flat ? '' : up ? 'up' : 'down'}"><span>${L('Chart + tip', '圖表＋貼士')}</span><b>${flat ? L('Coin flip, better skip', '擲銀仔咁，唔好掂') : up ? L(`▲ about ${q}% to rise`, `▲ 約 ${q}% 機會升`) : L(`▼ about ${q}% to fall`, `▼ 約 ${q}% 機會跌`)}</b></p>`;
+    const p = oneChance(i), up = p >= .5, q = Math.round(100 * Math.max(p, 1 - p)), flat = q < 53;
+    return `<p class="both num ${flat ? '' : up ? 'up' : 'down'}"><span>${E.deskBoth(s, i) === null ? L('Chart, tip not counted', '圖表，未計貼士') : L('Chart and tip', '圖表同貼士，合埋計')}</span><b>${flat ? L('Coin flip, better skip', '擲銀仔咁，唔好掂') : up ? L(`▲ about ${q}% to rise`, `▲ 約 ${q}% 機會升`) : L(`▼ about ${q}% to fall`, `▼ 約 ${q}% 機會跌`)}</b></p>`;
   }
   const heard = (x, i) => { const v = x.step && (x.told || []).find(k => k.t === i); return !v || v.ok === null ? '' : `<p class="heard ${v.ok ? 'up' : 'down'}">${v.ok ? '✓' : '✗'} ${L('Last time: ', '上一輪：')}${tr(C.desk.sources[v.src].name)}${v.ok ? L(' was right', '講啱咗') : L(' was wrong', '講錯咗')}</p>`; };
   // Working from home: phone the three people instead of looking for them in the bank
@@ -1270,7 +1258,7 @@
   function shell({ step, pnl, top = null, rank = rankText(top), side, main, foot, trial = s.desk.trial, level = s.desk.rank }) { // level: the rank you had during this shift
     const size = E.T.desk[level], kpi = (k, v) => `<div><small>${k}</small><b class="num">${v}</b></div>`;
     return `<div class="desk term"><header class="tbar"><b>${trial ? L('Bank test', '銀行考試') : tr(C.desk.ranks[level])}</b><ol class="num">${HOURS.map((h, i) => `<li${i === step ? ' aria-current="step"' : i < step ? ' class="done"' : ''}>${h}</li>`).join('')}</ol><button type="button" class="x" data-act="close-sheet">${L('Close', '關閉')}</button></header>
-      <div class="tsum"><div class="pnl"><small>${L('P&amp;L today', '今日 P&amp;L')}</small><b class="num ${cls(pnl)}">${pnl ? signed(pnl) : '$0'}</b><i class="num ${cls(pnl)}">${pnl > 0 ? '+' : ''}${(pnl / size * 100).toFixed(2)}%</i></div>${kpi(L('Bank money', '本金'), usd(size))}${kpi(L('Rank today', '今日排名'), rank)}${trial ? kpi(L('Time', '時間'), s.desk.trial ? trialLeft() : '-') : kpi(L('Demoted below', '降級線'), !level ? L('None', '冇') : top && top.keep ? `<span class="down">${top.keep.v ? signed(top.keep.v) : '$0'}</span>` : L(`No. ${Math.round(E.deskKeep(s, level))}`, `第 ${Math.round(E.deskKeep(s, level))} 名`))}</div>
+      <div class="tsum"><div class="pnl"><small>${L('P&amp;L today', '今日 P&amp;L')}</small><b class="num ${cls(pnl)}">${pnl ? signed(pnl) : '$0'}</b><i class="num ${cls(pnl)}">${pnl > 0 ? '+' : ''}${(pnl / size * 100).toFixed(2)}%</i></div>${kpi(L('Bank money', '本金'), usd(size).length > 8 ? `<span class="longsum">${usd(size)}</span>` : usd(size))}${kpi(L('Rank today', '今日排名'), rank)}${trial ? kpi(L('Time', '時間'), s.desk.trial ? trialLeft() : '-') : kpi(L('Demoted below', '降級線'), !level ? L('None', '冇') : top && top.keep ? `<span class="down">${top.keep.v ? signed(top.keep.v) : '$0'}</span>` : L(`No. ${Math.round(E.deskKeep(s, level))}`, `第 ${Math.round(E.deskKeep(s, level))} 名`))}</div>
       <div class="tgrid${side ? '' : ' one'}${step >= 0 ? ' live' : ''}">${side ? `<div class="tside">${side}</div>` : ''}<div class="tmain">${main}</div></div>
       <div class="tgo">${foot}</div></div>`;
   }
@@ -1333,9 +1321,9 @@
         if (i !== deskTab) return '';
         const odds = E.deskBoth(s, i) === null ? E.deskOdds(s, i) : null, t = x.tips.find(k => k.t === i);
         return `<div class="hk panel one" role="tabpanel">
-          ${deskChart(x, i, c.t)}${x.step && x.hit && x.hit[i] ? `<p class="heard ${x.hit[i] === 1 ? 'down' : 'up'}">${x.hit[i] === 1 ? L('The price touched your stop-loss: you were out', '個價掂到止蝕線，即刻走咗') : L('The price touched your take-profit: money taken', '個價掂到止賺線，袋咗先')}</p>` : ''}${deskTools(i)}${t ? `<p class="tip">${World.face(t.src)}<b>${tr(C.desk.sources[t.src].name)}${s.today.met[t.src] ? `<small class="num">${L(`right ${Math.round(s.desk.right[t.src] * 100)}% today`, `今日 ${Math.round(s.desk.right[t.src] * 100)}% 準`)}</small>` : ''}</b>${tr(c[t.up ? 'up' : 'down'][t.line])}${tipMeans(t)}</p>` : ''}${heard(x, i)}<div class="sums">${sayLine(i)}${bothLine(i)}</div>
+          ${deskChart(x, i, c.t)}${x.step && x.hit && x.hit[i] ? `<p class="heard ${x.hit[i] === 1 ? 'down' : 'up'}">${x.hit[i] === 1 ? L('The price touched your stop-loss: you were out', '個價掂到止蝕線，即刻走咗') : L('The price touched your take-profit: money taken', '個價掂到止賺線，袋咗先')}</p>` : ''}${deskTools(i)}${t ? `<p class="tip">${World.face(t.src)}<b>${tr(C.desk.sources[t.src].name)}${s.today.met[t.src] ? `<small class="num">${L(`right ${Math.round(s.desk.right[t.src] * 100)}% today`, `今日 ${Math.round(s.desk.right[t.src] * 100)}% 準`)}</small>` : ''}</b>${tr(c[t.up ? 'up' : 'down'][t.line])}</p>` : ''}${heard(x, i)}<div class="sums">${bothLine(i)}</div>
           <div class="bets" role="group" aria-label="${c.t}">${bet.map(([d, w]) => `<button type="button" data-act="desk-set" data-i="${i}" data-d="${d}" aria-pressed="${x.pos[i] === d}">${w}</button>`).join('')}</div>${stakeRow(x, i)}${flashWas(x, i)}
-          ${odds === null && !x.last[i] ? '' : `<p class="num">${odds === null ? '' : L(`Your gut: ${odds}% to rise`, `你直覺：${odds}% 機會升`)}${x.last[i] ? ` ${L('Last hour', '上個時段')}${betWas(x, i)} <b class="${cls(x.last[i])}">${signed(x.last[i])}</b>` : ''}</p>`}</div>`;
+          ${odds === null && !x.last[i] ? '' : `<p class="num">${odds === null ? '' : L('Your gut: ', '你直覺：') + (odds >= 56 ? L('it rises', '會升') : odds <= 44 ? L('it falls', '會跌') : L('not sure', '唔肯定'))}${x.last[i] ? ` ${L('Last hour', '上個時段')}${betWas(x, i)} <b class="${cls(x.last[i])}">${signed(x.last[i])}</b>` : ''}</p>`}</div>`;
       }).join('')}${deskHelp()}
       <p class="fineprint num">${E.canPlay(s, 'size') ? L(`One part is ${usd(E.deskStake(s, 1))}. Everything is closed at 16:00.`, `一份係 ${usd(E.deskStake(s, 1))}。16:00 自動平晒倉。`) : L(`Each choice puts ${usd(E.deskPart(s))} of the bank's money in. Everything is closed at 16:00.`, `每隻落銀行 ${usd(E.deskPart(s))}。16:00 自動平晒倉。`)}</p>`,
       foot: `<button type="button" class="btn go" data-act="desk-next">${x.step === E.T.deskSlots - 1 ? L('Close the market', '等收市') : L('Go to ', '去到 ') + HOURS[x.step + 1]}</button>` });
@@ -1792,9 +1780,9 @@
     'call-src': d => { const r = E.meet(s, +d.i); if (!r.ok) return toast(r.msg); save(); draw(); },
     'desk-tab': d => { deskTab = +d.i; draw(); const b = sheet.querySelector('.dtabs [aria-selected=true]'); if (b) b.focus({ preventScroll: true }); },
     'desk-tool': d => {
-      const all = Object.keys(DNAME).filter(k => E.knows(s, k)); if (d.k === 'all') all.forEach(k => { deskOn[k] = true; }); else deskOn[d.k] = !deskOn[d.k];
-      try { localStorage.setItem('system-game-desk', JSON.stringify(deskOn)); } catch (e) {}
-      drew = d.k !== 'all' && deskOn[d.k] ? d.k : ''; draw(); drew = '';
+      deskOn[d.k] = !deskSee(d.k);
+      try { localStorage.setItem('system-game-desk2', JSON.stringify(deskOn)); } catch (e) {}
+      drew = deskOn[d.k] ? d.k : ''; draw(); drew = '';
     },
     'chart-sw': d => { if (!E.knows(s, d.k)) return toast(L(`Reach ${C.desk.ranks[E.TOOLAT[d.k]]} at the bank to learn this.`, `銀行升到「${tr(C.desk.ranks[E.TOOLAT[d.k]])}」就識用。`)); chartOn[d.k] = !chartOn[d.k]; try { localStorage.setItem('system-game-charts2', JSON.stringify(chartOn)); } catch (e) {} drew = chartOn[d.k] ? d.k : ''; draw(); drew = ''; },
     'browse-soon': d => openWith(() => { const [, url, title, text, art] = SOON[d.id](); return site(`<div class="soon"><svg viewBox="0 0 320 150" aria-hidden="true"><path d="M0 0h320v150H0z" fill="#2b2f3b"/><path d="M0 134h320v16H0z" fill="#1d2029"/>${art}<path d="M148 88v-9a12 12 0 0 1 24 0v9" fill="none" stroke="#fff" stroke-width="5"/><path d="M140 88h40v30h-40z" fill="#ffd93b"/><path d="M160 98v9" stroke="#15161c" stroke-width="5" stroke-linecap="round"/></svg><h2>${title}</h2><p class="soft">${text}</p></div>`, url); }),
