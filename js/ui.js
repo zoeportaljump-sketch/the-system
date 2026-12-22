@@ -93,7 +93,7 @@
       game: { key: KEY, info: t => { const g = E.parse(t || ''); return g ? { day: g.day, worth: E.worth(g), fresh: g.day === 1 && g.phase === 'play' && g.cash === E.T.startCash && !g.done.length } : null; } },
       onChange: a => { account = { ...a }; drawAccount(); drawBoard(); if (a.state === 'saved') sendBoard(); if (sheet.open && openSheet === acctSheet) draw(); },
       onReplace: () => { leaving = true; try { sessionStorage.removeItem(VIEW); } catch (e) { /* starts in the room */ } location.reload(); } });
-    cloud.back().then(ok => { if (ok === false) toast(L('The sign-in did not work. Try again.', '登入唔成功，再試一次。')); return sync.start(); }).then(() => loadBoard());
+    cloud.back().then(ok => { if (ok === false) toast(L('The sign-in did not work. Try again.', '登入唔成功，再試一次。')); return sync.start(); }).then(() => { loadBoard(); chatLoad(true); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sync.push(); else { sync.start(); loadBoard(); } });
     window.addEventListener('online', () => sync.push());
     // Played on the phone while this page stayed open: look for newer progress when you pause, and when you come back
@@ -644,7 +644,7 @@
     $('dark').innerHTML = dark ? '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4" fill="currentColor"/><path d="M10 1v3M10 16v3M1 10h3M16 10h3M3.600 3.600l2.100 2.100M14.300 14.300l2.100 2.100M3.600 16.400l2.100-2.100M14.300 5.700l2.100-2.100" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' : '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 12.500A7.500 7.500 0 0 1 7.500 3 7.500 7.500 0 1 0 17 12.500z" fill="currentColor"/></svg>';
     drawAccount(); drawBoard(); $('reset').textContent = L('Reset', '重玩'); $('lives').hidden = TEST; $('lives').textContent = L(`Life ${SLOT}. Switch or start another`, `人生 ${SLOT}：轉或者開新人生`); $('move').textContent = L('Play on another phone or computer', '搬進度去電話或者另一部機');
     $('skills').textContent = L('Abilities', '能力');
-    const ph = $('phone'); ph.hidden = s.phase !== 'free'; $('bar').classList.toggle('four', !ph.hidden); ph.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v20H7z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10.500 18.500h3" stroke="currentColor" stroke-width="2"/></svg>${L('Phone', '電話')}${s.power.on ? '' : '<i></i>'}`;
+    drawPhone();
     $('debt').textContent = s.phase === 'free' && !s.debt ? L('Invest', '投資') : L('Debt', '還債');
     $('privacy').textContent = L('Privacy', '私隱說明'); $('fine').textContent = L('Virtual money only. Nothing here can be bought or cashed out. All THR posts and viewer numbers are test data.', '全部係虛擬錢，唔可以用真錢買，亦唔可以提現。所有 THR 帖同觀看人數都係測試數據。');
     drawRoom(); drawStats(); drawHold(); drawPerf(); drawFeed(); drawMarket(); drawThr(); drawMissions();
@@ -670,16 +670,67 @@
     rich: '<path d="M14 8h20v10a10 10 0 0 1-20 0zM22 28h4v7h-4zM15 35h18v5H15z" fill="#15161c"/><path d="M14 11H7c0 7 3 10 8 11M34 11h7c0 7-3 10-8 11" fill="none" stroke="#15161c" stroke-width="3"/>',
     car: '<path d="M7 26l5-11h24l5 11v11h-6v-4H13v4H7z" fill="#fff"/><circle cx="14" cy="28" r="3" fill="#7a3cf0"/><circle cx="34" cy="28" r="3" fill="#7a3cf0"/>',
     cup: '<path d="M14 8h20v13a10 10 0 0 1-20 0zM21 29h6v6h-6zM14 35h20v5H14z" fill="#fff"/><path d="M14 12H7q0 9 9 11M34 12h7q0 9-9 11" fill="none" stroke="#fff" stroke-width="3.500"/>',
+    chat: '<path d="M7 10h34v22H23l-9 8v-8H7z" fill="#fff"/><path d="M14 18h20M14 25h13" stroke="#1d9bd1" stroke-width="3"/>',
     shirt: '<path d="M17 8l7 4 7-4 11 8-5 8-4-3v19H15V21l-4 3-5-8z" fill="#fff"/>'
   };
   const APPS = () => [
-    ['home', '#1f8a5b', L('Homes', '地產'), 'browse-homes'], ['food', '#e2552b', L('Food', '外賣'), 'phone-food'], ['call', '#2aa84a', L('Calls', '打電話'), 'phone-calls'],
+    ...(chatOn ? [['chat', '#1d9bd1', L('Messages', '訊息'), 'phone-chat', chatDot()]] : []), ['home', '#1f8a5b', L('Homes', '地產'), 'browse-homes'], ['food', '#e2552b', L('Food', '外賣'), 'phone-food'], ['call', '#2aa84a', L('Calls', '打電話'), 'phone-calls'],
     ['bank', '#2b5fd0', L('My bank', '我的銀行'), 'browse-bank'], ['power', '#ffd93b', L('Electricity', '電費'), 'open-power', !s.power.on], ['rich', '#f2b632', L('Rich list', '富豪榜'), 'phone-rich'],
     ['car', '#7a3cf0', L('Cars', '買車'), 'browse-rides', s.rides.off], ['cup', '#c8503a', L('Achievements', '成就'), 'open-ach'], ['shirt', '#5b6172', L('Clothes', '買衫'), 'browse-soon', false, 'clothes']
   ];
   const phoneSheet = () => `<div class="phone"><div class="pbar num"><b>${L('Day ', '第 ')}${s.day}${L('', ' 日')} · ${E.night(s) ? L('PM', '夜晚') : L('AM', '日頭')}</b><button type="button" class="x" data-act="close-sheet">${L('Put away', '收起')}</button></div>
     <p class="pcash num"><small>${L('Cash', '現金')}</small>${usd(s.cash)}</p>
     <div class="apps">${APPS().map(([k, c, name, act, dot, soon]) => `<button type="button" data-act="${act}"${soon ? ` data-id="${soon}"` : ''}><span class="icon${soon ? ' soon' : ''}" style="background:${c}"><svg viewBox="0 0 48 48" aria-hidden="true">${ICON[k]}</svg>${dot ? `<i title="${L('Needs you', '要你處理')}"></i>` : ''}</span>${name}${soon ? `<small>${L('Not open yet', '未開')}</small>` : ''}</button>`).join('')}</div></div>`;
+  /* ---------- messages: real players, see account/chat.sql. Only friends who said yes can write. ---------- */
+  const chatOn = !!(window.ONLINE_TEST || ONLINE).chat, CHAT = 'system-game-chat';
+  let chat = { code: '', list: null, who: null, msgs: null, draft: '', add: '', down: false, busy: false };
+  const chatYes = () => { try { return !!account.user && localStorage.getItem(CHAT) === account.user.id; } catch (e) { return false; } };
+  const chatDot = () => !!chat.list && chat.list.some(f => f.state === 'asks' || +f.unread);
+  const chatErr = e => toast({ PT404: L('Nobody has this code.', '冇人用呢個號碼。'), PT409: L('That is your own code.', '呢個係你自己個號碼。'), PT422: L('That is not allowed.', '呢啲字用唔到。'), PT429: L('Too fast. Wait a moment.', '太快喇，等陣先。'), PT403: L('You are not friends any more.', '你哋已經唔係朋友。') }[e && e.code] || L('No connection. Try again later.', '連唔到線，遲啲再試。'));
+  const chatWhen = at => { const d = new Date(at), same = d.toDateString() === new Date().toDateString(); return same ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }) : `${d.getDate()}/${d.getMonth() + 1}`; };
+  const chatLine = f => `<div class="friend"><button type="button" data-act="chat-with" data-k="${esc(f.code)}"><b>${esc(f.name)}</b>${+f.unread ? `<i class="num">${int(+f.unread)}</i>` : ''}<small>${f.last ? esc(f.last) : L('Say hello', '講聲哈囉')}</small></button></div>`;
+  function chatSheet() {
+    const title = head(L('Messages', '訊息'));
+    if (!cloud) return title + `<p>${L('Messages only work in Life 1, on the game website.', '訊息淨係喺人生 1，同埋遊戲網站先用到。')}</p>`;
+    if (!account.user) return title + `<p>${L('Sign in first, so your friends can find you.', '登入咗先，朋友先搵到你。')}</p><button type="button" class="btn" style="width:100%" data-act="acct-in">${L('Sign in with Google', '用 Google 登入')}</button>`;
+    if (!s.me) return title + `<p>${L('Pick a name first.', '改個名先。')}</p><button type="button" class="btn" style="width:100%" data-act="open-me">${L('Pick a name', '改名')}</button>`;
+    if (!chatYes()) return title + `<p><b>${L('Before you start', '開始之前')}</b></p><ul class="chatrules"><li>${L(`Friends see your game name: ${esc(s.me.name)}. Never your Google name or email.`, `朋友見到你嘅遊戲名：${esc(s.me.name)}。見唔到你嘅 Google 名同電郵。`)}</li><li>${L('Only people you said yes to can write to you.', '要你應承咗嘅人，先可以傳訊息俾你。')}</li><li>${L('Messages are deleted after 30 days. The owner of the game could read them, so never send a password, address or phone number.', '訊息 30 日後會刪走。遊戲主人技術上睇到，所以唔好傳密碼、地址同電話號碼。')}</li></ul><button type="button" class="btn" style="width:100%" data-act="chat-start">${L('OK, start', '明白，開始用')}</button><p class="soft"><a href="privacy.html" target="_blank" rel="noopener">${L('Privacy', '私隱說明')}</a></p>`;
+    const of = k => (chat.list || []).filter(f => f.state === k);
+    if (chat.who) { const f = of('friend').find(f => f.code === chat.who); if (f) return `<div class="chathead"><button type="button" class="tophone" data-act="chat-back">‹ ${L('All messages', '所有訊息')}</button><b>${esc(f.name)}</b><button type="button" class="soft" data-act="chat-more">${L('Remove', '刪除')}</button></div><div id="chatmsgs" class="chatmsgs" role="log" aria-live="polite">${chatMsgs()}</div><div class="chatbox"><input id="chat-in" maxlength="200" autocomplete="off" enterkeyhint="send" aria-label="${L('Message', '訊息')}" placeholder="${L('Write a message', '打訊息')}" value="${esc(chat.draft)}"><button type="button" class="btn" data-act="chat-send">${L('Send', '傳送')}</button></div>`; }
+    return title + (chat.down && !chat.list ? `<p>${L('No connection. Try again later.', '連唔到線，遲啲再試。')}</p>` : !chat.list ? `<p class="soft">${L('One moment', '等陣')}</p>` : `<div class="mycode"><span>${L('Your friend code', '你嘅朋友號碼')}<b class="num">${esc(chat.code)}</b></span><button type="button" class="btn line2" data-act="chat-copy">${L('Copy', '複製')}</button></div>
+      <div class="chatbox"><input id="chat-add" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" aria-label="${L("A friend's code", '朋友嘅號碼')}" placeholder="${L("A friend's code", '朋友嘅號碼')}" value="${esc(chat.add)}"><button type="button" class="btn" data-act="chat-add">${L('Add', '加朋友')}</button></div>
+      ${of('asks').map(f => `<div class="friend asks"><p><b>${esc(f.name)}</b> ${L('wants to be your friend', '想加你做朋友')}</p><div><button type="button" class="btn" data-act="chat-yes" data-k="${esc(f.code)}">${L('Yes', '應承')}</button><button type="button" class="btn line2" data-act="chat-no" data-k="${esc(f.code)}">${L('No', '唔要')}</button><button type="button" class="btn line2" data-act="chat-block" data-k="${esc(f.code)}">${L('Block', '封鎖')}</button></div></div>`).join('')}
+      ${of('friend').map(chatLine).join('') || (of('asks').length ? '' : `<p class="soft">${L('No friends yet. Send your code to a friend, or type theirs.', '未有朋友。將你個號碼俾朋友，或者打佢哋嗰個。')}</p>`)}
+      ${of('asked').map(f => `<div class="friend wait"><span>${esc(f.name)}<small>${L('Has not answered yet', '未應承')}</small></span><button type="button" class="soft" data-act="chat-no" data-k="${esc(f.code)}">${L('Take back', '取消')}</button></div>`).join('')}`);
+  }
+  const chatMsgs = () => !chat.msgs ? `<p class="soft">${L('One moment', '等陣')}</p>` : chat.msgs.map(m => `<p class="${m.mine ? 'mine' : ''}"><span>${esc(m.body)}</span><small class="num">${chatWhen(m.at)}</small></p>`).join('') || `<p class="soft">${L('Say hello', '講聲哈囉')}</p>`;
+  function drawPhone() { const ph = $('phone'); ph.hidden = s.phase !== 'free'; $('bar').classList.toggle('four', !ph.hidden); ph.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v20H7z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10.500 18.500h3" stroke="currentColor" stroke-width="2"/></svg>${L('Phone', '電話')}${s.power.on && !chatDot() ? '' : '<i></i>'}`; }
+  const chatOpen = () => sheet.open && openSheet && openSheet.chat;
+  function chatDraw() { // keeps what you are typing
+    drawPhone(); if (!chatOpen()) { if (sheet.open && sheet.querySelector('.phone')) reopen(); return; }
+    const id = document.activeElement && document.activeElement.id, at = id && document.activeElement.selectionStart; reopen(); chatDown();
+    if (id === 'chat-in' || id === 'chat-add') { const el = $(id); if (el) { el.focus({ preventScroll: true }); el.setSelectionRange(at, at); } }
+  }
+  const chatDown = () => { const el = $('chatmsgs'); if (el) el.scrollTop = el.scrollHeight; };
+  async function chatLoad(quiet) { // the list, and the open conversation
+    if (!chatOn || !cloud || !chatYes() || !s.me || chat.busy) return;
+    chat.busy = true; const who = chat.who, was = JSON.stringify([chat.list, chat.msgs, chat.code, chat.down]);
+    try {
+      if (!chat.code || chat.name !== s.me.name) { chat.code = await cloud.chat('open', { p_name: s.me.name }); chat.name = s.me.name; }
+      const msgs = who ? await cloud.chat('read', { p_code: who }) : null; chat.list = await cloud.chat('list', {}) || [];
+      if (who === chat.who) { chat.msgs = msgs; if (who && !chat.list.some(f => f.code === who && f.state === 'friend')) chat.who = null; }
+      chat.down = false;
+    } catch (e) { chat.down = true; if (e.code === 'PT403') { chat.who = null; chat.msgs = null; } if (!quiet) chatErr(e); }
+    chat.busy = false; if (JSON.stringify([chat.list, chat.msgs, chat.code, chat.down]) !== was) chatDraw(); else drawPhone();
+    if (who !== chat.who) chatLoad(true); // you opened another one meanwhile
+  }
+  async function chatDo(fn, body, then) { // one tap, one request
+    if (chat.acting) return; chat.acting = true;
+    try { const r = await cloud.chat(fn, body); if (then) then(r); } catch (e) { chatErr(e); }
+    chat.acting = false; chatLoad(true);
+  }
+  function chatGo() { openWith(chatSheet); openSheet.chat = true; chatDown(); chatLoad(); }
+  if (chatOn) { let n = 0; setInterval(() => { n++; if (document.visibilityState === 'visible' && (chatOpen() ? chat.who || n % 2 === 0 : n % 12 === 0)) chatLoad(true); }, 5000); }
   const deliverySheet = () => head(L('Food delivery', '外賣'), L('Cash ', '現金 ') + usd(s.cash)) + `<p>${foodWord()}${L('.', '。')}</p>` + E.deliveryMenu(s).slice().reverse().map(x => { const fee = E.deliveryFee(x), all = x.price * 100 + fee; return `<div class="skill dish"><div><b>${tr(x.name)}</b><div class="soft num" style="font-size:14px">${L(`Fills you by ${x.fill}%`, `充 ${x.fill}% 飽肚`)}<br>${L(`${usd(x.price * 100)} + ${usd(fee)} delivery`, `${usd(x.price * 100)} + 運費 ${usd(fee)}`)}</div></div><div class="num"><button type="button" class="btn" data-act="order" data-id="${x.id}" ${s.cash < all || !E.playing(s) ? 'disabled' : ''}>${usd(all)}</button></div></div>`; }).join('') + `<p class="soft" style="font-size:14px">${L('Delivery only fills you. For Elegance points, eat at the cafe yourself.', '外賣淨係飽肚。想加氣質，就要親自去茶餐廳食。')}</p>`;
   const callSheet = () => head(L('Calls', '打電話'), L('Ask how right they are today', '問下佢哋今日幾準')) + (E.canHome(s) ? callList() + `<p class="soft" style="font-size:14px">${L('A low number helps too: do the opposite of what they say.', '數字低都有用：同佢講嘅相反咁買。')}</p>` : `<p>${LOCK} ${L(`They only give you their number once you are "${tr(C.desk.ranks[E.T.homeRank])}" at the bank. Until then, find them there.`, `喺銀行升到「${tr(C.desk.ranks[E.T.homeRank])}」，佢哋先會畀電話你。之前就要去銀行搵佢哋。`)}</p>`);
   const richSheet = () => head(L('Rich list', '富豪榜')) + `<div class="richapp">${$('board').innerHTML.replace(/<h2>.*?<\/h2>/, '') || `<p>${L('No connection.', '連唔到線。')}</p>`}</div>`;
@@ -1119,11 +1170,11 @@
   const workWarn = () => E.mustWork(s) ? L('Last day: work at the bank today, or you drop a rank tonight.', '最後一日：今日再唔返銀行開工，今晚就降一級。') : L(`You skipped work yesterday. Stay away ${E.workLeft(s)} more days and you drop a rank.`, `你尋日冇返工。再 ${E.workLeft(s)} 日唔返銀行，就降一級。`);
   const quest = (name, text) => `<button type="button" class="q" aria-label="${L('What is ', '咩係 ')}${name}">?</button><span class="qtip" role="tooltip"><b>${name}</b>${text}</span>`; // point at it or tap it
   const heatSay = r => r >= 80 ? L('far overbought', '嚴重超買') : r > 70 ? L('overbought', '超買') : r <= 20 ? L('far oversold', '嚴重超賣') : r < 30 ? L('oversold', '超賣') : L('normal', '正常');
-  const pushSay = g => { const n = g.length, up = g[n - 1] >= 0, fresh = g.slice(-4).some(v => v >= 0 !== up); return up ? fresh ? L('rise starting', '升勢開始') : L('rising', '升勢中') : fresh ? L('fall starting', '跌勢開始') : L('falling', '跌勢中'); }; // the golden cross, in plain words
+  const pushSay = g => { const n = g.length, up = g[n - 1] >= 0, fresh = g.slice(-4).some(v => v >= 0 !== up); return up ? fresh ? L('turning up', '升勢開始') : L('rising', '升勢中') : fresh ? L('turning down', '跌勢開始') : L('falling', '跌勢中'); }; // the golden cross, in plain words
   const strip = (k, n, hs) => { // the narrow chart of one tool
-    const f = v => v.toFixed(1), X = i => (i + .5) * 100 / n, put = (b, t) => `<div class="strip${drew === k ? ' draw' : ''}"><b>${t}</b><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${b}</svg></div>`;
-    if (k === 'macd') { const g = E.macd(hs).gap.slice(-n), top = Math.max(1e-9, ...g.map(Math.abs)); return put(`<path class="edge" d="M0 50H100"/>` + g.map((v, i) => `<rect class="${v >= 0 ? 'u' : 'd'}" x="${f(X(i) - 32 / n)}" width="${f(64 / n)}" y="${f(v >= 0 ? 50 - v / top * 46 : 50)}" height="${f(Math.max(2, Math.abs(v) / top * 46))}"/>`).join(''), 'MACD<br><i>' + pushSay(g) + '</i>'); }
-    const r = hs.map((_, i) => i < hs.length - n ? 0 : E.rsi(hs.slice(0, i + 1))).slice(-n); return put(`<path class="band" d="M0 30H100V70H0z"/><path class="edge" d="M0 30H100M0 70H100"/><polyline pathLength="100" points="${r.map((v, i) => f(X(i)) + ',' + f(100 - v)).slice(Math.max(0, n + 8 - hs.length)).join(' ')}"/>`, 'RSI ' + r[n - 1] + '<br><i>' + heatSay(r[n - 1]) + '</i>');
+    const f = v => v.toFixed(1), X = i => (i + .5) * 100 / n, put = (b, t) => `<div class="strip${drew === k ? ' draw' : ''}"><b><span>${t.replace('<i', '</span><i')}</b><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${b}</svg></div>`;
+    if (k === 'macd') { const g = E.macd(hs).gap.slice(-n), top = Math.max(1e-9, ...g.map(Math.abs)); return put(`<path class="edge" d="M0 50H100"/>` + g.map((v, i) => `<rect class="${v >= 0 ? 'u' : 'd'}" x="${f(X(i) - 32 / n)}" width="${f(64 / n)}" y="${f(v >= 0 ? 50 - v / top * 46 : 50)}" height="${f(Math.max(2, Math.abs(v) / top * 46))}"/>`).join(''), `${L('MACD <u>trend</u>', 'MACD 升跌勢<u>表</u>')}<i>${pushSay(g)}</i>`); }
+    const r = hs.map((_, i) => i < hs.length - n ? 0 : E.rsi(hs.slice(0, i + 1))).slice(-n); return put(`<path class="band" d="M0 30H100V70H0z"/><path class="edge" d="M0 30H100M0 70H100"/><polyline pathLength="100" points="${r.map((v, i) => f(X(i)) + ',' + f(100 - v)).slice(Math.max(0, n + 8 - hs.length)).join(' ')}"/>`, `${L('RSI heat', 'RSI 超買超賣<u>表</u>')}<i${r[n - 1] > 70 || r[n - 1] < 30 ? '' : ' class="calm"'}>${heatSay(r[n - 1])}</i>`);
   };
   /* What the tools say, in plain words. Only the ones you have learned. */
   const DSAY = {
@@ -1771,6 +1822,14 @@
     'auto-save': () => after(E.setAuto(s, auto), L('Saved. Starts tonight.', '儲存咗，今晚開始。')),
     'auto-stop': () => { const r = E.setAuto(s, null); auto = null; after(r, L('Routine stopped', '日常停咗')); },
     'open-phone': () => { onPhone = true; openWith(phoneSheet); },
+    'phone-chat': () => { chat.who = null; chatGo(); }, 'chat-back': () => { chat.who = null; chat.msgs = null; chatGo(); }, 'chat-with': d => { chat.who = d.k; chat.msgs = null; chat.draft = ''; chatGo(); },
+    'chat-start': async () => { try { localStorage.setItem(CHAT, account.user.id); } catch (e) { /* asks again next time */ } chat.list = null; chatGo(); },
+    'chat-copy': async () => { try { await navigator.clipboard.writeText(chat.code); toast(L('Copied. Send it to your friend.', '複製咗，傳俾朋友啦。')); } catch (e) { toast(chat.code); } },
+    'chat-add': () => { const code = $('chat-add').value.trim().toUpperCase(); if (!/^[A-Z0-9]{6}$/.test(code)) return toast(L('A code has 6 letters or numbers.', '號碼係 6 個英文字或者數字。')); chatDo('add', { p_code: code }, r => { chat.add = ''; $('chat-add') && ($('chat-add').value = ''); toast(r === 'friends' ? L('You are friends now.', '你哋係朋友喇。') : L('Asked. Wait for a yes.', '已經問咗，等佢應承。')); }); },
+    'chat-yes': d => chatDo('add', { p_code: d.k }, () => toast(L('You are friends now.', '你哋係朋友喇。'))), 'chat-no': d => chatDo('remove', { p_code: d.k, p_block: false }), 'chat-block': d => chatDo('remove', { p_code: d.k, p_block: true }, () => { chat.who = null; pop.close(); toast(L('Blocked.', '封鎖咗。')); }),
+    'chat-gone': d => chatDo('remove', { p_code: d.k, p_block: false }, () => { chat.who = null; pop.close(); }),
+    'chat-more': () => { const f = chat.list.find(f => f.code === chat.who); show({ html: `<p class="who">${esc(f.name)}</p><h2>${L('Remove this friend?', '刪除呢個朋友？')}</h2><p>${L('All your messages are deleted for both of you.', '你哋所有訊息，兩邊都會刪走。')}</p><button class="btn" data-act="chat-gone" data-k="${esc(f.code)}">${L('Remove', '刪除')}</button><button class="btn line2" data-act="chat-block" data-k="${esc(f.code)}">${L('Remove and block', '刪除同封鎖')}</button><button class="btn line2" data-act="close-pop">${L('Keep', '唔刪')}</button>` }); },
+    'chat-send': () => { const body = $('chat-in').value.trim(), who = chat.who; if (!body) return $('chat-in').focus(); chatDo('send', { p_code: who, p_body: body }, () => { chat.draft = ''; if ($('chat-in')) { $('chat-in').value = ''; $('chat-in').focus(); } }); },
     'phone-food': () => openWith(deliverySheet), 'phone-calls': () => openWith(callSheet), 'phone-rich': () => { openWith(richSheet); loadBoard(); },
     'order': d => { const x = foodOf(d.id), r = E.order(s, d.id); if (!r.ok) return toast(tr(r.msg)); after(r, [L('Delivered', '外賣到') + L(': ', '：') + tr(x.name), '-' + usd(r.price), foodWord()].join(L('. ', '。'))); },
     'eat': d => {
@@ -1897,6 +1956,7 @@
     if (b && !b.disabled && acts[b.dataset.act]) acts[b.dataset.act](b.dataset, b);
   });
 
+  document.addEventListener('input', e => { if (e.target.id === 'chat-in') chat.draft = e.target.value; if (e.target.id === 'chat-add') chat.add = e.target.value; });
   let taps = [];
   $('logo').addEventListener('click', () => {
     const now = Date.now();
@@ -1905,6 +1965,7 @@
   });
   document.addEventListener('keydown', e => {
     if (e.key === 'Enter' && !e.isComposing && e.target.id === 'me-name') { e.preventDefault(); return acts['save-me'](); }
+    if (e.key === 'Enter' && !e.isComposing && (e.target.id === 'chat-in' || e.target.id === 'chat-add')) { e.preventDefault(); return acts[e.target.id === 'chat-in' ? 'chat-send' : 'chat-add'](); }
     if (e.key !== '`' || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
     e.preventDefault(); toggleCreator();
   });

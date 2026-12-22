@@ -1,6 +1,6 @@
 /* Where the online saves live. Empty = no sign-in, the game only saves in the browser.
    The publishable key may be public: the rules in account/setup.sql protect the saves. NEVER put a secret or service_role key here. */
-const ONLINE = { url: 'https://wggtcnpugaugfafspisd.supabase.co', key: 'sb_publishable_WIZqFris8dognrl5UUVEJA_Fb44USuE' };
+const ONLINE = { url: 'https://wggtcnpugaugfafspisd.supabase.co', key: 'sb_publishable_WIZqFris8dognrl5UUVEJA_Fb44USuE', chat: false }; // chat: true only after account/chat.sql ran
 
 /* Guest and signed-in saves. js/account.js is a copy of this file plus the real online storage: change both.
 
@@ -183,6 +183,7 @@ function OnlineCloud({ url, key }, store, home) {
     // The top ten, see account/board.sql. Everybody may look, also without an account.
     async board() { return (await call('/rest/v1/rpc/top_board', { method: 'POST', body: {}, token: get() ? await token().catch(() => undefined) : undefined })) || []; },
     async join(name, worth, day) { await rest('rpc/join_board', { method: 'POST', body: { p_name: name, p_worth: worth, p_day: day } }); },
+    async chat(fn, body) { return rest('rpc/chat_' + fn, { method: 'POST', body }); }, // friends and messages, see account/chat.sql
     async leave() { await rest('rpc/leave_board', { method: 'POST', body: {} }); },
     async remove() { await rest('rpc/delete_me', { method: 'POST', body: {} }); store.removeItem(SESSION); }
   };
