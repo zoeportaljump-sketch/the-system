@@ -180,6 +180,10 @@ function OnlineCloud({ url, key }, store, home) {
       const r = await rest(`saves?select=rev&${mine()}&rev=eq.${baseRev}`, { method: 'PATCH', body: row, prefer: 'return=representation' });
       return r.length ? { rev: row.rev } : { conflict: true };
     },
+    // The top ten, see account/board.sql. Everybody may look, also without an account.
+    async board() { return (await call('/rest/v1/rpc/top_board', { method: 'POST', body: {}, token: get() ? await token() : undefined })) || []; },
+    async join(name, worth, day) { await rest('rpc/join_board', { method: 'POST', body: { p_name: name, p_worth: worth, p_day: day } }); },
+    async leave() { await rest('rpc/leave_board', { method: 'POST', body: {} }); },
     async remove() { await rest('rpc/delete_me', { method: 'POST', body: {} }); store.removeItem(SESSION); }
   };
 }

@@ -32,10 +32,15 @@ const PERSON = `<ellipse cx="0" cy="205" rx="21" ry="8" fill="#120c1c" opacity="
   <g class="rear"><path d="M-21 128a21 21 0 0 1 42 0q1 13-8 18-13 5-26 0-9-5-8-18z" fill="#33231f"/><path d="M-10 108q7-4 14-2" stroke="#6b4a3e" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M-10 147q10 5 20 0v5q-10 4-20 0z" fill="#dba514"/><path class="type a" d="M-12 157l3 10 13-3" stroke="#dba514" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path class="type b" d="M13 156l10 5 10-9" stroke="#ffd766" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle class="type b" cx="35" cy="150" r="4.500" fill="#f2c09a"/></g></g>
   <g class="sweat" fill="#8fd0f5"><path d="M24 112q6 8 0 11-6-3 0-11z"/><path d="M-26 118q5 7 0 10-5-3 0-10z"/></g>`;
 
+/* You. The same person as everybody else, plus long hair that only shows when you picked the woman (class "lady"). */
+const HERO = PERSON.replace('<g class="flip">', '<g class="flip"><path class="lady" d="M-21 122q-7 26-3 43 23 9 46 0 5-18-1-43z" fill="#33231f"/>')
+  .replace('<g class="rear">', '<g class="sip a"><path d="M13 155l10 8 1-6" stroke="#ffd766" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M18 139h14l-2 17h-10z" fill="#e2a53a" stroke="#fff" stroke-width="1.800"/><path d="M20 143h7v5h-7z" fill="#fff" opacity=".7"/><circle cx="25" cy="156" r="4.500" fill="#f2c09a"/></g><g class="sip b"><path d="M13 155l12 1-5-9" stroke="#ffd766" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/><g transform="rotate(-52 16 138)"><path d="M9 134h14l-2 17h-10z" fill="#e2a53a" stroke="#fff" stroke-width="1.800"/></g><circle cx="20" cy="145" r="4.500" fill="#f2c09a"/></g><g class="lady"><path d="M-21 124q-5 14-2 27 6 2 8-3-2-11 3-20z" fill="#33231f"/><path d="M-16 112l7-5M-15 106l5 7" stroke="#e2574c" stroke-width="4" stroke-linecap="round"/></g><g class="rear">')
+  .replace('<path class="type a"', '<path class="lady" d="M-21 126q-5 20-2 35 23 8 46 0 3-16-2-35z" fill="#33231f"/><path class="type a"');
+
 /* A person who can walk between places. walk(place, done); a second tap skips to the end. */
 function Scene(boxId, PLACE, start, speed, { route, cam } = {}) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let at = start, timer = null, pending = null, anims = [], eye = [0, 0];
+  let at = start, timer = null, pending = null, turns = [], anims = [], eye = [0, 0];
   const box = () => document.getElementById(boxId), who = () => box().querySelector('.who'), world = () => box().querySelector('.world');
   const css = ([x, y]) => `translate(${x}px, ${y}px)`;
   // The camera: the top left corner of what you see, never past the edge of the picture
@@ -43,7 +48,7 @@ function Scene(boxId, PLACE, start, speed, { route, cam } = {}) {
   const over = ([x, y]) => keep([x - cam.vw / 2, y - cam.vh * .6]);
   const slide = ([x, y]) => `translate(${-x / cam.w * 100}%, ${-y / cam.h * 100}%)`;
   const see = p => { eye = keep(p); world().style.transform = slide(eye); };
-  function put(place) { at = place; for (const a of anims) a.cancel(); anims = []; who().style.transform = css(PLACE[place]); if (cam) see(over(PLACE[place])); }
+  function put(place) { at = place; for (const a of anims) a.cancel(); anims = []; turns.forEach(clearTimeout); turns = []; who().style.transform = css(PLACE[place]); if (cam) see(over(PLACE[place])); }
   function finish() {
     clearTimeout(timer); timer = null;
     put(at);
@@ -55,9 +60,10 @@ function Scene(boxId, PLACE, start, speed, { route, cam } = {}) {
   function walk(place, done) {
     if (pending) return;
     const path = [PLACE[at], ...(route ? route(at, place) : []), PLACE[place]];
-    const legs = path.slice(1).map((p, i) => Math.hypot(p[0] - path[i][0], p[1] - path[i][1])), far = legs.reduce((a, b) => a + b, 0), ms = calm ? 0 : far * (typeof speed === 'function' ? speed() : speed);
-    const dx = PLACE[place][0] - PLACE[at][0];
-    if (dx) box().classList.toggle('left', dx < 0);
+    const legs = path.slice(1).map((p, i) => Math.hypot(p[0] - path[i][0], p[1] - path[i][1]) * (p[2] || 1)), far = legs.reduce((a, b) => a + b, 0), ms = calm ? 0 : far * (typeof speed === 'function' ? speed() : speed);
+    // Look where you are going, on every stretch of the way. The third number of a point makes that stretch slower (uphill).
+    const look = i => { const dx = path[i + 1][0] - path[i][0]; if (Math.abs(dx) > 1) box().classList.toggle('left', dx < 0); };
+    if (!ms) legs.forEach((l, i) => look(i)); else { let t = 0; legs.forEach((l, i) => { if (i) turns.push(setTimeout(look, t, i)); else look(0); t += l / far * ms; }); }
     pending = done || (() => {}); at = place;
     if (!ms) return finish();
     box().classList.add('walking');
@@ -91,9 +97,11 @@ const Room = (function () {
   // rooms: [x, y, w, d, floor]. back and side: length of the two walls. things: [where to stand, tap area x y w d h, the way there]
   const HOME = {
     2: { back: 12, side: 11.2, rooms: [[8, 0, 4, 5], [0, 8, 4.4, 3.2, 'tile']], eat: [9, 3.3], things: { cook: [[9.8, 2], [8.3, 0, 3.6, 1.6, 66], []], bath: [[3.6, 9.2], [.1, 8.3, 3, 2.8, 30], [[4.2, 7.6]]] } },
-    3: { back: 13, side: 11.6, rooms: [[8, 0, 5, 8], [13, 0, 3.4, 6.4, 'deck'], [0, 8, 9, 3.6, 'tile']], things: { tv: [[10.4, 2.7], [8.7, 0, 3.4, .9, 88], [[7.6, 3.3]]], air: [[14, 3.4], [13, 0, 3.4, 6.4, 20], [[7.6, 3.3], [12.4, 3.3]]], cook: [[7.7, 8.5], [5.2, 9.3, 3.4, 1.4, 34], [[5, 7.7]]], bath: [[3.7, 9.4], [.1, 8.3, 3.2, 3, 30], [[4.4, 7.8]]] } },
-    4: { back: 15.4, side: 12.6, rooms: [[8, 0, 7.4, 8], [0, 8, 5.4, 4.6, 'marble'], [5.4, 8, 10, 4.6, 'deck']], things: { tv: [[10.2, 2.7], [8.5, 0, 3.4, .9, 88], [[7.6, 3.3]]], bar: [[13.6, 1.9], [12.4, 0, 2.8, 1.2, 84], [[7.6, 3.3]]], piano: [[12.2, 6.9], [12.4, 3.9, 2.4, 2.2, 40], [[7.6, 3.3], [11.9, 3.3]]], pool: [[6.8, 8.9], [8, 8.8, 6.4, 3, 8], [[6, 7.4]]], bath: [[4.5, 9.6], [.1, 8.4, 3.6, 3.8, 24], [[4.8, 7.6]]] } }
+    3: { back: 13, side: 11.6, rooms: [[8, 0, 5, 8], [13, 0, 3.4, 6.4, 'deck'], [0, 8, 9, 3.6, 'tile']], things: { tv: [[10.6, 4.1], [8.7, 0, 3.4, .9, 88], [[7.6, 3.3], [8.4, 4.05]]], air: [[14, 3.4], [13, 0, 3.4, 6.4, 20], [[7.6, 3.3], [12.4, 3.3]]], cook: [[7.7, 8.5], [5.2, 9.3, 3.4, 1.4, 34], [[5, 7.7]]], bath: [[3.7, 9.4], [.1, 8.3, 3.2, 3, 30], [[4.4, 7.8]]] } },
+    4: { back: 15.4, side: 12.6, rooms: [[8, 0, 7.4, 8], [0, 8, 5.4, 4.6, 'marble'], [5.4, 8, 10, 4.6, 'deck']], things: { tv: [[10.2, 4.1], [8.5, 0, 3.4, .9, 88], [[7.6, 3.3], [8.2, 4.05]]], bar: [[13.6, 1.9], [12.4, 0, 2.8, 1.2, 84], [[7.6, 3.3]]], piano: [[12.2, 6.9], [12.4, 3.9, 2.4, 2.2, 40], [[7.6, 3.3], [11.9, 3.3]]], pool: [[6.8, 8.9], [8, 8.8, 6.4, 3, 8], [[6, 7.4]]], bath: [[4.5, 9.6], [.1, 8.4, 3.6, 3.8, 24], [[4.8, 7.6]]] } }
   };
+  // Where you are while you do it: on the sofa, on the piano stool
+  const SEAT = { 3: { tv: [10.6, 5.15, -5] }, 4: { tv: [10.2, 5.15, -5], piano: [13.75, 6.5, -2] } };
   const PLACE = { mid: at(4.7, 4.7), bed: at(4, 5.6), door: at(1.9, 1.2), pc: at(6.2, 2.7) };
   let via = {};
   const scene = Scene('room', PLACE, 'mid', 8, { route: (a, b) => [...(via[a] || []).slice().reverse(), ...(via[b] || [])].filter((p, i, l) => !i || p + '' !== l[i - 1] + '') });
@@ -167,7 +175,7 @@ const Room = (function () {
     o += shadow(.2, 3.9, 3.5, 3.9) + box(.15, 3.9, 0, 3.1, 3.7, 10, c.wood) + box(.15, 3.7, 0, 3.1, .22, 34, I.shade(c.wood, .9)) + box(.25, 3.95, 10, 2.9, 3.55, 9, c.sheet) + box(.7, 4.1, 19, 1.9, .85, 5, '#fbf6ea') + box(.2, 5.2, 11, 3, 2.35, 10, c.cover);
     if (old) o += flat(1.2, 6, .8, .8, '#c98a4b', 'stroke="#f0ead6" stroke-dasharray="3 2"', 21);
     const [hx, hy] = at(1.7, 4.75, 28);
-    o += `<g class="asleep" transform="translate(${hx} ${hy})"><circle r="12" fill="#f2c09a"/><path d="M-12 1q-3-16 12-15t11 11q-10-2-14 4t-9 0z" fill="#33231f"/><path d="M-2 4q2 2 4 0M6 2q2 2 4 0" stroke="#33231f" stroke-width="1.600" fill="none"/></g>`;
+    o += `<g class="asleep" transform="translate(${hx} ${hy})"><path class="lady" d="M-11-5q-9 12-4 21 9 4 14-4z" fill="#33231f"/><circle r="12" fill="#f2c09a"/><path d="M-12 1q-3-16 12-15t11 11q-10-2-14 4t-9 0z" fill="#33231f"/><path d="M-2 4q2 2 4 0M6 2q2 2 4 0" stroke="#33231f" stroke-width="1.600" fill="none"/></g>`;
     // desk and computer
     o += shadow(4.5, .3, 3.4, 1.8) + box(4.5, .2, 0, .25, 1.5, 27, I.shade(c.wood, .8)) + box(7.4, .2, 0, .25, 1.5, 27, I.shade(c.wood, .8)) + box(4.4, .15, 27, 3.4, 1.65, 4, c.wood);
     if (own) o += box(5.8, .5, 31, 1.9, .16, 32, '#23263a') + faceY(5.86, .66, 61, '<rect width="43" height="27" fill="#0d1a2a"/><path class="screen" d="M4 21l8-6 7 4 8-11 6 4 7-8" fill="none" stroke="#5cf0a6" stroke-width="2.600"/>');
@@ -191,7 +199,7 @@ const Room = (function () {
     // lamp
     const [lx, ly] = at(3.6, 2.6, 118);
     o += `<g class="bulb">${night ? `<circle cx="${lx}" cy="${ly + 22}" r="125" fill="url(#r-lamp)"/>` : ''}<path d="M${lx} ${V[1]}V${ly + 6}" stroke="#120c1c" stroke-width="1.600"/>` + (old ? '' : `<path d="M${lx - 7} ${ly + 4}h14l9 13h-32z" fill="${c.cover}"/>`) + `<circle cx="${lx}" cy="${ly + (old ? 12 : 18)}" r="6" fill="${night ? '#fff1c4' : '#d9d6cc'}"/></g>`;
-    o += `<g class="who${under ? ' sits' : ''}"><g transform="scale(.78) translate(0 -204)">${PERSON}<g class="alert"><circle cx="0" cy="86" r="13" fill="#ffd93b"/><path d="M0 79v8M0 92v.5" stroke="#15161c" stroke-width="4.500" stroke-linecap="round"/></g></g></g><g class="rest">${rest}</g>`;
+    o += `<g class="who${under ? ' sits' : ''}"><g transform="scale(.78) translate(0 -204)">${HERO}<g class="alert"><circle cx="0" cy="86" r="13" fill="#ffd93b"/><path d="M0 79v8M0 92v.5" stroke="#15161c" stroke-width="4.500" stroke-linecap="round"/></g></g></g><g class="rest">${rest}</g>` + (plan ? extras(k) : '');
     o += meal(k) + `<rect class="dark" ${full} fill="#0a0818"/><g class="zzz" fill="#fff" ${FONT}><text x="${hx + 18}" y="${hy - 14}" font-size="15">z</text><text x="${hx + 32}" y="${hy - 30}" font-size="21">z</text><text x="${hx + 50}" y="${hy - 50}" font-size="28">Z</text></g></svg>`;
     return o.replace(/(["#])r-(sky|lamp|dim|win)/g, '$1' + id + '$2'); // every copy on a page needs its own ids
   }
@@ -213,10 +221,21 @@ const Room = (function () {
     return `<g class="cookpot"><path d="M${px - 11} ${py - 11}v9q11 7 22 0v-9z" fill="#c8303f"/><ellipse cx="${px}" cy="${py - 11}" rx="11" ry="5" fill="#f3e2b0" stroke="#8f1f2c" stroke-width="2"/><path d="M${px + 11} ${py - 8}l9-4" stroke="#15161c" stroke-width="4" stroke-linecap="round"/>${steam(px, py - 18)}</g>
       <g class="bowl"><path d="M${bx - 11} ${by - 8}q1 11 11 11t11-11z" fill="#fff"/><path d="M${bx - 9} ${by - 3}q9 5 18 0" stroke="#c8303f" stroke-width="2" fill="none"/><ellipse cx="${bx}" cy="${by - 8}" rx="11" ry="4.500" fill="#f4c95d" stroke="#e8e8ec" stroke-width="1.500"/><circle cx="${bx - 3}" cy="${by - 8.5}" r="3" fill="#fff"/><circle cx="${bx - 3}" cy="${by - 8.5}" r="1.500" fill="#ff9d2e"/>${steam(bx, by - 14, 2)}</g>`;
   }
+  // Sofa back in front of you, music from the piano, and you in the pool
+  function extras(k) {
+    const S = SEAT[k] || {}; let o = '';
+    if (S.tv) { const x = k === 3 ? 8.8 : 8.5, col = k === 3 ? '#3a86c8' : '#f1e7da'; o += `<g class="onsofa">${box(x, 5.8, 0, 3.6, .4, 27, col)}</g>`; }
+    if (S.piano) { const [X, Y] = at(13.7, 4.6, 70); o += `<g class="notes" fill="#ffd93b" ${FONT} font-size="17">${['♪', '♫', '♪'].map((n, i) => `<text x="${f1(X - 20 + i * 20)}" y="${f1(Y)}" style="animation-delay:-${i * .55}s">${n}</text>`).join('')}</g>`; }
+    if (k === 4) { const a = at(8.9, 10.4), b = at(13.5, 10.4); o += `<g class="swim"><g transform="translate(${a.map(f1).join(' ')})"><g class="lap" style="--dx:${f1(b[0] - a[0])}px;--dy:${f1(b[1] - a[1])}px"><g class="turn">
+      <ellipse cx="-14" cy="6" rx="27" ry="6" fill="#ffc93b" opacity=".45" transform="rotate(14 -14 6)"/><g class="kick"><path d="M-37-3l-5-7M-33-1l-1-8M-41 2l-8-4" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>
+      <path class="stroke" d="M-4 2q8-16 20-8" stroke="#f2c09a" stroke-width="7" fill="none" stroke-linecap="round"/><path class="lady" d="M-10-6q-14 2-16 9 9 4 17-2z" fill="#33231f"/><circle cy="-5" r="11" fill="#f2c09a"/><path d="M-11-4q-3-15 11-14t11 9q-8-1-12 2t-10 3z" fill="#33231f"/><path d="M-2-6h13" stroke="#15161c" stroke-width="2"/><circle cx="3" cy="-5.500" r="3" fill="#2b6fd0"/><circle cx="9.500" cy="-5.500" r="2.600" fill="#2b6fd0"/>
+      <path d="M-20 5q5-4 10 0t10 0 10 0 8 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g></g></g></g>`; }
+    return o;
+  }
   // Everything that only the homes you buy have, from the back to the front
   function rooms(k, c, plant) {
     const S = I.shade, metal = '#c9d1d8', low = (x, y, w, d) => box(x, y, 0, w, d, 24, S(c.left, 1.1));
-    const tv = x => shadow(x, .1, 3.4, 1.1) + box(x, .1, 0, 3.2, .8, 13, c.wood) + faceY(x + .1, 0, 84, '<rect width="74" height="44" fill="#15161c"/><rect x="3" y="3" width="68" height="37" fill="#2f6fb0"/><path d="M3 40V29l16-12 14 11 12-7 26 15v4z" fill="#58b983"/><circle cx="54" cy="14" r="6" fill="#ffd93b"/>');
+    const tv = x => shadow(x, .1, 3.4, 1.1) + box(x, .1, 0, 3.2, .8, 13, c.wood) + faceY(x + .1, 0, 84, '<rect width="74" height="44" fill="#15161c"/><rect x="3" y="3" width="68" height="37" fill="#262b3a"/><path d="M12 40L34 3h12L24 40z" fill="#fff" opacity=".07"/><g class="tvon"><rect x="3" y="3" width="68" height="37" fill="#2f6fb0"/><path class="tvline" d="M7 24l9-7 8 5 9-11 8 6 9-9" fill="none" stroke="#5cf0a6" stroke-width="2.600"/><circle cx="59" cy="17" r="6" fill="#f2c09a"/><path d="M52 16q0-8 7-8t7 8q-7-4-14 0z" fill="#33231f"/><path d="M49 33q1-9 10-9t10 9z" fill="#23263a"/><path d="M58 24h2l1 6-2 2-2-2z" fill="#e0524a"/><rect x="3" y="33" width="68" height="7" fill="#c8303f"/><path d="M8 36.500h26M40 36.500h14" stroke="#fff" stroke-width="2"/></g>');
     const sofa = (x, y, w, col) => shadow(x, y, w + .3, 2) + box(x, y, 0, .4, 1.4, 19, col) + box(x + .4, y, 0, w - .8, 1.4, 12, S(col, 1.12)) + box(x + w - .4, y, 0, .4, 1.4, 19, col) + box(x + .5, y + .9, 12, .9, .35, 11, '#ffc93b') + box(x, y + 1.4, 0, w, .4, 27, col);
     const table = (x, y, w, d, col) => shadow(x, y, w + .2, d + .2) + box(x + w / 2 - .15, y + d / 2 - .15, 0, .3, .3, 13, S(col, .7)) + box(x, y, 13, w, d, 3, col);
     const stool = (x, y, col) => shadow(x, y, .7, .7) + box(x + .2, y + .2, 0, .2, .2, 12, S(col, .7)) + box(x, y, 12, .6, .6, 4, col);
@@ -226,7 +245,7 @@ const Room = (function () {
     const basin = y => box(.1, y, 0, .9, 1.2, 24, c.wood) + box(.05, y - .05, 24, 1, 1.3, 4, '#fff') + faceX(0, y + 1.1, 82, '<rect width="25" height="36" rx="3" fill="#d6eef6" stroke="#8d97a1" stroke-width="2"/><path d="M5 30L19 6" stroke="#fff" stroke-width="3"/>');
     // You in the bath: head on the rim, foam up to the chin, a duck
     const soak = (x, y, w, d) => { const [X, Y] = at(x + .5, y + d / 2, 21), [dx, dy] = at(x + w - .5, y + d * .45, 19), foam = [[.46, .2, 6], [.5, .85, 7], [.55, .5, 8], [.68, .25, 7], [.72, .7, 8], [.86, .5, 6]].map(([a, b, r]) => { const [p, q] = at(x + w * a, y + d * b, 20); return `<circle cx="${p}" cy="${q}" r="${r}" fill="#fff"/><circle cx="${p - 2}" cy="${q - 2}" r="${r * .5}" fill="#e3f5fc"/>`; }).join('');
-      return `<g class="soak"><g class="bob"><g transform="translate(${X} ${Y - 9})"><circle r="13" fill="#f2c09a"/><path d="M-13 2q-4-17 12-16t13 13q-10-2-14 3t-11 0z" fill="#33231f"/><path d="M-1 3q2 2 4 0M6 3q2 2 4 0" stroke="#33231f" stroke-width="1.600" fill="none"/><path d="M2 8q2.500 2.500 5 0" stroke="#9c5f45" stroke-width="1.600" fill="none"/><path d="M-9-10q8-9 19-2l-1 4q-9-5-17 1z" fill="#fff"/></g>${foam}</g><g class="duck" transform="translate(${dx} ${dy})"><ellipse rx="7" ry="4.500" fill="#ffd93b"/><circle cx="4" cy="-6" r="4" fill="#ffd93b"/><path d="M7-6l5 1-5 2z" fill="#ff8a3c"/><circle cx="5" cy="-7" r=".9" fill="#15161c"/></g>${steam(X + 24, Y - 14)}</g>`; };
+      return `<g class="soak"><g class="bob"><g transform="translate(${X} ${Y - 9})"><path class="lady" d="M-12-4q-8 11-4 20 9 4 14-4z" fill="#33231f"/><circle r="13" fill="#f2c09a"/><path d="M-13 2q-4-17 12-16t13 13q-10-2-14 3t-11 0z" fill="#33231f"/><path d="M-1 3q2 2 4 0M6 3q2 2 4 0" stroke="#33231f" stroke-width="1.600" fill="none"/><path d="M2 8q2.500 2.500 5 0" stroke="#9c5f45" stroke-width="1.600" fill="none"/><path d="M-9-10q8-9 19-2l-1 4q-9-5-17 1z" fill="#fff"/></g>${foam}</g><g class="duck" transform="translate(${dx} ${dy})"><ellipse rx="7" ry="4.500" fill="#ffd93b"/><circle cx="4" cy="-6" r="4" fill="#ffd93b"/><path d="M7-6l5 1-5 2z" fill="#ff8a3c"/><circle cx="5" cy="-7" r=".9" fill="#15161c"/></g>${steam(X + 24, Y - 14)}</g>`; };
     const tub = (x, y, w, d) => shadow(x, y, w + .3, d + .3) + box(x, y, 0, w, d, 17, '#fff') + flat(x + .2, y + .2, w - .4, d - .4, '#7fd0ea', '', 17) + [[.35, .4], [.6, .55], [.75, .35]].map(([a, b]) => { const [X, Y] = at(x + w * a, y + d * b, 18); return `<circle cx="${X}" cy="${Y}" r="6" fill="#fff" opacity=".9"/>`; }).join('') + soak(x, y, w, d);
     const glass = (a, b) => poly([a, b].map(p => at(...p)).concat([b, a].map(p => at(...p, 24))), '#cdeefa', 'opacity=".38"') + poly([at(...a, 24), at(...b, 24)], 'none', 'stroke="#fff" stroke-width="3"');
     const lounger = (x, y, col) => shadow(x, y, 1.2, 2.5) + box(x, y, 0, 1, 2.3, 8, '#fff') + box(x + .08, y + .5, 8, .84, 1.7, 3, col) + box(x + .08, y + .1, 8, .84, .4, 15, col);
@@ -265,6 +284,7 @@ const Room = (function () {
       const things = HOME[look] ? HOME[look].things : {}, pct = ([x, y, w, h]) => `left:${(x - FULL[0]) / FULL[2] * 100}%;top:${(y - FULL[1]) / FULL[3] * 100}%;width:${w / FULL[2] * 100}%;height:${h / FULL[3] * 100}%`;
       for (const x in PLACE) if (!['mid', 'bed', 'door', 'pc'].includes(x)) delete PLACE[x];
       if (HOME[look] && HOME[look].eat) PLACE.eat = at(...HOME[look].eat);
+      for (const x in SEAT[look] || {}) PLACE[x + '-seat'] = at(...SEAT[look][x]);
       for (const x in things) { PLACE[x] = at(...things[x][0]); via[x] = things[x][2].map(p => at(...p)); }
       const fixed = HOME[look] ? { bed: area(.1, 3.7, 3.2, 3.9, 30), door: area(1, 0, 1.8, .4, 80), pc: area(4.4, .2, 3.4, 2, 62) } : {};
       el.innerHTML = art(look, 'r-', night) + ['bed', 'door', 'pc'].map(x => `<button type="button" class="spot ${x}" data-act="use-${x}"${fixed[x] ? ` style="${pct(fixed[x])}"` : ''}><span></span></button>`).join('') + Object.keys(things).map(x => `<button type="button" class="spot thing" data-act="use-thing" data-to="${x}" style="${pct(area(...things[x][1]))}"><span></span></button>`).join('') + '<button type="button" class="spot out" data-act="leave-pc"><span></span></button>';
@@ -285,9 +305,14 @@ const Room = (function () {
   }
   // Object.assign would freeze the live "busy" and "at" values, so the extras are added one by one.
   // Cook, then sit down and eat. Or lie in the bath. say(step) puts words on the screen. A tap skips a step.
-  const pose = (name, ms, done) => { const el = scene.box(); el.classList.remove('left'); el.classList.add('posing', name); el.classList.toggle('behind', shown[0] === '3' && name !== 'bathing'); scene.wait(ms, () => { el.classList.remove('posing', 'behind', name); done(); }, true); };
+  const pose = (name, ms, done) => { const el = scene.box(); el.classList.remove('left'); el.classList.add('posing', name); el.classList.toggle('behind', shown[0] === '3' && ['cooking', 'eating'].includes(name)); scene.wait(ms, () => { el.classList.remove('posing', 'behind', name); done(); }, true); };
   scene.use = (thing, say) => scene.walk(thing, () => {
     if (thing === 'bath') { say(0); return pose('bathing', 4200, () => {}); }
+    const name = { tv: 'watching', bar: 'drinking', piano: 'playing', pool: 'swimming' }[thing];
+    if (name) { // sit down first, stand up after
+      say(0); const seat = thing + '-seat'; if (PLACE[seat]) scene.put(seat);
+      return pose(name, name === 'swimming' ? 6400 : 5000, () => scene.put(thing));
+    }
     if (thing !== 'cook') return say(0);
     say(1);
     pose('cooking', 2800, () => { const eat = () => { say(0); pose('eating', 3600, () => {}); }; PLACE.eat ? scene.walk('eat', eat) : eat(); });
@@ -318,7 +343,7 @@ const Shop = (function () {
     o += poly([at(0, 8, H), at(0, 0, H), at(8, 0, H), at(8, -.25, H), at(-.25, -.25, H), at(-.25, 8, H)], shade(right, 1.15));
     return o + faceY(1.1, 0, 76, `<rect x="-4" y="-4" width="46" height="80" fill="${shade(door, .62)}"/><rect width="38" height="76" fill="${door}"/><rect x="6" y="8" width="26" height="40" fill="#bfe0f2"/><path d="M6 34l26-22v10l-26 22z" fill="#fff" opacity=".5"/><circle cx="33" cy="56" r="2.600" fill="#ffd27a"/>`);
   }
-  const close = (x = 4, y = 3) => { const [X, Y] = at(x, y, 60); return `<circle cx="${X}" cy="${Y}" r="120" fill="url(#s-lamp)"/><g class="who"><g transform="scale(.78) translate(0 -204)">${PERSON}</g></g></svg>`; };
+  const close = (x = 4, y = 3) => { const [X, Y] = at(x, y, 60); return `<circle cx="${X}" cy="${Y}" r="120" fill="url(#s-lamp)"/><g class="who"><g transform="scale(.78) translate(0 -204)">${HERO}</g></g></svg>`; };
   const ART = {
     cafe() {
       let o = shell({ bg: '#3b2a30', left: '#dcebdc', right: '#eef5e6', floor: '#f1e8d4', line: '#7fb39a', tiles: true, trim: '#2f8a63', door: '#a8433a' });

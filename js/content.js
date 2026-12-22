@@ -291,7 +291,63 @@ const SG_CONTENT = {
       { label: 'Fill it in: no trading today', out: [
         { w: 7, text: 'Approved. You are officially in hardship.', cash: 110, lock: true },
         { w: 3, text: 'Rejected. Your pen was blue.', lock: true }] },
-      { label: 'Close the tab', out: [{ w: 1, text: 'The market will provide. Probably.' }] }] }
+      { label: 'Close the tab', out: [{ w: 1, text: 'The market will provide. Probably.' }] }] },
+
+    { id: 'suit', rich: 4, to: 80, text: 'The bank holds a dinner. Your only jacket has a noodle stain.', choices: [
+      { label: 'Buy a real suit: -${30}', need: 30, out: [{ w: 6, text: 'Somebody from Research sits next to you and talks too much. Perfect odds today.', cash: -30, odds: true }, { w: 4, text: 'You look great. Nobody notices.', cash: -30 }] },
+      { label: 'Wear the stain', out: [{ w: 1, text: 'Someone asks who your designer is.' }] }] },
+
+    { id: 'tax', rich: 4, text: 'A letter from the tax office. Somebody made a mistake, and they think it is you.', choices: [
+      { label: 'Just pay: -${60}', need: 60, out: [{ w: 1, text: 'Paid. They thank you with another letter.', cash: -60 }] },
+      { label: 'Hire an accountant (may cost ${90})', need: 90, out: [{ w: 6, text: 'It was their mistake. You get money back.', cash: 40 }, { w: 4, text: 'It was you. Now you pay the tax and the accountant.', cash: -90 }] },
+      { label: 'Go there yourself: no trading today', out: [{ w: 1, text: 'Ticket number 412. They lose your file. Problem solved.', lock: true }] }] },
+
+    { id: 'teashop', rich: 4, to: 400, text: 'Your cousin opens a milk tea shop and wants a partner for ${100}.', choices: [
+      { label: 'Join in: -${100}', need: 100, out: [{ w: 6, text: 'You are now in the pearl business. Results in five days.', cash: -100, later: { days: 5, cash: 170, text: 'The tea shop has a queue. Your share just came in.' } }, { w: 4, text: 'You are now in the pearl business. Results in five days.', cash: -100, later: { days: 5, cash: 40, text: 'The tea shop closed. You get back a little money and 900 straws.' } }] },
+      { label: 'Offer to taste everything', out: [{ w: 1, text: 'Fourteen cups. You do not sleep.' }] }] },
+
+    { id: 'gala', rich: 40, text: 'A charity dinner for homeless pigeons. One table costs ${80}.', choices: [
+      { label: 'Take a table: -${80}', need: 80, out: [{ w: 7, text: 'You sit next to a fund manager who loves pigeons. Perfect odds today.', cash: -80, odds: true }, { w: 3, text: 'You win the raffle: a toaster.', cash: -80 }] },
+      { label: 'Send your best wishes', out: [{ w: 1, text: 'A pigeon looks at you all morning.' }] }] },
+
+    { id: 'painting', rich: 40, text: 'An auction house offers you a painting. It is one red dot. ${200}.', choices: [
+      { label: 'Buy the dot: -${200}', need: 200, out: [{ w: 5, text: 'You own a dot. A museum will call in a week, or not.', cash: -200, later: { days: 7, cash: 340, text: 'A museum bought your red dot. They cried in front of it.' } }, { w: 5, text: 'You own a dot. A museum will call in a week, or not.', cash: -200, later: { days: 7, cash: 100, text: 'The red dot was a "sold" sticker. You sell the frame.' } }] },
+      { label: 'Draw your own dot', out: [{ w: 1, text: 'Yours is rounder.' }] }] },
+
+    { id: 'startup', rich: 40, text: 'Two students need ${120} for an app that reminds plants to drink water.', choices: [
+      { label: 'Invest: -${120}', need: 120, out: [{ w: 3, text: 'They hug you. Wait a week.', cash: -120, later: { days: 7, cash: 560, text: 'Glimmer Labs bought the plant app. Nobody knows why. You get your part.' } }, { w: 7, text: 'They hug you. Wait a week.', cash: -120, later: { days: 7, cash: 0, text: 'The plant app is dead. So are the plants.' } }] },
+      { label: 'Send them to the bank', out: [{ w: 1, text: 'The bank sends them to you.' }] }] },
+
+    { id: 'slip', rich: 40, text: 'A man says he slipped outside your building. His lawyer wants ${120}.', choices: [
+      { label: 'Settle it: -${120}', need: 120, out: [{ w: 1, text: 'He walks away. Very well, for an injured man.', cash: -120 }] },
+      { label: 'Go to court: no trading today, ${180} if you lose', need: 180, out: [{ w: 7, text: 'The video shows him practising the fall. Case closed.', lock: true }, { w: 3, text: 'The judge slipped on the same spot this morning.', cash: -180, lock: true }] },
+      { label: 'Put out a yellow sign', out: [{ w: 1, text: 'He slips on the sign. His lawyer needs a week to think.' }] }] },
+
+    { id: 'cover', rich: 40, text: 'A business magazine wants you on the cover.', choices: [
+      { label: 'Do it: no trading today', out: [{ w: 6, text: 'Readers love you. A drink brand pays for your smile.', cash: 90, lock: true }, { w: 4, text: 'Great photo. Everyone looks at your slippers.', lock: true }] },
+      { label: 'Stay private', out: [{ w: 1, text: 'They put the chairman on the cover. Again.' }] }] },
+
+    { id: 'private', rich: 40, text: 'A private banker wants to look after ${200} for a week.', choices: [
+      { label: 'Hand it over: -${200}', need: 200, out: [{ w: 5, text: 'He has a very good pen. See you in a week.', cash: -200, later: { days: 7, cash: 290, text: 'The private banker did well. He is as surprised as you.' } }, { w: 5, text: 'He has a very good pen. See you in a week.', cash: -200, later: { days: 7, cash: 140, text: 'The private banker is back with less money and a new watch.' } }] },
+      { label: 'Ask what his fee is', out: [{ w: 1, text: 'He remembers another meeting.' }] }] },
+
+    { id: 'island', rich: 300, text: 'Somebody sells a small island. It is bigger at low tide. ${250}.', choices: [
+      { label: 'Buy it: -${250}', need: 250, out: [{ w: 5, text: 'You own land. Sometimes.', cash: -250, later: { days: 7, cash: 430, text: 'A film crew bought your island for a pirate film.' } }, { w: 5, text: 'You own land. Sometimes.', cash: -250, later: { days: 7, cash: 150, text: 'High tide. You sell the island to a man with a submarine.' } }] },
+      { label: 'Buy the postcard', out: [{ w: 1, text: 'Same view. Dry feet.' }] }] },
+
+    { id: 'club', rich: 300, text: 'The local football club is last and has no money. ${200} makes you the owner.', choices: [
+      { label: 'Save the club: -${200}', need: 200, out: [{ w: 4, text: 'The fans sing your name. They get it wrong.', cash: -200, later: { days: 7, cash: 480, text: 'Your club won three in a row. A bigger owner paid you well for it.' } }, { w: 6, text: 'The fans sing your name. They get it wrong.', cash: -200, later: { days: 7, cash: 110, text: 'Your club lost 0:7. You sold it to the goalkeeper.' } }] },
+      { label: 'Buy a scarf', out: [{ w: 1, text: 'It is warm. That is more than the team can say.' }] }] },
+
+    { id: 'copy', rich: 40, text: 'A trading firm wants to copy everything you do today. They pay ${60}.', choices: [
+      { label: 'Let them watch: +${60}', out: [{ w: 1, text: 'They copy you for a day. They also copy your lunch.', cash: 60 }] },
+      { label: 'Sell them yesterday: +${110}', tongue: 3, out: [{ w: 1, text: '"Very consistent," they say.', cash: 110 }] },
+      { label: 'Work alone', out: [{ w: 1, text: 'They write down that you said no.' }] }] },
+
+    { id: 'ferry', rich: 40, text: 'A retired banker sits next to you on the ferry. "Ask me one thing."', choices: [
+      { label: 'Ask about Zapp', out: [{ w: 1, text: '"They just hired a very good engineer." ZAP will probably rise.', tip: { ZAP: 0.78 } }] },
+      { label: 'Ask about Glimmer Labs', out: [{ w: 1, text: '"I would not be in there today." GLM will probably fall.', tip: { GLM: 0.22 } }] },
+      { label: 'Ask how to be happy', out: [{ w: 1, text: 'He thinks until the last stop.' }] }] }
   ],
 
   /* TEST DATA. Fictional posts, simulated viewers.
@@ -386,14 +442,14 @@ const SG_CONTENT = {
      night = checked when the day ends. Rewards grow like event money. The rules are in engine.js. */
   // Homes for sale, cheapest first. price in dollars. down = smallest down payment. Buying the first one is the goal of chapter 2.
   homes: [
-    { id: 'walkup', name: 'Old walk-up', price: 30000, down: 0.1, text: 'Third floor, no lift. Big window, new floor. A bit closer to work.' },
-    { id: 'sea', name: 'Sea view flat', price: 120000, down: 0.2, text: 'White walls and a view of the water. The bank is across the street.' },
-    { id: 'peak', name: 'Peak penthouse', price: 500000, down: 0.3, text: 'The whole city below you. Comes with a pool, a car and a golden bull nobody asked for.' }
+    { id: 'walkup', name: 'Old walk-up', price: 30000, down: 0.1, pays: 180, has: ['cook', 'bath'], text: 'Third floor, no lift. Big window, new floor. A bit closer to work.' },
+    { id: 'sea', name: 'Sea view flat', price: 120000, down: 0.2, pays: 120, has: ['cook', 'tv', 'air', 'bath'], text: 'White walls and nothing but water outside the window.' },
+    { id: 'peak', name: 'Peak penthouse', price: 500000, down: 0.3, pays: 60, has: ['bar', 'tv', 'piano', 'pool', 'bath'], text: 'The whole city below you. Comes with a pool, a car and a golden bull nobody asked for.' }
   ],
   // The bank desk. start in cents. right = how often that person's tip is true.
   desk: {
     sources: [{ name: 'Research desk', right: 0.74 }, { name: 'The printer guy', right: 0.58 }, { name: "The boss's nephew", right: 0.36 }],
-    ranks: ['Trainee trader', 'Trader', 'Head trader'],
+    ranks: ['Trainee trader', 'Junior trader', 'Trader', 'Senior trader', 'Team lead', 'Deputy head trader', 'Head trader'],
     stocks: [
       { t: 'TEA', name: 'Iced Lemon Tea Group', start: 1880,
         up: ['Hottest week of the year. Every table orders iced lemon tea.', 'TEA will supply 300 school canteens.', 'A singer posted a cup of TEA. The queue goes around the block.'],
@@ -408,9 +464,44 @@ const SG_CONTENT = {
   },
   // Investment plans, open once the debt is cleared. p = chance to win. win and lose = share of the money.
   plans: [
-    { id: 'deposit', name: 'Fixed deposit', days: 7, p: 1, win: 0.03, lose: 0 },
-    { id: 'bond', name: 'Bond fund', days: 7, p: 0.8, win: 0.08, lose: -0.04 },
-    { id: 'gamble', name: 'Go-for-it fund', days: 14, p: 0.55, win: 0.45, lose: -0.25 }
+    { id: 'deposit', name: 'Fixed deposit', days: 7, p: 1, win: 0.2, lose: 0 },
+    { id: 'bond', name: 'Bond fund', days: 7, p: 0.8, win: 0.35, lose: -0.1 },
+    { id: 'gamble', name: 'Go-for-it fund', days: 14, p: 0.55, win: 1.5, lose: -0.4 }
+  ],
+  // Food. at = where you get it. price in dollars. fill = how much it fills you: 20 is one day. Dear meals show up as you get richer.
+  food: [
+    { id: 'noodles', at: 'cook', name: 'Instant noodles, two eggs', price: 5, fill: 30 },
+    { id: 'steak', at: 'cook', name: 'Steak and red wine', price: 60, fill: 60, gain: { fit: 1 } },
+    { id: 'lobster', at: 'cook', name: 'Lobster dinner for one', price: 600, fill: 90, gain: { fit: 2 } },
+    { id: 'chef', at: 'cook', name: 'A private chef cooks tonight', price: 6000, fill: 130, gain: { fit: 4 } },
+    { id: 'star', at: 'cook', name: 'A three-star kitchen moves in', price: 60000, fill: 180, gain: { fit: 9 } },
+    { id: 'bun', at: 'cafe', name: 'Pineapple bun and milk tea', price: 6, fill: 25 },
+    { id: 'egg', at: 'cafe', name: 'Luncheon meat and egg noodles', price: 9, fill: 40 },
+    { id: 'pork', at: 'cafe', name: 'Roast pork rice', price: 14, fill: 60 },
+    { id: 'secret', at: 'cafe', name: 'The dish that is not on the menu', price: 500, fill: 90, gain: { charm: 1 } },
+    { id: 'abalone', at: 'cafe', name: 'Whole abalone set', price: 5000, fill: 130, gain: { charm: 3 } },
+    { id: 'book', at: 'cafe', name: 'Book the whole cafe for your colleagues', price: 50000, fill: 180, gain: { charm: 10 } },
+    { id: 'tea', at: 'bar', name: 'Iced lemon tea and peanuts', price: 8, fill: 20 },
+    { id: 'mix', at: 'bar', name: 'Cocktail and a small burger', price: 80, fill: 45 },
+    { id: 'whisky', at: 'bar', name: 'Old whisky and wagyu', price: 800, fill: 80, gain: { calm: 1 } },
+    { id: 'wine', at: 'bar', name: 'Wine from the year you were born', price: 8000, fill: 130, gain: { calm: 3 } },
+    { id: 'cellar', at: 'bar', name: 'The best bottle in the city', price: 80000, fill: 180, gain: { calm: 9 } }
+  ],
+  // What you become by doing things at home. by = the things that train it.
+  traits: {
+    fit: { name: 'Fitness', by: ['pool'] }, charm: { name: 'Elegance', by: ['piano'] }, calm: { name: 'Calm', by: ['bath', 'tv', 'air', 'bar'] }
+  },
+  // The portfolio. pays = dividend a day. move = [usual, spread] a day; index and tech follow the prices of this game.
+  funds: [
+    { id: 'bond', name: 'Bond ETF', text: 'Hardly moves. Pays well.', pays: 0.009, move: [0.0005, 0.003] },
+    { id: 'reit', name: 'Property ETF', text: 'Flats and offices. Moves a little.', pays: 0.009, move: [0.001, 0.015] },
+    { id: 'index', name: 'Market ETF', text: 'Follows the market index.', pays: 0.004 },
+    { id: 'tech', name: 'Tech ETF', text: 'Half ZAP, half GLM. No dividend, wild swings.', pays: 0 }
+  ],
+  mixes: [
+    { id: 'calm', name: 'Cautious', mix: [60, 30, 10, 0] },
+    { id: 'mid', name: 'Balanced', mix: [30, 30, 30, 10] },
+    { id: 'bold', name: 'Aggressive', mix: [0, 10, 40, 50] }
   ],
   daily: [
     { id: 'buy', name: 'Buy any stock today', reward: 15 },
