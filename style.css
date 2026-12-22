@@ -334,3 +334,4 @@ body.pc[data-skin="green"] { --page: #09201a; --card: #133429; --ink: #effaf3; -
 body.pc:is([data-skin="black"], [data-skin="wine"], [data-skin="navy"], [data-skin="green"]) { --up: #62e39f; --down: #ff9ba6; --btn: #f6f4ef; --btn-ink: #15161c; } body.pc:is([data-skin="black"], [data-skin="wine"], [data-skin="navy"], [data-skin="green"]) :is(.shutbox, .row.index, #acct, .sys) { box-shadow: inset 0 0 0 1px var(--line); } body.pc:is([data-skin="black"], [data-skin="wine"], [data-skin="navy"], [data-skin="green"]) .amount { --reach: var(--tab); }
 body.pc #web:has(.shutweb) { display: grid; grid-template-columns: repeat(6, 1fr); } #web:has(.shutweb) button { grid-column: span 2; padding: 8px 4px; } #web .shutweb.shutweb { grid-column: span 3; } #web .skins { grid-column: 1 / -1; }
 body.pc #web:has(.shutweb) { align-items: stretch; }
+#pop .answer { margin: 0; padding: 0; } #pop .answer p { margin: 0 0 4px; }
