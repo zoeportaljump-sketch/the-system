@@ -478,7 +478,9 @@ body[data-dark="1"] #room .plain { fill: #161a22; } @media (max-width: 460px) { 
 #pop .contract .sum small { font-weight: 400; } .contract td:nth-child(n+2), .contract th:nth-child(n+2) { text-align: right; }
 .move .fundsum { font-size: 13px; line-height: 1.35; text-align: right; }
 :is(.contract, #pop) td small { display: block; font-size: 13px; opacity: .75; } #pop table.num + .sum { font-weight: 700; margin: 0 0 14px; } #pop .sum small { font-weight: 400; }
-/* the day's top 10 on the trading desk */
-.top10 { margin: 10px 0 0; padding-top: 8px; border-top: 1px solid #22303c; font-size: 14px; } .top10 h4 { display: flex; justify-content: space-between; margin: 0 0 4px; font-size: 14px; } .top10 h4 small { color: #a9b8c4; font-weight: 400; }
-.top10 ol { list-style: none; margin: 0; padding: 0; } .top10 li { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; padding: 3px 6px; border-bottom: 1px solid #182430; } .top10 li i { font-style: normal; color: #a9b8c4; } .top10 li.me { background: #ffd93b; color: #0b1118; font-weight: 700; } .top10 li.me :is(i, b) { color: #0b1118; } .top10 li.out { margin-top: 6px; } .top10 p { margin: 6px 0 0; color: #ffd93b; }
-@media (max-width: 359px) { .desk .mates b { font-size: 13px; letter-spacing: -.02em; } }
+/* the ranking on the trading desk */
+.top10 { margin: 0 0 12px; font-size: 14px; } .top10 h4 { display: flex; justify-content: space-between; gap: 10px; margin: 0 0 4px; font-size: 14px; } .top10 h4 small { color: #a9b8c4; font-weight: 400; }
+.top10 ol { list-style: none; margin: 0; padding: 0; } .top10 li { display: grid; grid-template-columns: 26px 1fr auto 54px; gap: 6px; align-items: baseline; padding: 3px 6px; border-bottom: 1px solid #182430; } .top10 li i { font-style: normal; color: #a9b8c4; } .top10 li small { text-align: right; color: #a9b8c4; font-size: 12px; }
+.top10 li.me { background: #ffd93b; font-weight: 700; } .top10 li.me * { color: #0b1118; } .top10 li.cut { border: 0; border-top: 2px solid #ff7b86; background: rgba(255, 123, 134, .16); } .top10 li.cut * { color: #ffb3ba; } .top10 p { margin: 6px 0 0; color: #ffd93b; } .top10 p.down { color: #ff8a96; } .top10 p.soft { color: #a9b8c4; }
+.mybets { margin: 0 0 12px; } .mybets summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; text-decoration: underline; text-underline-offset: 3px; } .mybets table { width: 100%; border-collapse: collapse; font-size: 13px; } .mybets :is(th, td) { text-align: left; padding: 6px 4px; border-bottom: 1px solid #22303c; } .mybets td b { display: block; }
+@media (max-width: 979px) { .tgrid.live:not(.one) { display: flex; flex-direction: column; } .tgrid.live:not(.one) .tside { order: 1; } } /* on a phone the choices come first during the day */
