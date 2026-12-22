@@ -567,3 +567,7 @@ body.pc #sheet:has(.phone) { max-height: 88dvh; }
 .amain > .go { position: sticky; bottom: 0; z-index: 2; }
 @media (max-width: 699px) { .hk .sums b { font-size: 14px; } .strip { height: 34px; } .strips { margin-bottom: 6px; } .term .tbar { height: 44px; } } @media (max-width: 359px) { .hk .sums b { font-size: 12px; } .hk .sums p { padding-left: 6px; padding-right: 4px; } }
 @media (min-width: 700px) { .dc, .strips { max-width: none; } }
+.dc .pic polyline { stroke-width: 1.4; stroke-dasharray: 5 3; opacity: .9; } .dc .pic.su { fill: none; } .dc .pic.su polyline { stroke: #ffd83d; } .dc .pic.sd polyline { stroke: #ffd83d; } .dc .pic circle { fill: #ffd83d; stroke: #111b25; } .dc .pic text { font-size: 13px; font-weight: 700; } .dc .pic.su text { fill: #4fe39a; } .dc .pic.sd text { fill: #ff8a96; }
+.dt .strip { display: flex; align-items: center; } .dt .strip b { position: static; flex: none; padding: 0 5px; font-size: 11px; line-height: 1.25; } .dt .strip b i { font-style: normal; color: #ffd83d; } .dt .strip svg { flex: 1; min-width: 0; width: 0; }
+.hint.ask1 { position: relative; display: flex; align-items: center; justify-content: space-between; padding-top: 0; padding-bottom: 0; margin: 4px 0; min-height: 32px; font-size: 14px; } .ask1 .q { min-height: 32px; } .ask1 .qtip { bottom: auto; top: calc(100% + 4px); }
+.hint.ask1 .qtip b { color: #15161c; }
