@@ -412,7 +412,7 @@ const SG_YUE = (function () {
     'Make up your mind': '你決定咗未', 'You switched light and dark mode 10 times.': '你轉咗 10 次深淺色。',
     'Zapp scooter': 'Zapp 電動滑板車', 'Delivery moped': '送外賣綿羊仔', 'Second-hand small car': '二手細車', 'Street motorcycle': '街跑電單車', 'Red sports car': '紅色跑車', 'Racing motorcycle': '賽道電單車', 'Gold hypercar': '金色超跑',
     'By Zapp Scooters, the ZAP on your screen. The battery "gets warm".': 'Zapp 滑板車出品，即係你買賣緊嗰隻 ZAP。電池會「有少少暖」。', 'Still smells of somebody else\'s lunch.': '仲有陣人哋個午餐味。', 'One careful owner, then four others.': '一手車主好錫車，之後仲有四手。', 'Loud enough to wake the landlord.': '嘈到業主都醒。', 'No roof, two seats, no room for shopping.': '冇車頂，兩個位，放唔落餸。', 'Built for a race track. You go to the cafe on it.': '為賽道而設。你揸去茶餐廳。', 'The bank was already close. Now it is closer.': '銀行本來好近，而家仲近。',
-    'You already own this.': '你已經有呢架。', 'Pay the maintenance first.': '交咗保養費先。', 'You do not own this.': '你未有呢架。', 'Nothing to pay.': '冇嘢要交。',
+    'You already own this.': '你已經有呢架。', 'Your worth must cover the price.': '總身家要夠車價，銀行先肯借。', 'Pay the maintenance first.': '交咗保養費先。', 'You do not own this.': '你未有呢架。', 'Nothing to pay.': '冇嘢要交。',
     'Over your cash or your Nerve limit.': '超出現金或者膽量上限。', 'You have none.': '你冇揸到。',
     'You do not have that many.': '你冇咁多。', 'Pick an amount.': '揀個銀碼。', 'That is more than you owe.': '多過你爭嘅數。',
     'Unknown ability.': '冇呢個能力。', 'Already at the top.': '已經升到頂。', 'Not now.': '而家唔得。',

@@ -49,7 +49,7 @@ const Town = (function () {
   const scene = Scene('town', PLACE, 'rent', () => scene.box().classList.contains('driving') ? WALK / fast : WALK, { route, cam: CAM });
   // Seconds from a home to a place, from the same roads and speeds as the real trip. The property site shows this.
   scene.trip = (home, to, own = 0) => { // own: the speed of your own ride
-    const was = car; car = !!own || home === 'peak'; place();
+    const was = car; car = own > 0 || home === 'peak' && own !== -1; place();
     const p = [PLACE[home], ...route(home, to), PLACE[to]], ms = p.slice(1).reduce((n, q, i) => n + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0) * (car ? WALK / (own || scene.faster) : WALK);
     car = was; place(); return ms / 1000;
   };
@@ -173,9 +173,12 @@ const Bank = (function () {
   const NODE = { door: [1.3, 10.9], a: [4.2, 5], b: [6.3, 3.8], gate: [8.2, 10.2], d: [11.9, 11], r: [11.7, 3.6], c: [18, 4], 'r-door': [11.7, 7], 'c-door': [18, 7], t1: [13.4, 12.8], t2: [19.5, 7.7], o: [18.3, 12.5], 'o-door': [18.1, 10.4] };
   // Six places where the printer guy and the nephew may stand: [where they are, where you stop]
   const HIDE = [[[11.6, 12.5], [13.4, 12.8]], [[20.7, 7.3], [19.5, 7.7]], [[8, 11.7], [6.9, 11.5]], [[1.3, 8.7], [2.6, 8.9]], [[9.7, 6.8], [10.4, 7.8]], [[16, 10.7], [14.8, 10.6]]];
+  /* Where you sit, by rank: the small table by the copier, the back row, the front row, your own office, the research room,
+     a side table in the chairman's room, and at last the chairman's own desk. Then the chairman gets the small table. */
+  const SEATS = [[[11.9, 11], [10, 8.4, 3.6, 3, 50]], [[15.4, 13.3], [14.2, 11, 2.8, 2.2, 50]], [[20.7, 10.3], [19.4, 8, 2.6, 2.2, 50]], [[18.3, 12.5], [17.6, 11.4, 3.8, 2.2, 58]], [[10.2, 5.4], [9, 3.2, 2.6, 2.2, 50]], [[16.4, 5.3], [15.1, 2.9, 2.6, 2.2, 50]], [[19, 3.5], [16.2, .4, 5, 4, 60]]];
   const PLACE = Object.fromEntries(Object.entries(NODE).map(([k, [x, y]]) => [k, at(x, y)]));
   // Everything you cannot walk through: [x, y, width, depth]. Walls first, then the furniture.
-  const SOLID = [[8.95, 0, .1, 9.4], [8.95, 11, .1, 3], [9, 5.95, 2, .1], [12.4, 5.95, 4.9, .1], [18.7, 5.95, 3.3, .1], [14.95, 0, .1, 6], [1.9, 2.5, 1.2, 5], [4.9, 1.2, 2.9, 1.4], [4.6, 12.5, 2.4, 1.1], [12.8, 2, 1.7, 2.2], [17.7, 1.4, 2.8, 1.3], [20.9, 3.4, .9, 2], [9.5, 12.2, 1.8, 1.1], ...[[10.8, 9.4], [14.4, 8.8], [17.2, 8.8], [19.8, 8.8], [14.4, 11.8]].map(([x, y]) => [x - .05, y - .6, 2.2, 1.7]), [16.75, 10.9, .1, 3.1], [16.8, 10.85, .7, .1], [18.8, 10.85, 3.2, .1], [19, 11.7, 2.4, 1.3]]; // the last four: the private office
+  const SOLID = [[8.95, 0, .1, 9.4], [8.95, 11, .1, 3], [9, 5.95, 2, .1], [12.4, 5.95, 4.9, .1], [18.7, 5.95, 3.3, .1], [14.95, 0, .1, 6], [1.9, 2.5, 1.2, 5], [4.9, 1.2, 2.9, 1.4], [4.6, 12.5, 2.4, 1.1], [12.8, 2, 1.7, 2.2], [17.7, 1.4, 2.8, 1.3], [20.9, 3.4, .9, 2], [9.5, 12.2, 1.8, 1.1], ...[[10.8, 9.4], [14.4, 8.8], [17.2, 8.8], [19.8, 8.8], [14.4, 11.8]].map(([x, y]) => [x - .05, y - .6, 2.2, 1.7]), [16.75, 10.9, .1, 3.1], [16.8, 10.85, .7, .1], [18.8, 10.85, 3.2, .1], [19, 11.7, 2.4, 1.3], [9.2, 3.5, 2, 1.4], [15.3, 3.2, 2.1, 1.4]]; // the private office, then the desks in the research room and in the chairman's room
   // Does the straight line from p to q touch a block?
   const hits = (p, q, [x, y, w, d], m) => { let a = 0, b = 1; for (const [s, e, lo, hi] of [[p[0], q[0], x - m, x + w + m], [p[1], q[1], y - m, y + d + m]]) { const v = e - s; if (Math.abs(v) < 1e-9) { if (s <= lo || s >= hi) return false; } else { const t = [(lo - s) / v, (hi - s) / v].sort((i, j) => i - j); a = Math.max(a, t[0]); b = Math.min(b, t[1]); if (a >= b) return false; } } return true; };
   const free = (p, q) => !SOLID.some(k => hits(p, q, k, .15));
@@ -198,7 +201,12 @@ const Bank = (function () {
     const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.6)); for (let i = 0; i <= n; i++) { const x = a[0] + (b[0] - a[0]) * i / n, y = a[1] + (b[1] - a[1]) * i / n; o += poly([at(x, y), at(x, y, h)], 'none', 'stroke="#e8dcc0" stroke-width="1.800" opacity=".8"'); } return o; };
   const screens = (x, y) => shadow(x, y, 2.3, 1.2) + box(x, y, 0, 2.1, 1, 24, '#4a5672') + box(x - .05, y - .05, 24, 2.2, 1.1, 3, '#667494') + [0, .7, 1.4].map((a, i) => box(x + a + .05, y + .2, 27, .58, .1, 15, '#151b2c') + faceY(x + a + .1, y + .3, 41, `<rect width="11" height="11" fill="#0d1f19"/><path class="blink" style="animation-delay:-${i * .7 + x % 2}s" d="M1 8l3-${3 + i} 3 2 3-4" fill="none" stroke="${(x + i) % 3 < 1 ? '#ff8a96' : '#5cf0a6'}" stroke-width="1.600"/>`)).join('');
   const TIE = { 1: tie('#33446b'), 2: World.TIPSTER[2][2] + '<path d="M12 168h9l-1.500 12h-6z" fill="#fff"/>' };
-  function art(places) {
+  const bigDesk = () => shadow(17.8, 1.5, 3, 1.4) + box(17.8, 1.5, 0, 2.6, 1.1, 23, '#3e2219') + box(17.7, 1.4, 23, 2.8, 1.3, 4, '#c9a24a'), goldDesk = () => shadow(19.1, 11.8, 2.4, 1.3) + box(19.1, 11.8, 0, 2.2, 1.1, 24, '#3e2219') + box(19, 11.7, 24, 2.4, 1.3, 3, '#c9a24a') + [0, .72, 1.44].map((a, i) => [27, 43].map(z => box(19.15 + a, 11.95, z, .66, .1, 15, '#151b2c') + faceY(19.2 + a, 12.05, z + 14, `<rect width="12" height="12" fill="#0d1f19"/><path class="blink" style="animation-delay:-${i + z / 20}s" d="M1 9l3-${3 + i} 3 2 4-5" fill="none" stroke="#5cf0a6" stroke-width="1.600"/>`)).join('')).join('');
+  // The chair behind each desk, and the desk itself, in the order of SEATS
+  const CHAIRS = [[[11.6, 9.2], () => smallDesk(10.8, 9.6)], [[15.4, 11.45], () => screens(14.4, 11.8)], [[20.8, 8.45], () => screens(19.8, 8.8)], [[20.2, 11.4], goldDesk], [[10.3, 3.5], () => screens(9.3, 3.9)], [[16.4, 3.4], () => screens(15.4, 3.8)], [[19.1, 1], bigDesk]];
+  // A child's table: low, bright, with crayons and a toy laptop
+  const smallDesk = (x, y) => shadow(x, y, 1.9, 1.1) + box(x, y, 0, 1.6, .9, 12, '#e8a33d') + box(x - .08, y - .08, 12, 1.76, 1.06, 2.5, '#ffd23f') + box(x + .2, y + .25, 14.5, .6, .4, 2, '#5fb0d8') + box(x + .2, y + .2, 16.5, .6, .08, 9, '#ff8a96') + ['#c8303f', '#3d9a68', '#5a78b8'].map((c, i) => box(x + 1 + i * .16, y + .5, 14.5, .08, .3, 1.6, c)).join('') + box(x + 1.15, y + .1, 14.5, .3, .25, 7, '#b5835a');
+  function art(places, rank) {
     const seat = n => { const i = places.indexOf(n) + 1; return i ? folk(...HIDE[n][0], ...World.TIPSTER[i].slice(0, 2), { flip: ![3, 4].includes(n), extra: TIE[i] }) : ''; }; // whoever is there today
     let o = `<svg viewBox="0 0 ${CAM.w} ${CAM.h}" aria-hidden="true"><defs><radialGradient id="b-gold"><stop stop-color="#ffd66b" stop-opacity=".9"/><stop offset="1" stop-color="#ffd66b" stop-opacity="0"/></radialGradient></defs><rect width="${CAM.w}" height="${CAM.h}" fill="#1c2440"/>`;
     // floors
@@ -224,10 +232,11 @@ const Bank = (function () {
     const [vx, vy] = at(16.3, 0, 44);
     o += `<ellipse class="glow" cx="${vx}" cy="${vy}" rx="62" ry="62" fill="url(#b-gold)"/>` + faceY(15.4, 0, 72, '<circle cx="22" cy="30" r="27" fill="#6d7688"/><circle cx="22" cy="30" r="21" fill="#aab3c4"/><circle cx="22" cy="30" r="8" fill="#6d7688"/><path d="M22 14v32M6 30h32M11 19l22 22M33 19L11 41" stroke="#6d7688" stroke-width="3"/>');
     o += faceY(18.2, 0, 90, '<rect x="-3" y="-3" width="66" height="46" fill="#c9a24a"/><rect width="60" height="40" fill="#8cc4e8"/><path d="M0 40V26h8V14h10v14h8V8h11v20h8V18h9v22z" fill="#5b7fa8"/>') + flat(16.4, 2.2, 4, 3, '#7a2f52') + flat(16.6, 2.4, 3.6, 2.6, 'none', 'stroke="#e8c66a" stroke-width="1.600"');
-    o += folk(19.1, 1, '#2a2436', '#e6e2da', { flip: true, extra: tie('#c9a24a') }) + shadow(17.8, 1.5, 3, 1.4) + box(17.8, 1.5, 0, 2.6, 1.1, 23, '#3e2219') + box(17.7, 1.4, 23, 2.8, 1.3, 4, '#c9a24a') + box(20.9, 3.4, 0, .9, 2, 16, '#3e2219') + box(20.9, 3.4, 16, .9, 2, 22, '#5fb0d8') + `<g class="blink">${faceX(21.8, 5.2, 34, '<path d="M8 8l6 3-6 3zM14 11q5-5 9 0-4 5-9 0zM26 4l5 2-5 3zM31 6q4-4 7 0-3 4-7 0z" fill="#ffc93b"/>')}</g>`;
+    o += (rank < 6 ? folk(19.1, 1, '#2a2436', '#e6e2da', { flip: true, extra: tie('#c9a24a') }) : '') + bigDesk() + box(20.9, 3.4, 0, .9, 2, 16, '#3e2219') + box(20.9, 3.4, 16, .9, 2, 22, '#5fb0d8') + `<g class="blink">${faceX(21.8, 5.2, 34, '<path d="M8 8l6 3-6 3zM14 11q5-5 9 0-4 5-9 0zM26 4l5 2-5 3zM31 6q4-4 7 0-3 4-7 0z" fill="#ffc93b"/>')}</g>`;
+    o += screens(15.4, 3.8);
     // research: boards, papers, someone who never stops walking
     o += faceY(9.7, 0, 88, '<rect width="66" height="40" fill="#fbfbf6"/><path d="M6 32l10-9 9 4 12-14 8 5 13-11" fill="none" stroke="#c8303f" stroke-width="2.400"/><path d="M6 8h20M6 14h14" stroke="#33446b" stroke-width="2.400"/><rect x="74" y="4" width="34" height="32" fill="#e3d6a8"/><path d="M79 10h10v8H79zM94 12h9v7h-9zM82 24h9v8h-9z" fill="#fff"/><path d="M84 14l14 2-11 12" fill="none" stroke="#c8303f" stroke-width="1.500"/>');
-    o += shadow(12.9, 2, 2, 2.4) + box(12.8, 2, 0, 1.7, 2.2, 21, '#c2cbd1') + box(13, 2.3, 21, .8, .8, 4, '#fff') + box(13.4, 3.2, 21, .7, .7, 9, '#fff') + folk(10.1, 1.6, ...World.TIPSTER[0].slice(0, 2), { go: [2, 0], time: 5 });
+    o += shadow(12.9, 2, 2, 2.4) + box(12.8, 2, 0, 1.7, 2.2, 21, '#c2cbd1') + box(13, 2.3, 21, .8, .8, 4, '#fff') + box(13.4, 3.2, 21, .7, .7, 9, '#fff') + folk(10.1, 1.6, ...World.TIPSTER[0].slice(0, 2), { go: [2, 0], time: 5 }) + (rank === 4 ? '' : folk(10.3, 3.5, '#6fa39a', '#2a1c18', { extra: tie('#fff') })) + screens(9.3, 3.9);
     o += glass([15, 0], [15, 6]) + `<g class="veil r">${poly(cover(9, 0, 6, 6, H), '#0c1126', 'opacity=".72"')}</g><g class="veil c">${poly(cover(15, 0, 7, 6, H), '#0c1126', 'opacity=".66"')}<ellipse class="glow" cx="${vx}" cy="${vy}" rx="34" ry="34" fill="url(#b-gold)"/></g>`;
     // wall between the back rooms and the trading floor: two doorways and the running board
     for (const [a, b] of [[9, 11], [12.4, 17.3], [18.7, 22]]) o += glass([a, 6], [b, 6]);
@@ -235,24 +244,30 @@ const Bank = (function () {
     o += faceY(9, 6, 94, '<rect width="286" height="17" fill="#0a0f1c"/><svg width="286" height="17"><g class="ticker" font-family="ui-monospace, monospace" font-size="12" font-weight="700"><text y="13" fill="#5cf0a6">TEA +2.1   <tspan fill="#ff8a96">LIFT -1.4</tspan>   DIM +0.8   <tspan fill="#ff8a96">TEA -0.6</tspan>   LIFT +3.2   DIM +1.9   TEA +2.1   <tspan fill="#ff8a96">LIFT -1.4</tspan>   DIM +0.8</text></g></svg>');
     // trading floor
     o += folk(13.6, 7.7, '#f6efdc', '#1c1826', { go: [7, 0], time: 11, extra: tie('#c8303f') });
-    for (const [x, y, c, h] of [[14.4, 8.8, '#c8303f', '#2a1c18'], [17.2, 8.8, '#58b983', '#8a5a34'], [19.8, 8.8, '#5a78b8', '#1c1826']]) o += folk(x + 1, y - .35, c, h, { extra: tie('#fff') }) + screens(x, y);
+    for (const [x, y, c, h] of [[14.4, 8.8, '#c8303f', '#2a1c18'], [17.2, 8.8, '#58b983', '#8a5a34'], [19.8, 8.8, '#5a78b8', '#1c1826']]) o += (rank === 2 && x > 19 ? '' : folk(x + 1, y - .35, c, h, { extra: tie('#fff') })) + screens(x, y);
     o += seat(1) + seat(4) + seat(5);
-    o += screens(10.8, 9.4) + box(10.95, 10, 27, .25, .25, 9, '#ffc93b');
-    for (const [x, y, c, h] of [[14.4, 11.8, '#6fa39a', '#5a3420']]) o += folk(x + 1, y - .35, c, h, { extra: tie('#fff') }) + screens(x, y);
+    o += (rank === 6 ? folk(11.6, 9.2, '#2a2436', '#e6e2da', { extra: tie('#c9a24a') }) : rank ? folk(11.6, 9.2, '#ffc93b', '#5a3420', { size: .5 }) : '') + smallDesk(10.8, 9.6);
+    for (const [x, y, c, h] of [[14.4, 11.8, '#6fa39a', '#5a3420']]) o += (rank === 1 ? '' : folk(x + 1, y - .35, c, h, { extra: tie('#fff') })) + screens(x, y);
     o += shadow(9.6, 12.3, 1.5, 1.3) + box(9.5, 12.2, 0, 1.3, 1.1, 24, '#e9edf0') + box(9.5, 12.2, 24, 1.3, 1.1, 4, '#b9c3cc') + flat(9.7, 12.4, .8, .7, '#bfe6f2', '', 28) + box(10.8, 12.4, 14, .5, .7, 2, '#fff') + seat(0);
     // the private office: wood floor, gold screens, a sofa's worth of plants, a glass wall with a doorway
     o += flat(16.8, 10.9, 5.2, 3.1, '#5a3a26') + flat(17.4, 11.6, 4, 2, '#7a2f52') + flat(17.6, 11.8, 3.6, 1.6, 'none', 'stroke="#e8c66a" stroke-width="1.600"') + glass([16.8, 10.9], [17.5, 10.9], 60) + glass([18.8, 10.9], [22, 10.9], 60) + plant(21.5, 11.4);
-    o += shadow(19.1, 11.8, 2.4, 1.3) + box(19.1, 11.8, 0, 2.2, 1.1, 24, '#3e2219') + box(19, 11.7, 24, 2.4, 1.3, 3, '#c9a24a') + [0, .72, 1.44].map((a, i) => [27, 43].map(z => box(19.15 + a, 11.95, z, .66, .1, 15, '#151b2c') + faceY(19.2 + a, 12.05, z + 14, `<rect width="12" height="12" fill="#0d1f19"/><path class="blink" style="animation-delay:-${i + z / 20}s" d="M1 9l3-${3 + i} 3 2 4-5" fill="none" stroke="#5cf0a6" stroke-width="1.600"/>`)).join('')).join('') + glass([16.8, 10.9], [16.8, 14], 60) + `<g class="veil o">${poly(cover(16.8, 10.9, 5.2, 3.1, 60), '#0c1126', 'opacity=".62"')}${lock(18.1, 10.9)}</g>`;
+    o += goldDesk() + glass([16.8, 10.9], [16.8, 14], 60) + `<g class="veil o">${poly(cover(16.8, 10.9, 5.2, 3.1, 60), '#0c1126', 'opacity=".62"')}${lock(18.1, 10.9)}</g>`;
     o += `<g class="veil d">${poly(cover(9, 6, 13, 8, 60), '#0c1126', 'opacity=".6"')}</g>` + glass([9, 0], [9, 9.4]) + glass([9, 11], [9, 14]) + `<g class="veil d">${lock(9, 10.2)}</g>`;
-    return o + `<g class="who"><g transform="scale(.7) translate(0 -204)">${HERO}</g></g></svg>`;
+    return o + `<g class="who"><g transform="scale(.7) translate(0 -204)">${HERO}</g></g><g class="mine">${CHAIRS[rank][1]()}</g></svg>`;
   }
   function lock(x, y) { const [X, Y] = at(x, y, 30); return `<g transform="translate(${X} ${Y})"><rect x="-13" y="-9" width="26" height="20" rx="3" fill="#c9a24a"/><path d="M-7-9v-6a7 7 0 0 1 14 0v6" fill="none" stroke="#c9a24a" stroke-width="4"/><circle cy="1" r="3.500" fill="#3e2a20"/></g>`; }
-  scene.draw = (words, locked, places) => {
+  const CHAIR = [NODE.c, RECT.c], walk = scene.walk, put = scene.put, stand = () => scene.box().classList.remove('sat'); let rankNow = 0;
+  scene.walk = (to, done) => { if (!scene.busy && scene.box().classList.contains('sat')) { stand(); put('d'); } walk(to, done); };
+  scene.put = to => { stand(); put(to); };
+  scene.sit = () => { const [x, y] = at(...CHAIRS[rankNow][0]), el = scene.box(); el.classList.remove('left'); el.classList.add('sat'); el.querySelector('.who').style.transform = `translate(${x}px, ${y}px)`; }; // you have arrived: into the chair, behind the desk
+  scene.draw = (words, locked, places, rank = 0) => {
+    rankNow = rank;
     const el = scene.box();
-    if (el.dataset.shown !== 'bank' + places) { el.dataset.shown = 'bank' + places;
+    if (el.dataset.shown !== 'bank' + places + '/' + rank) { el.dataset.shown = 'bank' + places + '/' + rank;
+      const sit = (k, node, rect) => { NODE[k] = node; PLACE[k] = at(...node); RECT[k] = rect; }, mine = SEATS[rank]; sit('d', mine[0], area(...mine[1])); if (rank === 6) sit('c', SEATS[0][0], area(...SEATS[0][1])); else sit('c', ...CHAIR);
       places.forEach((n, i) => { const [[x, y], stand] = HIDE[n], k = 't' + (i + 1); NODE[k] = stand; PLACE[k] = at(...stand); RECT[k] = area(x - .8, y - .8, 1.6, 1.6, 80); });
-      el.innerHTML = World.html(art(places), CAM, RECT, 'shop-use'); scene.look(); scene.put('door'); }
-    World.label(el, words, locked, 'shop-use', ['door', 'a', 'b', 'd', 'r', 'c', 'o']);
+      el.innerHTML = World.html(art(places, rank), CAM, Object.fromEntries(Object.entries(RECT).filter(([k]) => words[k])), 'shop-use'); scene.look(); scene.put('door'); }
+    World.label(el, words, locked, 'shop-use', ['door', 'a', 'b', 'd', 'r', 'c', 'o'].filter(k => words[k]));
     for (const k of ['d', 'r', 'c', 'o']) el.classList.toggle('open-' + k, !locked[k]);
   };
   return scene;

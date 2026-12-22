@@ -551,7 +551,7 @@ const SG_CONTENT = {
     { id: 'moped', kind: 'motor', name: 'Delivery moped', price: 4000, fee: 80, faster: 3, text: 'Still smells of somebody else\'s lunch.' },
     { id: 'hatch', kind: 'car', name: 'Second-hand small car', price: 15000, fee: 300, faster: 4, text: 'One careful owner, then four others.' },
     { id: 'bike', kind: 'motor', name: 'Street motorcycle', price: 40000, fee: 800, faster: 5, text: 'Loud enough to wake the landlord.' },
-    { id: 'sports', kind: 'car', name: 'Red sports car', price: 150000, fee: 3000, faster: 6, text: 'No roof, two seats, no room for shopping.' },
+    { id: 'sports', kind: 'car', name: 'Red sports car', price: 150000, fee: 7500, faster: 6, text: 'No roof, two seats, no room for shopping.' },
     { id: 'racer', kind: 'motor', name: 'Racing motorcycle', price: 600000, fee: 12000, faster: 8, text: 'Built for a race track. You go to the cafe on it.' },
     { id: 'hyper', kind: 'car', name: 'Gold hypercar', price: 5000000, fee: 100000, faster: 10, text: 'The bank was already close. Now it is closer.' }
   ],
