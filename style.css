@@ -580,3 +580,4 @@ body.pc #sheet:has(.phone) { max-height: 88dvh; }
 .hk .sums .both { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 10px; min-height: 0; padding: 6px 10px; } .hk .sums .both b { font-size: 17px; }
 .dt .strip svg { overflow: hidden; } @media (max-width: 359px) { .hk .sums .both { font-size: 12px; padding: 6px 8px; } .hk .sums .both b { font-size: 15px; } }
 .tsum b { white-space: nowrap; } @media (max-width: 699px) { .tsum > div:not(.pnl) b { font-size: 13px; letter-spacing: -.2px; } } @media (max-width: 359px) { .tsum > div:not(.pnl) b { font-size: 12px; letter-spacing: -.3px; } }
+.top10.pct li { grid-template-columns: 26px 1fr auto; }
