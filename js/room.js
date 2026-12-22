@@ -1,0 +1,351 @@
+/* Two small 3D-looking models: the room and the town. No game rules in here.
+   Everything is built from boxes: x runs down to the right, y down to the left, z up. */
+const Iso = (function () {
+  const shade = (hex, k) => (hex = hex.length === 4 ? hex.replace(/\w/g, '$&$&') : hex) && '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k))).toString(16).padStart(2, '0')).join('');
+  const f = n => Math.round(n * 10) / 10;
+  return (ox, oy, c) => {
+    const at = (x, y, z = 0) => [ox + (x - y) * c, oy + (x + y) * c / 2 - z];
+    const poly = (pts, fill, more = '') => `<path d="M${pts.map(p => p.map(f).join(' ')).join('L')}Z" fill="${fill}" ${more}/>`;
+    // One box: floor corner x,y,z, size w (along x), d (along y), h (up)
+    const box = (x, y, z, w, d, h, col) =>
+      poly([at(x, y + d, z), at(x + w, y + d, z), at(x + w, y + d, z + h), at(x, y + d, z + h)], shade(col, .86)) +
+      poly([at(x + w, y, z), at(x + w, y + d, z), at(x + w, y + d, z + h), at(x + w, y, z + h)], shade(col, .66)) +
+      poly([at(x, y, z + h), at(x + w, y, z + h), at(x + w, y + d, z + h), at(x, y + d, z + h)], shade(col, 1.08));
+    const flat = (x, y, w, d, fill, more, z = 0) => poly([at(x, y, z), at(x + w, y, z), at(x + w, y + d, z), at(x, y + d, z)], fill, more);
+    const shadow = (x, y, w, d) => flat(x, y, w, d, '#120c1c', 'opacity=".28"');
+    // Draw on an upright face. Local units are pixels, right and down.
+    const faceY = (x, y, z, inner) => `<g transform="matrix(1 .5 0 1 ${at(x, y, z).map(f).join(' ')})">${inner}</g>`;
+    const faceX = (x, y, z, inner) => `<g transform="matrix(1 -.5 0 1 ${at(x, y, z).map(f).join(' ')})">${inner}</g>`;
+    return { at, poly, box, flat, shadow, faceY, faceX, shade };
+  };
+})();
+
+const PERSON = `<ellipse cx="0" cy="205" rx="21" ry="8" fill="#120c1c" opacity=".35"/><g class="flip">
+  <g class="leg a"><path d="M-6 178v22" stroke="#2b3350" stroke-width="10" stroke-linecap="round"/><path d="M-9 203h9" stroke="#f0ead6" stroke-width="6" stroke-linecap="round"/></g>
+  <g class="leg b"><path d="M6 178v22" stroke="#3a4570" stroke-width="10" stroke-linecap="round"/><path d="M4 203h9" stroke="#f0ead6" stroke-width="6" stroke-linecap="round"/></g>
+  <g class="arm a"><path d="M-13 155l-4 19" stroke="#dba514" stroke-width="9" stroke-linecap="round"/></g>
+  <path d="M-15 153q0-7 15-7t15 7l2 27q-17 6-34 0z" fill="#ffc93b"/><path d="M4 146q11 1 11 7l2 27q-6 2-10 2.500z" fill="#e5a81c"/><path d="M-10 147q10 9 20 0l-2 7q-8 5-16 0z" fill="#dba514"/>
+  <g class="arm b"><path d="M13 155l4 19" stroke="#ffd766" stroke-width="9" stroke-linecap="round"/></g>
+  <circle cx="0" cy="127" r="20" fill="#f2c09a"/><path d="M8 109a20 20 0 0 1 0 37q8-18 0-37z" fill="#dd9f78"/>
+  <path d="M-21 130q-5-27 21-27t21 24q-7-1-10-10-9 10-24 8 0 5-8 5z" fill="#33231f"/><path d="M-10 108q7-4 14-2" stroke="#6b4a3e" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <ellipse cx="0" cy="131" rx="2.200" ry="3.200" fill="#33231f"/><ellipse cx="11" cy="131" rx="2.200" ry="3.200" fill="#33231f"/><path d="M4 139q2 1.500 5 0" stroke="#9c5f45" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="-5" cy="137" r="3" fill="#e88f76" opacity=".6"/>
+  <g class="rear"><path d="M-21 128a21 21 0 0 1 42 0q1 13-8 18-13 5-26 0-9-5-8-18z" fill="#33231f"/><path d="M-10 108q7-4 14-2" stroke="#6b4a3e" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M-10 147q10 5 20 0v5q-10 4-20 0z" fill="#dba514"/><path class="type a" d="M-12 157l3 10 13-3" stroke="#dba514" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path class="type b" d="M13 156l10 5 10-9" stroke="#ffd766" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle class="type b" cx="35" cy="150" r="4.500" fill="#f2c09a"/></g></g>
+  <g class="sweat" fill="#8fd0f5"><path d="M24 112q6 8 0 11-6-3 0-11z"/><path d="M-26 118q5 7 0 10-5-3 0-10z"/></g>`;
+
+/* A person who can walk between places. walk(place, done); a second tap skips to the end. */
+function Scene(boxId, PLACE, start, speed, { route, cam } = {}) {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let at = start, timer = null, pending = null, anims = [], eye = [0, 0];
+  const box = () => document.getElementById(boxId), who = () => box().querySelector('.who'), world = () => box().querySelector('.world');
+  const css = ([x, y]) => `translate(${x}px, ${y}px)`;
+  // The camera: the top left corner of what you see, never past the edge of the picture
+  const keep = ([x, y]) => [Math.max(0, Math.min(cam.w - cam.vw, x)), Math.max(0, Math.min(cam.h - cam.vh, y))];
+  const over = ([x, y]) => keep([x - cam.vw / 2, y - cam.vh * .6]);
+  const slide = ([x, y]) => `translate(${-x / cam.w * 100}%, ${-y / cam.h * 100}%)`;
+  const see = p => { eye = keep(p); world().style.transform = slide(eye); };
+  function put(place) { at = place; for (const a of anims) a.cancel(); anims = []; who().style.transform = css(PLACE[place]); if (cam) see(over(PLACE[place])); }
+  function finish() {
+    clearTimeout(timer); timer = null;
+    put(at);
+    box().classList.remove('walking');
+    if (at === start) box().classList.remove('left'); // faces the room again
+    const done = pending; pending = null;
+    if (done) done();
+  }
+  function walk(place, done) {
+    if (pending) return;
+    const path = [PLACE[at], ...(route ? route(at, place) : []), PLACE[place]];
+    const legs = path.slice(1).map((p, i) => Math.hypot(p[0] - path[i][0], p[1] - path[i][1])), far = legs.reduce((a, b) => a + b, 0), ms = calm ? 0 : far * (typeof speed === 'function' ? speed() : speed);
+    const dx = PLACE[place][0] - PLACE[at][0];
+    if (dx) box().classList.toggle('left', dx < 0);
+    pending = done || (() => {}); at = place;
+    if (!ms) return finish();
+    box().classList.add('walking');
+    let run = 0;
+    anims = [who().animate(path.map((p, i) => ({ transform: css(p), offset: i ? Math.min(1, (run += legs[i - 1]) / far) : 0 })), { duration: ms, fill: 'forwards' })];
+    if (cam) { // starts from where you were looking, then catches up with the person
+      const shots = [], from = eye; run = 0;
+      legs.forEach((l, i) => { for (let k = 0; k < 10; k++) { const t = (run + l * k / 10) / far, on = over([0, 1].map(a => path[i][a] + (path[i + 1][a] - path[i][a]) * k / 10)), pull = Math.min(1, t * 4); shots.push({ transform: slide([0, 1].map(a => from[a] + (on[a] - from[a]) * pull)), offset: Math.min(1, t) }); } run += l; });
+      shots.push({ transform: slide(over(PLACE[place])), offset: 1 });
+      anims.push(world().animate(shots, { duration: ms, fill: 'forwards' }));
+    }
+    timer = setTimeout(finish, ms);
+  }
+  // Drag to look around. A drag is never a tap.
+  function look() {
+    const f = box().querySelector('.frame'); let grab = null, moved = false;
+    f.onpointerdown = e => { grab = pending ? null : { x: e.clientX, y: e.clientY, eye }; moved = false; };
+    f.onpointermove = e => { if (!grab || pending) return; const k = cam.vw / f.clientWidth, x = e.clientX - grab.x, y = e.clientY - grab.y;
+      if (!moved && Math.hypot(x, y) < 7) return; if (!moved) { moved = true; try { f.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ } } see([grab.eye[0] - x * k, grab.eye[1] - y * k]); };
+    f.onpointerup = f.onpointercancel = () => { grab = null; };
+    f.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+    f.addEventListener('focusin', e => { if (e.target.matches('.spot:focus-visible') && !pending) { const b = e.target; see([(parseFloat(b.style.left) + parseFloat(b.style.width) / 2) / 100 * cam.w - cam.vw / 2, (parseFloat(b.style.top) + parseFloat(b.style.height) / 2) / 100 * cam.h - cam.vh / 2]); } });
+  }
+  const wait = (ms, done, still) => { pending = done; if (calm && !still) finish(); else timer = setTimeout(finish, ms); };
+  return { box, put, walk, wait, look, skip: () => { if (pending) finish(); }, get busy() { return !!pending; }, get at() { return at; } };
+}
+
+const Room = (function () {
+  const I = Iso(200, 108, 24), { at, poly, box, flat, shadow, faceY, faceX } = I;
+  // Floor plans. The rented room is one box; every home you buy is bigger. The bed, door and computer never move.
+  // rooms: [x, y, w, d, floor]. back and side: length of the two walls. things: [where to stand, tap area x y w d h, the way there]
+  const HOME = {
+    2: { back: 12, side: 11.2, rooms: [[8, 0, 4, 5], [0, 8, 4.4, 3.2, 'tile']], eat: [9, 3.3], things: { cook: [[9.8, 2], [8.3, 0, 3.6, 1.6, 66], []], bath: [[3.6, 9.2], [.1, 8.3, 3, 2.8, 30], [[4.2, 7.6]]] } },
+    3: { back: 13, side: 11.6, rooms: [[8, 0, 5, 8], [13, 0, 3.4, 6.4, 'deck'], [0, 8, 9, 3.6, 'tile']], things: { tv: [[10.4, 2.7], [8.7, 0, 3.4, .9, 88], [[7.6, 3.3]]], air: [[14, 3.4], [13, 0, 3.4, 6.4, 20], [[7.6, 3.3], [12.4, 3.3]]], cook: [[7.7, 8.5], [5.2, 9.3, 3.4, 1.4, 34], [[5, 7.7]]], bath: [[3.7, 9.4], [.1, 8.3, 3.2, 3, 30], [[4.4, 7.8]]] } },
+    4: { back: 15.4, side: 12.6, rooms: [[8, 0, 7.4, 8], [0, 8, 5.4, 4.6, 'marble'], [5.4, 8, 10, 4.6, 'deck']], things: { tv: [[10.2, 2.7], [8.5, 0, 3.4, .9, 88], [[7.6, 3.3]]], bar: [[13.6, 1.9], [12.4, 0, 2.8, 1.2, 84], [[7.6, 3.3]]], piano: [[12.2, 6.9], [12.4, 3.9, 2.4, 2.2, 40], [[7.6, 3.3], [11.9, 3.3]]], pool: [[6.8, 8.9], [8, 8.8, 6.4, 3, 8], [[6, 7.4]]], bath: [[4.5, 9.6], [.1, 8.4, 3.6, 3.8, 24], [[4.8, 7.6]]] } }
+  };
+  const PLACE = { mid: at(4.7, 4.7), bed: at(4, 5.6), door: at(1.9, 1.2), pc: at(6.2, 2.7) };
+  let via = {};
+  const scene = Scene('room', PLACE, 'mid', 8, { route: (a, b) => [...(via[a] || []).slice().reverse(), ...(via[b] || [])].filter((p, i, l) => !i || p + '' !== l[i - 1] + '') });
+  // What you see: the whole home, in the same shape of picture as the rented room
+  function view(k) {
+    const h = HOME[k]; if (!h) return [0, 0, 400, 312];
+    const all = [[0, 0, 8, 8], ...h.rooms], l = Math.min(...all.map(r => at(r[0], r[1] + r[3])[0])) - 10, r = Math.max(...all.map(r => at(r[0] + r[2], r[1])[0])) + 10, b = Math.max(...all.map(r => at(r[0] + r[2], r[1] + r[3])[1])) + 16, t = -8;
+    const w = Math.max(r - l, (b - t) * 400 / 312), H = w * 312 / 400;
+    return [(l + r - w) / 2, (t + b - H) / 2, w, H].map(n => Math.round(n * 10) / 10);
+  }
+  const area = (x, y, w, d, h) => { const l = at(x, y + d)[0], r = at(x + w, y)[0], t = at(x, y, h)[1], b = at(x + w, y + d)[1]; return [l, t, r - l, b - t]; };
+  const FONT = 'font-family="system-ui, sans-serif" font-weight="800" text-anchor="middle"';
+  // Looks: 0 = in debt, 1 = debt gone and the landlord repaired things, 2 to 4 = the homes you can buy, cheapest first
+  const LOOK = [
+    { sky: ['#1b1830', '#3a2b4a'], left: '#6f6a78', right: '#847d86', floor: '#6b4c3c', line: '#573c2f', wood: '#7b5b45', sheet: '#cfc7b4', cover: '#4d5f8f', door: '#74543f' },
+    { sky: ['#27385f', '#8a5a7a'], left: '#8a8fb0', right: '#a9aecb', floor: '#96694a', line: '#7d543a', wood: '#9c7350', sheet: '#f3ecdc', cover: '#c9584a', door: '#8c6244' },
+    { sky: ['#3f7fc4', '#f7c9a0'], left: '#7fb0a8', right: '#a5cfc4', floor: '#c08d5e', line: '#a57549', wood: '#e2c49a', sheet: '#ffffff', cover: '#2f7f79', door: '#f3ecdc' },
+    { sky: ['#4aa8e0', '#bfe8f7'], left: '#dfe9f0', right: '#f7fbfd', floor: '#e3cfaf', line: '#cdb592', wood: '#ffffff', sheet: '#ffffff', cover: '#3a86c8', door: '#8fc0e0', bg: '#c9e8f5' },
+    { sky: ['#2b1c4a', '#f08a5c'], left: '#2c2745', right: '#3d3560', floor: '#5a3a2c', line: '#472c21', wood: '#c9a24a', sheet: '#f6efe6', cover: '#7a2f52', door: '#c9a24a', bg: '#171226' }
+  ];
+  function art(k, id = 'r-', night = k === 4) {
+    const base = LOOK[k], c = night ? { ...base, sky: k === 0 || k === 1 || k === 4 ? base.sky : ['#141a3c', '#4d4580'] } : { ...base, sky: k === 0 ? ['#8fa9bd', '#cfd8dc'] : ['#62b4ea', '#e2f4fc'] }, wallH = 100, old = k === 0, own = k >= 2, plan = HOME[k], B = plan ? plan.back : 8, S = plan ? plan.side : 8, V = view(k), full = `x="${V[0]}" y="${V[1]}" width="${V[2]}" height="${V[3]}"`;
+    let o = `<svg viewBox="${V.join(' ')}" aria-hidden="true"><defs>
+      <linearGradient id="r-sky" x2="0" y2="1"><stop stop-color="${c.sky[0]}"/><stop offset="1" stop-color="${c.sky[1]}"/></linearGradient>
+      <clipPath id="r-win"><path d="M${[at(4.25, 0, 98), at(7.75, 0, 98), at(7.75, 0, 46), at(4.25, 0, 46)].map(p => p.join(' ')).join('L')}Z"/></clipPath>
+      <radialGradient id="r-lamp"><stop stop-color="#ffd27a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
+      <linearGradient id="r-dim" x2="0" y2="1"><stop stop-color="#120c1c" stop-opacity="${old ? .45 : .18}"/><stop offset="1" stop-color="#120c1c" stop-opacity="0"/></linearGradient></defs>
+      <rect ${full} fill="${k === 4 && !night ? '#d5e8f4' : c.bg || (old ? '#1c1826' : own ? '#dff0ea' : '#2c2f4c')}"/>`;
+    // slab, floor boards, walls with a cut edge
+    if (k === 3) o += `<rect x="${V[0]}" y="150" width="${V[2]}" height="500" fill="#5fb0d8"/>` + Array.from({ length: 16 }, (_, i) => `<path d="M${V[0] + i * 137 % V[2]} ${175 + i * 61 % 330}h${18 + i % 3 * 8}" stroke="#fff" stroke-width="2.500" opacity=".4"/>`).join('');
+    if (k === 4) o += Array.from({ length: 15 }, (_, i) => { const x = V[0] + i * 50, h = 60 + i * 47 % 90; return `<rect x="${x}" y="${190 - h}" width="40" height="500" fill="${night ? '#231c3a' : '#a9bdd2'}"/>` + [0, 1, 2, 3].map(n => `<path d="M${x + 7 + (n + i) % 3 * 10} ${200 - h + n * 14}h5" stroke="${night ? '#ffe39a' : '#dcebf5'}" stroke-width="5" opacity=".7"/>`).join(''); }).join('');
+    o += box(0, 0, -9, 8, 8, 9, I.shade(c.floor, .8)) + flat(0, 0, 8, 8, c.floor);
+    for (let y = 1; y < 8; y++) o += poly([at(0, y), at(8, y)], 'none', `stroke="${c.line}" stroke-width="1.400"`);
+    for (let i = 0; i < 12; i++) { const y = i % 8, x = (i * 2.7 + 1.3) % 8; o += poly([at(x, y), at(x, y + 1)], 'none', `stroke="${c.line}" stroke-width="1.400"`); }
+    for (const [x, y, w, d, kind] of plan ? plan.rooms : []) {
+      const [a, b] = { tile: ['#e6f1f2', '#c3d6d9'], deck: ['#b98a5c', '#99703f'], marble: ['#ece6f0', '#cbbfd6'] }[kind] || [c.floor, c.line];
+      o += box(x, y, -9, w, d, 9, I.shade(a, .8)) + flat(x, y, w, d, a);
+      for (let i = 1; i < d; i++) o += poly([at(x, y + i), at(x + w, y + i)], 'none', `stroke="${b}" stroke-width="1.400"`);
+      if (kind !== 'deck') for (let i = 1; i < w; i += kind ? 1 : 2.3) o += poly([at(x + i, y), at(x + i, y + d)], 'none', `stroke="${b}" stroke-width="${kind ? 1.4 : .7}"`);
+    }
+    o += poly([at(0, S), at(0, 0), at(0, 0, wallH), at(0, S, wallH)], c.left) + poly([at(0, 0), at(B, 0), at(B, 0, wallH), at(0, 0, wallH)], c.right);
+    o += poly([at(0, S, wallH), at(0, 0, wallH), at(B, 0, wallH), at(B, -.25, wallH), at(-.25, -.25, wallH), at(-.25, S, wallH)], I.shade(c.right, 1.2));
+    o += poly([at(0, S), at(0, 0), at(0, 0, 7), at(0, S, 7)], I.shade(c.left, .7)) + poly([at(0, 0), at(B, 0), at(B, 0, 7), at(0, 0, 7)], I.shade(c.right, .7));
+    o += poly([at(0, S), at(0, 0), at(0, 0, wallH), at(0, S, wallH)], 'url(#r-dim)') + poly([at(0, 0), at(B, 0), at(B, 0, wallH), at(0, 0, wallH)], 'url(#r-dim)');
+    // window over the computer: the real street behind the wall, built from the same boxes as the town
+    const fr = I.shade(c.wood, .8), Z = 10, n = (day, dark) => night ? dark : day;
+    const hole = [at(4.25, 0, 98), at(7.75, 0, 98), at(7.75, 0, 46), at(4.25, 0, 46)];
+    const go = (x, y, far, t, wait, inner) => { const [X, Y] = at(x, y, Z), [X2, Y2] = at(x + far, y, Z); return `<g class="drive${inner.includes('leg') ? ' walking' : ''}" style="--dx:${X2 - X}px;--dy:${Y2 - Y}px;--t:${t}s;animation-delay:-${wait}s">${inner}</g>`; };
+    const wheels = (x, y) => faceY(x, y, Z + 3, '<circle cx="5" cy="1" r="2.300" fill="#15161c"/><circle cx="20" cy="1" r="2.300" fill="#15161c"/>');
+    const auto = (y, col, t, wait, rev) => { const x = rev ? 6.6 : .2; return go(x, y, rev ? -6.6 : 6.6, t, wait, flat(x - .04, y + .05, 1.12, .44, '#120c1c', 'opacity=".3"', Z) + box(x, y, Z + 2, 1.05, .38, 5, col) + box(x + .25, y + .04, Z + 7, .52, .3, 5, n('#dff0fa', '#8fa3c4')) + wheels(x, y + .38) + (night ? flat(rev ? x - .9 : x + 1.05, y, .9, .4, '#ffe39a', 'opacity=".45"', Z) : '')); };
+    const walker = (y, shirt, hair, t, wait, rev) => { const x = rev ? 6.4 : .6, [X, Y] = at(x, y, Z), k = .17; return go(x, y, rev ? -5.8 : 5.8, t, wait, `<g transform="translate(${X} ${Y}) scale(${rev ? -k : k} ${k}) translate(0 -204)">${PERSON.replace('class="flip"', '').replace(/<g class="rear">[\s\S]*?<\/g>/, '').replace(/<g class="sweat"[\s\S]*<\/g>/, '').replace(/#ffc93b|#e5a81c|#dba514|#ffd766/g, shirt).replace(/#33231f/g, hair)}</g>`); };
+    const shop = (x, w, h, col, awn, i) => box(x, -3.7, Z, w, .8, h, n(col, I.shade(col, .5))) + faceY(x, -2.9, Z + h, `${Array.from({ length: Math.floor(w * 24 / 8) }, (_, q) => `<rect x="${3 + q * 8}" y="${h - 26}" width="4.500" height="6" fill="${n('#d6ebf5', (q + i) % 3 ? '#ffe39a' : '#2b3158')}"/>`).join('')}<rect x="2" y="${h - 13}" width="${w * 24 - 4}" height="13" fill="${n('#dff0fa', '#ffe39a')}"/><rect x="${w * 24 - 11}" y="${h - 12}" width="7" height="12" fill="#3b2a30"/><path d="M0 ${h - 16}h${w * 24}v5H0z" fill="${awn}"/>`);
+    const treeOut = x => { const [X, Y] = at(x, -2.72, Z); return `<path d="M${X} ${Y}v-9" stroke="#6b4a35" stroke-width="2"/><circle cx="${X}" cy="${Y - 13}" r="6.500" fill="${n('#3d9a68', '#23594a')}"/><circle cx="${X - 2}" cy="${Y - 15}" r="2.500" fill="${n('#69c993', '#2f7560')}"/>`; };
+    const back = k === 3
+      ? flat(-3, -9, 14, 6.1, n('#4fa9d6', '#1f3f73'), '', Z) + [[1, -3.5], [2.6, -3.9], [4, -3.4], [.2, -4.2]].map(([x, y]) => flat(x, y, .7, .06, '#fff', 'opacity=".5"', Z)).join('') + go(.2, -3.75, 6, 26, 9, box(.2, -3.95, Z, 1.2, .4, 4, '#ffffff') + box(.5, -3.87, Z + 4, .5, .25, 5, '#e0604a')) + Array.from({ length: 16 }, (_, i) => { const [X, Y] = at(-.4 + i * .4, -2.88, Z); return `<path d="M${X} ${Y}v-7" stroke="#fff" stroke-width="1.200"/>`; }).join('') + poly([at(-.4, -2.88, Z + 7), at(6, -2.88, Z + 7)], 'none', 'stroke="#fff" stroke-width="1.500"')
+      : shop(-.6, 1.7, 40, '#c98a6b', '#c8303f', 0) + shop(1.2, 1.3, 46, '#7fa3c4', '#ffc93b', 1) + shop(2.6, 1.6, 38, '#d9c08a', '#0f8a57', 2) + shop(4.3, 1.6, 44, '#a58fc0', '#e0604a', 3);
+    o += `<g clip-path="url(#r-win)">${poly(hole, n('#bfe3f5', '#141a3c'))}${flat(-3, -2.95, 14, .35, n('#d9d3c6', '#5d5a70'), '', Z)}${back}${flat(-3, -2.62, 14, .94, n('#565b70', '#2a2d42'), '', Z)}${Array.from({ length: 9 }, (_, i) => flat(-1 + i * .9, -2.17, .45, .05, '#ffd27a', '', Z)).join('')}${flat(-3, -1.68, 14, 1.2, n('#d9d3c6', '#5d5a70'), '', Z)}${flat(-3, -1.72, 14, .07, n('#a39a92', '#403e52'), '', Z)}
+      ${walker(-2.74, '#c8303f', '#33231f', 17, 4)}${walker(-2.7, '#58b983', '#7a3a22', 23, 15, 1)}${k === 3 ? '' : treeOut(1.4) + treeOut(3.6)}${auto(-2.6, '#e0524a', 9, 1, 1)}${auto(-2.6, '#4b86c9', 13, 8, 1)}${auto(-2.12, '#ffc93b', 8, 3)}${auto(-2.12, '#58b983', 14, 9)}${walker(-1.56, '#8a6fb0', '#1c1826', 15, 6, 1)}${walker(-1.5, '#ffc93b', '#5a3420', 20, 14)}
+      ${poly([at(4.25, 0, 46), at(7.75, 0, 46), at(7.75, -.2, 46), at(4.25, -.2, 46)], I.shade(fr, 1.25))}${poly([at(4.25, 0, 98), at(4.25, 0, 46), at(4.25, -.2, 46), at(4.25, -.2, 98)], I.shade(fr, .75))}</g>`;
+    o += faceY(4.25, 0, 98, `<path d="M-2-2h88v56h-88z" fill="none" stroke="${fr}" stroke-width="4"/><path d="M42 0v52" stroke="${fr}" stroke-width="2.500"/><path d="M8 0h9L3 30V11zM56 0h5L46 32V21z" fill="#fff" opacity="${n(.22, .08)}"/>` + (old ? '<path d="M50 0l7 12-5 8 8 9M57 12l9 3" fill="none" stroke="#dfe6f7" stroke-width="1.200"/>' : `<path d="M-8-5h11q3 30-5 62h-6zM92-5h-11q-3 30 5 62h6z" fill="${c.cover}"/><path d="M-11-6h106" stroke="${I.shade(c.wood, .6)}" stroke-width="3.500"/>`));
+    if (old) o += faceX(0, 2.2, 96, '<path d="M0 0h42l-6 14-14 3-5 12-9-6z" fill="#57525f"/><path d="M20 26l5 14-7 9 6 13" fill="none" stroke="#4b4654" stroke-width="2"/>') + faceY(6.4, 0, 100, '<path d="M0 0q3 26 14 28t12-28z" fill="#6b646d"/>') + faceY(.2, 0, 40, '<path d="M4 0l6 12-6 8 5 12" fill="none" stroke="#6b646d" stroke-width="2"/>');
+    // door
+    o += faceY(1.1, 0, 76, `<rect x="-4" y="-4" width="46" height="80" fill="${I.shade(c.door, .62)}"/><rect width="38" height="76" fill="${c.door}"/><path d="M6 8h26v24H6zM6 40h26v28H6z" fill="none" stroke="${I.shade(c.door, .75)}" stroke-width="2.500"/><circle cx="33" cy="38" r="2.600" fill="#ffd27a"/>`);
+    // a painting, crooked in the bad days
+    o += faceX(0, 5.7, 88, `<g transform="rotate(${old ? 7 : 0} 27 0)"><rect x="-3" y="-3" width="60" height="42" fill="${k === 4 ? '#c9a24a' : old ? '#4b3a34' : '#8a6544'}"/><rect width="54" height="36" fill="${old ? '#b9b09c' : '#f6efdc'}"/><circle cx="38" cy="12" r="6" fill="${old ? '#a08a52' : '#ffc93b'}"/><path d="M0 36V26l14-11 12 12 8-6 20 13v2z" fill="${c.cover}"/></g>`);
+    // rug and plants
+    if (!old) o += flat(3.1, 3.4, 3.4, 3, I.shade(c.cover, own ? 1.5 : 1.15)) + flat(3.35, 3.65, 2.9, 2.5, 'none', 'stroke="#fff" stroke-width="1.500" opacity=".55"');
+    const plant = (x, y, s = 1) => { const [X, Y] = at(x, y); return shadow(x - .3, y - .3, .9, .9) + `<g transform="translate(${X} ${Y}) scale(${s})"><path d="M-8-12h16l-2 14q-6 3-12 0z" fill="#e8dcc6"/><path d="M2-12h6l-2 14-5 1z" fill="#c4b69c"/><path d="M0-12q-18-6-16-24 12 4 16 20-2-22 6-32 8 14-3 32 5-13 16-14 0 14-19 18z" fill="#3d9a68"/><path d="M0-12q-2-22 6-36 8 14-3 32z" fill="#58b983"/></g>`; };
+    if (!old) o += plant(.6, 1);
+    // bed
+    o += shadow(.2, 3.9, 3.5, 3.9) + box(.15, 3.9, 0, 3.1, 3.7, 10, c.wood) + box(.15, 3.7, 0, 3.1, .22, 34, I.shade(c.wood, .9)) + box(.25, 3.95, 10, 2.9, 3.55, 9, c.sheet) + box(.7, 4.1, 19, 1.9, .85, 5, '#fbf6ea') + box(.2, 5.2, 11, 3, 2.35, 10, c.cover);
+    if (old) o += flat(1.2, 6, .8, .8, '#c98a4b', 'stroke="#f0ead6" stroke-dasharray="3 2"', 21);
+    const [hx, hy] = at(1.7, 4.75, 28);
+    o += `<g class="asleep" transform="translate(${hx} ${hy})"><circle r="12" fill="#f2c09a"/><path d="M-12 1q-3-16 12-15t11 11q-10-2-14 4t-9 0z" fill="#33231f"/><path d="M-2 4q2 2 4 0M6 2q2 2 4 0" stroke="#33231f" stroke-width="1.600" fill="none"/></g>`;
+    // desk and computer
+    o += shadow(4.5, .3, 3.4, 1.8) + box(4.5, .2, 0, .25, 1.5, 27, I.shade(c.wood, .8)) + box(7.4, .2, 0, .25, 1.5, 27, I.shade(c.wood, .8)) + box(4.4, .15, 27, 3.4, 1.65, 4, c.wood);
+    if (own) o += box(5.8, .5, 31, 1.9, .16, 32, '#23263a') + faceY(5.86, .66, 61, '<rect width="43" height="27" fill="#0d1a2a"/><path class="screen" d="M4 21l8-6 7 4 8-11 6 4 7-8" fill="none" stroke="#5cf0a6" stroke-width="2.600"/>');
+    else o += box(5.85, .35, 31, 1.75, 1, 29, '#cdc3a4') + faceY(5.97, 1.35, 56, '<rect width="36" height="22" rx="2" fill="#0d1f19"/><path class="screen" d="M4 17l7-5 6 3 7-9 5 3 5-6" fill="none" stroke="#4fe39a" stroke-width="2.600"/>');
+    o += box(5.8, 1.42, 31, 1.3, .3, 2, own ? '#f3f5fa' : '#b8ae90') + box(4.8, .8, 31, .28, .28, 8, own ? '#ffc93b' : '#c8303f');
+    const [gx, gy] = at(6.1, 2.1, 26);
+    o += `<ellipse cx="${gx}" cy="${gy}" rx="52" ry="34" fill="#5cf0a6" opacity=".09"/>`;
+    // things on the floor
+    if (old) {
+      const [bx, by] = at(6.6, 5.7);
+      o += shadow(6.2, 5.5, .9, .8) + `<g transform="translate(${bx} ${by})"><path d="M-11-17h22l-3 18q-8 4-16 0z" fill="#8f98a8"/><path d="M3-17h8l-3 18-5 2z" fill="#6d7585"/><ellipse cy="-17" rx="11" ry="4" fill="#5f8fc4"/></g><circle class="drip" cx="${bx}" cy="${by - 190}" r="2.800" fill="#9cc4ee"/>`;
+      o += shadow(2.6, 7, 1.4, 1) + box(2.6, 6.9, 0, 1.2, .95, 3, '#d3a56c') + box(2.7, 6.95, 3, 1, .8, 3, '#c89558');
+    }
+    if (k === 4) { // the golden bull
+      o += shadow(6.5, 4.4, 1.6, 1) + box(6.4, 4.2, 0, 1.3, .8, 12, '#23202e') + box(6.55, 4.35, 17, .95, .5, 12, '#e8c04a') + box(6.6, 4.4, 12, .18, .18, 6, '#c9a24a') + box(7.25, 4.4, 12, .18, .18, 6, '#c9a24a') + box(7.35, 4.4, 24, .4, .4, 9, '#e8c04a') + box(7.4, 4.3, 33, .1, .1, 5, '#fff') + box(7.4, 4.72, 33, .1, .1, 5, '#fff');
+    }
+    if (k === 2) o += shadow(7, 6.2, 1, 1.4) + box(6.9, 6, 0, .9, 1.7, 13, '#ffc93b');
+    if (plan) o += rooms(k, c, plant);
+    if (night) o += `<rect ${full} fill="#0b0f2e" opacity="${k === 4 ? .12 : old ? .22 : .34}"/>`;
+    // lamp
+    const [lx, ly] = at(3.6, 2.6, 118);
+    o += `<g class="bulb">${night ? `<circle cx="${lx}" cy="${ly + 22}" r="125" fill="url(#r-lamp)"/>` : ''}<path d="M${lx} ${V[1]}V${ly + 6}" stroke="#120c1c" stroke-width="1.600"/>` + (old ? '' : `<path d="M${lx - 7} ${ly + 4}h14l9 13h-32z" fill="${c.cover}"/>`) + `<circle cx="${lx}" cy="${ly + (old ? 12 : 18)}" r="6" fill="${night ? '#fff1c4' : '#d9d6cc'}"/></g>`;
+    o += `<g class="who"><g transform="scale(.78) translate(0 -204)">${PERSON}<g class="alert"><circle cx="0" cy="86" r="13" fill="#ffd93b"/><path d="M0 79v8M0 92v.5" stroke="#15161c" stroke-width="4.500" stroke-linecap="round"/></g></g></g>`;
+    o += meal(k) + `<rect class="dark" ${full} fill="#0a0818"/><g class="zzz" fill="#fff" ${FONT}><text x="${hx + 18}" y="${hy - 14}" font-size="15">z</text><text x="${hx + 32}" y="${hy - 30}" font-size="21">z</text><text x="${hx + 50}" y="${hy - 50}" font-size="28">Z</text></g></svg>`;
+    return o.replace(/(["#])r-(sky|lamp|dim|win)/g, '$1' + id + '$2'); // every copy on a page needs its own ids
+  }
+  // Steam, a pot on the stove and a bowl of noodles. Only seen while you cook or eat.
+  const steam = (x, y, n = 3) => `<g class="steam" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round">${Array.from({ length: n }, (_, i) => `<path style="animation-delay:-${i * .5}s" d="M${f1(x + (i - (n - 1) / 2) * 8)} ${f1(y)}q-5-6 0-11t0-11"/>`).join('')}</g>`, f1 = v => Math.round(v * 10) / 10;
+  function meal(k) {
+    const pot = { 2: [10.1, .65, 29], 3: [8.45, 9.8, 29] }[k], bowl = { 2: [10, 3.3, 16], 3: [7.75, 9.85, 29] }[k];
+    if (!pot) return '';
+    const [px, py] = at(...pot), [bx, by] = at(...bowl);
+    return `<g class="cookpot"><path d="M${px - 11} ${py - 11}v9q11 7 22 0v-9z" fill="#c8303f"/><ellipse cx="${px}" cy="${py - 11}" rx="11" ry="5" fill="#f3e2b0" stroke="#8f1f2c" stroke-width="2"/><path d="M${px + 11} ${py - 8}l9-4" stroke="#15161c" stroke-width="4" stroke-linecap="round"/>${steam(px, py - 18)}</g>
+      <g class="bowl"><path d="M${bx - 11} ${by - 8}q1 11 11 11t11-11z" fill="#fff"/><path d="M${bx - 9} ${by - 3}q9 5 18 0" stroke="#c8303f" stroke-width="2" fill="none"/><ellipse cx="${bx}" cy="${by - 8}" rx="11" ry="4.500" fill="#f4c95d" stroke="#e8e8ec" stroke-width="1.500"/><circle cx="${bx - 3}" cy="${by - 8.5}" r="3" fill="#fff"/><circle cx="${bx - 3}" cy="${by - 8.5}" r="1.500" fill="#ff9d2e"/>${steam(bx, by - 14, 2)}</g>`;
+  }
+  // Everything that only the homes you buy have, from the back to the front
+  function rooms(k, c, plant) {
+    const S = I.shade, metal = '#c9d1d8', low = (x, y, w, d) => box(x, y, 0, w, d, 24, S(c.left, 1.1));
+    const tv = x => shadow(x, .1, 3.4, 1.1) + box(x, .1, 0, 3.2, .8, 13, c.wood) + faceY(x + .1, 0, 84, '<rect width="74" height="44" fill="#15161c"/><rect x="3" y="3" width="68" height="37" fill="#2f6fb0"/><path d="M3 40V29l16-12 14 11 12-7 26 15v4z" fill="#58b983"/><circle cx="54" cy="14" r="6" fill="#ffd93b"/>');
+    const sofa = (x, y, w, col) => shadow(x, y, w + .3, 2) + box(x, y, 0, .4, 1.4, 19, col) + box(x + .4, y, 0, w - .8, 1.4, 12, S(col, 1.12)) + box(x + w - .4, y, 0, .4, 1.4, 19, col) + box(x + .5, y + .9, 12, .9, .35, 11, '#ffc93b') + box(x, y + 1.4, 0, w, .4, 27, col);
+    const table = (x, y, w, d, col) => shadow(x, y, w + .2, d + .2) + box(x + w / 2 - .15, y + d / 2 - .15, 0, .3, .3, 13, S(col, .7)) + box(x, y, 13, w, d, 3, col);
+    const stool = (x, y, col) => shadow(x, y, .7, .7) + box(x + .2, y + .2, 0, .2, .2, 12, S(col, .7)) + box(x, y, 12, .6, .6, 4, col);
+    const cook = (x, y, w, h = 26) => shadow(x, y, w + .3, 1.6) + box(x, y, 0, w, 1.3, h, k === 2 ? '#f3ecdc' : '#ffffff') + box(x - .06, y, h, w + .12, 1.4, 3, k === 2 ? '#8a6544' : '#39404f') + flat(x + .25, y + .3, .9, .7, metal, 'stroke="#8d97a1"', h + 3) + box(x + .6, y + .15, h + 3, .12, .12, 9, metal) + flat(x + 1.4, y + .25, 1, .85, '#15161c', '', h + 3) + [[1.65, .5], [2.1, .8]].map(([a, b]) => { const [X, Y] = at(x + a, y + b, h + 3); return `<ellipse cx="${X}" cy="${Y}" rx="5" ry="2.500" fill="none" stroke="#ff7b5a" stroke-width="1.400"/>`; }).join('') + Array.from({ length: Math.floor(w) }, (_, i) => faceY(x + i * w / Math.floor(w) + .1, y + 1.3, h - 4, `<rect width="${w / Math.floor(w) * 24 - 5}" height="${h - 8}" fill="none" stroke="#00000030" stroke-width="1.500"/>`)).join('');
+    const fridge = (x, y, col) => shadow(x, y, 1.5, 1.5) + box(x, y, 0, 1.2, 1.3, 62, col) + faceY(x, y + 1.3, 40, '<path d="M0 0h28" stroke="#00000040" stroke-width="1.500"/><path d="M23-14v9M23 5v13" stroke="#6d7585" stroke-width="2"/>');
+    const loo = y => shadow(.2, y, 1.9, 1.1) + box(.15, y, 0, .5, 1, 28, '#fff') + box(.65, y + .12, 0, 1, .76, 13, '#fff') + flat(.8, y + .24, .7, .52, '#9fd3ea', '', 13);
+    const basin = y => box(.1, y, 0, .9, 1.2, 24, c.wood) + box(.05, y - .05, 24, 1, 1.3, 4, '#fff') + faceX(0, y + 1.1, 82, '<rect width="25" height="36" rx="3" fill="#d6eef6" stroke="#8d97a1" stroke-width="2"/><path d="M5 30L19 6" stroke="#fff" stroke-width="3"/>');
+    // You in the bath: head on the rim, foam up to the chin, a duck
+    const soak = (x, y, w, d) => { const [X, Y] = at(x + .5, y + d / 2, 21), [dx, dy] = at(x + w - .5, y + d * .45, 19), foam = [[.46, .2, 6], [.5, .85, 7], [.55, .5, 8], [.68, .25, 7], [.72, .7, 8], [.86, .5, 6]].map(([a, b, r]) => { const [p, q] = at(x + w * a, y + d * b, 20); return `<circle cx="${p}" cy="${q}" r="${r}" fill="#fff"/><circle cx="${p - 2}" cy="${q - 2}" r="${r * .5}" fill="#e3f5fc"/>`; }).join('');
+      return `<g class="soak"><g class="bob"><g transform="translate(${X} ${Y - 9})"><circle r="13" fill="#f2c09a"/><path d="M-13 2q-4-17 12-16t13 13q-10-2-14 3t-11 0z" fill="#33231f"/><path d="M-1 3q2 2 4 0M6 3q2 2 4 0" stroke="#33231f" stroke-width="1.600" fill="none"/><path d="M2 8q2.500 2.500 5 0" stroke="#9c5f45" stroke-width="1.600" fill="none"/><path d="M-9-10q8-9 19-2l-1 4q-9-5-17 1z" fill="#fff"/></g>${foam}</g><g class="duck" transform="translate(${dx} ${dy})"><ellipse rx="7" ry="4.500" fill="#ffd93b"/><circle cx="4" cy="-6" r="4" fill="#ffd93b"/><path d="M7-6l5 1-5 2z" fill="#ff8a3c"/><circle cx="5" cy="-7" r=".9" fill="#15161c"/></g>${steam(X + 24, Y - 14)}</g>`; };
+    const tub = (x, y, w, d) => shadow(x, y, w + .3, d + .3) + box(x, y, 0, w, d, 17, '#fff') + flat(x + .2, y + .2, w - .4, d - .4, '#7fd0ea', '', 17) + [[.35, .4], [.6, .55], [.75, .35]].map(([a, b]) => { const [X, Y] = at(x + w * a, y + d * b, 18); return `<circle cx="${X}" cy="${Y}" r="6" fill="#fff" opacity=".9"/>`; }).join('') + soak(x, y, w, d);
+    const glass = (a, b) => poly([a, b].map(p => at(...p)).concat([b, a].map(p => at(...p, 24))), '#cdeefa', 'opacity=".38"') + poly([at(...a, 24), at(...b, 24)], 'none', 'stroke="#fff" stroke-width="3"');
+    const lounger = (x, y, col) => shadow(x, y, 1.2, 2.5) + box(x, y, 0, 1, 2.3, 8, '#fff') + box(x + .08, y + .5, 8, .84, 1.7, 3, col) + box(x + .08, y + .1, 8, .84, .4, 15, col);
+    if (k === 2) return cook(8.2, .1, 2.5) + box(8.2, 0, 66, 2.5, .6, 20, '#f3ecdc') + fridge(10.75, .1, '#e0604a') + stool(8.7, 3, '#ffc93b') + table(9.5, 2.7, 1.5, 1.4, '#e2c49a') + stool(11.15, 3.2, '#ffc93b') + low(0, 8, 2.9, .15) + basin(8.3) + loo(9.8) + tub(2.2, 9.5, 2, 1.5);
+    if (k === 3) return tv(8.8) + flat(8.6, 2, 3.8, 3, '#ffd98a') + table(9.7, 2.9, 1.6, .9, '#ffffff') + sofa(8.8, 4.4, 3.6, '#3a86c8') + plant(12.4, 7.2, 1)
+      + glass([13, 0], [16.4, 0]) + lounger(13.4, .5, '#ffc93b') + lounger(14.9, .5, '#ffc93b') + plant(15.8, 4.6, .9) + plant(13.6, 5.7, .8) + glass([16.4, 0], [16.4, 6.4]) + glass([13, 6.4], [16.4, 6.4])
+      + low(0, 8, 3, .15) + basin(8.35) + loo(10) + tub(2, 9.7, 2.5, 1.6) + low(4.9, 8.4, .15, 3.2) + fridge(5.3, 9.3, '#dfe6ec') + cook(6.6, 9.3, 2.1);
+    return tv(8.6) + box(12.5, 0, 0, 2.7, .8, 30, '#5a3420') + faceY(12.5, .1, 84, `<rect width="64" height="50" fill="#241a35"/><path d="M0 24h64M0 48h64" stroke="#c9a24a" stroke-width="3"/>${[4, 13, 22, 31, 40, 49].map((x, i) => `<path d="M${x} 22V11l2-5h3l2 5v11zM${x + 1} 46V34l2-5h3l2 5v12z" fill="${['#58b983', '#e0524a', '#ffc93b', '#8fc3e0'][i % 4]}"/>`).join('')}`) + box(12.4, 0, 30, 2.9, 1, 3, '#c9a24a')
+      + flat(8.4, 2, 3.8, 3, '#7a2f52') + flat(8.6, 2.2, 3.4, 2.6, 'none', 'stroke="#c9a24a" stroke-width="2"') + table(9.4, 2.9, 1.7, .9, '#c9a24a') + sofa(8.5, 4.4, 3.6, '#f1e7da')
+      + shadow(12.6, 4.2, 2.6, 2.1) + box(12.8, 4.3, 0, .2, .2, 16, '#15161c') + box(14.4, 4.3, 0, .2, .2, 16, '#15161c') + box(12.8, 5.5, 0, .2, .2, 16, '#15161c') + box(14.4, 5.5, 0, .2, .2, 16, '#15161c') + box(12.6, 4.1, 16, 2.2, 1.7, 10, '#23202e') + flat(12.7, 5.45, 2, .32, '#fff', '', 26) + poly([at(12.6, 4.1, 27), at(14.8, 4.1, 27), at(14.8, 4.4, 58), at(12.6, 4.4, 58)], '#322d42', 'stroke="#c9a24a" stroke-width="1.500"') + stool(13.4, 6.2, '#7a2f52')
+      + low(0, 8, 3.6, .15) + basin(8.4) + loo(10.2) + tub(2, 10, 2.8, 2) + low(5.3, 8.6, .15, 4)
+      + flat(7.8, 8.7, 6.9, 3.3, '#f6efe6') + flat(8.1, 9, 6.3, 2.7, '#2fb4dc') + flat(8.1, 9, 6.3, .5, '#1f8fb8') + flat(8.1, 9, .5, 2.7, '#1f8fb8') + Array.from({ length: 6 }, (_, i) => { const [X, Y] = at(9.2 + i * .85, 10 + i % 3 * .55); return `<path d="M${X - 9} ${Y}q4-4 9 0t9 0" fill="none" stroke="#bff0ff" stroke-width="2"/>`; }).join('') + plant(6.2, 11.6, .9) + glass([15.4, 8], [15.4, 12.6]) + glass([5.4, 12.6], [15.4, 12.6]);
+  }
+  let shown = '', FULL = view(0);
+  const NEAR = [118, 56, 272, 182];
+  let near = null, gone = null, frame = 0, end = 0;
+  const mark = () => { const r = scene.box().getBoundingClientRect(); gone = r.height ? { top: r.top, h: r.height } : null; }; // where the room was before the page changes
+  function zoom(on) { // at the computer the camera moves in, and it glides both ways
+    const el = scene.box(), svg = el.querySelector('svg');
+    el.classList.toggle('using', on); el.classList.toggle('tired', on && shown[0] === '0');
+    if (near === on) return;
+    const from = svg.getAttribute('viewBox').split(' ').map(Number), to = on ? NEAR : FULL, jump = near === null || !gone || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    near = on; svg.setAttribute('preserveAspectRatio', 'xMidYMid slice'); cancelAnimationFrame(frame); clearTimeout(end); svg.style.height = el.style.transform = '';
+    const stop = () => { cancelAnimationFrame(frame); clearTimeout(end); svg.setAttribute('viewBox', to.join(' ')); svg.style.height = el.style.transform = ''; };
+    if (jump) return stop();
+    const r = svg.getBoundingClientRect(), up = gone.top - r.top, h0 = gone.h; gone = null;
+    let last = 0, run = 0; const step = now => { run += last ? Math.min(30, now - last) : 0; last = now; const p = Math.min(1, run / 650), k = p * p * (3 - 2 * p); // a slow frame never becomes a jump
+      if (p >= 1) return stop();
+      svg.setAttribute('viewBox', from.map((v, i) => v + (to[i] - v) * k).join(' ')); svg.style.height = h0 + (r.height - h0) * k + 'px'; el.style.transform = `translateY(${up * (1 - k)}px)`; frame = requestAnimationFrame(step); };
+    svg.setAttribute('viewBox', from.join(' ')); svg.style.height = h0 + 'px'; el.style.transform = `translateY(${up}px)`; frame = requestAnimationFrame(step); end = setTimeout(stop, 2500);
+  }
+  function draw({ words, alert, trend, look, night, using, shut }) { // words come from ui.js, already in the right language
+    const el = scene.box();
+    if (look + ' ' + night !== shown) {
+      shown = look + ' ' + night; FULL = view(look); via = {};
+      const things = HOME[look] ? HOME[look].things : {}, pct = ([x, y, w, h]) => `left:${(x - FULL[0]) / FULL[2] * 100}%;top:${(y - FULL[1]) / FULL[3] * 100}%;width:${w / FULL[2] * 100}%;height:${h / FULL[3] * 100}%`;
+      for (const x in PLACE) if (!['mid', 'bed', 'door', 'pc'].includes(x)) delete PLACE[x];
+      if (HOME[look] && HOME[look].eat) PLACE.eat = at(...HOME[look].eat);
+      for (const x in things) { PLACE[x] = at(...things[x][0]); via[x] = things[x][2].map(p => at(...p)); }
+      const fixed = HOME[look] ? { bed: area(.1, 3.7, 3.2, 3.9, 30), door: area(1, 0, 1.8, .4, 80), pc: area(4.4, .2, 3.4, 2, 62) } : {};
+      el.innerHTML = art(look, 'r-', night) + ['bed', 'door', 'pc'].map(x => `<button type="button" class="spot ${x}" data-act="use-${x}"${fixed[x] ? ` style="${pct(fixed[x])}"` : ''}><span></span></button>`).join('') + Object.keys(things).map(x => `<button type="button" class="spot thing" data-act="use-thing" data-to="${x}" style="${pct(area(...things[x][1]))}"><span></span></button>`).join('') + '<button type="button" class="spot out" data-act="leave-pc"><span></span></button>';
+      near = null;
+      scene.put(PLACE[scene.at] ? scene.at : 'mid');
+    }
+    for (const b of el.querySelectorAll('.thing')) b.firstChild.textContent = words[b.dataset.to];
+    for (const x of ['bed', 'door', 'pc', 'out']) el.querySelector('.spot.' + x + ' span').textContent = words[x];
+    zoom(using);
+    el.classList.toggle('alerted', alert);
+    el.classList.toggle('falling', trend < 0); el.classList.toggle('flat', !!shut);
+  }
+  function sleep(done) {
+    scene.walk('bed', () => {
+      scene.box().classList.add('sleeping');
+      scene.wait(900, () => { scene.box().classList.remove('sleeping', 'left'); scene.put('mid'); done(); });
+    });
+  }
+  // Object.assign would freeze the live "busy" and "at" values, so the extras are added one by one.
+  // Cook, then sit down and eat. Or lie in the bath. say(step) puts words on the screen. A tap skips a step.
+  const pose = (name, ms, done) => { const el = scene.box(); el.classList.remove('left'); el.classList.add('posing', name); el.classList.toggle('behind', shown[0] === '3' && name !== 'bathing'); scene.wait(ms, () => { el.classList.remove('posing', 'behind', name); done(); }, true); };
+  scene.use = (thing, say) => scene.walk(thing, () => {
+    if (thing === 'bath') { say(0); return pose('bathing', 4200, () => {}); }
+    if (thing !== 'cook') return say(0);
+    say(1);
+    pose('cooking', 2800, () => { const eat = () => { say(0); pose('eating', 3600, () => {}); }; PLACE.eat ? scene.walk('eat', eat) : eat(); });
+  });
+  scene.draw = draw; scene.zoom = zoom; scene.mark = mark; scene.sleep = sleep;
+  scene.picture = look => art(look, 'p' + look + '-');
+  return scene;
+})();
+
+/* Inside the small shops (the bank is in world.js). Each has a door and two things to use: a on the left, b on the right. */
+const Shop = (function () {
+  const I = Iso(200, 108, 24), { at, poly, box, flat, shadow, faceY, faceX, shade } = I;
+  const scene = Scene('shop', { door: at(1.9, 1.2), a: at(4.1, 5.2), b: at(5.9, 3.3) }, 'door', 8);
+  const FONT = 'font-family="system-ui, sans-serif" font-weight="800" text-anchor="middle"';
+  // Other people are the same drawing in other clothes, and never do the walking animation.
+  const npc = (x, y, shirt, hair, more = '', flip = false) => { const [X, Y] = at(x, y);
+    const body = PERSON.replace(/class="[^"]*"/g, '').replace(/#ffc93b/g, shirt).replace(/#e5a81c/g, shade(shirt, .82)).replace(/#dba514/g, shade(shirt, .72)).replace(/#ffd766/g, shade(shirt, 1.12)).replace(/#33231f/g, hair).replace(/#6b4a3e/g, shade(hair, 1.4));
+    return `<g transform="translate(${X} ${Y}) scale(${flip ? -.78 : .78} .78) translate(0 -204)">${body}${more}</g>`; };
+  const plant = (x, y) => { const [X, Y] = at(x, y); return shadow(x - .3, y - .3, .9, .9) + `<g transform="translate(${X} ${Y})"><path d="M-8-12h16l-2 14q-6 3-12 0z" fill="#e8dcc6"/><path d="M0-12q-18-6-16-24 12 4 16 20-2-22 6-32 8 14-3 32 5-13 16-14 0 14-19 18z" fill="#3d9a68"/><path d="M0-12q-2-22 6-36 8 14-3 32z" fill="#58b983"/></g>`; };
+  function shell({ bg, left, right, floor, line, tiles, trim, door }) {
+    const H = 100;
+    let o = `<svg viewBox="0 0 400 312" aria-hidden="true"><defs><radialGradient id="s-lamp"><stop stop-color="#ffe2a8" stop-opacity=".5"/><stop offset="1" stop-color="#ffe2a8" stop-opacity="0"/></radialGradient></defs><rect width="400" height="312" fill="${bg}"/>`;
+    o += box(0, 0, -9, 8, 8, 9, shade(floor, .8)) + flat(0, 0, 8, 8, floor);
+    if (tiles) for (let i = 0; i < 8; i++) for (let j = i % 2; j < 8; j += 2) o += flat(i, j, 1, 1, line);
+    else for (let y = 1; y < 8; y++) o += poly([at(0, y), at(8, y)], 'none', `stroke="${line}" stroke-width="1.400"`);
+    o += poly([at(0, 8), at(0, 0), at(0, 0, H), at(0, 8, H)], left) + poly([at(0, 0), at(8, 0), at(8, 0, H), at(0, 0, H)], right);
+    o += poly([at(0, 8), at(0, 0), at(0, 0, 32), at(0, 8, 32)], shade(trim, .85)) + poly([at(0, 0), at(8, 0), at(8, 0, 32), at(0, 0, 32)], trim);
+    o += poly([at(0, 8, H), at(0, 0, H), at(8, 0, H), at(8, -.25, H), at(-.25, -.25, H), at(-.25, 8, H)], shade(right, 1.15));
+    return o + faceY(1.1, 0, 76, `<rect x="-4" y="-4" width="46" height="80" fill="${shade(door, .62)}"/><rect width="38" height="76" fill="${door}"/><rect x="6" y="8" width="26" height="40" fill="#bfe0f2"/><path d="M6 34l26-22v10l-26 22z" fill="#fff" opacity=".5"/><circle cx="33" cy="56" r="2.600" fill="#ffd27a"/>`);
+  }
+  const close = (x = 4, y = 3) => { const [X, Y] = at(x, y, 60); return `<circle cx="${X}" cy="${Y}" r="120" fill="url(#s-lamp)"/><g class="who"><g transform="scale(.78) translate(0 -204)">${PERSON}</g></g></svg>`; };
+  const ART = {
+    cafe() {
+      let o = shell({ bg: '#3b2a30', left: '#dcebdc', right: '#eef5e6', floor: '#f1e8d4', line: '#7fb39a', tiles: true, trim: '#2f8a63', door: '#a8433a' });
+      const menu = (x, c) => `<rect x="${x}" width="17" height="46" fill="${c}"/><path d="M${x + 4} 6h9M${x + 4} 12h9M${x + 4} 18h9M${x + 4} 24h9M${x + 4} 30h9M${x + 4} 36h6" stroke="#3b2a30" stroke-width="2"/>`;
+      o += faceX(0, 6.8, 92, menu(0, '#ffe3a0') + menu(22, '#fff') + menu(44, '#ffc2b0') + menu(66, '#fff') + menu(88, '#ffe3a0'));
+      o += faceY(3.6, 0, 92, '<rect width="94" height="24" fill="#c8303f"/><path d="M8 7h16v7q0 5-5 5h-6q-5 0-5-5zM24 9h5v6h-5" fill="none" stroke="#fff" stroke-width="2.400"/><path d="M38 8h46M38 15h34" stroke="#ffe3a0" stroke-width="3"/>');
+      o += npc(6.4, .95, '#f6f1e6', '#4a4a52', '<path d="M-9 156h18v20h-18z" fill="#c8d6e8"/>', true);
+      o += shadow(4.6, 1.6, 3.4, 1.4) + box(4.6, 1.4, 0, 3, 1, 27, '#c4563a') + box(4.5, 1.3, 27, 3.2, 1.2, 4, '#e9edf0') + box(4.7, 1.45, 31, .8, .75, 22, '#b9c3cc') + box(4.8, 1.55, 53, .6, .55, 4, '#8f9aa6') + box(7.1, 1.6, 31, .35, .35, 7, '#fff') + box(6.6, 1.8, 31, .35, .35, 7, '#fff');
+      // booths: one regular customer
+      o += shadow(.4, 3, 2.8, 4.6) + box(.3, 2.7, 0, 2.5, .8, 14, '#2f8a63') + box(.3, 2.6, 14, 2.5, .25, 20, '#267552') + npc(1.4, 3.9, '#8a6fb0', '#d8d4cc') + box(.4, 4.5, 0, 2.3, 1.2, 22, '#8a6544') + box(.3, 4.4, 22, 2.5, 1.4, 3, '#f6efdc') + box(1.8, 4.8, 25, .35, .35, 6, '#fff') + flat(.7, 4.8, .8, .6, '#e0a850', '', 26);
+      o += box(.3, 6.5, 0, 2.5, .8, 14, '#2f8a63') + box(.3, 7.2, 14, 2.5, .25, 18, '#267552');
+      return o + close();
+    },
+    agent() {
+      let o = shell({ bg: '#1f3a5c', left: '#b9d4ea', right: '#dcebf6', floor: '#c9b08c', line: '#b59a74', tiles: false, trim: '#4b86c9', door: '#22314f' });
+      const card = (x, y, c) => `<rect x="${x}" y="${y}" width="22" height="19" fill="#fff"/><rect x="${x + 2}" y="${y + 2}" width="18" height="9" fill="${c}"/><path d="M${x + 3} ${y + 15}h12" stroke="#c8303f" stroke-width="2.400"/>`;
+      o += faceX(0, 6.8, 94, [0, 27, 54, 81].map((x, i) => card(x, 0, ['#8fb4de', '#f0b88a', '#9ccf88', '#c9a2d0'][i]) + card(x, 24, ['#f3d27a', '#8fd0c4', '#e49a9a', '#8fb4de'][i])).join(''));
+      o += faceY(3.8, 0, 92, '<path d="M4 20L24 3l20 17v20H4z" fill="#ffc93b"/><path d="M18 24h12v16H18z" fill="#8a5a00"/><path d="M52 12h32M52 22h32M52 32h20" stroke="#22314f" stroke-width="4"/>');
+      o += plant(.6, .9) + npc(6.2, .95, '#c8303f', '#5a3420', '<path d="M-12 118h9M-1 118h9" stroke="#1c1826" stroke-width="0"/>', true);
+      o += shadow(4.8, 1.5, 3, 1.5) + box(4.8, 1.4, 0, 2.7, 1.2, 24, '#e9edf0') + box(4.7, 1.3, 24, 2.9, 1.4, 3, '#4b86c9') + box(5, 1.5, 27, 1, .12, 18, '#23263a') + box(6.7, 1.6, 27, .6, .6, 3, '#ffc93b');
+      // the model flat on its table
+      o += shadow(.6, 3.6, 3, 3.6) + box(.6, 3.6, 0, 2.6, 3.2, 20, '#f3f5fa') + box(.5, 3.5, 20, 2.8, 3.4, 3, '#4b86c9') + flat(.8, 3.8, 2.2, 2.8, '#8cc27a', '', 23) + box(1.1, 4.1, 23, 1.6, 1.9, 24, '#f6efdc') + box(1, 4, 47, 1.8, 2.1, 4, '#2f7f79') +
+        faceY(1.1, 6, 47, '<rect x="4" y="5" width="13" height="12" fill="#7fc0e8"/><rect x="23" y="7" width="9" height="17" fill="#8a6544"/>') + faceX(2.7, 6, 47, '<rect x="6" y="5" width="32" height="12" fill="#7fc0e8"/><path d="M22 5v12" stroke="#f6efdc" stroke-width="2"/>');
+      const [tx, ty] = at(2.7, 6.4, 23);
+      o += `<circle cx="${tx}" cy="${ty - 7}" r="7" fill="#3d9a68"/><circle cx="${tx - 2}" cy="${ty - 9}" r="3" fill="#69c993"/>`;
+      return o + close();
+    }
+  };
+  scene.draw = (which, words) => {
+    const el = scene.box();
+    if (el.dataset.shown !== which) { // the bank draws in the same box
+      el.dataset.shown = which;
+      el.innerHTML = ART[which]() + ['a', 'door', 'b'].map(x => `<button type="button" class="spot ${{ a: 'bed', door: 'door', b: 'pc' }[x]}" data-act="shop-use" data-to="${x}"><span></span></button>`).join('');
+      scene.put('door');
+    }
+    for (const x of ['a', 'door', 'b']) el.querySelector(`[data-to="${x}"] span`).textContent = words[x];
+  };
+  return scene;
+})();
+
