@@ -45,19 +45,32 @@ const Town = (function () {
   }
   const route = (a, b) => a === b ? [] : car ? drive(a, b) : stroll(a, b);
   // Milliseconds for each step of the picture: on foot is slow on purpose, so a car is worth having
-  const DRIVE = 3, WALK = 18;
-  const scene = Scene('town', PLACE, 'rent', () => scene.box().classList.contains('driving') ? DRIVE : WALK, { route, cam: CAM });
+  const DRIVE = 3, WALK = 18; let fast = WALK / DRIVE; // how many times as fast as walking the thing you ride is
+  const scene = Scene('town', PLACE, 'rent', () => scene.box().classList.contains('driving') ? WALK / fast : WALK, { route, cam: CAM });
   // Seconds from a home to a place, from the same roads and speeds as the real trip. The property site shows this.
-  scene.trip = (home, to) => {
-    const was = car; car = home === 'peak'; place();
-    const p = [PLACE[home], ...route(home, to), PLACE[to]], ms = p.slice(1).reduce((n, q, i) => n + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0) * (car ? DRIVE : WALK);
+  scene.trip = (home, to, own = 0) => { // own: the speed of your own ride
+    const was = car; car = !!own || home === 'peak'; place();
+    const p = [PLACE[home], ...route(home, to), PLACE[to]], ms = p.slice(1).reduce((n, q, i) => n + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0) * (car ? WALK / (own || scene.faster) : WALK);
     car = was; place(); return ms / 1000;
   };
   scene.faster = WALK / DRIVE;
   const area = (x, y, w, d, h, low = 0) => { const l = at(x, y + d)[0], r = at(x + w, y)[0], t = at(x, y, h)[1], b = at(x + w, y + d, low)[1]; return [l, t, r - l, b - t]; };
   const RECT = { peak: area(.7, .6, 4.4, 3.8, 52, 20), bank: area(19.2, 5, 3.4, 3, 50), cafe: area(13.3, 5.6, 2.6, 2.4, 34), sea: area(23, 5.3, 2.7, 2.6, 122, 20), walkup: area(4.6, 12.4, 2.5, 2.6, 38), rent: area(.9, 12.4, 2.6, 2.6, 48), agent: area(19.9, 12, 2.8, 2.6, 25) };
-  // Drawn over the legs of the driver, only when you live on the Peak
-  const CAR = '<g class="ride"><g class="flip"><ellipse cx="0" cy="205" rx="62" ry="9" fill="#120c1c" opacity=".35"/><path d="M-60 180q4-12 24-14h40l16-20 5 2-10 19q32 1 42 9 6 6 5 20h-122z" fill="#d3273e"/><path d="M-60 180q4-12 24-14h40l-2 5h-38q-16 2-24 9z" fill="#f0596c"/><path d="M50 176h10v6H50z" fill="#fff1b8"/><circle cx="-34" cy="197" r="11" fill="#15161c"/><circle cx="36" cy="197" r="11" fill="#15161c"/><circle cx="-34" cy="197" r="4.500" fill="#c9ccd6"/><circle cx="36" cy="197" r="4.500" fill="#c9ccd6"/></g></g>';
+  // Drawn over the legs of the driver. leg = the rider's own leg, left out in the shop pictures
+  const wheel = (x, r, hub = '#c9ccd6') => `<circle cx="${x}" cy="${205 - r}" r="${r}" fill="#15161c"/><circle cx="${x}" cy="${205 - r}" r="${r * .42}" fill="${hub}"/>`;
+  const under = rx => `<ellipse cx="0" cy="205" rx="${rx}" ry="8" fill="#120c1c" opacity=".35"/>`;
+  const leg = '<path class="rleg" d="M-4 178l15 6-3 16" fill="none" stroke="#3a4570" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path class="rleg" d="M6 203h9" stroke="#f0ead6" stroke-width="6" stroke-linecap="round"/>';
+  const motor = (col, light, dark, r, nose) => under(56) + wheel(-37, r) + wheel(39, r) + `<path d="M39 ${205 - r}L27 158" stroke="#8f98a8" stroke-width="5" stroke-linecap="round"/><path d="M-37 ${205 - r}l24-8h22l14-12" fill="none" stroke="#3a3f4d" stroke-width="7" stroke-linejoin="round"/><path d="M-12 188h22v11h-22z" fill="#5b6172"/><path d="M-46 174q16-4 28 2l16 2 12-12 20-2-6 18q-14 10-30 8-26-2-40-14z" fill="${col}"/><path d="M-46 174q16-4 28 2l16 2-2 5q-26 2-42-9z" fill="${dark}"/><path d="M10 166l20-2-3 8q-10 0-17-6z" fill="${light}"/><path d="M20 157h13" stroke="#15161c" stroke-width="5" stroke-linecap="round"/><path d="M-52 194h26" stroke="#c9ccd6" stroke-width="5" stroke-linecap="round"/>${nose}` + leg;
+  const RIDES = {
+    zapp: under(36) + '<path d="M-6 178v18" stroke="#2b3350" stroke-width="10" stroke-linecap="round" class="rleg"/><path d="M6 178v18" stroke="#3a4570" stroke-width="10" stroke-linecap="round" class="rleg"/><path d="M-30 197h54l8-46h-10" fill="none" stroke="#7a3cf0" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><circle cx="31" cy="160" r="4.500" fill="#d9ff3f"/><path d="M-14 197h22" stroke="#d9ff3f" stroke-width="3"/>' + wheel(-31, 7, '#d9ff3f') + wheel(27, 7, '#d9ff3f'),
+    moped: under(52) + wheel(-32, 11) + wheel(36, 11) + '<path d="M36 192l-9-36" stroke="#8f98a8" stroke-width="5" stroke-linecap="round"/><path d="M-46 186q0-14 16-14h26v18h20l4-28h12l6 26q-8-2-14 6h-18l-6 6h-22q-2-14-24-14z" fill="#3fa9a0"/><path d="M-38 166h34v7h-34z" fill="#3b2a30"/><path d="M-58 138h26v28h-26z" fill="#ff8a3c"/><path d="M-52 147h14v9h-14z" fill="#fff3d6"/><circle cx="33" cy="164" r="4.500" fill="#fff1b8"/><path d="M20 155h12" stroke="#15161c" stroke-width="5" stroke-linecap="round"/>' + leg,
+    hatch: under(58) + '<path d="M-54 200q-6-22 2-34 8-4 30-4l2 6h26l12-14 5 2-6 15q28 2 34 10 4 6 3 19z" fill="#6fa8d6"/><path d="M-54 178h105v6h-107z" fill="#4c82ae"/><path d="M-50 188h9v7h-9z" fill="#b98a5c"/><path d="M44 178h9v7h-9z" fill="#fff1b8"/>' + wheel(-32, 11) + wheel(34, 11),
+    bike: motor('#2f3a52', '#8fb4e8', '#1c2333', 15, '<circle cx="32" cy="166" r="6" fill="#fff1b8" stroke="#8f98a8" stroke-width="2"/>'),
+    racer: motor('#e8412f', '#fff', '#8f1f1a', 15, '<path d="M20 172l8-18q12 2 20 18l-8 14q-14 0-20-14z" fill="#e8412f"/><path d="M27 156q9 2 14 11l-12 1z" fill="#bfe6f2" opacity=".8"/><path d="M40 172l7 1-5 5z" fill="#fff1b8"/><path d="M-22 184l18 3" stroke="#fff" stroke-width="4"/>'),
+    hyper: under(68) + '<path d="M-68 158h20v5h-7l3 12h-6l-3-12h-7z" fill="#15161c"/><path d="M-66 198q-2-20 12-26l32-4h34l16-14 6 2-8 14q38 6 46 20 2 4 1 8z" fill="#e8b92e"/><path d="M-62 178q6-6 40-8l-2 6q-22 2-40 8z" fill="#fff0a8"/><path d="M-20 184h34l-6 12h-22z" fill="#8a6b1e"/><path d="M52 180l14 5-12 1z" fill="#fff"/><path d="M-66 194h138v5h-138z" fill="#15161c"/>' + wheel(-40, 13, '#e8b92e') + wheel(44, 13, '#e8b92e')
+  };
+  RIDES.sports = '<ellipse cx="0" cy="205" rx="62" ry="9" fill="#120c1c" opacity=".35"/><path d="M-60 180q4-12 24-14h40l16-20 5 2-10 19q32 1 42 9 6 6 5 20h-122z" fill="#d3273e"/><path d="M-60 180q4-12 24-14h40l-2 5h-38q-16 2-24 9z" fill="#f0596c"/><path d="M50 176h10v6H50z" fill="#fff1b8"/><circle cx="-34" cy="197" r="11" fill="#15161c"/><circle cx="36" cy="197" r="11" fill="#15161c"/><circle cx="-34" cy="197" r="4.500" fill="#c9ccd6"/><circle cx="36" cy="197" r="4.500" fill="#c9ccd6"/>';
+  scene.picture = id => `<svg class="ridepic" viewBox="-80 128 160 90" aria-hidden="true">${RIDES[id]}</svg>`;
   const tree = (x, y, s = 1) => { const [X, Y] = at(x, y); return shadow(x - .35, y - .3, 1, .9) + `<g transform="translate(${X} ${Y}) scale(${s})"><path d="M0 1v-13" stroke="#6b4a35" stroke-width="4"/><circle cy="-21" r="12" fill="#3d9a68"/><path d="M4-32a12 12 0 0 1 0 22q7-11 0-22z" fill="#2c7a51"/><circle cx="-4" cy="-25" r="4.500" fill="#69c993"/></g>`; };
   function art(night) {
     const pane = (n, rows, seed, w = 7, gap = 12, dy = 14, day = '#8fc3e0') => Array.from({ length: n * rows }, (_, i) => `<rect x="${5 + i % n * gap}" y="${7 + Math.floor(i / n) * dy}" width="${w}" height="8" fill="${night ? (i * 7 + seed * 5) % 11 < 5 ? '#ffe39a' : '#262c4d' : day}"/>`).join('');
@@ -135,11 +148,11 @@ const Town = (function () {
       for (const [x, y, r] of [[24.4, 8.4, 46], [21.4, 15, 44], [21, 8.4, 36], [5.9, 15.2, 34], [14.6, 8.6, 50], [2.6, 3.6, 60]]) { const [X, Y] = at(x, y, y < 4 ? 30 : 14); o += `<ellipse cx="${X}" cy="${Y}" rx="${r}" ry="${r * .7}" fill="url(#t-glow)"/>`; }
       for (const x of [1.2, 4.4, 7.4, 10.4, 13.4, 16.4, 19.4, 22.6, 25.4]) for (const y of [8.7, 11.1]) { const [X, Y] = at(x, y); o += `<ellipse cx="${X}" cy="${Y}" rx="24" ry="13" fill="url(#t-glow)"/><path d="M${X} ${Y}v-22" stroke="#1c1f3a" stroke-width="2.500"/><circle cx="${X}" cy="${Y - 23}" r="3" fill="#ffe9b0"/>`; }
     }
-    return o + `<g class="who"><g transform="scale(.36) translate(0 -204)">${HERO}${CAR}</g></g></svg>`;
+    return o + `<g class="who"><g transform="scale(.36) translate(0 -204)">${HERO}<g class="ride"><g class="flip"></g></g></g></g></svg>`;
   }
   let shown = null;
-  scene.draw = ({ words, locked, bankOpen, night, home }) => {
-    const el = scene.box(), rides = home === 'peak', moved = rides !== car;
+  scene.draw = ({ words, locked, bankOpen, night, home, ride }) => { // ride: what you go around on, or null on foot
+    const el = scene.box(), rides = !!ride, moved = rides !== car;
     if (moved) { car = rides; place(); if (shown !== null) scene.put(scene.at); }
     if (night !== shown) {
       const first = shown === null; shown = night;
@@ -147,7 +160,8 @@ const Town = (function () {
       scene.put(first ? home : scene.at);
     }
     World.label(el, words, locked, 'visit', [home, 'bank', 'cafe', 'agent']);
-    el.classList.toggle('closed', !bankOpen); el.classList.toggle('driving', home === 'peak');
+    el.classList.toggle('closed', !bankOpen); el.classList.toggle('driving', rides);
+    if (ride) { fast = ride.faster; const g = el.querySelector('.ride .flip'); if (g.dataset.id !== ride.id) { g.dataset.id = ride.id; g.innerHTML = RIDES[ride.id]; } }
   };
   return scene;
 })();

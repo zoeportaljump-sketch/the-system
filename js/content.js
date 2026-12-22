@@ -511,6 +511,50 @@ const SG_CONTENT = {
     { id: 'sea', name: 'Sea view flat', price: 120000, down: 0.2, pays: 120, has: ['cook', 'tv', 'air', 'bath'], text: 'White walls and nothing but water outside the window.' },
     { id: 'peak', name: 'Peak penthouse', price: 500000, down: 0.3, pays: 60, has: ['bar', 'tv', 'piano', 'pool', 'bath'], text: 'The whole city below you. Comes with a pool, a car and a golden bull nobody asked for.' }
   ],
+  // Achievements: no money in them. hidden = a joke or a surprise: the list only shows a lock until you have it.
+  achievements: [
+    { id: 'free', name: 'Debt? What debt?', text: 'Pay off all your debt.' },
+    { id: 'million', name: 'Seven figures', text: 'Be worth $1,000,000.' },
+    { id: 'hundred', name: 'The tax office knows your name', text: 'Be worth $100,000,000.' },
+    { id: 'billion', name: 'Too many zeros', text: 'Be worth $1,000,000,000.' },
+    { id: 'home', name: 'My own front door', text: 'Buy a home.' },
+    { id: 'peak', name: 'Look down on everybody', text: 'Live in the Peak penthouse.' },
+    { id: 'lets', name: 'You are the landlord now', text: 'Rent out two homes at the same time.' },
+    { id: 'badge', name: 'Staff only? That is me', text: 'Pass the bank test.' },
+    { id: 'head', name: 'Boss of the floor', text: 'Become Head trader.' },
+    { id: 'first', name: 'Best of a hundred', text: 'Finish a bank shift in 1st place, with a profit.' },
+    { id: 'perfect', name: 'Twelve out of twelve', text: 'Win all 12 bets in one bank shift: 3 stocks, 4 hours.' },
+    { id: 'five', name: 'Five in a row', text: 'Make money trading five nights in a row.' },
+    { id: 'oracle', name: 'THR whisperer', text: 'Guess THR right 10 times.' },
+    { id: 'gossip', name: 'Knows everybody', text: 'Hear the numbers of all three tipsters in one day.' },
+    { id: 'wheels', name: 'No more walking', text: 'Buy your first vehicle.' },
+    { id: 'garage', name: 'Where do I park?', text: 'Own every vehicle at once.' },
+    { id: 'wrong', name: 'Human reverse signal', text: 'You lost all 12 bets in one shift. Do the opposite and you are a genius.', hidden: true },
+    { id: 'blown', name: 'It cannot go any higher', text: 'It went higher. Your short closed itself.', hidden: true },
+    { id: 'penny', name: 'Rich in experience', text: 'You had less than $1 in cash.', hidden: true },
+    { id: 'ouch', name: 'There goes a mansion', text: 'You lost over $1,000,000 in one night.', hidden: true },
+    { id: 'hungry', name: 'Charts for dinner', text: 'You let yourself get to 0% full.', hidden: true },
+    { id: 'bun', name: 'A multimillionaire orders a bun', text: 'Worth over $10,000,000, and you had the cheapest dish delivered.', hidden: true },
+    { id: 'sofa', name: 'The rider knows your name', text: 'You ordered delivery 10 times. The cafe is over there.', hidden: true },
+    { id: 'scoot', name: 'Penthouse, plastic scooter', text: 'You live on the Peak and ride a Zapp scooter.', hidden: true },
+    { id: 'parked', name: 'Bought it, cannot feed it', text: 'You could not pay the maintenance.', hidden: true },
+    { id: 'regret', name: 'Test drive', text: 'You bought a vehicle and sold it the same day, for half.', hidden: true },
+    { id: 'fall', name: 'The lift also goes down', text: 'The bank demoted you.', hidden: true },
+    { id: 'dark', name: 'Romantic, or broke?', text: 'You spent 3 nights in a row without electricity.', hidden: true },
+    { id: 'lazy', name: 'Professional lie-down', text: 'You did no trade and no work for 7 days in a row.', hidden: true },
+    { id: 'eights', name: 'Lucky number', text: 'Your cash was all 8s.', hidden: true },
+    { id: 'switch', name: 'Make up your mind', text: 'You switched light and dark mode 10 times.', hidden: true }
+  ],
+  // Things to ride. price and fee in dollars, fee every 7 days. faster = times as fast as walking.
+  rides: [
+    { id: 'zapp', kind: 'scooter', name: 'Zapp scooter', price: 800, fee: 20, faster: 2, text: 'By Zapp Scooters, the ZAP on your screen. The battery "gets warm".' },
+    { id: 'moped', kind: 'motor', name: 'Delivery moped', price: 4000, fee: 80, faster: 3, text: 'Still smells of somebody else\'s lunch.' },
+    { id: 'hatch', kind: 'car', name: 'Second-hand small car', price: 15000, fee: 300, faster: 4, text: 'One careful owner, then four others.' },
+    { id: 'bike', kind: 'motor', name: 'Street motorcycle', price: 40000, fee: 800, faster: 5, text: 'Loud enough to wake the landlord.' },
+    { id: 'sports', kind: 'car', name: 'Red sports car', price: 150000, fee: 3000, faster: 6, text: 'No roof, two seats, no room for shopping.' },
+    { id: 'racer', kind: 'motor', name: 'Racing motorcycle', price: 600000, fee: 12000, faster: 8, text: 'Built for a race track. You go to the cafe on it.' },
+    { id: 'hyper', kind: 'car', name: 'Gold hypercar', price: 5000000, fee: 100000, faster: 10, text: 'The bank was already close. Now it is closer.' }
+  ],
   // The bank desk. start in cents. right = how often that person's tip is true.
   desk: {
     sources: [{ name: 'Research desk', right: 0.74 }, { name: 'The printer guy', right: 0.58 }, { name: "The boss's nephew", right: 0.36 }],
