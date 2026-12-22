@@ -39,7 +39,7 @@ const Engine = (function () {
     thrCap: [0.05, 0.1, 0.2, 0.3, 0.4, 0.5], // THR can move several times over in one night, so its limit is lower...
     thrMost: 20000000,     // ...and nobody can have more than this in it. Without it a rich player made 60 million in one night
     // Wealth tax. [from this much, this part of what is above it], every 7 days. The homes you own do not count.
-    tax: [[100000000, 0.1], [1000000000, 0.25], [5000000000, 0.3]], taxEvery: 7,
+    tax: [[100000000, 0.1], [1000000000, 0.2], [10000000000, 0.3]], taxEvery: 7,
     thrMin: 10000,         // ...but $100 of it is always allowed, or a new player could not buy one share
     shortLevel: 3,
     shortStop: 0.1,        // short closes itself when 10% of the money behind it is left
