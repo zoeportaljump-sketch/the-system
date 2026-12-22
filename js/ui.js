@@ -227,6 +227,7 @@
   const setSkin = id => { skin = document.body.dataset.skin = id; try { localStorage.setItem('system-game-skin', id); } catch (e) { /* lasts until reload */ } };
   // Web shops that are not built yet: you can look in, nothing to buy
   const SOON = {
+    looks: () => [L('Beauty', '美容'), L('mirror / beauty', '靚樣 / 美容'), L('The beauty salon is locked', '美容院未開門'), L('Here you will change how you look. This part is not built yet.', '遲啲可以喺度改外貌。呢度未整好。'), '<path d="M126 20h68v100h-68z" fill="#8a5a3c"/><path d="M133 27h54v86h-54z" fill="#bfe3ea"/><path d="M62 134V84h52v50M206 134V84h52v50" fill="#c8506e"/><path d="M70 62h36v28H70zM214 62h36v28h-36z" fill="#e58aa2"/><path d="M144 113c0-16 7-22 16-22s16 6 16 22z" fill="#ffc93b"/><path d="M149 58h22v24a11 11 0 0 1-22 0z" fill="#f4c7a1"/><path d="M146 66c0-22 28-22 28 0-8-2-14-4-17-8-2 4-6 7-11 8z" fill="#3b2a2a"/>'],
     clothes: () => [L('Clothes', '買衫網'), L('fit-check / clothes', '買衫網 / 新裝'), L('The clothes shop is locked', '時裝店未開門'), L('This part is not built yet. For now you own one yellow hoodie.', '呢度未整好。暫時得件黃色衫著住先。'), '<path d="M50 34h220" stroke="#8f98a8" stroke-width="5" stroke-linecap="round"/>' + [['#ffc93b', 96], ['#c8303f', 160], ['#3a86c8', 224]].map(([c, x]) => `<path d="M${x} 34v10l-20 12h40l-20-12" fill="none" stroke="#c9ced8" stroke-width="3"/><path d="M${x - 14} 54h28l20 16-10 14-8-5v45h-32V79l-8 5-10-14z" fill="${c}"/>`).join('')]
   };
   function go(to) {
@@ -671,12 +672,13 @@
     car: '<path d="M7 26l5-11h24l5 11v11h-6v-4H13v4H7z" fill="#fff"/><circle cx="14" cy="28" r="3" fill="#7a3cf0"/><circle cx="34" cy="28" r="3" fill="#7a3cf0"/>',
     cup: '<path d="M14 8h20v13a10 10 0 0 1-20 0zM21 29h6v6h-6zM14 35h20v5H14z" fill="#fff"/><path d="M14 12H7q0 9 9 11M34 12h7q0 9-9 11" fill="none" stroke="#fff" stroke-width="3.500"/>',
     chat: '<path d="M7 10h34v22H23l-9 8v-8H7z" fill="#fff"/><path d="M14 18h20M14 25h13" stroke="#1d9bd1" stroke-width="3"/>',
+    looks: '<circle cx="24" cy="18" r="12" fill="none" stroke="#fff" stroke-width="3.500"/><path d="M24 30v11M17 41h14" stroke="#fff" stroke-width="3.500" stroke-linecap="round"/><path d="M18.500 18c1-4 3-6 6-6.500" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round"/>',
     shirt: '<path d="M17 8l7 4 7-4 11 8-5 8-4-3v19H15V21l-4 3-5-8z" fill="#fff"/>'
   };
   const APPS = () => [
-    ...(chatOn ? [['chat', '#1d9bd1', L('Messages', '訊息'), 'phone-chat', chatDot()]] : []), ['home', '#1f8a5b', L('Homes', '地產'), 'browse-homes'], ['food', '#e2552b', L('Food', '外賣'), 'phone-food'], ['call', '#2aa84a', L('Calls', '打電話'), 'phone-calls'],
+    ...(chatOn ? [['chat', '#1d9bd1', L('Message', '訊息'), 'phone-chat', chatDot()]] : []), ['home', '#1f8a5b', L('Homes', '地產'), 'browse-homes'], ['food', '#e2552b', L('Food', '外賣'), 'phone-food'], ['call', '#2aa84a', L('Calls', '打電話'), 'phone-calls'],
     ['bank', '#2b5fd0', L('My bank', '我的銀行'), 'browse-bank'], ['power', '#ffd93b', L('Electricity', '電費'), 'open-power', !s.power.on], ['rich', '#f2b632', L('Rich list', '富豪榜'), 'phone-rich'],
-    ['car', '#7a3cf0', L('Cars', '買車'), 'browse-rides', s.rides.off], ['cup', '#c8503a', L('Achievements', '成就'), 'open-ach'], ['shirt', '#5b6172', L('Clothes', '買衫'), 'browse-soon', false, 'clothes']
+    ['car', '#7a3cf0', L('Cars', '買車'), 'browse-rides', s.rides.off], ['cup', '#c8503a', L('Achievements', '成就'), 'open-ach'], ['shirt', '#5b6172', L('Clothes', '買衫'), 'browse-soon', false, 'clothes'], ['looks', '#c8506e', L('Beauty', '美容'), 'browse-soon', false, 'looks']
   ];
   const phoneSheet = () => `<div class="phone"><div class="pbar num"><b>${L('Day ', '第 ')}${s.day}${L('', ' 日')} · ${E.night(s) ? L('PM', '夜晚') : L('AM', '日頭')}</b><button type="button" class="x" data-act="close-sheet">${L('Put away', '收起')}</button></div>
     <p class="pcash num"><small>${L('Cash', '現金')}</small>${usd(s.cash)}</p>
@@ -690,7 +692,7 @@
   const chatWhen = at => { const d = new Date(at), same = d.toDateString() === new Date().toDateString(); return same ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }) : `${d.getDate()}/${d.getMonth() + 1}`; };
   const chatLine = f => `<div class="friend"><button type="button" data-act="chat-with" data-k="${esc(f.code)}"><b>${esc(f.name)}</b>${+f.unread ? `<i class="num">${int(+f.unread)}</i>` : ''}<small>${f.last ? esc(f.last) : L('Say hello', '講聲哈囉')}</small></button></div>`;
   function chatSheet() {
-    const title = head(L('Messages', '訊息'));
+    const title = head(L('Message', '訊息'));
     if (!cloud) return title + `<p>${L('Messages only work in Life 1, on the game website.', '訊息淨係喺人生 1，同埋遊戲網站先用到。')}</p>`;
     if (!account.user) return title + `<p>${L('Sign in first, so your friends can find you.', '登入咗先，朋友先搵到你。')}</p><button type="button" class="btn" style="width:100%" data-act="acct-in">${L('Sign in with Google', '用 Google 登入')}</button>`;
     if (!s.me) return title + `<p>${L('Pick a name first.', '改個名先。')}</p><button type="button" class="btn" style="width:100%" data-act="open-me">${L('Pick a name', '改名')}</button>`;
