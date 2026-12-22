@@ -277,7 +277,7 @@
         <span class="r ${cls(gain)}"><b>${signed(gain)}</b><small>${pct(p.cost, p.cost + gain)}</small></span></button>`;
     }).join('');
     $('hold').innerHTML = `<div class="holdtop"><h2>${L('Your holdings', '你嘅持倉')}</h2>${own.length ? `<button type="button" data-act="close-all" ${E.canTrade(s) || E.shut(s) ? 'disabled' : ''}>${L('Close all', '全部平倉')}</button>` : ''}</div><div class="list num">${rows || `<p class="soft">${L('You own no stock now.', '你而家冇揸股票。')}</p>`}
-      <div class="sum"><span>${L('Not sold yet', '未賣賺蝕')}<b class="${cls(paper)}">${signed(paper)}</b></span><span>${L('Banked by selling', '已賣賺蝕')}<b class="${cls(real)}">${signed(real)}</b></span></div></div>`;
+      <div class="sum"><span>${L('Unrealised', '未實現賺蝕')}<b class="${cls(paper)}">${signed(paper)}</b></span><span>${L('Realised', '已實現賺蝕')}<b class="${cls(real)}">${signed(real)}</b></span></div></div>`;
   }
 
   /* The moment you sell: the profit counts up and the cash runs to its new number. Never blocks a tap. */
@@ -286,7 +286,7 @@
     const el = document.createElement('div'), up = profit > 0;
     el.className = 'cashin num ' + (up ? 'win' : profit < 0 ? 'lose' : 'even');
     el.setAttribute('role', 'status');
-    el.innerHTML = `<small>${up ? L('PROFIT BANKED', '真係賺到') : profit < 0 ? L('LOSS TAKEN', '真係蝕咗') : L('BROKE EVEN', '打和')}</small><b></b><span></span>` +
+    el.innerHTML = `<small>${up ? L('REALISED PROFIT', '實現盈利') : profit < 0 ? L('REALISED LOSS', '實現虧損') : L('BROKE EVEN', '打和')}</small><b></b><span></span>` +
       (up && !calm ? Array.from({ length: 12 }, (_, i) => `<i style="--dx:${Math.round(Math.cos(i / 12 * 6.283) * 150)}px;--dy:${Math.round(Math.sin(i / 12 * 6.283) * 80)}px" aria-hidden="true">$</i>`).join('') : '');
     const big = el.querySelector('b'), cash = el.querySelector('span');
     const put = k => { big.textContent = signed(Math.round(profit * k)); cash.textContent = L('Cash ', '現金 ') + usd(Math.round(from + (to - from) * k)); };
@@ -347,9 +347,10 @@
     return L('Your choice counts. You may ', '你揀嘅嘢會影響呢局。可能會：') + list.join(L(' or ', '、')) + L('.', '。');
   }
 
-  function drawFeed() {
-    const n = s.today.news, ev = E.eventOf(s), te = s.today.event;
-    let h = `<div class="sys"><div class="part"><p class="who">${L('NEWS, ', '新聞・')}${esc(tr(n.src))}</p><p class="big">${esc(tr(n.text))}</p></div>`;
+  // What the System asks today, then what came of it
+  function eventPart() {
+    const ev = E.eventOf(s), te = s.today.event;
+    let h = '';
     if (ev) {
       h += `<div class="part"><p class="who">${L('TODAY', '今日')}</p><p class="big">${esc(E.fill(s, tr(ev.text)))}</p>`;
       if (!te.done) {
@@ -364,6 +365,15 @@
       }
       h += '</div>';
     }
+    return h;
+  }
+  const unanswered = () => E.playing(s) && s.today.event && !s.today.event.done;
+  // The same question in a window, so you can answer it wherever you are
+  const answerPop = () => `<div class="sys answer">${eventPart()}</div><button class="btn${unanswered() ? ' line2' : ''}" data-act="close-pop">${unanswered() ? L('Later', '遲啲先') : L('Carry on', '繼續')}</button>`;
+  const answerBtn = () => unanswered() ? `<button type="button" class="btn go" style="width:100%;margin-bottom:10px" data-act="answer">${L('Answer the System here', '喺度覆系統')}</button>` : '';
+  function drawFeed() {
+    const n = s.today.news;
+    let h = `<div class="sys"><div class="part"><p class="who">${L('NEWS, ', '新聞・')}${esc(tr(n.src))}</p><p class="big">${esc(tr(n.text))}</p></div>` + eventPart();
     if (s.today.lock) h += `<div class="part"><p class="result">${tr('No trading today.')}</p></div>`;
     $('feed').innerHTML = h + '</div>';
   }
@@ -595,7 +605,7 @@
     const odds = E.instinct(s, t);
     if (odds !== null) h += `<p><b>${odds}%</b> ${L('chance to rise tomorrow.', '機會聽日升。')}</p>`;
     h += `<p class="num">${L('Cash', '現金')} ${usd(s.cash)}${L('. ', '。')}${p ? L('You hold: ', '你揸住：') + holding(t) + L(', average ', '，均價 ') + price(p.cost / have) : L('You hold none.', '你冇揸到。')}</p>`;
-    if (why) return h + `<p class="warn">${tr(why)}</p>`;
+    if (why) return h + `<p class="warn">${tr(why)}</p>` + answerBtn();
     if (E.shut(s)) return h + shutBox();
     if (!p || p.qty > 0) h += slide('buy', up);
     if (p && p.qty > 0) h += `<div class="two" style="margin-bottom:8px">${b('sell', Math.floor(have / 2), 'Sell half', shares(Math.floor(have / 2)), 1)}${b('sell', have, 'Sell all', gainNow, 1)}</div>`;
@@ -608,7 +618,7 @@
     return h;
   };
 
-  const skillSheet = () => head(L('Abilities', '能力'), L('Cash ' + usd(s.cash) + '. Permanent for this run.', '現金 ' + usd(s.cash) + '。呢局永久有效。')) + Object.keys(C.skills).map(k => {
+  const skillSheet = () => head(L('Abilities', '能力'), L('Cash ' + usd(s.cash) + '. Permanent.', '現金 ' + usd(s.cash) + '。永久有效。')) + Object.keys(C.skills).map(k => {
     const x = C.skills[k], lv = s.skills[k], cost = E.skillCost(s, k);
     return `<div class="skill"><div><b>${tr(x.name)}</b><span class="pips" role="img" aria-label="${L('Level ' + lv + ' of 5', lv + ' 級，最高 5 級')}">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= lv ? 'on' : ''}"></i>`).join('')}</span>
       ${k === 'instinct' && s.phase === 'free' ? `<div class="soft" style="font-size:14px">${L('(Also sets how exact the chances are at the bank trading desk)', '（銀行交易枱見到嘅機率，都係靠呢個能力，級數越高越準）')}</div>` : ''}${k === 'tongue' && s.phase === 'free' ? `<div class="soft" style="font-size:14px">${L('(At the bank: 2% more of your winnings per level. Level 3 opens the chairman\'s office before you reach the top rank)', '（銀行都有用：每級分紅多 2%。3 級就唔使等升到最高職級，都入得主席房）')}</div>` : ''}
@@ -756,7 +766,7 @@
     const why = E.noShift(s), trial = s.desk.trial;
     return shell({ step: -1, pnl: 0, rank: '-',
       side: trial ? `<section class="panel"><h3>${L('Test result so far', '考試表現')}</h3>${trialChart(trial.line, E.deskSize(s))}</section>` : career(),
-      main: `${why ? `<p class="hint"><b>${tr(why)}</b></p>` : ''}<section class="panel"><h3>${L('Who to believe today', '今日信邊個？')}</h3>${C.desk.sources.map((c, i) => `<div class="src">${World.face(i)}<b>${tr(c.name)}</b>${s.today.met[i] ? `<span class="num ${s.desk.right[i] >= .55 ? 'up' : s.desk.right[i] <= .45 ? 'down' : ''}">${L(`right ${rightNow(i)}%`, `${rightNow(i)}% 準`)}</span>` : `<span class="soft">${i ? L('not found yet', '未搵到') : L('not asked yet', '未問')}</span>`}</div>`).join('')}<p class="soft">${L('Every day one of them is right most of the time. A low number helps too: do the opposite.', '每日總有一個好準。數字低都有用：同佢買相反。')}</p>${labHint()}</section>
+      main: `${why ? `<p class="hint"><b>${tr(why)}</b></p>` : ''}${answerBtn()}<section class="panel"><h3>${L('Who to believe today', '今日信邊個？')}</h3>${C.desk.sources.map((c, i) => `<div class="src">${World.face(i)}<b>${tr(c.name)}</b>${s.today.met[i] ? `<span class="num ${s.desk.right[i] >= .55 ? 'up' : s.desk.right[i] <= .45 ? 'down' : ''}">${L(`right ${rightNow(i)}%`, `${rightNow(i)}% 準`)}</span>` : `<span class="soft">${i ? L('not found yet', '未搵到') : L('not asked yet', '未問')}</span>`}</div>`).join('')}<p class="soft">${L('Every day one of them is right most of the time. A low number helps too: do the opposite.', '每日總有一個好準。數字低都有用：同佢買相反。')}</p>${labHint()}</section>
         ${C.desk.stocks.map(c => `<div class="hk panel"><div><b>${c.t}</b><small>${tr(c.name)}</small></div><div class="r"><small>${L('Opens 9:30', '9:30 開市')}</small></div></div>`).join('')}
         <section class="panel rules"><h3>${L('The rules', '規則')}</h3><p>${L('Four decisions a day, 9:30 to 16:00.', '9:30 到 16:00，一日決定四次。')}</p><p>${L('High and Low on a chart are the top and bottom of the line so far. The price can break through either one.', '圖上面嘅「高」同「低」，係條線到而家為止嘅最高同最低位。價錢隨時可以穿。')}</p><p class="num">${trial ? L('Make 10% and you are hired. Lose 10% at any moment and you fail.', '賺到 10% 就請你。任何時候蝕到 10% 就唔合格。') : L(`Win, and ${share()} is yours. Lose more than ${usd(E.deskSize(s) * E.T.deskWarn)} in a shift, and you get a warning. ${E.T.deskOut} warnings and you are out.`, `賺到分你 ${share()}。一更蝕多過 ${usd(E.deskSize(s) * E.T.deskWarn)} 就警告一次，夠 ${E.T.deskOut} 次就炒。`)}</p></section>`,
       foot: `<button type="button" class="btn go" data-act="desk-start" ${why ? 'disabled' : ''}>${trial ? L('Start today\'s shift', '開始今日') : L('Start the shift', '開工')}${trial ? '' : `<small>+${usd(E.deskBase(s))}</small>`}</button>` });
@@ -797,7 +807,7 @@
     const why = E.noShift(s);
     return head(L('Cafe', '茶餐廳'), L('Cash ', '現金 ') + usd(s.cash)) + `<p>${s.today.worked ? s.today.tired ? L('Good shift. You are too tired to trade. Go home and sleep.', '今日辛苦晒。攰到買賣唔到，返屋企瞓啦。') : tr(why) : why ? tr(why) : L('The boss looks at your shoes. "You start now."', '老細望一望你對鞋：「即刻開工。」')}</p>
       <p class="soft">${L('Safe money, but hard work. After a shift you are too tired to trade that evening.', '穩陣，但係好攰。開完工，嗰晚就冇力買賣，要瞓覺。')}</p>
-      <button type="button" class="btn" style="width:100%" data-act="work" ${why ? 'disabled' : ''}>${L('Work a shift', '開工')}<small>+${usd(E.shiftPay(s))}</small></button>`;
+      ${answerBtn()}<button type="button" class="btn" style="width:100%" data-act="work" ${why ? 'disabled' : ''}>${L('Work a shift', '開工')}<small>+${usd(E.shiftPay(s))}</small></button>`;
   };
   let viewing = null; // the home opened on the property site
   const KIND = { trade: () => L('Stocks, bought and sold', '買賣股票'), plan: () => L('Put into ', '存入'), back: () => L('Back from ', '到期：'), let: () => L('Rent from ', '租客交租：'), rent: () => L('Rent', '交租'), loan: () => L('Home loan', '供樓／還樓債'), home: () => L('Home', '樓宇買賣'), cafe: () => L('Cafe shift', '茶餐廳人工'), desk: () => L('Bank pay', '銀行人工'), test: () => L('Bank test fee', '銀行考試費'), debt: () => L('Debt paid back', '還債'), skill: () => L('Skill upgrade', '升級能力'), mission: () => L('Mission rewards', '任務獎金'), event: () => L('Things that happened', '突發事'), other: () => L('Other', '其他') };
@@ -1003,7 +1013,7 @@
 
   function goNext(sure) {
     if (!E.playing(s)) return show({ html: summary(s.phase === 'won') });
-    if (s.today.event && !s.today.event.done) { if (view === 'map' || view === 'shop') { go('home'); Room.put('mid'); drawRoom(); } $('feed').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' }); return toast('Answer the System first.'); }
+    if (s.today.event && !s.today.event.done) { if (view === 'map' || view === 'shop') return acts.answer(); $('feed').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' }); return toast('Answer the System first.'); }
     if (!sure && s.rentIn === 1 && s.cash < E.rentNow(s)) {
       const due = E.rentNow(s), plan = E.rentPlan(s), list = plan.map(x => shares(x.n) + ' ' + x.t).join(L(' and ', '、'));
       const miss = s.mort ? s.mort.missed ? L('You already missed one. Miss this one and the bank sells your home.', '你已經漏咗一期。今期再唔交，銀行就會收樓。') : L('Miss it and a 10% fee goes on the loan. Miss two in a row and the bank sells your home.', '唔交會加一成罰款入條數度。連續兩期唔交，銀行就會收樓。') : s.strikes ? L('You already missed once. Missing it again ends the run.', '你之前冇交過一次。今次再唔交就會完局。') : L('Miss it and it goes on your debt with a $25 fee.', '唔交嘅話，租金加 $25 罰款會入落條債度。');
@@ -1121,7 +1131,8 @@
     'home-part': d => { part1 = d.k; draw(); },
     'buy-home': d => { const r = E.buyHome(s, d.id, +d.n, keepOld && !!s.home && !s.mort); if (!r.ok) return toast(r.msg); viewing = null; part1 = 'least'; keepOld = false; sheet.close(); after(r); goHome(); if (s.mort) show({ html: movedIn() }); else paidOff(true); },
     'pay-loan': d => { const r = E.payLoan(s, +d.n); after(r, L('Paid ', '還咗 ') + usd(+d.n)); if (r.ok) paidOff(true); },
-    'choose': d => after(E.choose(s, +d.i)),
+    'answer': () => show({ html: answerPop() }),
+    'choose': d => { const r = E.choose(s, +d.i); if (r.ok && pop.open && pop.querySelector('.answer')) { pop.innerHTML = answerPop(); pop.scrollTop = 0; } after(r); },
     'scan': d => after(E.scan(s, +d.i)),
     'guess': d => after(E.guess(s, d.d)),
     'buy': d => after(E.buy(s, d.t, +d.n), L('Bought ' + shares(+d.n) + ' of ' + d.t, '買咗 ' + shares(+d.n) + ' ' + d.t)),
