@@ -1213,7 +1213,7 @@ const Engine = (function () {
     const r = { pnl: x.pnl, mates: x.mates || null, duel: x.duel || null, score: x.score || null, base, bonus, weak, demoted: false, promoted: false, size };
     if (d.rank === topRank) d.pot = Math.max(0, Math.min(T.deskTop, (d.pot || 0) + x.pnl)); // waits for you if you drop a rank and come back
     s.cash += base + bonus; spend(s, 'work'); s.today.worked = true; d.shift = null;
-    r.rank = d.rank; r.past = d.places || []; r.places = x.places || []; r.top = x.field ? deskTop(x.pnl, x.field, deskKeep(s), size) : null; if (r.top) d.last = r.top; // seen again before the next shift
+    r.rank = d.rank; r.past = d.places || []; r.places = x.places || []; r.top = x.field ? deskTop(x.pnl, x.field, deskKeep(s), size) : null; if (r.top) { if (d.rank === topRank) r.top.pct = true; d.last = r.top; } // seen again before the next shift
     r.place = x.step >= T.deskSlots ? r.top.me.n : null; // only a full day can move you up
     d.profit += Math.max(0, x.pnl); if (r.place) d.places = r.past.concat(r.places[r.places.length - 1]).slice(-30);
     d.recent = (d.recent || []).concat(x.pnl).slice(-5);
