@@ -153,6 +153,17 @@
   const VIEW = 'system-game-view';
   let view = 'home';
   try { if (sessionStorage.getItem(VIEW) === 'pc') view = 'pc'; } catch (e) { /* start in the room */ }
+  // The colour behind the pages of the in-game browser. Kept on this device.
+  const SKINS = [['white', '#ffffff', 'White', '白色'], ['black', '#0b0c10', 'Black', '黑色'], ['wine', '#5a1a2e', 'Wine red', '酒紅色'], ['navy', '#1c3260', 'Navy blue', '深藍色'], ['green', '#1a4a39', 'Dark green', '墨綠色']];
+  let skin = 'white';
+  try { skin = (SKINS.find(x => x[0] === localStorage.getItem('system-game-skin')) || SKINS[0])[0]; } catch (e) { /* white */ }
+  document.body.dataset.skin = skin;
+  // Web shops that are not built yet: you can look in, nothing to buy
+  const LOCK = '<svg class="lock" viewBox="0 0 11 13" aria-hidden="true"><path d="M2.500 6V4a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.600"/><path d="M0 6h11v7H0z" fill="currentColor"/></svg>';
+  const SOON = {
+    cars: () => [L('Cars', '買車網'), L('motor-town / cars', '買車網 / 新車'), L('The showroom is locked', '車行未開門'), L('This part is not built yet. The cars are still under a sheet.', '呢度未整好。啲車仲冚住塊布。'), '<path d="M62 118q4-26 34-30 22-30 62-30t58 28q38 2 42 32z" fill="#8f98a8"/><path d="M96 88q24-4 58 0t62-2M120 72q-8 22-6 46M190 66q10 24 8 52" fill="none" stroke="#737c8d" stroke-width="3"/><circle cx="102" cy="120" r="15" fill="#23262f"/><circle cx="216" cy="120" r="15" fill="#23262f"/><circle cx="102" cy="120" r="6" fill="#c9ced8"/><circle cx="216" cy="120" r="6" fill="#c9ced8"/>'],
+    clothes: () => [L('Clothes', '買衫網'), L('fit-check / clothes', '買衫網 / 新裝'), L('The clothes shop is locked', '時裝店未開門'), L('This part is not built yet. For now you own one yellow hoodie.', '呢度未整好。暫時得件黃色衫著住先。'), '<path d="M50 34h220" stroke="#8f98a8" stroke-width="5" stroke-linecap="round"/>' + [['#ffc93b', 96], ['#c8303f', 160], ['#3a86c8', 224]].map(([c, x]) => `<path d="M${x} 34v10l-20 12h40l-20-12" fill="none" stroke="#c9ced8" stroke-width="3"/><path d="M${x - 14} 54h28l20 16-10 14-8-5v45h-32V79l-8 5-10-14z" fill="${c}"/>`).join('')]
+  };
   function go(to) {
     Room.mark();
     view = to;
@@ -178,7 +189,7 @@
     : L(`Only for the rank of ${C.desk.ranks[2]}, or Silver Tongue 3.`, `要升到「${tr(C.desk.ranks[2])}」，或者口才 3 級先入得。`);
   function drawRoom() {
     document.body.className = view;
-    $('web').innerHTML = `<i></i><i></i><i></i><button type="button" aria-current="page">${L('Stocks', '股市')}</button>${s.phase === 'free' ? `<button type="button" data-act="browse-homes">${L('Nest finder', '搵屋網')}</button><button type="button" data-act="browse-bank">${L('My bank', '銀行戶口')}</button>` : ''}`;
+    $('web').innerHTML = `<button type="button" aria-current="page">${L('Stocks', '股市')}</button>${s.phase === 'free' ? `<button type="button" data-act="browse-homes">${L('Nest finder', '搵屋網')}</button><button type="button" data-act="browse-bank">${L('My bank', '銀行戶口')}</button>${['cars', 'clothes'].map(x => `<button type="button" class="shutweb" data-act="browse-soon" data-id="${x}">${SOON[x]()[0]}${LOCK}</button>`).join('')}` : ''}<div class="skins" role="group" aria-label="${L('Page colour', '網頁底色')}"><b>${L('Page colour', '網頁底色')}</b>${SKINS.map(([id, c, en, yue]) => `<button type="button" data-act="skin" data-id="${id}" style="--c:${c}" aria-label="${L(en, yue)}" title="${L(en, yue)}" aria-pressed="${skin === id}"></button>`).join('')}</div>`;
     if (view === 'shop') shopAt === 'bank' ? Bank.draw(SHOPS.bank.words(), bankLocks(), E.hiding(s)) : Shop.draw(shopAt, SHOPS[shopAt].words());
     const here = homeSpot(), deed = L('Owners only', '業主專用');
     Town.draw({ words: { rent: L('Old block', '舊樓'), walkup: homeName('walkup'), sea: homeName('sea'), peak: homeName('peak'), [here]: L('Home', '屋企'), bank: L('Bank', '銀行'), cafe: L('Cafe', '茶餐廳'), agent: L('Flats', '地產舖') },
@@ -405,7 +416,8 @@
     const note = d => d.done ? L('Done, money received', '完成咗，錢已收') : d.id === 'repay' ? L('Paid today: ', '今日還咗：') + usd(s.log.repaid) : d.id === 'predict' ? (s.thr.guess ? L('Guess set. Result tonight.', '已經估咗。今晚有結果。') : L('Use step 2 of THR', '去 THR 第 2 步估')) : now[d.id] ? L('On track. Checked tonight.', '暫時達標。今晚結算。') : C.daily.find(x => x.id === d.id).night ? L('Checked tonight', '今晚結算') : L('Today only', '限今日');
     const daily = s.daily.length ? `<h2>${L('Daily missions', '每日任務')}</h2><div>` + s.daily.map(d => `<div class="mission${d.done ? ' soft' : ''}"><span>${d.done ? '✓ ' : ''}${esc(dailyName(d))}<br><small class="soft num">${note(d)}</small></span><b>+$${int(d.reward)}</b></div>`).join('') + '</div>' : '';
     const list = E.missionList(s), got = list.filter(m => s.done.includes(m.id)).length, two = s.phase === 'free', of = (v, n) => Math.min(n, v) + ' / ' + n, up = (v, n) => usd(Math.max(0, Math.min(v, n))) + ' / ' + usd(n);
-    $('missions').innerHTML = daily + `<h2>${two ? L(`Chapter 2 missions (${got} of ${list.length} done)`, `第二章任務（完成 ${got} / ${list.length}）`) : L(`Missions (${got} of ${list.length} done)`, `任務（完成 ${got} / ${list.length}）`)}</h2><div>` + (act.length ? act.map(m => {
+    $('daily').innerHTML = daily;
+    $('missions').innerHTML = `<h2>${two ? L(`Chapter 2 missions (${got} of ${list.length} done)`, `第二章任務（完成 ${got} / ${list.length}）`) : L(`Missions (${got} of ${list.length} done)`, `任務（完成 ${got} / ${list.length}）`)}</h2><div>` + (act.length ? act.map(m => {
       let x = '';
       if (m.id === 'plan') x = L('Daytime: go out, bank, plans. From $10', '日頭出街，去銀行撳投資。最少 $10');
       if (m.id === 'pass') x = s.desk.trial ? L('You are taking it now', '你考緊') : L('Daytime: go out, bank, manager', '日頭出街，去銀行搵經理');
@@ -599,7 +611,7 @@
   const skillSheet = () => head(L('Abilities', '能力'), L('Cash ' + usd(s.cash) + '. Permanent for this run.', '現金 ' + usd(s.cash) + '。呢局永久有效。')) + Object.keys(C.skills).map(k => {
     const x = C.skills[k], lv = s.skills[k], cost = E.skillCost(s, k);
     return `<div class="skill"><div><b>${tr(x.name)}</b><span class="pips" role="img" aria-label="${L('Level ' + lv + ' of 5', lv + ' 級，最高 5 級')}">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= lv ? 'on' : ''}"></i>`).join('')}</span>
-      ${k === 'instinct' && s.phase === 'free' ? `<div class="soft" style="font-size:14px">${L('(Also sets how exact the chances are at the bank trading desk)', '（銀行交易枱見到嘅機率，都係靠呢個能力，級數越高越準）')}</div>` : ''}
+      ${k === 'instinct' && s.phase === 'free' ? `<div class="soft" style="font-size:14px">${L('(Also sets how exact the chances are at the bank trading desk)', '（銀行交易枱見到嘅機率，都係靠呢個能力，級數越高越準）')}</div>` : ''}${k === 'tongue' && s.phase === 'free' ? `<div class="soft" style="font-size:14px">${L('(At the bank: 2% more of your winnings per level. Level 3 opens the chairman\'s office before you reach the top rank)', '（銀行都有用：每級分紅多 2%。3 級就唔使等升到最高職級，都入得主席房）')}</div>` : ''}
       <div style="font-size:14px">${lv ? L('Now: ', '而家：') : ''}${esc(tr(x.what[lv]))}</div>${lv < 5 ? `<div class="soft" style="font-size:14px">${L('Next: ', '下一級：')}${esc(tr(x.what[lv + 1]))}</div>` : ''}</div>
       ${cost === null ? `<b style="text-align:center">${L('Max', '滿級')}</b>` : `<button type="button" class="btn" data-act="upgrade" data-k="${k}" ${s.cash < cost || !E.playing(s) ? 'disabled' : ''}>${usd(cost)}<small>${L('Level ' + (lv + 1), (lv + 1) + ' 級')}</small></button>`}</div>`;
   }).join('');
@@ -798,7 +810,7 @@
       <h3>${L('Deposits and funds', '存款同基金')}</h3>${s.plans.length ? `<ul class="running num">${s.plans.slice().sort((a, b) => a.day - b.day).map(k => `<li><span><b>${planName(k.id)}</b> ${usd(k.amount)}</span><span>${L(`in day ${k.day - C.plans.find(p => p.id === k.id).days}, back day ${k.day}`, `第 ${k.day - C.plans.find(p => p.id === k.id).days} 日放，第 ${k.day} 日返`)}</span></li>`).join('')}</ul>` : `<p class="soft">${L('Nothing locked now.', '而家冇鎖住嘅錢。')}</p>`}
       ${dates.map(d => `<h3>${L('Day ' + d, '第 ' + d + ' 日')}</h3><ul class="running num">${list.filter(b => b.d === d).map(b => `<li><span>${bookName(b)}</span><b class="${cls(b.n)}">${signed(b.n)}</b></li>`).join('')}</ul>`).join('') || `<p class="soft">${L('No records yet. They start from today.', '未有記錄，由今日開始記。')}</p>`}</div>`;
   };
-  const site = inner => `<div class="site"><div class="url"><i></i><i></i><i></i><span>${L('nest-finder / homes', '搵屋網 / 放盤')}</span><button type="button" data-act="close-sheet">${L('Close', '關閉')}</button></div>${inner}</div>`;
+  const site = (inner, url = L('nest-finder / homes', '搵屋網 / 放盤')) => `<div class="site"><div class="url"><i></i><i></i><i></i><span>${url}</span><button type="button" data-act="close-sheet">${L('Close', '關閉')}</button></div>${inner}</div>`;
   let keepOld = false; // rent out the old home instead of trading it in
   let part1 = 'least'; // how much of the price to pay now: least, half or cost
   const weekRate = r => (r * 100).toFixed(2) + '%';
@@ -1071,6 +1083,8 @@
     'use-bed': () => goNext(false),
     'span': d => { span = +d.n; drawPerf(); },
     'browse-bank': () => openWith(bankSheet),
+    'browse-soon': d => openWith(() => { const [, url, title, text, art] = SOON[d.id](); return site(`<div class="soon"><svg viewBox="0 0 320 150" aria-hidden="true"><path d="M0 0h320v150H0z" fill="#2b2f3b"/><path d="M0 134h320v16H0z" fill="#1d2029"/>${art}<path d="M148 88v-9a12 12 0 0 1 24 0v9" fill="none" stroke="#fff" stroke-width="5"/><path d="M140 88h40v30h-40z" fill="#ffd93b"/><path d="M160 98v9" stroke="#15161c" stroke-width="5" stroke-linecap="round"/></svg><h2>${title}</h2><p class="soft">${text}</p></div>`, url); }),
+    'skin': d => { skin = document.body.dataset.skin = d.id; try { localStorage.setItem('system-game-skin', skin); } catch (e) { /* lasts until reload */ } drawRoom(); toast(L('Page colour: ', '網頁底色：') + L(...SKINS.find(x => x[0] === skin).slice(2))); },
     'browse-homes': () => { viewing = null; openWith(agentSheet); },
     'use-thing': d => { const x = THINGS[d.to](); Room.use(d.to, k => toast(k ? L('Water on, noodles in.', '煲水，落麵。') : x[1 + s.day % (x.length - 1)])); },
     'use-door': () => Room.walk('door', () => { go('map'); drawRoom(); Town.put(homeSpot()); }),
