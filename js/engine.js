@@ -52,7 +52,8 @@ const Engine = (function () {
     // Every company has a fair price that grows with the market. The real price wanders around it and is pulled back.
     grow: { bull: 0.0095, bear: -0.0105 }, moodEnd: { bull: 0.045, bear: 0.12 }, // three days in four are bull market: about +0.45% a day, 3% a week
     fairMax: 100,          // the fair price stops growing at this many times the first price
-    size: { BRD: 0.017, ZAP: 0.1, GLM: 0.05 }, sizeNews: { BRD: 0.035, ZAP: 0.14, GLM: 0.17 }, // a normal day's move, before wild or calm times
+    size: { BRD: 0.017, ZAP: 0.1, GLM: 0.05 }, sizeNews: { BRD: 0.035, ZAP: 0.14, GLM: 0.17 }, sizeTip: { BRD: 0.07, ZAP: 0.1, GLM: 0.07 }, tipMin: { BRD: 4, ZAP: 5, GLM: 4 }, // after an inside tip even bread moves: never less than tipMin percent
+    // a normal day's move, before wild or calm times
     share: { BRD: 0.7, ZAP: 1, GLM: 1.1 }, // how much of the market's growth each one gets
     weight: { BRD: 0.8, ZAP: 0.1, GLM: 0.1 }, // the index: big calm companies count more, like a real one
     together: 0.45,        // how much of the luck is shared by all companies
@@ -292,10 +293,10 @@ const Engine = (function () {
   function tradeNight(s) {
     const n = T.steps, all = Array.from({ length: n }, () => gauss(s)), wild = s.mkt.wild, idx = idxNow(s), path = {}, ref = T.together;
     for (const t of COMPANIES) {
-      const sure = s.today.inside && s.today.inside.t === t ? s.today.inside.up ? 1 : -1 : 0, news = s.today.big[t] && !sure, size = (news ? T.sizeNews : T.size)[t] * wild; let m = leanFor(s.today.p[t]);
+      const sure = s.today.inside && s.today.inside.t === t ? s.today.inside.up ? 1 : -1 : 0, news = s.today.big[t] && !sure, size = sure ? T.sizeTip[t] * Math.max(1, wild) : (news ? T.sizeNews : T.size)[t] * wild; let m = leanFor(s.today.p[t]);
       const gap = news ? 0.6 : 0.15; // news comes out before the market opens, so the day starts with a jump
       const luck = all.map(g => (ref * g + Math.sqrt(1 - ref * ref) * gauss(s)) / Math.sqrt(n));
-      const sum = luck.reduce((a, b) => a + b, 0); if (sure) m = sure * clamp(Math.abs(gauss(s)), 0.6, 1.4) - sum; // an inside tip never lies. But it is a normal day's move, not a big one: sure and big together made people 28 times richer in a month
+      const sum = luck.reduce((a, b) => a + b, 0); if (sure) m = sure * clamp(Math.abs(gauss(s)), 0.6, 1.4) - sum; // an inside tip never lies. It is worth getting up for, but not as big as news: sure and that big together made people 28 times richer in a month
       const total = m + sum, scale = Math.min(1, T.moveMax / Math.max(1e-9, Math.abs(size * total)));
       const first = s.price[t]; let x = 0; const line = [];
       for (const g of luck) { x += g + m / n; line.push(x); }
