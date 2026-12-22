@@ -78,12 +78,12 @@ const Engine = (function () {
     deskBase: 1,           // the bank pays this many cafe shifts for a day
     deskShare: 0.1,        // your part of a winning shift...
     deskTongue: 0.02,      // ...plus this for each Silver Tongue level
-    deskWarn: 0.01,        // losing more than this part of the desk in one shift costs you a rank...
-    deskLow: 80,           // ...and so is a losing day that ends in this place or lower
+    deskKeep: [100, 70, 60, 50, 40, 35, 30], // end the day below this place and you drop a rank at once, by rank. The lowest rank has nowhere to fall
+    keepCalm: 1, // places more for each of the first five levels of Calm
     foodMax: 200, foodNight: 20, foodLow: 40, foodOut: 15, // full = 100, a big meal goes over it. Below low: Instinct -1. Below out: every ability -1
     foodRich: 0.01,        // meals up to this part of your free money are on the menu
     skillMax: 40, skillFrom: 500000, skillUp: 1.8, // abilities go on after level 5: level 6 costs this many cents, every next one this many times more
-    skillPay: 0.05, skillDesk: 0.03, skillShare: 0.01, fitPay: 0.05, charmMore: 0.005, calmMore: 0.0005, // what each level after 5 adds
+    skillPay: 0.05, skillDesk: 0.03, skillShare: 0.01, fitPay: 0.05, charmMore: 0.005, calmMore: 0.5, // what each level after 5 adds
     traitAt: [5, 15, 35, 70, 120], traitDay: 3, // points for each level; one thing counts this many times a day
     fundAt: 100000000,     // worth that opens the portfolio, in cents ($1,000,000)
     fundMin: 100000,       // smallest amount to put in
@@ -183,7 +183,7 @@ const Engine = (function () {
   const traitLevel = (s, k) => { let n = 0; while (s.traits[k] >= traitNeed(n + 1)) n++; return n; };
   const five = n => Math.min(5, n), over = n => Math.max(0, n - 5); // the first five levels, and the ones after
   const foodNight = s => T.foodNight - 2 * five(traitLevel(s, 'fit'));
-  const deskWarn = s => T.deskWarn + .001 * five(traitLevel(s, 'calm')) + T.calmMore * over(traitLevel(s, 'calm'));
+  const deskKeep = (s, rank = s.desk.rank) => rank ? Math.min(90, T.deskKeep[rank] + T.keepCalm * five(traitLevel(s, 'calm')) + T.calmMore * over(traitLevel(s, 'calm'))) : 0; // the last safe place, 0 = nothing to lose
   const capShare = (s, t) => (t === 'THR' ? T.thrCap : T.cap)[five(level(s, 'nerve'))];
   const interestNow = s => Math.round(s.debt * T.interest / 100) * 100;
   // A home loan is paid every night, rent every 7th. The interest is quoted by the week.
@@ -858,11 +858,30 @@ const Engine = (function () {
     if (kind < skill + 0.35) { const src = Math.floor(die(s.day, j, 6) * C.desk.sources.length); return x.p.map((p, i) => { const t = x.tips.find(k => k.t === i && k.src === src); return t ? (t.up ? 1 : -1) : 0; }); }
     return x.p.map((p, i) => Math.floor(die(s.day, j, n, i) * 3) - 1);
   }
-  const deskPlace = (pnl, field) => 1 + field.filter(v => v > pnl).length; // 1 = best of 100
-  // The top 10 with what each of them made, you too. id 0 = you, the others keep their number for the day. Outside the 10, your own row comes last.
-  function deskTop(pnl, field) {
-    const me = deskPlace(pnl, field), all = field.map((v, j) => ({ id: j + 1, v })).sort((a, b) => b.v - a.v); all.splice(me - 1, 0, { id: 0, v: pnl });
-    const rows = all.map((r, i) => ({ n: i + 1, ...r })); return rows.slice(0, 10).concat(me > 10 ? rows[me - 1] : []);
+  /* Nobody shares a result. Who would end up with money somebody already has, makes another choice this hour: the closest one that is free.
+     Only the first hour has fewer different results (27) than players, there some still stand together and count as one. */
+  function fieldHour(s, was, wants) { // wants: what everybody chose before the prices moved
+    const x = s.desk.shift, part = deskPart(s), seen = new Set(), n = x.step;
+    return Array.from({ length: T.field }, (_, j) => {
+      const want = wants[j], base = x.field ? x.field[j] : 0, w = want.map(v => Math.abs(v) || (want.some(k => Math.abs(k) === 2) ? .5 : 1));
+      const total = b => b.reduce((a, dir, i) => a + (Math.round(part * dir * (x.price[i] - was[i]) / was[i]) || 0), base);
+      let v = total(want);
+      if (seen.has(v)) {
+        const plans = []; for (let k = 0; k < 27; k++) { const b = [k % 3 - 1, Math.floor(k / 3) % 3 - 1, Math.floor(k / 9) - 1].map((d, i) => d * w[i]); plans.push([b.reduce((a, d, i) => a + (d !== want[i]), 0) + die(s.day, j, n, k, 9) * .9, b]); }
+        const free = plans.sort((a, b) => a[0] - b[0]).map(q => total(q[1])).find(k => !seen.has(k)); if (free !== undefined) v = free;
+      }
+      seen.add(v); return v;
+    });
+  }
+  // Your place: how many different results are better than yours, out of how many different results there are
+  const deskPlace = (pnl, field) => 1 + new Set(field.filter(v => v > pnl)).size;
+  const deskOf = (pnl, field) => new Set(field).add(pnl).size;
+  const deskPct = (pnl, field) => Math.max(1, Math.round(100 * deskPlace(pnl, field) / deskOf(pnl, field)));
+  /* The board: the ten best results, you, and the money you need to keep your rank. id 0 = you, the others keep their number for the day. */
+  function deskTop(pnl, field, keep, size) {
+    const n = deskPlace(pnl, field), of = deskOf(pnl, field), all = [...new Map(field.map((v, j) => [v, j + 1]))].filter(r => r[0] !== pnl).sort((a, b) => b[0] - a[0]).map(([v, id]) => ({ id, v })); all.splice(n - 1, 0, { id: 0, v: pnl });
+    const rows = all.map((r, i) => ({ n: i + 1, ...r })), last = keep ? Math.max(1, Math.round(of * keep / 100)) : 0, vals = [...new Set(field)].sort((a, b) => b - a); // what it takes to stand there yourself
+    return { rows: rows.slice(0, 10), me: rows[n - 1], of, size, need: vals.length > 9 ? vals[9] : pnl, keep: last ? { n: last, v: vals[Math.min(last, vals.length) - 1] } : null };
   }
   function startShift(s) {
     const why = noShift(s);
@@ -935,7 +954,7 @@ const Engine = (function () {
     if (x.flash && !x.flash.done) return no('Answer the news first.');
     if (x.due === x.step && !x.flash) return newsFlash(s);
     const hot = x.flash && x.flash.at === x.step ? x.flash : null;
-    const part = deskPart(s), bets = matesBet(s), was = x.price.map((p, i) => hot && hot.t === i ? hot.was : p), others = Array.from({ length: T.field }, (_, j) => fieldBets(s, j));
+    const part = deskPart(s), bets = matesBet(s), was = x.price.map((p, i) => hot && hot.t === i ? hot.was : p), wants = Array.from({ length: T.field }, (_, j) => fieldBets(s, j));
     x.hit = x.price.map(() => false);
     const sum = hot ? -hot.got : 0; // the jump is already in today's result
     x.last = x.price.map((old, i) => {
@@ -953,8 +972,8 @@ const Engine = (function () {
     x.score = C.desk.sources.map((c, i) => { const k = (x.score || [])[i] || [0, 0], y = x.told.filter(v => v.src === i && v.ok !== null); return [k[0] + y.filter(v => v.ok).length, k[1] + y.length]; });
     const got = bets.map(b => b.map((dir, i) => Math.round(part * dir * (x.price[i] - was[i]) / was[i]) || 0));
     x.mates = got.map((g, m) => g.reduce((a, b) => a + b, x.mates ? x.mates[m] : 0));
-    x.field = others.map((b, j) => b.reduce((a, dir, i) => a + (Math.round(part * dir * (x.price[i] - was[i]) / was[i]) || 0), x.field ? x.field[j] : 0));
-    x.places = (x.places || []).concat(deskPlace(x.pnl, x.field));
+    x.field = fieldHour(s, was, wants);
+    x.places = (x.places || []).concat(deskPct(x.pnl, x.field));
     // Who bet what, and what it made: you first, then the three next desks. Kept until the shift ends.
     if (!x.step || x.duel) (x.duel = x.duel || []).push({ pos: [x.pos.slice(), ...bets], got: [x.last.map(v => v || 0), ...got] });
     x.line = (x.line || [0]).concat(x.pnl); x.step++; x.pos = x.pos.map(() => 0); x.size = x.pos.map(() => 2); x.stop = x.pos.map(() => 0); // every hour starts with no bet
@@ -978,12 +997,12 @@ const Engine = (function () {
     const weak = tired(s), base = workPay(s, dayWage(s, deskBase(s))), bonus = x.pnl > 0 ? workPay(s, Math.round(x.pnl * deskShare(s))) : 0;
     const r = { pnl: x.pnl, mates: x.mates || null, duel: x.duel || null, score: x.score || null, base, bonus, weak, demoted: false, promoted: false };
     s.cash += base + bonus; spend(s, 'work'); s.today.worked = true; d.shift = null;
-    r.rank = d.rank; r.past = d.places || []; r.places = x.places || []; r.top = x.field ? deskTop(x.pnl, x.field) : null; if (r.top) d.last = r.top; // seen again before the next shift
-    r.place = x.step >= T.deskSlots ? r.places[r.places.length - 1] : null; // only a full day counts
-    d.profit += Math.max(0, x.pnl); if (r.place) d.places = r.past.concat(r.place).slice(-30);
+    r.rank = d.rank; r.past = d.places || []; r.places = x.places || []; r.top = x.field ? deskTop(x.pnl, x.field, deskKeep(s), T.desk[d.rank]) : null; if (r.top) d.last = r.top; // seen again before the next shift
+    r.place = x.step >= T.deskSlots ? r.top.me.n : null; // only a full day can move you up
+    d.profit += Math.max(0, x.pnl); if (r.place) d.places = r.past.concat(r.places[r.places.length - 1]).slice(-30);
     d.recent = (d.recent || []).concat(x.pnl).slice(-5);
-    if (x.pnl < -size * deskWarn(s) || (x.pnl < 0 && r.place >= T.deskLow)) {
-      if (d.rank) { d.rank--; d.places = []; r.demoted = true; } // at once. The lowest rank has nowhere to fall, and nobody is fired
+    if (r.top && r.top.keep && r.top.me.n > r.top.keep.n) { // leaving early does not save you
+      { d.rank--; d.places = []; r.demoted = true; } // at once. The lowest rank has nowhere to fall, and nobody is fired
     } else if (r.place && x.pnl > 0 && r.place <= T.fieldTop[d.rank]) { d.rank++; r.skills = d.rank > (d.best || 0) ? TOOLS.filter(k => TOOLAT[k] === d.rank) : []; d.best = Math.max(d.best || 0, d.rank); d.places = []; r.promoted = s.did.rank = true; }
     r.missions = checkMissions(s);
     return r;
@@ -1336,7 +1355,7 @@ const Engine = (function () {
   // Returns a game, or null when the text is not a healthy save.
   function deskOk(d, int) {
     const n = C.desk.stocks.length, x = d.shift, all = (a, f) => Array.isArray(a) && a.length === n && a.every(f);
-    return int(d.rank, 0, T.desk.length - 1) && int(d.best, d.rank, T.desk.length - 1) && int(d.profit, 0) && int(d.warn, 0, 2) && int(d.back, 0) && (d.last === undefined || (Array.isArray(d.last) && d.last.length <= 11 && d.last.every(v => v && int(v.n, 1, 100) && int(v.id, 0, 99) && Number.isSafeInteger(v.v)))) && [d.places, d.recent].every(v => v === undefined || (Array.isArray(v) && v.length <= 30 && v.every(Number.isSafeInteger))) && (x === null || x.line === undefined || (Array.isArray(x.line) && x.line.length <= T.deskSlots + 1 && x.line.every(Number.isSafeInteger))) && Array.isArray(d.right) && d.right.length === C.desk.sources.length && d.right.every(v => v >= 0 && v <= 1) && (x === null || (
+    return int(d.rank, 0, T.desk.length - 1) && int(d.best, d.rank, T.desk.length - 1) && int(d.profit, 0) && int(d.warn, 0, 2) && int(d.back, 0) && (d.last === undefined || (!!d.last && Array.isArray(d.last.rows) && d.last.rows.length <= 10 && [...d.last.rows, d.last.me].every(v => v && int(v.n, 1, 100) && int(v.id, 0, 99) && Number.isSafeInteger(v.v)) && int(d.last.of, 1, 100) && T.desk.includes(d.last.size) && Number.isSafeInteger(d.last.need) && (d.last.keep === null || (!!d.last.keep && int(d.last.keep.n, 1, 100) && Number.isSafeInteger(d.last.keep.v))))) && [d.places, d.recent].every(v => v === undefined || (Array.isArray(v) && v.length <= 30 && v.every(Number.isSafeInteger))) && (x === null || x.line === undefined || (Array.isArray(x.line) && x.line.length <= T.deskSlots + 1 && x.line.every(Number.isSafeInteger))) && Array.isArray(d.right) && d.right.length === C.desk.sources.length && d.right.every(v => v >= 0 && v <= 1) && (x === null || (
       int(x.step, 0, T.deskSlots - 1) && Number.isSafeInteger(x.pnl) && (x.told === undefined || (Array.isArray(x.told) && x.told.every(v => v && int(v.t, 0, n - 1) && int(v.src, 0, C.desk.sources.length - 1)))) && (x.score === undefined || (Array.isArray(x.score) && x.score.length === C.desk.sources.length && x.score.every(v => Array.isArray(v) && int(v[1], 0) && int(v[0], 0, v[1])))) && (x.duel === undefined || (Array.isArray(x.duel) && x.duel.length === x.step && x.duel.every(v => v && [[v.pos, k => [-1, 0, 1].includes(k)], [v.got, Number.isSafeInteger]].every(([a, good]) => Array.isArray(a) && a.length === 4 && a.every(b => Array.isArray(b) && b.length === n && b.every(good)))))) && (x.mates === undefined || (Array.isArray(x.mates) && x.mates.length === 3 && x.mates.every(Number.isSafeInteger))) && (x.field === undefined || (Array.isArray(x.field) && x.field.length === T.field && x.field.every(Number.isSafeInteger))) && (x.places === undefined || (Array.isArray(x.places) && x.places.length <= T.deskSlots && x.places.every(v => int(v, 1, T.field + 1)))) && all(x.price, v => int(v, 1)) && all(x.hist, h => Array.isArray(h) && (h.length === x.step + 1 || h.length === x.step + 1 + T.deskPast) && h.every(v => int(v, 1))) &&
       all(x.mood, Number.isFinite) && all(x.z, Number.isFinite) && all(x.p, v => v >= 0 && v <= 1) && all(x.pos, v => [-1, 0, 1].includes(v)) && all(x.last, Number.isSafeInteger) &&
       (x.size === undefined || all(x.size, v => int(v, 1, T.chipMax + 2))) && x.pos.reduce((n, p, i) => n + chipsOf(x, i), 0) <= T.chips + 2 && (x.stop === undefined || all(x.stop, v => int(v, 0, T.stops.length - 1))) && (x.hit === undefined || all(x.hit, v => typeof v === 'boolean')) && (x.due === undefined || int(x.due, -1, T.deskSlots - 1)) &&
@@ -1358,6 +1377,7 @@ const Engine = (function () {
       const ok = x => x && Number.isSafeInteger(x.d) && Number.isSafeInteger(x.n) && KINDS.includes(x.k); if (!Array.isArray(s.book) || !s.book.every(ok)) s.book = []; } // the statement is only a record, it never costs the run
     if (s && s.desk === undefined) s.desk = { rank: 0, profit: 0, warn: 0, back: 0, shift: null, trial: null, places: [] }; // saves from before the bank desk
     if (s && s.desk && s.desk.trial === undefined) s.desk.trial = null;
+    if (s && s.desk && Array.isArray(s.desk.last)) delete s.desk.last; // the first top 10 was a plain list
     if (s && s.desk && [1, 2].includes(s.desk.warn)) s.desk.warn = 0; // there used to be three warnings
     if (s && s.desk && s.desk.places === undefined) { if (s.desk.rank === 2) s.desk.rank = 3; delete s.desk.log; s.desk.places = []; }
     if (s && s.desk && !(s.desk.best >= s.desk.rank)) s.desk.best = s.desk.rank; // the highest rank so far
@@ -1413,7 +1433,7 @@ const Engine = (function () {
 
   return {
     T, TICKERS, COMPANIES, C, market, cleanName, NAME_MAX,
-    hunger, level, traitLevel, foodNight, deskWarn, deskShare, things, menu, feastOk, dishGains, HABITS, BODY, tired, dull, canDo, TOOLS, TOOLAT, knows, macd, rsi, known, canHome, canLogin, readInside, learned, signs, sway, analyst, taxBill, taxOn, taxed, powerBill, signPower, payPower: booked('power', payPower), workPay, dayWage, traitNeed, hoursLeft, takesHour, eat: booked('food', eat), train, setAuto, chapter, allDone, fundOpen, fundWeek, fundPays, fundValue, fundPut: booked('fund', fundPut), fundTake: booked('fund', fundTake), fundMix, meet, hiding, index, busy, planRoom, deskPlace, deskTop, KINDS, letsValue, letRent, letPay, saveCut, mortRate, refinance, dayPay, dayInterest, dueIn, short: booked('trade', short), shortOf: short0, collect: booked('let', collect), sellLet: booked('home', sellLet), canLet, buyLet: booked('home', buyLet),
+    hunger, level, traitLevel, foodNight, deskKeep, deskShare, things, menu, feastOk, dishGains, HABITS, BODY, tired, dull, canDo, TOOLS, TOOLAT, knows, macd, rsi, known, canHome, canLogin, readInside, learned, signs, sway, analyst, taxBill, taxOn, taxed, powerBill, signPower, payPower: booked('power', payPower), workPay, dayWage, traitNeed, hoursLeft, takesHour, eat: booked('food', eat), train, setAuto, chapter, allDone, fundOpen, fundWeek, fundPays, fundValue, fundPut: booked('fund', fundPut), fundTake: booked('fund', fundTake), fundMix, meet, hiding, index, busy, planRoom, deskPlace, deskOf, deskPct, deskTop, KINDS, letsValue, letRent, letPay, saveCut, mortRate, refinance, dayPay, dayInterest, dueIn, short: booked('trade', short), shortOf: short0, collect: booked('let', collect), sellLet: booked('home', sellLet), canLet, buyLet: booked('home', buyLet),
     newGame, nextDay: booked('event', nextDay), choose: booked('event', choose), choiceState, eventOf, fill, scaleCash, eventCash, idxValue, idxMax, idxOpen: booked('trade', idxOpen), idxClose: booked('trade', idxClose),
     buy: booked('trade', buy), close: booked('trade', close), closeAll: booked('trade', closeAll), rentPlan, sellForRent: booked('trade', sellForRent), maxAdd, canTrade, repay: booked('debt', repay), invest: booked('plan', invest), work: booked('cafe', work), shiftPay, broke, night, shut, toEvening, noShift, access, meetChair, seeLab, missionList, startTrial: booked('test', startTrial), trialPnl, startShift, setDesk, setSize, setStop, flashPick: booked('desk', flashPick), canPlay, chipsOf, chipsLeft, deskStake, deskNext: booked('desk', deskNext), deskOdds, deskSize, deskPart, deskBase, deskShare, buyHome: booked('home', buyHome), homeTerms, payLoan: booked('loan', payLoan), homeCost, homeValue, upgrade: booked('skill', upgrade), skillCost, instinct,
     guess, scan, clueText, peekText, setCreatorPost, activeMissions, keepPlaying,
