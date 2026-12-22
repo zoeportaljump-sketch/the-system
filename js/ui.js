@@ -40,7 +40,7 @@
     <p>${L('Sign in with the same Google account on your other device, and you go on from here.', '喺另一部機用同一個 Google 帳戶登入，就會由呢度繼續。')}</p><button type="button" class="btn line2" style="width:100%;margin-top:8px" data-act="acct-out">${L('Sign out', '登出')}</button>
     <button type="button" class="btn line2" style="width:100%;margin-top:8px" data-act="ask-forget">${L('Delete my online save and account', '刪除網上存檔同帳戶')}</button>`
     : head(L('Sign in with Google', '用 Google 登入')) + `<p>${L('Your progress is saved online. Phone and computer follow each other.', '進度會存上網，電話同電腦會自動跟住。')}</p><button type="button" class="btn" style="width:100%" data-act="acct-in">${L('Go to Google', '去 Google 登入')}</button>
-    <p class="soft" style="margin-top:12px">${L('Kept online: your game, and the name, email and picture address of your Google account. Only you can open your save. You can delete it all here at any time.', '網上會存：你嘅遊戲進度，同你 Google 帳戶嘅名、電郵同頭像網址。你個存檔淨係你自己開到，隨時可以喺度刪走。')}</p>`;
+    <p class="soft" style="margin-top:12px">${L('Kept online: your game, and the name, email and picture address of your Google account. Only you can open your save. You can delete it all here at any time.', '網上會存：你嘅遊戲進度，同你 Google 帳戶嘅名、電郵同頭像網址。你個存檔淨係你自己開到，隨時可以喺度刪走。')} <a href="privacy.html" target="_blank" rel="noopener">${L('Privacy', '私隱說明')}</a></p>`;
   // Two different runs: nothing is touched until you pick
   const pickRun = (mine, online) => new Promise(done => { askDone = done; const row = (w, x, k) => `<button class="btn${k === 'online' ? '' : ' line2'}" data-act="pick-run" data-k="${k}">${w}<small class="num">${L('Day ', '第 ')}${x.day}${L(', ', ' 日，')}${usd(x.worth)}</small></button>`;
     show({ html: `<p class="who">${L('TWO RUNS', '有兩局')}</p><h2>${L('Which one do you keep?', '留邊一局？')}</h2><p>${L('The other one will be gone.', '另一局會冇咗。')}</p>${row(L('The online one', '網上嗰局'), online, 'online')}${row(L('The one on this device', '呢部機嗰局'), mine, 'mine')}<button class="btn line2" data-act="close-pop">${L('Decide later', '遲啲先揀')}</button>`, closed: () => { askDone = null; done(null); } }); });
@@ -435,7 +435,7 @@
     drawAccount(); $('reset').textContent = L('Reset', '重玩'); $('move').textContent = L('Play on another phone or computer', '搬進度去電話或者另一部機');
     $('skills').textContent = L('Abilities', '能力');
     $('debt').textContent = s.phase === 'free' && !s.debt ? L('Invest', '投資') : L('Debt', '還債');
-    $('fine').textContent = L('Virtual money only. Nothing here can be bought or cashed out. All THR posts and viewer numbers are test data.', '全部係虛擬錢，唔可以用真錢買，亦唔可以提現。所有 THR 帖同觀看人數都係測試數據。');
+    $('privacy').textContent = L('Privacy', '私隱說明'); $('fine').textContent = L('Virtual money only. Nothing here can be bought or cashed out. All THR posts and viewer numbers are test data.', '全部係虛擬錢，唔可以用真錢買，亦唔可以提現。所有 THR 帖同觀看人數都係測試數據。');
     drawRoom(); drawStats(); drawHold(); drawPerf(); drawFeed(); drawMarket(); drawThr(); drawMissions();
     const wait = s.today.event && !s.today.event.done;
     $('next').textContent = E.playing(s) ? (wait ? L('Answer first', '覆咗先') : L('Next Day', '下一日')) : L('Run summary', '睇總結');
