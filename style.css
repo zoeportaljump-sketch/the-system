@@ -219,7 +219,7 @@ dialog::backdrop { background: rgba(12, 13, 18, .6); }
 #pop .btn { width: 100%; background: var(--glow); color: var(--sys); min-height: 54px; margin-top: 8px; }
 #pop .btn.line2 { background: none; color: #fff; box-shadow: inset 0 0 0 1.5px #6a6e80; }
 #pop .cash { font-size: 40px; font-weight: 750; color: var(--glow); line-height: 1.1; }
-#pop .move { display: grid; grid-template-columns: 48px 1fr 84px; gap: 8px; padding: 7px 0; border-bottom: 1px solid #33363f; }
+#pop .move { display: grid; grid-template-columns: 48px 1fr minmax(84px, max-content); gap: 8px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid #33363f; white-space: nowrap; }
 #pop .move span:nth-child(n+2) { text-align: right; }
 #pop .step { opacity: 0; transform: translateY(6px); }
 #pop .step.on { opacity: 1; transform: none; transition: opacity .16s, transform .16s; }
@@ -486,3 +486,4 @@ body[data-dark="1"] #room .plain { fill: #161a22; } @media (max-width: 460px) { 
 @media (max-width: 979px) { .tgrid.live:not(.one) { display: flex; flex-direction: column; } .tgrid.live:not(.one) .tside { order: 1; } } /* on a phone the choices come first during the day */
 .contract tr.all td, #pop table tr.all td { font-weight: 700; border-bottom: 0; border-top: 2px solid currentColor; font-size: 17px; }
 .contract td:last-child, #pop table.num td:last-child { white-space: nowrap; } .contract .btn + ol { margin-top: 16px; }
+@media (max-width: 400px) { #pop .move { grid-template-columns: 42px 1fr minmax(76px, max-content); font-size: 14px; gap: 6px; } #pop .move .fundsum { font-size: 12px; } }
