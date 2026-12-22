@@ -12,7 +12,7 @@ const Engine = (function () {
   /* ---------- tuning ---------- */
   const T = {
     startCash: 50000,
-    startDebt: 1000000,
+    startDebt: 500000,     // was twice this. A beginner needs about two weeks now, before it took a month
     rent: 15000,
     rentEvery: 7,
     rentStep: 2500,        // rent rises $25 each time it is due
@@ -213,7 +213,7 @@ const Engine = (function () {
     const s = {
       v: VERSION, seed: seed >>> 0, rng: seed >>> 0,
       phase: 'play', day: 1,
-      cash: T.startCash, debt: T.startDebt,
+      cash: T.startCash, debt: T.startDebt, loan: T.startDebt,
       rent: T.rent, rentIn: T.rentEvery, rentMod: 1, strikes: 0,
       price: { THR: thrPrice(T.thrFirstViewers) }, hist: {}, base: 1000, k: { BRD: [], ZAP: [], GLM: [], IDX: [] }, mkt: { mood: 'bull', wild: 1, fair: {}, flow: { BRD: 0, ZAP: 0, GLM: 0 } }, pos: {}, plans: [], lets: [], box: 0, rentUp: 0, book: [], job: false, home: '', mort: null,
       desk: { rank: 0, profit: 0, warn: 0, back: 0, shift: null, trial: null, places: [], best: 0 }, idx: null, fund: null, food: 100, traits: { fit: 0, charm: 0, calm: 0 }, body: { e: 100, m: 100 }, auto: null, power: { on: false, in: 0, owe: 0, asked: false }, tax: { in: T.taxEvery },
@@ -1348,6 +1348,10 @@ const Engine = (function () {
       const h = s.hist, old = h && h.BRD ? h.BRD.reduce((m, x, i) => i ? m * (1 + COMPANIES.reduce((a, t) => a + h[t][i] / h[t][i - 1] - 1, 0) / 3) : m, 1) : 1; if (old > 0) s.base *= old / market(s).pop(); } // from before candles, when the three counted the same in the index. Its level today stays
     if (s && s.body === undefined) s.body = { e: 100, m: 100 }; // from before energy and spirit
     if (s && s.power === undefined) s.power = { on: false, in: 0, owe: 0, asked: false }; // from before electricity: asked to sign when the game opens
+    if (s && s.loan === undefined) { // from when the debt was $10,000: whoever still pays gets half of it off, once
+      s.loan = T.startDebt;
+      if (s.phase === 'play' && s.debt > 0) { s.debt = Math.ceil(s.debt / 200) * 100; s.cut = true; for (const d of Array.isArray(s.daily) ? s.daily : []) if (d && d.id === 'repay' && !d.done) d.target = Math.min(d.target, Math.floor(s.debt / 100)); }
+    }
     if (s && s.tax === undefined) s.tax = { in: T.taxEvery }; // from before the wealth tax: a full week of warning
     if (s && s.rentUp === undefined) s.rentUp = 0; // from before rent grew
     if (s && s.fund === undefined) s.fund = null;

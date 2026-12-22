@@ -1281,6 +1281,8 @@
   const taxPaper = () => `<div class="contract"><p class="bank">${L('TAX OFFICE', '稅務局')}</p><h2>${L('Wealth tax', '富豪稅')}</h2><p class="sum num">${L('Next bill: ', '下張單：')}${usd(E.taxBill(s))}<br><small>${L('Taken ', '')}${taxWhen()}${L('. It changes with your money.', '。會跟你身家升跌。')}</small></p>${taxTable()}
     <ol><li>${L('Every 7 days, once you have more than $1,000,000.', '身家過 $1,000,000 就要交，每 7 日一次。')}</li><li>${L('The homes you own do not count.', '你買咗嘅樓唔計。')}</li><li>${L('Cash goes first. Not enough? Your portfolio, index bet and stocks are sold for you.', '先扣現金。唔夠就會自動賣你嘅投資組合、大市指數同股票。')}</li></ol><button class="btn" data-act="close-pop">${L('Close', '關閉')}</button></div>`;
   const powerCard = () => `${brandBar('GLM')}<h2>${L('Electricity', '電費')}</h2><p class="num">${s.power.in === 1 ? L(`Tonight: ${usd(E.powerBill(s))}`, `今晚扣 ${usd(E.powerBill(s))}`) : L(`Next bill: ${usd(E.powerBill(s))}, in ${s.power.in} nights`, `下張單：${usd(E.powerBill(s))}，仲有 ${s.power.in} 晚`)}</p><p>${L('It comes out of your cash. A bigger home uses more. Not enough cash means no computer and no TV.', '會喺現金度自動扣，屋越大越貴。現金唔夠就會截電，冇電腦同電視用。')}</p>${powerTable()}<button class="btn" data-act="close-pop">${L('Close', '關閉')}</button>`;
+  // Once, for somebody who was paying when the debt became smaller
+  function tellCut() { if (!s.cut) return; delete s.cut; save(); show({ html: `<p class="who">${L('GOOD NEWS', '好消息')}</p><h2>${L('Half of your debt is gone.', '你條債減咗一半。')}</h2><p class="num">${L(`You owe ${usd(s.debt)} now. Your money and your day stay the same.`, `而家仲爭 ${usd(s.debt)}。你啲錢同日數都冇變。`)}</p><button class="btn" data-act="close-pop">${L('Thank you', '多謝')}</button>` }); }
   function askPower() { if (E.playing(s) && !s.power.on && !s.power.asked) show({ html: powerPaper(), run() { if (s.power.on) return pop.close(); pop.innerHTML = powerPaper(); } }); } // written again when it opens: by then you have a name
 
   function stamp(who = L('CITY BANK', '城市銀行'), word = L('APPROVED', '已批核')) {
@@ -1488,7 +1490,7 @@
       <button class="btn" data-act="save-me">${L('Done', '搞掂')}</button>${s.me ? `<button class="btn line2" data-act="close-pop">${L('Cancel', '取消')}</button>` : ''}` });
   }
   function intro() {
-    show({ html: `<p class="who">${L('SYSTEM AWAKE. 03:14.', '系統啟動。03:14。')}</p><h2>${L('Hello. You owe $10,000.', '你好。你爭人 $10,000。')}</h2>
+    show({ html: `<p class="who">${L('SYSTEM AWAKE. 03:14.', '系統啟動。03:14。')}</p><h2>${L('Hello. You owe $5,000.', '你好。你爭人 $5,000。')}</h2>
       <p>${L('You are a student with $500 and one good chair. I live in your head now.', '你係學生，得 $500 同一張似樣嘅凳。我而家住喺你個腦度。')}</p>
       <p>${L('Tap the computer to read the news and trade. Tap the bed to sleep until the next day. Rent is due every 7 days, in cash, so do not put everything in stocks. Miss it twice and we are done. The debt also grows 5% that day.', '撳部電腦就可以睇新聞同買賣。撳張床瞓覺，就去下一日。每 7 日交一次租，只收現金，所以唔好買到一蚊都冇。兩次冇交，我哋就玩完。條債同一日會加 5% 利息。')}</p>
       <p>${L("There is also THR. Its price follows how many people see one person's daily post. Do not ask me who.", '仲有 THR。佢個股價，睇一個人每日嘅帖有幾多人睇。唔好問我係邊個。')}</p>
@@ -1725,7 +1727,7 @@
     if (view === 'pc' && !s.power.on) go('home');
     draw(); if (view === 'pc') Room.put('pc');
     if (!E.playing(s)) show({ html: summary(s.phase === 'won') });
-    chapterTwo(); news();
+    chapterTwo(); news(); tellCut();
     if (!s.me && E.playing(s)) askMe(); // runs from before names
     askPower();
   } else {

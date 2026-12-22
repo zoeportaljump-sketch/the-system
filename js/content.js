@@ -420,7 +420,7 @@ const SG_CONTENT = {
     { id: 'clue', name: 'Find a clue hidden in a post', reward: 150 },
     { id: 'streak', name: 'Make a profit 3 days in a row', reward: 240 },
     { id: 'short', name: 'Profit from a short', reward: 400 },
-    { id: 'debt', name: 'Clear the $10,000 debt', reward: 0 }
+    { id: 'debt', name: 'Clear the $5,000 debt', reward: 0 }
   ],
   // Chapter 2. Three are open at a time, in this order.
   missions2: [
