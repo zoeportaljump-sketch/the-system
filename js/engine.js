@@ -1055,7 +1055,7 @@ const Engine = (function () {
   }
   function seeLab(s) {
     if (s.phase !== 'free' || !access(s, 'r')) return no('Not now.');
-    s.did.lab = s.today.lab = s.today.met[0] = true;
+    s.did.lab = s.today.met[0] = true; // today.lab belongs to the experiment box
     return yes({ missions: checkMissions(s) });
   }
   // The bank hires people who pass a test, like a trading firm: reach the goal in a week and never touch the floor.
@@ -1794,6 +1794,7 @@ const Engine = (function () {
     if (s && s.fund === undefined) s.fund = null;
     if (s && s.food === undefined) { s.food = 100; s.traits = { fit: 0, charm: 0, calm: 0 }; s.auto = null; } // from three ranks to seven: the old top rank keeps its rooms and gets its own office
     if (s && s.today && s.today.met === undefined) s.today.met = C.desk.sources.map(() => !!s.today.lab); // from when Research knew everybody
+    if (s && s.today && s.today.lab === true) delete s.today.lab; // Research used to write its mark in the place of the experiment box
     if (s && s.desk && s.desk.right === undefined) s.desk.right = C.desk.sources.map(x => x.right); // from when it never changed
     const int = (x, lo, hi) => Number.isSafeInteger(x) && x >= lo && x <= (hi === undefined ? Number.MAX_SAFE_INTEGER : hi);
     try {
