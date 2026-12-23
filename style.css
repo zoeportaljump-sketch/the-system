@@ -97,6 +97,7 @@ body:is(.map, .shop) :is(#side, #market, #thr, #feed, #daily, #missions) { displ
 .frame { position: relative; min-height: 0; overflow: clip; touch-action: none; cursor: grab; user-select: none; } .frame:active { cursor: grabbing; } .world { position: relative; will-change: transform; }
 .world .spot { align-items: center; cursor: pointer; } .world .spot span { text-align: center; } .spot small { display: block; font-size: 11px; font-weight: 600; color: #ffd27a; margin-top: 1px; } .spot:is(:hover, :active) small { color: inherit; } .world .spot.locked:not(:hover, :active) span { background: #15161cb8; }
 .chips { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 6px; padding-top: 8px; line-height: 1.2; } .chip { min-height: 44px; padding: 8px 12px; background: var(--card); color: var(--ink); border: 1px solid #c9ccd6; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; } .chip.locked { color: #6b6f7d; font-weight: 500; }
+.ajar, .open-r .shut.r, .open-c .shut.c, .open-o .shut.o { display: none; } .open-r .ajar.r, .open-c .ajar.c, .open-o .ajar.o { display: inline; }
 .open-d .veil.d, .open-r .veil.r, .open-c .veil.c, .open-o .veil.o { display: none; }
 .pace { animation: pace var(--t) infinite ease-in-out; } .turn { animation: turn var(--t) infinite steps(1); } .drive { animation: drive var(--t) infinite linear; }
 .wheel { animation: spin 40s infinite linear; } .ferry { animation: ferry 26s infinite ease-in-out; } .glow { animation: glow 3s infinite; } .blink { animation: glow 2.2s infinite; } .drift { animation: ferry 60s infinite ease-in-out; } .drift.slow { animation-duration: 90s; } .ticker { animation: ticker 16s infinite linear; }
@@ -293,8 +294,6 @@ body.home main { display: flex; flex-direction: column; } body.home #side { orde
 #perf .plot.cmp { height: 132px; margin: 8px 66px 6px 7px; } .plot .lose { fill: #d3273e; opacity: .16; stroke: none; } .plot em { position: absolute; left: calc(100% + 11px); transform: translateY(-50%); font-style: normal; font-size: 12px; line-height: 1.2; color: var(--soft); white-space: nowrap; } .plot em b { display: block; font-size: 14px; color: var(--soft); } .plot em.me { color: var(--ink); } .plot em b.up { color: var(--up); } .plot em b.down { color: var(--down); }
 .plot hr { position: absolute; left: 0; right: 0; margin: 0; border: 0; border-top: 1px solid #b9bdc8; } .chart .read b.s { font-size: 14px; } .tagged { font-weight: 700; margin-left: 4px; } #perf .read { min-height: 42px; }
 /* Rent to pick up, and what a home gives you */
-#box { position: absolute; left: 10px; top: 10px; z-index: 2; padding: 9px 14px; border: 0; border-radius: 6px; background: #ffd23f; color: #221a00; font: inherit; font-size: 15px; line-height: 1.2; cursor: pointer; animation: boxin 1.4s infinite; } @keyframes boxin { 0%, 70%, 100% { transform: none; } 80% { transform: scale(1.06) rotate(-1.5deg); } 90% { transform: scale(1.06) rotate(1.5deg); } }
-.coin { position: fixed; z-index: 99; width: 22px; height: 22px; margin: -11px; border-radius: 50%; background: #ffd23f; border: 2px solid #c58f00; color: #7a5600; font: 700 13px/18px sans-serif; text-align: center; pointer-events: none; animation: coin .95s both cubic-bezier(.5, -.4, .7, 1); } @keyframes coin { 85% { opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(.6); opacity: 0; } }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 12px; } .tags i { font-style: normal; font-size: 14px; padding: 3px 8px; border-radius: 4px; background: var(--tint, #eef0f4); color: var(--ink); } .tags i:first-child { background: #ffd23f; color: #221a00; font-weight: 700; }
 .perks { list-style: none; margin: 0 0 14px; padding: 0; } .perks li { padding: 7px 0; border-top: 1px solid var(--line); } .save { padding: 10px 12px; margin: 10px 0 0; background: #ffd23f; color: #221a00; border-radius: 4px; font-size: 15px; }
 /* TV, a drink, the piano, a swim */
@@ -403,8 +402,6 @@ body[data-dark="1"] #room .plain { fill: #161a22; } @media (max-width: 460px) { 
 .perks li b { display: block; } .perks li span { color: var(--soft); }
 
 /* Rent day, every day */
-#box { display: grid; gap: 3px; min-width: 176px; text-align: left; box-shadow: 0 3px 0 #c58f00; } #box span { font-weight: 700; } #box small { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; } #box small i, #box em { font-style: normal; }
-#box b { margin: 4px 0 2px; padding: 8px 10px; background: #221a00; color: #ffd23f; font-size: 18px; text-align: center; } #box em { font-size: 13px; }
 
 /* Menu: what a dish adds sits right above its price. Hours left today sit in the corner of the room. */
 .skill.dish { grid-template-columns: 1fr 112px; } .dish .btn { width: 100%; } .gain { display: block; margin-bottom: 5px; padding: 3px 4px; background: #ffd23f; color: #221a00; font-size: 14px; text-align: center; } .gain.none { background: none; color: var(--soft); }
