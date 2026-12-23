@@ -1042,6 +1042,27 @@ const SG_CONTENT = {
     { id: 'switch', name: 'Make up your mind', text: 'You switched light and dark mode 10 times.', hidden: true }
   ],
   // Things to ride. price and fee in dollars, fee every 7 days. faster = times as fast as walking: a way that takes 10 seconds on foot takes 8 on the scooter, 1 in the gold car.
+  // Clothes. Only how you look. hue: the colour it starts with, and you may change it for free. Without it the colour is fixed.
+  hues: ['#ffc93b', '#e2433f', '#3a86c8', '#3fa66a', '#8a4fd0', '#f2f2ee', '#39404f', '#f28ab2'],
+  wear: [
+    { id: 'hoodie', slot: 'top', name: 'Hoodie', price: 0, hue: 0, text: 'The one you came in.' },
+    { id: 'tee', slot: 'top', name: 'T-shirt', price: 150, hue: 5, text: 'Short sleeves. Long days.' },
+    { id: 'shirt', slot: 'top', name: 'Shirt and tie', price: 1200, hue: 5, text: 'Says "I have a meeting". You have a chair.' },
+    { id: 'hawaii', slot: 'top', name: 'Holiday shirt', price: 4000, hue: 1, text: 'You are not on holiday. Nobody has to know.' },
+    { id: 'leather', slot: 'top', name: 'Leather jacket', price: 18000, hue: 6, text: 'Creaks when you check your phone.' },
+    { id: 'suit', slot: 'top', name: 'Tailored suit', price: 75000, hue: 6, text: 'Measured three times. Paid for once.' },
+    { id: 'gold', slot: 'top', name: 'Gold suit', price: 2000000, text: 'Visible from the bank. Visible from space.' },
+    { id: 'cap', slot: 'hat', name: 'Cap', price: 200, hue: 1, text: 'Keeps the sun off your losses.' },
+    { id: 'beanie', slot: 'hat', name: 'Wool hat', price: 450, hue: 3, text: 'Warm head, cool decisions.' },
+    { id: 'straw', slot: 'hat', name: 'Straw hat', price: 2500, text: 'Goes with a boat. You have no boat.' },
+    { id: 'topper', slot: 'hat', name: 'Top hat', price: 40000, text: 'For people who say "indeed".' },
+    { id: 'crown', slot: 'hat', name: 'Crown', price: 5000000, text: 'No country included.' },
+    { id: 'specs', slot: 'ext', name: 'Round glasses', price: 300, text: 'You look 10% smarter. You are not.' },
+    { id: 'scarf', slot: 'ext', name: 'Scarf', price: 900, hue: 1, text: 'Knitted by somebody patient.' },
+    { id: 'shades', slot: 'ext', name: 'Sunglasses', price: 3500, text: 'Nobody can see you check the price again.' },
+    { id: 'phones', slot: 'ext', name: 'Headphones', price: 9000, text: 'They play nothing. It is quieter that way.' },
+    { id: 'chain', slot: 'ext', name: 'Gold chain', price: 250000, text: 'Heavy. So was the bill.' }
+  ],
   rides: [
     { id: 'zapp', kind: 'scooter', name: 'Zapp scooter', price: 800, fee: 20, faster: 10 / 8, text: 'By Zapp Scooters, the ZAP on your screen. The battery "gets warm".' },
     { id: 'moped', kind: 'motor', name: 'Delivery moped', price: 4000, fee: 80, faster: 10 / 6.5, text: 'Still smells of somebody else\'s lunch.' },

@@ -37,9 +37,44 @@ const PERSON = `<ellipse cx="0" cy="205" rx="21" ry="8" fill="#120c1c" opacity="
 
 /* You. The same person as everybody else, plus long hair that only shows when you picked the woman (class "lady"). */
 const BUG = '<g class="bug"><path d="M0 150Q-34 112-38 142-36 164-4 160-30 164-22 182-8 190 0 164z" fill="#ff8f3f" stroke="#3a1c10" stroke-width="3"/><path d="M0 150Q34 112 38 142 36 164 4 160 30 164 22 182 8 190 0 164z" fill="#ffb45f" stroke="#3a1c10" stroke-width="3"/><path d="M0 144v32M0 145q-4-12-10-14M0 145q4-12 10-14" fill="none" stroke="#3a1c10" stroke-width="4" stroke-linecap="round"/></g>'; // you, on a bad day at Glimmer Labs
-const HERO = BUG + PERSON.replace('<g class="flip">', '<g class="flip"><path class="lady" d="M-21 122q-7 26-3 43 23 9 46 0 5-18-1-43z" fill="#33231f"/>')
+const YOU = BUG + PERSON.replace('<g class="flip">', '<g class="flip"><path class="lady" d="M-21 122q-7 26-3 43 23 9 46 0 5-18-1-43z" fill="#33231f"/>')
   .replace('<g class="rear">', '<g class="sip a"><path d="M13 155l10 8 1-6" stroke="#ffd766" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M18 139h14l-2 17h-10z" fill="#e2a53a" stroke="#fff" stroke-width="1.800"/><path d="M20 143h7v5h-7z" fill="#fff" opacity=".7"/><circle cx="25" cy="156" r="4.500" fill="#f2c09a"/></g><g class="sip b"><path d="M13 155l12 1-5-9" stroke="#ffd766" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/><g transform="rotate(-52 16 138)"><path d="M9 134h14l-2 17h-10z" fill="#e2a53a" stroke="#fff" stroke-width="1.800"/></g><circle cx="20" cy="145" r="4.500" fill="#f2c09a"/></g><g class="lady"><path d="M-21 124q-5 14-2 27 6 2 8-3-2-11 3-20z" fill="#33231f"/><path d="M-16 112l7-5M-15 106l5 7" stroke="#e2574c" stroke-width="4" stroke-linecap="round"/></g><g class="rear">')
   .replace('<path class="type a"', '<path class="lady" d="M-21 126q-5 20-2 35 23 8 46 0 3-16-2-35z" fill="#33231f"/><path class="type a"');
+
+/* What you wear. Every piece is already in the drawing; the page shows the ones named on it (data-top, data-hat, data-ext on the body), so nothing has to be drawn again when you change.
+   dressed(on, colours) gives the same person with only those pieces, for the shop. */
+const HERO = (() => {
+  const coat = '<path d="M-15 153q0-7 15-7t15 7l2 27q-17 6-34 0z" fill="#ffc93b"/><path d="M4 146q11 1 11 7l2 27q-6 2-10 2.500z" fill="#e5a81c"/>', skin = '#f2c09a';
+  const g = (ids, inner) => `<g class="wr ${ids.split(' ').map(x => 'wr-' + x).join(' ')}">${inner}</g>`;
+  const suit = `<path d="M-6 146h14l-6 20z" fill="#fbf8f0"/><path d="M0 150h4l1.500 4-3.500 12-3.500-12z" fill="#b3242f"/><path d="M-9 147l11 20M11 147L2 167v14" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="2"/><circle cx="5" cy="172" r="1.300" fill="#fbf8f0"/>`;
+  const flower = (x, y) => `<circle cx="${x}" cy="${y}" r="3.300" fill="#fff6d8"/><circle cx="${x}" cy="${y}" r="1.200" fill="#e58a1c"/>`;
+  const tops = g('tee', coat + `<path d="M-8 146q8 9 17 0z" fill="${skin}"/>`)
+    + g('shirt', coat + '<path d="M-9 146l10 8 10-8 1 6-8 5-3-3-4 3-8-5z" fill="#fff"/><path d="M-9 146l10 8 10-8" fill="none" stroke="#8b93a3" stroke-width="1.200"/><path d="M-1 154h5l-1 4 2.500 15-4 5-4-5 2.500-15z" fill="#b3242f"/>')
+    + g('hawaii', coat + `<path d="M-8 146h17l-8 14z" fill="${skin}"/><path d="M1 160v22" stroke="#fff" stroke-opacity=".6" stroke-width="1.200"/>` + flower(-10, 158) + flower(-6, 171) + flower(-13, 176) + flower(8, 163) + flower(11, 175) + flower(5, 178))
+    + g('leather', coat + '<path d="M-5 146h11l3 36q-8 1.500-14 .8z" fill="#f4f1ea"/><path d="M-5 146l-6 4 5 9 2-3M6 146l6 4-4 9-2-3" fill="#000" fill-opacity=".3"/><path d="M-5 158l0 24M8 158l1 24" stroke="#c9ced8" stroke-width="1.600"/><path d="M-15 176h9M10 176h7" stroke="#c9ced8" stroke-width="1.200"/>')
+    + g('suit', coat + suit) + g('gold', coat + suit + '<path d="M-11 160l1.500 3 3 1.500-3 1.500-1.500 3-1.500-3-3-1.500 3-1.500zM12 156l1 2 2 1-2 1-1 2-1-2-2-1 2-1z" fill="#fff"/>')
+    + g('scarf', '<path d="M8 150l8 0 2 19-9 1z" fill="var(--wt, #e2433f)"/><path d="M8 150l8 0 2 19-9 1z" fill="#000" fill-opacity=".18"/><path d="M-15 144q15 8 30 0l1 8q-16 8-32 0z" fill="var(--wt, #e2433f)"/><path d="M9 166l9-1" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>')
+    + g('chain', '<path d="M-9 147q10 20 21 0" fill="none" stroke="#ffd23f" stroke-width="3"/><circle cx="1.500" cy="160" r="4.500" fill="#ffd23f" stroke="#9a6b00" stroke-width="1.200"/>');
+  const face = g('specs', '<circle cx="-1" cy="131" r="5.300" fill="#fff" fill-opacity=".3" stroke="#22242c" stroke-width="1.800"/><circle cx="11.500" cy="131" r="5.300" fill="#fff" fill-opacity=".3" stroke="#22242c" stroke-width="1.800"/>' + '<path d="M4.500 130.500h1.700M-6 130l-12-2" stroke="#22242c" stroke-width="1.800"/>')
+    + g('shades', '<path d="M-8 126h26v5q-1 6-6 6-5 0-6-6h-2q-1 6-6 6-6 0-6-6z" fill="#15161c"/><path d="M-8 127l-11-1" stroke="#15161c" stroke-width="2.200"/><path d="M-5 129l3 0M9 129l3 0" stroke="#fff" stroke-opacity=".7" stroke-width="1.500"/>');
+  const hats = g('cap', '<path d="M-21.500 119q0-21 21.500-21t21.500 21q-21-7-43 0z" fill="var(--wh, #e2433f)"/><path d="M12 113.500q16-2 23 6-12 2-23-1z" fill="var(--wh, #e2433f)"/><path d="M12 113.500q16-2 23 6-12 2-23-1z" fill="#000" fill-opacity=".28"/><circle cx="0" cy="98.500" r="2" fill="#fff" fill-opacity=".7"/>')
+    + g('beanie', '<circle cx="0" cy="94" r="6" fill="#fff"/><path d="M-21.500 118q-1-22 21.500-22t21.500 22z" fill="var(--wh, #3fa66a)"/><path d="M-23 114q23-6 46 0v8q-23-6-46 0z" fill="var(--wh, #3fa66a)"/><path d="M-23 114q23-6 46 0v8q-23-6-46 0z" fill="#fff" fill-opacity=".3"/>')
+    + g('straw', '<path d="M-36 115q36-12 72 0-36 12-72 0z" fill="#e3bd66"/><path d="M-18 113q1-20 18-20t18 20q-18 6-36 0z" fill="#f0d184"/><path d="M-18.300 107q18 6 36.600 0l.2 6q-18 6-37 0z" fill="#c8303f"/>')
+    + g('topper', '<path d="M-29 112q29-9 58 0-29 9-58 0z" fill="#15161c"/><path d="M-16 111l-3-32q19-5 38 0l-3 32q-16 5-32 0z" fill="#2a2c38"/><path d="M-16.700 103q17 5 33.400 0l-.7 8q-16 5-32 0z" fill="#b3242f"/>')
+    + g('crown', '<path d="M-18 114l-5-22 12 10L0 86l11 16 12-10-5 22q-18 6-36 0z" fill="#ffd23f" stroke="#9a6b00" stroke-width="1.600" stroke-linejoin="round"/><circle cx="0" cy="108" r="3" fill="#e2433f"/><circle cx="-11" cy="107" r="2.200" fill="#3a86c8"/><circle cx="11" cy="107" r="2.200" fill="#3a86c8"/>')
+    + g('phones', '<path d="M-21 127q-1-27 21-27t21 27" fill="none" stroke="#22242c" stroke-width="4.500"/><rect x="-26" y="122" width="10" height="16" rx="4" fill="#22242c"/><rect x="17" y="122" width="8" height="16" rx="4" fill="#22242c"/><path d="M-22 126v8" stroke="#e2433f" stroke-width="2.200" stroke-linecap="round"/>');
+  const sleeve = (d, col) => g('tee hawaii', `<path d="${d}" stroke="${col}" stroke-width="8" stroke-linecap="round"/>`), put = (h, a, b) => { if (h.split(a).length !== 2) throw new Error('drawing: ' + a.slice(0, 40)); return h.replace(a, () => b); };
+  let h = YOU; // short sleeves, then the clothes on top of the body and under the head, the face, and hats over everything
+  h = put(h, '<path d="M-13 155l-4 19" stroke="#dba514" stroke-width="9" stroke-linecap="round"/>', '<path d="M-13 155l-4 19" stroke="#dba514" stroke-width="9" stroke-linecap="round"/>' + sleeve('M-15.300 166l-1.700 8', '#dd9f78'));
+  h = put(h, '<path d="M13 155l4 19" stroke="#ffd766" stroke-width="9" stroke-linecap="round"/>', '<path d="M13 155l4 19" stroke="#ffd766" stroke-width="9" stroke-linecap="round"/>' + sleeve('M15.300 166l1.700 8', skin));
+  h = put(h, '<g class="arm b">', tops + '<g class="arm b">');
+  h = put(h, '<circle cx="-5" cy="137" r="3" fill="#e88f76" opacity=".6"/>', '<circle cx="-5" cy="137" r="3" fill="#e88f76" opacity=".6"/>' + face);
+  h = put(h, '<g class="rear">', '<g class="rear">' + coat); // from behind nobody sees the tie
+  h = put(h, '</g></g>\n  <g class="sweat"', '</g>' + hats + '</g>\n  <g class="sweat"');
+  for (const [a, b] of [['#ffc93b', 'a'], ['#e5a81c', 'b'], ['#dba514', 'c'], ['#ffd766', 'd'], ['#2b3350', 'k'], ['#3a4570', 'l']]) h = h.split(a).join(`var(--w${b}, ${a})`);
+  return h;
+})();
+const dressed = on => HERO.replace(/<g class="wr ([^"]*)">([\s\S]*?)<\/g>/g, (all, ids, inner) => ids.split(' ').some(x => on.includes(x.slice(3))) ? `<g>${inner}</g>` : '');
 
 /* A person who can walk between places. walk(place, done); a second tap skips to the end. */
 function Scene(boxId, PLACE, start, speed, { route, cam } = {}) {

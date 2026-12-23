@@ -344,8 +344,7 @@
   const setSkin = id => { skin = document.body.dataset.skin = id; try { localStorage.setItem('system-game-skin', id); } catch (e) { /* lasts until reload */ } };
   // Web shops that are not built yet: you can look in, nothing to buy
   const SOON = {
-    looks: () => [L('Beauty', '美容'), L('mirror / beauty', '外貌 / 美容'), L('The beauty salon is locked', '美容院還沒開門'), L('Here you will change how you look. This part is not built yet.', '晚點可以在這裡改外貌。這裡還沒做好。'), '<path d="M126 20h68v100h-68z" fill="#8a5a3c"/><path d="M133 27h54v86h-54z" fill="#bfe3ea"/><path d="M62 134V84h52v50M206 134V84h52v50" fill="#c8506e"/><path d="M70 62h36v28H70zM214 62h36v28h-36z" fill="#e58aa2"/><path d="M144 113c0-16 7-22 16-22s16 6 16 22z" fill="#ffc93b"/><path d="M149 58h22v24a11 11 0 0 1-22 0z" fill="#f4c7a1"/><path d="M146 66c0-22 28-22 28 0-8-2-14-4-17-8-2 4-6 7-11 8z" fill="#3b2a2a"/>'],
-    clothes: () => [L('Clothes', '買衣服網'), L('fit-check / clothes', '買衣服網 / 新裝'), L('The clothes shop is locked', '時裝店還沒開門'), L('This part is not built yet. For now you own one yellow hoodie.', '這裡還沒做好。暫時只有黃色上衣先穿著。'), '<path d="M50 34h220" stroke="#8f98a8" stroke-width="5" stroke-linecap="round"/>' + [['#ffc93b', 96], ['#c8303f', 160], ['#3a86c8', 224]].map(([c, x]) => `<path d="M${x} 34v10l-20 12h40l-20-12" fill="none" stroke="#c9ced8" stroke-width="3"/><path d="M${x - 14} 54h28l20 16-10 14-8-5v45h-32V79l-8 5-10-14z" fill="${c}"/>`).join('')]
+    looks: () => [L('Beauty', '美容'), L('mirror / beauty', '外貌 / 美容'), L('The beauty salon is locked', '美容院還沒開門'), L('Here you will change how you look. This part is not built yet.', '晚點可以在這裡改外貌。這裡還沒做好。'), '<path d="M126 20h68v100h-68z" fill="#8a5a3c"/><path d="M133 27h54v86h-54z" fill="#bfe3ea"/><path d="M62 134V84h52v50M206 134V84h52v50" fill="#c8506e"/><path d="M70 62h36v28H70zM214 62h36v28h-36z" fill="#e58aa2"/><path d="M144 113c0-16 7-22 16-22s16 6 16 22z" fill="#ffc93b"/><path d="M149 58h22v24a11 11 0 0 1-22 0z" fill="#f4c7a1"/><path d="M146 66c0-22 28-22 28 0-8-2-14-4-17-8-2 4-6 7-11 8z" fill="#3b2a2a"/>']
   };
   function go(to) {
     if (to !== view && /map|shop/.test(to + view)) Sound.play('door');
@@ -451,7 +450,7 @@
     const free = s.phase === 'free', mark = (act, name, on, extra = '') => `<button type="button" data-act="${act}" ${on ? 'aria-current="page"' : ''} ${extra}</button>`.replace('</button>', `>${name}</button>`);
     return `<div class="wtop"><div class="wtab">${favicon(k)}<b>${L(NAMES[k], WEB[k][1])}</b></div><span class="wclock num">${$('day').textContent}</span>${sndBtn()}<button type="button" autofocus class="wout" data-act="web-out">${L('Leave', '離開電腦')} ✕</button></div>
       <div class="wurl"><button type="button" data-act="web-home" aria-label="${L('Back to the stock site', '回股票網')}" ${k === 'stock' ? 'disabled' : ''}>‹</button><span>${LOCK}<b>www.${WEB[k][0]}.com</b>/${sub}</span></div>
-      <nav class="wmarks" aria-label="${L('Bookmarks', '書籤')}">${mark('web-home', favicon('stock') + L(NAMES.stock, WEB.stock[1]), k === 'stock')}${free ? mark('browse-homes', favicon('nest') + L(NAMES.nest, WEB.nest[1]), k === 'nest') + mark('browse-bank', favicon('bank') + L(NAMES.bank, WEB.bank[1]), k === 'bank') + mark('browse-rides', favicon('cars') + L(NAMES.cars, WEB.cars[1]) + (s.rides.off ? '<i class="dotnew"></i>' : ''), k === 'cars') + (peerOn ? mark('open-peer', favicon('mates') + L(NAMES.mates, WEB.mates[1]), k === 'mates') : '') : ''}${mark('open-power', favicon('power') + L('Electricity', '電費'), k === 'power')}${E.taxBill(s) || k === 'tax' ? mark('open-tax', favicon('tax') + L('Wealth tax', '富豪稅'), k === 'tax') : ''}${free ? mark('bank-app', L('Bank app', '銀行軟體') + (E.canLogin(s) ? E.canHome(s) && s.today.inside && !s.today.inside.read ? `<i class="dotnew" title="${L('New tip', '有新消息')}"></i>` : '' : LOCK), false, `class="${E.canLogin(s) ? '' : 'shutweb'}"`) + mark('browse-soon', favicon('clothes') + L(NAMES.clothes, WEB.clothes[1]) + LOCK, k === 'clothes', 'class="shutweb" data-id="clothes"') : ''}${boss.yes ? mark('open-boss', favicon('boss') + L(NAMES.boss, WEB.boss[1]), k === 'boss') : ''}</nav>`;
+      <nav class="wmarks" aria-label="${L('Bookmarks', '書籤')}">${mark('web-home', favicon('stock') + L(NAMES.stock, WEB.stock[1]), k === 'stock')}${free ? mark('browse-homes', favicon('nest') + L(NAMES.nest, WEB.nest[1]), k === 'nest') + mark('browse-bank', favicon('bank') + L(NAMES.bank, WEB.bank[1]), k === 'bank') + mark('browse-rides', favicon('cars') + L(NAMES.cars, WEB.cars[1]) + (s.rides.off ? '<i class="dotnew"></i>' : ''), k === 'cars') + (peerOn ? mark('open-peer', favicon('mates') + L(NAMES.mates, WEB.mates[1]), k === 'mates') : '') : ''}${mark('open-power', favicon('power') + L('Electricity', '電費'), k === 'power')}${E.taxBill(s) || k === 'tax' ? mark('open-tax', favicon('tax') + L('Wealth tax', '富豪稅'), k === 'tax') : ''}${free ? mark('bank-app', L('Bank app', '銀行軟體') + (E.canLogin(s) ? E.canHome(s) && s.today.inside && !s.today.inside.read ? `<i class="dotnew" title="${L('New tip', '有新消息')}"></i>` : '' : LOCK), false, `class="${E.canLogin(s) ? '' : 'shutweb'}"`) + mark('browse-wear', favicon('clothes') + L(NAMES.clothes, WEB.clothes[1]), k === 'clothes') : ''}${boss.yes ? mark('open-boss', favicon('boss') + L(NAMES.boss, WEB.boss[1]), k === 'boss') : ''}</nav>`;
   };
   const NAMES = { stock: 'Stock Shack', nest: 'Nest finder', bank: 'My bank', cars: 'Motor town', power: 'Glimmer Power', tax: 'Tax office', mates: 'Friend market', boss: 'Back office', clothes: 'Fit check' };
   // The top of the stock site: its name, your account there, and its own page colour
@@ -787,7 +786,7 @@
   }
 
   function drawStats() {
-    document.body.dataset.look = s.me ? s.me.look : 'm';
+    document.body.dataset.look = s.me ? s.me.look : 'm'; getDressed();
     const w = E.worth(s), left = s.debt, moved = s.eve ? E.made(s) - s.eve : 0; // since last evening, repaid debt is not a loss
     $('day').textContent = L('Day ' + s.day, '第 ' + s.day + ' 天') + (E.playing(s) ? ' · ' + (E.night(s) ? L('PM', '晚上') : L('AM', '白天')) : '');
     // Chapter 2 and on: the bank job, then a home, then a bigger one.
@@ -1004,7 +1003,7 @@
   const APPS = () => [
     ...(chatOn ? [['chat', '#1d9bd1', L('Message', '訊息'), 'phone-chat', chatDot()]] : []), ['home', '#1f8a5b', L('Homes', '地產'), 'browse-homes'], ['food', '#e2552b', L('Food', '外送'), 'phone-food'], ['call', '#2aa84a', L('Calls', '打電話'), 'phone-calls'],
     ['bank', '#2b5fd0', L('My bank', '我的銀行'), 'browse-bank'], ['power', '#ffd93b', L('Electricity', '電費'), 'open-power', !s.power.on], ['lab', '#6a5bd0', L('Failed experiment', '失敗品'), 'phone-lab', !s.today.lab], ['rich', '#f2b632', L('Rich list', '富豪榜'), 'phone-rich'],
-    ['car', '#7a3cf0', L('Cars', '買車'), 'browse-rides', s.rides.off], ['cup', '#c8503a', L('Achievements', '成就'), 'open-ach'], ['shirt', '#5b6172', L('Clothes', '買衣服'), 'browse-soon', false, 'clothes'], ['looks', '#c8506e', L('Beauty', '美容'), 'browse-soon', false, 'looks'], ['gear', '#8a909e', L('Settings', '設定'), 'open-settings']
+    ['car', '#7a3cf0', L('Cars', '買車'), 'browse-rides', s.rides.off], ['cup', '#c8503a', L('Achievements', '成就'), 'open-ach'], ['shirt', '#5b6172', L('Clothes', '買衣服'), 'browse-wear'], ['looks', '#c8506e', L('Beauty', '美容'), 'browse-soon', false, 'looks'], ['gear', '#8a909e', L('Settings', '設定'), 'open-settings']
   ];
   /* Settings. Whatever cannot be undone is folded away here, then asked, then you type the day you are on. A slip of the thumb cannot do all three. */
   const tongues = () => `<div class="langs">${TONGUES.map(([k, w, at]) => `<button type="button" class="btn line2" data-act="set-lang" data-k="${k}" lang="${at}" aria-pressed="${k === lang}">${w}</button>`).join('')}</div>`;
@@ -1037,8 +1036,8 @@
     [L('Investing', '投資'), [[L('Buy shares', '買股票'), 'buy'], [L('Buy THR', '買 THR'), 'buy:THR'], [L('Sell shares', '賣股票'), 'sell'], [L('Bet on a fall', '放空'), 'short'], [L('Trade the market', '買大盤'), 'idx-open'], [L('Put money in the portfolio', '放錢進投資組合'), 'fund-put'], [L('Build their own ETF mix', '自己配 ETF 組合'), 'fund-own fund-step'], [L('Bank savings plans', '銀行定存'), 'invest'], [L('Buy shares of friends', '買朋友的股票'), 'peer-buy']]],
     [L('Places', '去哪裡'), [[L('Go outside', '出門'), 'use-door'], [L('Go to the bank', '去銀行'), 'visit:bank'], [L('Go to the cafe', '去茶餐廳'), 'visit:cafe'], [L('Go to the flats shop', '去房仲店'), 'visit:agent'], [L('Look at homes online', '上網看房'), 'browse-homes'], [L('Go to Glimmer Labs', '去 GLM 實驗室'), 'visit:glm'], [L('Failed experiments', '實驗失敗品'), 'lab-go'], [L('Go to the car shop', '去車行'), 'visit:zap'], [L('Go to the exchange', '去交易所'), 'visit:exch']]],
     [L('Work and missions', '工作和任務'), [[L('Work at the cafe', '茶餐廳上班'), 'work'], [L('Bank test', '考銀行試'), 'start-trial'], [L('Shift at the bank desk', '銀行交易桌上班'), 'desk-start'], [L('Use the drawing tools', '用畫圖工具'), 'desk-tool'], [L('Ask for inside tips', '打電話問內幕'), 'call-src'], [L('Look at the THR clues', '找 THR 線索'), 'scan'], [L('Guess THR', '猜 THR'), 'guess'], [L('Answer the System', '回覆系統'), 'choose'], [L('Pay back the debt', '還債'), 'repay repay-own'], [L('Sleep to the next day', '睡覺過一天'), 'next-sure'], [L('Wait for the evening', '等到晚上'), 'evening-sure']]],
-    [L('Homes, cars and companies', '房子、車和公司'), [[L('Buy a home', '買房'), 'buy-home'], [L('Buy a flat to rent out', '買房出租'), 'buy-let'], [L('Change the home loan', '轉貸'), 'refinance'], [L('Sign the electricity contract', '簽供電合約'), 'sign-power'], [L('Buy a car or motorcycle', '買車'), 'ride-buy'], [L('Open a company', '開公司'), 'co-start'], [L('Put the company on the market', '公司上市'), 'co-list'], [L('Hire the detective', '請偵探'), 'sleuth']]],
-    [L('Friends and the rest', '朋友和其他'), [[L('Meet people at the cafe', '茶餐廳認識人'), 'meet-pal'], [L('Phone', '電話'), 'open-phone'], [L('Messages to friends', '跟朋友傳訊息'), 'chat-send'], [L('Look at the rich list', '看排行榜'), 'rich-who phone-rich'], [L('Join the rich list', '上排行榜'), 'board-join'], [L('Achievements', '成就'), 'open-ach'], [L('Clothes and beauty, not open yet', '衣服和美容（還沒開）'), 'browse-soon'], [L('Sound on or off', '開關音效'), 'sound'], [L('Dark mode', '深色模式'), 'dark'], [L('Another language', '換語言'), 'set-lang lang']]]];
+    [L('Homes, cars and companies', '房子、車和公司'), [[L('Buy a home', '買房'), 'buy-home'], [L('Buy a flat to rent out', '買房出租'), 'buy-let'], [L('Change the home loan', '轉貸'), 'refinance'], [L('Sign the electricity contract', '簽供電合約'), 'sign-power'], [L('Buy a car or motorcycle', '買車'), 'ride-buy'], [L('Buy clothes', '買衣服'), 'wear-buy'], [L('Open a company', '開公司'), 'co-start'], [L('Put the company on the market', '公司上市'), 'co-list'], [L('Hire the detective', '請偵探'), 'sleuth']]],
+    [L('Friends and the rest', '朋友和其他'), [[L('Meet people at the cafe', '茶餐廳認識人'), 'meet-pal'], [L('Phone', '電話'), 'open-phone'], [L('Messages to friends', '跟朋友傳訊息'), 'chat-send'], [L('Look at the rich list', '看排行榜'), 'rich-who phone-rich'], [L('Join the rich list', '上排行榜'), 'board-join'], [L('Achievements', '成就'), 'open-ach'], [L('Look at the clothes shop', '看買衣服網'), 'browse-wear'], [L('Change clothes', '換衣服'), 'wear-on'], [L('Beauty, not open yet', '美容（未開放）'), 'browse-soon'], [L('Sound on or off', '開關音效'), 'sound'], [L('Dark mode', '深色模式'), 'dark'], [L('Another language', '換語言'), 'set-lang lang']]]];
   // [people, times]. People is the most used of its buttons, so never too many.
   function bossUse(keys) { const l = keys.split(' '), hit = Object.keys(boss.acts).filter(k => l.some(x => k === x || (k.startsWith(x + ':') && !boss.acts[x]))); return [Math.max(0, ...hit.map(k => +boss.acts[k][0] || 0)), hit.reduce((n, k) => n + (+boss.acts[k][1] || 0), 0)]; }
   function bossPlay() {
@@ -1847,7 +1846,7 @@
   };
   let viewing = null; // the home opened on the property site
   let dealing = false; // you sit with the agent. Only the agent buys and sells homes, everywhere else you just look
-  const KIND = { food: () => L('Food and drinks', '吃飯喝東西'), fund: () => L('Portfolio', '投資組合'), trade: () => L('Stocks, bought and sold', '買賣股票'), plan: () => L('Put into ', '存入'), back: () => L('Back from ', '到期：'), let: () => L('Rent from ', '房客付租金：'), rent: () => L('Rent', '付房租'), power: () => L('Electricity', '電費'), tax: () => L('Wealth tax', '富豪稅'), loan: () => L('Home loan', '房貸／還房貸'), ride: () => L('Cars and motorcycles', '車和機車'), home: () => L('Home', '房屋買賣'), cafe: () => L('Cafe shift', '茶餐廳薪水'), desk: () => L('Bank pay', '銀行薪水'), test: () => L('Bank test fee', '銀行考試費'), tip: () => L('Paid on the phone', '打電話找人幫忙'), lab: () => L('Failed experiments', '實驗失敗品'), co: () => L('Your company', '自己的公司'), peer: () => L('Shares of friends', '朋友股票'), debt: () => L('Debt paid back', '還債'), skill: () => L('Skill upgrade', '升級能力'), mission: () => L('Mission rewards', '任務獎金'), event: () => L('Things that happened', '突發事件'), gig: () => L('Odd jobs while away', '離線工作'), other: () => L('Other', '其他') };
+  const KIND = { food: () => L('Food and drinks', '吃飯喝東西'), fund: () => L('Portfolio', '投資組合'), trade: () => L('Stocks, bought and sold', '買賣股票'), plan: () => L('Put into ', '存入'), back: () => L('Back from ', '到期：'), let: () => L('Rent from ', '房客付租金：'), rent: () => L('Rent', '付房租'), power: () => L('Electricity', '電費'), tax: () => L('Wealth tax', '富豪稅'), loan: () => L('Home loan', '房貸／還房貸'), ride: () => L('Cars and motorcycles', '車和機車'), wear: () => L('Clothes', '買衣服'), home: () => L('Home', '房屋買賣'), cafe: () => L('Cafe shift', '茶餐廳薪水'), desk: () => L('Bank pay', '銀行薪水'), test: () => L('Bank test fee', '銀行考試費'), tip: () => L('Paid on the phone', '打電話找人幫忙'), lab: () => L('Failed experiments', '實驗失敗品'), co: () => L('Your company', '自己的公司'), peer: () => L('Shares of friends', '朋友股票'), debt: () => L('Debt paid back', '還債'), skill: () => L('Skill upgrade', '升級能力'), mission: () => L('Mission rewards', '任務獎金'), event: () => L('Things that happened', '突發事件'), gig: () => L('Odd jobs while away', '離線工作'), other: () => L('Other', '其他') };
   const bookName = b => (b.k === 'let' && !b.x ? L('Rent from tenants', '房客付租金') : KIND[b.k]()) + (b.x && b.k !== 'home' ? C.plans.some(p => p.id === b.x) ? planName(b.x) : homeName(b.x) : '');
   /* Away in real life: what you did meanwhile. In order, so none comes back before all have been seen. */
   const GIGS = [
@@ -1958,6 +1957,36 @@
       ${r.off ? `<div class="parked"><b>${L('Your vehicles are parked', '車子停放中')}</b><p>${L('There was not enough cash for the bill.', '之前現金不夠付車貸。')}${E.rideOwe(s) ? L(` Pay within ${r.in} days, or the bank takes the vehicle you still owe money on.`, `${r.in} 天內不付，銀行就會收走你還沒繳完的那台。`) : ''}</p><button type="button" class="btn" data-act="ride-fix" ${s.cash < E.rideDue(s) ? 'disabled' : ''}>${L('Pay ', '付 ')}${usd(E.rideDue(s))}</button></div>` : r.own.length || E.gift(s) ? `<div class="terms num" style="--n:2"><span>${E.rideOwe(s) ? L('Maintenance and loans', '保養費加車貸') : L('Maintenance, all vehicles', '所有車的保養費')}<b>${usd(E.rideDue(s))}</b></span><span>${L('Next bill', '下次付')}<b>${days(r.in)}</b></span></div>` : ''}
       <div class="rides">${stock.map(card).join('')}</div><p class="soft">${L('A vehicle only makes you faster on the map. It does not count in your total worth, and sells for half. A vehicle loan is taken off your worth.', '車只會讓你在街上走得快一點。它不算進總身家，賣掉只拿回半價。車貸會從總身家扣。')}</p>`, L('motor-town / cars', '買車網 / 全部'));
   };
+  /* ---------- clothes ---------- */
+  const LEGS = { tee: ['#3d5a80', '#4a6c98'], shirt: ['#3b3f4c', '#4a4f5e'], hawaii: ['#b9a274', '#cdb88a'], leather: ['#1d1f27', '#2b2e3a'], gold: ['#b98524', '#d9a636'] };
+  // The colours of an outfit. hueOf(id) = the number of the colour that piece has.
+  const wearVars = (on, hueOf) => {
+    const tint = Iso(0, 0, 1).shade, col = id => id && E.wearOf(id).hue !== undefined ? C.hues[hueOf(id)] : '', v = {}, top = on.top === 'gold' ? '#f0b93a' : col(on.top), legs = on.top === 'suit' ? [tint(top, .8), tint(top, .92)] : LEGS[on.top];
+    if (top && top !== C.hues[0]) Object.assign(v, { '--wa': top, '--wb': tint(top, .89), '--wc': tint(top, .84), '--wd': tint(top, 1.06) }); // yellow is the colour of the drawing itself
+    if (legs) Object.assign(v, { '--wk': legs[0], '--wl': legs[1] });
+    if (col(on.hat)) v['--wh'] = col(on.hat); if (col(on.ext)) v['--wt'] = col(on.ext);
+    return v;
+  };
+  function getDressed() {
+    const b = document.body, v = wearVars(s.wear.on, id => E.wearHue(s, id));
+    for (const k of ['top', 'hat', 'ext']) b.dataset[k] = s.wear.on[k];
+    for (const k of ['a', 'b', 'c', 'd', 'k', 'l', 'h', 't']) if (v['--w' + k]) b.style.setProperty('--w' + k, v['--w' + k]); else b.style.removeProperty('--w' + k);
+  }
+  let fitAt = 'top', fitOn = null, fitHue = {}; // the open rail, what you are trying on, and the colours you are looking at
+  const fitHueOf = id => fitHue[id] === undefined ? E.wearHue(s, id) : fitHue[id];
+  const model = (on, box = '-46 78 92 140') => `<svg viewBox="${box}" class="model" style="--wa:initial;--wb:initial;--wc:initial;--wd:initial;--wk:initial;--wl:initial;--wh:initial;--wt:initial;${Object.entries(wearVars(on, fitHueOf)).map(([k, v]) => `${k}:${v}`).join(';')}" aria-hidden="true">${dressed(Object.values(on))}</svg>`;
+  const HUES = () => [L('Yellow', '黃色'), L('Red', '紅色'), L('Blue', '藍色'), L('Green', '綠色'), L('Purple', '紫色'), L('White', '白色'), L('Black', '黑色'), L('Pink', '粉紅色')];
+  const wearSheet = () => {
+    const on = { ...s.wear.on, ...(fitOn ? { [E.wearOf(fitOn).slot]: fitOn } : {}) }, id = fitOn || s.wear.on[fitAt], x = id && E.wearOf(id), own = x && E.hasWear(s, x.id), worn = x && s.wear.on[x.slot] === x.id, price = x ? x.price * 100 : 0, shut = E.canWear(s), ask = sure === 'w' + id;
+    const rails = [['top', L('Tops', '衣服')], ['hat', L('Hats', '帽子')], ['ext', L('Extras', '配件')]], zoom = { top: '-34 138 68 50', hat: '-40 72 80 80', ext: '-34 100 68 66' };
+    const card = w => { const mine = E.hasWear(s, w.id), wearing = s.wear.on[w.slot] === w.id; return `<button type="button" class="fitcard" data-act="wear-pick" data-id="${w.id}" aria-pressed="${id === w.id}">${model({ top: w.slot === 'top' ? w.id : on.top, hat: w.slot === 'hat' ? w.id : '', ext: w.slot === 'ext' ? w.id : '' }, zoom[w.slot])}<b>${tr(w.name)}</b><small class="num">${wearing ? L('Wearing', '穿著中') : mine ? L('Yours', '你的') : usd(w.price * 100)}</small></button>`; };
+    const button = !x ? '' : own ? worn && x.id === 'hoodie' ? '' : `<button type="button" class="btn${worn ? ' line2' : ''}" data-act="wear-on" data-id="${x.id}">${worn ? L('Take it off', '脫下') : L('Put it on', '穿上')}</button>`
+      : `<button type="button" class="btn" data-act="wear-buy" data-id="${x.id}" ${shut || s.cash < price ? 'disabled' : ''}>${shut ? L('After the debt is paid', '還清債務才能買') : s.cash < price ? L('Not enough cash', '現金不夠') : ask ? L(`Yes, pay ${usd(price)}`, `確定付 ${usd(price)}`) : L('Buy for ', '買 ') + usd(price)}</button>`;
+    return sitePage(`<div class="fit"><div class="fitroom">${model(on)}<div class="fitinfo">${x ? `<h2>${tr(x.name)}</h2><p class="soft">${tr(x.text)}</p>${x.hue === undefined ? '' : `<div class="hues" role="group" aria-label="${L('Colour', '顏色')}">${C.hues.map((c, i) => `<button type="button" data-act="wear-hue" data-id="${x.id}" data-n="${i}" style="--c:${c}" aria-label="${HUES()[i]}" title="${HUES()[i]}" aria-pressed="${fitHueOf(x.id) === i}"></button>`).join('')}</div>`}${button}` : `<h2>${L('Try something on', '試試看')}</h2><p class="soft">${L('Tap anything. Trying is free.', '按哪件就試哪件。試穿不用錢。')}</p>`}</div></div>
+      <div class="fitshop"><div class="seg fitseg" role="group" aria-label="${L('Kind', '種類')}">${rails.map(([k, w]) => `<button type="button" data-act="wear-tab" data-k="${k}" aria-pressed="${fitAt === k}">${w}</button>`).join('')}</div><div class="fitgrid">${C.wear.filter(w => w.slot === fitAt).map(card).join('')}</div>
+      <p class="soft num">${L(`You have ${usd(s.cash)}. Clothes only change how you look, and cannot be sold back. Colours are free.`, `你有 ${usd(s.cash)}。衣服只改變外表，買了不能賣回。換顏色不用錢。`)}</p></div></div>`, L('fit-check / clothes', '買衣服網 / 新裝'));
+  };
+  const wearDone = (r, msg) => { sure = ''; if (r.ok) { fitOn = null; getDressed(); } after(r, msg); };
   const rideDone = (r, msg) => { sure = ''; if (r.ok) drawRoom(); after(r, msg); };
   let keepOld = false; // rent out the old home instead of trading it in
   let part1 = 'least'; // how much of the price to pay now: least, half or cost
@@ -2334,7 +2363,7 @@
     if (sheet.open) sheet.close();
     go('home');
     try { localStorage.removeItem(LOST); } catch (e) { /* nothing kept */ }
-    const me = s.me, ach = s.ach; s = TEST ? testGame() : E.newGame(freshSeed()); if (me) s.me = me; if (ach) s.ach = ach; // the same person, a new run. Achievements stay
+    const { me, ach, wear } = s; s = TEST ? testGame() : E.newGame(freshSeed()); if (me) s.me = me; if (ach) s.ach = ach; if (wear) s.wear = wear; // the same person in the same clothes, a new run. Achievements stay
     save(); draw(); window.scrollTo(0, 0); intro(); if (!me) askMe(); askPower();
   }
   /* ---------- who you are: a name and a look ---------- */
@@ -2450,6 +2479,11 @@
     },
     'skin': d => { setSkin(d.id); drawRoom(); toast(L('Page colour: ', '網頁底色：') + L(...SKINS.find(x => x[0] === skin).slice(2))); },
     'open-ach': () => openWith(achSheet),
+    'browse-wear': () => { sure = ''; fitOn = null; fitHue = {}; fitAt = 'top'; openWith(wearSheet); },
+    'wear-tab': d => { sure = ''; fitAt = d.k; fitOn = null; fitHue = {}; reopen(); }, 'wear-pick': d => { sure = ''; fitOn = d.id; reopen(); },
+    'wear-hue': d => { const n = +d.n; if (E.hasWear(s, d.id)) { delete fitHue[d.id]; const r = E.dyeWear(s, d.id, n); if (r.ok) { getDressed(); save(); } } else fitHue[d.id] = n; reopen(); },
+    'wear-on': d => { const x = E.wearOf(d.id), off = s.wear.on[x.slot] === x.id; wearDone(E.useWear(s, d.id), off ? L('Taken off.', '脫下了。') : L('Looking good: ', '穿上了：') + tr(x.name)); },
+    'wear-buy': d => { if (sure !== 'w' + d.id) { sure = 'w' + d.id; return reopen(); } wearDone(E.buyWear(s, d.id, fitHue[d.id]), L('Yours: ', '到手：') + tr(E.wearOf(d.id).name)); },
     'browse-rides': () => { sure = ''; openWith(rideSheet); },
     'ride-buy': d => { if (sure !== d.id) { sure = d.id; return reopen(); } rideDone(E.buyRide(s, d.id), L('Yours: ', '到手：') + tr(E.rideOf(d.id).name)); },
     'ride-loan': d => { if (sure !== d.id + '+') { sure = d.id + '+'; return reopen(); } rideDone(E.buyRide(s, d.id, true), L('Yours, on credit: ', '貸款到手：') + tr(E.rideOf(d.id).name)); },
