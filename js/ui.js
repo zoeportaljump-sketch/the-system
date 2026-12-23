@@ -853,6 +853,7 @@
   }
   sheet.addEventListener('close', () => { if (sheet.open) return; openSheet = null; onPhone = false; document.body.appendChild(toastEl); });
   sheet.addEventListener('click', e => { if (e.target === sheet) { const b = sheet.getBoundingClientRect(); if (e.clientY < b.top || e.clientX < b.left || e.clientX > b.right) sheet.close(); } });
+  const cashLine = () => `<div class="hcash num">${L('Cash to trade', '可用現金')} <b>${usd(s.cash)}</b></div>`;
   const head = (title, sub) => `<div class="head"><div><h2>${title}</h2>${sub ? `<div class="soft num">${sub}</div>` : ''}</div><button type="button" class="x" data-act="close-sheet">${L('Close', '關閉')}</button></div>`;
 
   /* Line charts: the price of a stock (key = its ticker) or your own worth (key = 'me').
@@ -860,7 +861,7 @@
   const points = v => v.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const indexSheet = () => { // the three companies together
     const h = E.index(s), n = h.length;
-    return head(L('Market index', '大市指數'), points(h[n - 1]) + (n > 1 ? ' ' + pct(h[n - 2], h[n - 1]) : '')) + (s.idx ? idxBox() : '') + chart('IDX') + `<ul class="running num">${E.COMPANIES.map(t => { const k = s.hist[t]; return `<li><span><b>${t}</b> ${tr(C.stocks[t].name)}</span><b class="${k.length > 1 ? cls(k[k.length - 1] - k[k.length - 2]) : ''}">${k.length > 1 ? pct(k[k.length - 2], k[k.length - 1]) : L('New', '新')}</b></li>`; }).join('')}</ul>${s.idx ? '' : idxBox()}
+    return head(L('Market index', '大市指數'), points(h[n - 1]) + (n > 1 ? ' ' + pct(h[n - 2], h[n - 1]) : '') + cashLine()) + (s.idx ? idxBox() : '') + chart('IDX') + `<ul class="running num">${E.COMPANIES.map(t => { const k = s.hist[t]; return `<li><span><b>${t}</b> ${tr(C.stocks[t].name)}</span><b class="${k.length > 1 ? cls(k[k.length - 1] - k[k.length - 2]) : ''}">${k.length > 1 ? pct(k[k.length - 2], k[k.length - 1]) : L('New', '新')}</b></li>`; }).join('')}</ul>${s.idx ? '' : idxBox()}
       <p class="soft" style="margin-top:12px">${L('BRD counts for 80%, ZAP and GLM for 10% each, because big calm companies weigh more. It started at 1,000 on day 1. Over a long time it slowly rises, but bad weeks happen. THR is left out.', 'BRD 佔 80%，ZAP 同 GLM 各佔 10%，因為大間又穩陣嘅公司計得重啲。第 1 日係 1,000 點。長期會慢慢升，但中間會有跌市。THR 唔計。')}</p>`;
   };
   // The bet on the index: up or down, how many times, how much
@@ -1172,7 +1173,7 @@
     return h;
   }
   const tradeSheet = t => () => {
-    const h = head(`${t} ${price(s.price[t])}`, t === 'THR' ? L(`Usually ${int(s.thr.usual)} viewers a post. New price ${days(s.thr.count)}.`, `平時一個帖有 ${int(s.thr.usual)} 人睇。${days(s.thr.count)}有新價。`) : tr(C.stocks[t].name) + L('. ', '。') + tr(C.stocks[t].kind) + L('.', '。'));
+    const h = head(`${t} ${price(s.price[t])}`, (t === 'THR' ? L(`Usually ${int(s.thr.usual)} viewers a post. New price ${days(s.thr.count)}.`, `平時一個帖有 ${int(s.thr.usual)} 人睇。${days(s.thr.count)}有新價。`) : tr(C.stocks[t].name) + L('. ', '。') + tr(C.stocks[t].kind) + L('.', '。')) + cashLine());
     const more = t === 'BRD' ? `<p class="supplier">${BRDLOGO}<span>${L('They run the cafe in town too. You can eat and work there', '街上間 BRD 茶餐廳都係佢開。可以去食飯同返工')}</span></p>` : t === 'GLM' ? `<button type="button" class="supplier" data-act="open-power">${GLMLOGO}<span>${s.power.on ? L('They power your home too. See your contract', '你屋企嘅電都係佢供應。睇合約') : L('They can power your home. See the contract', '佢可以供電俾你屋企。睇合約')}</span></button>` : '';
     return h + chart(t) + gutLine(t) + ticket(t) + more;
   };
