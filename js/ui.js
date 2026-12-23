@@ -922,7 +922,7 @@
   const mateRank = E.T.ownRoom, hasMates = () => s.phase === 'free' && !!s.job && s.desk.rank >= mateRank;
   const mateBox = () => hasMates() ? `<div class="cmates"><h3>${L('Colleagues: how right are they today?', '同事：今日邊個準？')}</h3>${callList()}<p class="soft" style="font-size:14px">${L('A low number helps too: do the opposite of what they say.', '數字低都有用：同佢講嘅相反咁買。')}</p></div>`
     : s.job ? `<p><b>${L('Colleagues', '銀行同事')}</b><br>${LOCK} ${L(`They answer your calls from rank ${mateRank + 1}, "${tr(C.desk.ranks[mateRank])}". You are rank ${s.desk.rank + 1} of ${C.desk.ranks.length} now, "${tr(C.desk.ranks[s.desk.rank])}".`, `升到第 ${mateRank + 1} 級「${tr(C.desk.ranks[mateRank])}」，佢哋先會聽你電話。你而家係第 ${s.desk.rank + 1} 級「${tr(C.desk.ranks[s.desk.rank])}」，共 ${C.desk.ranks.length} 級。`)}</p>` : '';
-  const proBox = () => { const them = pros(); return them ? `<h3>${L('Professionals: they work for a fee', '專業人士：俾錢就幫你做嘢')}</h3>${them}` : noCalls(); };
+  const proBox = () => { const them = pros(); return (them ? `<h3>${L('Professionals: they work for a fee', '專業人士：俾錢就幫你做嘢')}</h3>${them}` : '') + nextFace(); };
   const callSheet = () => head(L('Calls', '打電話'), '') + mateBox() + proBox();
   const richSheet = () => head(L('Rich list', '富豪榜')) + `<div class="richapp">${$('board').innerHTML.replace(/<h2>.*?<\/h2>/, '').replace(/ hidden=""/g, '') || `<p>${L('No connection.', '連唔到線。')}</p>`}</div>`;
 
@@ -1869,7 +1869,16 @@
         !top ? '' : s.tax.dodge ? `<p><b>${L('He is working on it. Wait for the bill.', '佢做緊嘢，等張稅單到就知。')}</b></p>` : taxed ? state(taxed) : !due ? state(L('You have no wealth tax to pay now.', '你而家冇富豪稅要交。')) : `<p class="num">${L(`Next bill about ${usd(due)}.`, `下張單大約 ${usd(due)}。`)}</p>${go('dodge', E.dodgeFee(s), L('Let him try', '搏一搏'))}`, !top));
   }
   // The phone book fills up in the cafe. Say so, or people think the phone is broken.
-  const noCalls = () => { const now = E.palHere(s) && !s.pals.includes(E.palHere(s)); return `<p><b>${L('Professionals', '專業人士')}</b><br>${L(`No numbers yet. Go to the BRD Cafe in the daytime, tap "New face" and buy a milk tea (${usd(E.PAL_TEA)}). Then you can phone them from here.`, `未識到人。日頭去 BRD 茶餐廳，撳「生面口」，請飲奶茶（${usd(E.PAL_TEA)}），之後就可以喺度打俾佢。`)}</p>${now ? `<p class="up"><b>${L('Somebody new is sitting there today.', '今日就有個生面口坐喺度。')}</b></p>` : ''}`; };
+  const nextFace = () => {
+    const left = Object.keys(E.PALS).filter(id => !s.pals.includes(id)), all = Object.keys(E.PALS).length; if (!left.length) return '';
+    const ready = left.filter(id => E.palOk(s, id) && (id !== 'books' || E.taxBill(s) > 0) && (id !== 'law' || s.job)), low = left.filter(id => !E.palOk(s, id)).sort((a, b) => E.PALS[a] - E.PALS[b])[0];
+    const say = E.palNext(s) ? `<b class="up">${L('Somebody new is in the BRD Cafe today.', '今日 BRD 茶餐廳有個生面口。')}</b> ${L(`Go there, tap "New face" and buy a milk tea (${usd(E.PAL_TEA)}). Then you can phone them from here.`, `去嗰度撳「生面口」，請飲奶茶（${usd(E.PAL_TEA)}），之後就可以喺度打俾佢。`)}`
+      : ready.length ? L('You met somebody today. Tomorrow somebody new sits in the BRD Cafe.', '今日識咗人喇。聽日 BRD 茶餐廳會有另一個生面口。')
+      : !s.job ? L('Get a job at the bank first. Then new people come to the BRD Cafe.', '入咗銀行做嘢先，之後 BRD 茶餐廳就會有生面口。')
+      : low ? L(`The next one comes to the BRD Cafe when you are rank ${E.PALS[low] + 1}, "${tr(C.desk.ranks[E.PALS[low]])}". You are rank ${s.desk.rank + 1} now.`, `升到第 ${E.PALS[low] + 1} 級「${tr(C.desk.ranks[E.PALS[low]])}」，BRD 茶餐廳就會有下一個生面口。你而家係第 ${s.desk.rank + 1} 級。`)
+      : L('The last one comes to the BRD Cafe when you have wealth tax to pay.', '到你要交富豪稅，最後一個就會嚟 BRD 茶餐廳。');
+    return `<div class="nextface"><p><b class="num">${L(`Professionals you know: ${s.pals.length} of ${all}`, `識咗嘅專業人士：${s.pals.length} / ${all}`)}</b><br>${say}</p></div>`;
+  };
   const officeCall = () => `<h2>${s.desk.rank === E.topRank ? L("The chairman's phone", '主席嘅電話') : L('Your office phone', '你間房嘅電話')}</h2>${mateBox()}${proBox()}<button type="button" class="btn" data-act="close-pop">${L('Hang up', '收線')}</button>`;
   // After a call: draw the card again, wherever it was opened
   const called = r => { if (!r.ok) return toast(tr(r.msg)); save(); draw(); if (pop.open && pop.querySelector('.caller, .cmates')) { const y = pop.scrollTop; pop.innerHTML = officeCall(); pop.scrollTop = y; } };
