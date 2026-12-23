@@ -1124,9 +1124,35 @@ const SG_CONTENT = {
     { id: 'brd', name: 'Earn money on BRD tonight', reward: 30, night: true },
     { id: 'two', name: 'Earn money on 2 different stocks tonight', reward: 30, night: true },
     { id: 'shift', name: 'End a bank shift with a profit today', reward: 25, free: true },
-    { id: 'meal', name: 'Eat something you picked yourself today', reward: 10, night: true, free: true },
-    { id: 'body', name: 'Relax at home today: pool, piano or bath', reward: 15, night: true, free: true },
-    { id: 'bet', name: 'Earn money on a market bet tonight', reward: 30, night: true, free: true }
+    { id: 'meal', name: 'Eat something you picked yourself today', reward: 10, night: true, free: true, old: true },
+    { id: 'body', name: 'Relax at home today: pool, piano or bath', reward: 15, night: true, free: true, old: true },
+    { id: 'bet', name: 'Earn money on a market bet tonight', reward: 30, night: true, free: true },
+    { id: 'work', name: 'Take a shift at the cafe', reward: 20, debt: true },
+    // life = everyday things, in three kinds. Two different kinds come every day. old = no longer given out, only in older saves
+    { id: 'eat-bun', life: 'food', name: 'Cafe: eat a pineapple bun with milk tea', reward: 10, free: true },
+    { id: 'eat-egg', life: 'food', name: 'Cafe: eat luncheon meat and egg noodles', reward: 10, free: true },
+    { id: 'eat-pork', life: 'food', name: 'Cafe: eat roast pork rice', reward: 10, free: true },
+    { id: 'eat-secret', life: 'food', name: 'Cafe: order the dish that is not on the menu', reward: 15, free: true },
+    { id: 'eat-abalone', life: 'food', name: 'Cafe: eat a whole abalone set', reward: 20, free: true },
+    { id: 'eat-noodles', life: 'food', name: 'Kitchen: cook noodles with two eggs', reward: 10, free: true },
+    { id: 'eat-steak', life: 'food', name: 'Kitchen: have steak and red wine', reward: 10, free: true },
+    { id: 'eat-lobster', life: 'food', name: 'Kitchen: have lobster for one', reward: 15, free: true },
+    { id: 'eat-tea', life: 'food', name: 'Your bar: iced lemon tea and peanuts', reward: 10, free: true },
+    { id: 'eat-mix', life: 'food', name: 'Your bar: a cocktail and a small burger', reward: 10, free: true },
+    { id: 'order', life: 'food', name: 'Have food delivered today', reward: 10, free: true },
+    { id: 'full', life: 'food', name: 'Go to bed at least 80% full', reward: 10, free: true, night: true },
+    { id: 'use-pool', life: 'do', name: 'Swim in your pool', reward: 15, free: true },
+    { id: 'use-piano', life: 'do', name: 'Play the piano', reward: 15, free: true },
+    { id: 'use-bath', life: 'do', name: 'Take a hot bath', reward: 10, free: true },
+    { id: 'use-tv', life: 'do', name: 'Watch some TV', reward: 10, free: true },
+    { id: 'use-air', life: 'do', name: 'Get some air on the balcony', reward: 10, free: true },
+    { id: 'spirit', life: 'do', name: 'Go to bed with 80 spirit or more', reward: 10, free: true, night: true },
+    { id: 'talk-street', life: 'talk', name: 'Chat with a regular at the cafe', reward: 10, free: true },
+    { id: 'talk-agent', life: 'talk', name: 'Chat with the agent at the flats shop', reward: 10, free: true },
+    { id: 'talk-boss', life: 'talk', name: 'Chat with the bank manager', reward: 10, free: true },
+    { id: 'talk-mate', life: 'talk', name: 'Find the printer guy or the nephew at the bank', reward: 15, free: true },
+    { id: 'talk-chair', life: 'talk', name: 'Say hello to the chairman', reward: 15, free: true },
+    { id: 'talk-glm', life: 'talk', name: 'Chat with a scientist at Glimmer Labs', reward: 10, free: true }
   ]
 };
 
