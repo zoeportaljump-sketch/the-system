@@ -1047,7 +1047,7 @@ const Engine = (function () {
      Not enough cash for it: everything stays parked until you pay. Nothing is sold for you. */
   const rideOf = id => C.rides.find(x => x.id === id);
   const ownRide = s => s.rides.use && !s.rides.off ? rideOf(s.rides.use) : null;
-  const gift = s => s.home === 'peak' && !s.rides.gone; // the red sports car that comes with the penthouse. Its maintenance is yours, until you hand it back
+  const gift = s => s.home === 'peak' && !s.rides.gone; // the red sports car that came with the penthouse until 23 December 2026. New buyers get none. Who had it keeps it, and its maintenance, until they hand it back
   const riding = s => s.rides.off ? null : ownRide(s) || (gift(s) ? rideOf('sports') : null);
   const rideTimes = s => T.rideRich.reduce((m, [from, x]) => worth(s) >= from ? x : m, 1);
   const rideCost = (s, id) => rideOf(id).fee * 100 * rideTimes(s);
@@ -1671,7 +1671,7 @@ const Engine = (function () {
     if (keep && !canStay(s)) return no(s.mort ? 'Pay off your home first.' : 'Not now.');
     const old = s.home, back = keep ? 0 : homeValue(s) - (s.mort ? s.mort.loan : 0);
     s.lets = s.lets.filter(x => x !== id); if (keep) s.lets.push(old); else { s.cash += back; note(s, 'home', back, old); }
-    s.home = id; s.mort = null; if (id === 'peak') s.rides.gone = false; rideIdle(s); // the car of the penthouse stays behind
+    s.home = id; s.mort = null; if (id === 'peak') s.rides.gone = true; rideIdle(s); // the car of the penthouse stays behind
     return yes({ back, old, missions: checkMissions(s) });
   }
   // A smaller home than your own, only to rent out. Paid at once, no loan. You stay where you live.
@@ -1693,7 +1693,7 @@ const Engine = (function () {
     if (!Number.isSafeInteger(pay) || pay < 0 || pay > x.cost) return no('Pick an amount.');
     if (pay < x.least) return no('The bank wants a bigger down payment.');
     if (s.cash < pay) return no('Not enough cash.');
-    s.cash -= pay; if (keep) s.lets.push(s.home); s.home = id; if (id === 'peak') s.rides.gone = false; // your part still counts as yours, so your worth stays the same
+    s.cash -= pay; if (keep) s.lets.push(s.home); s.home = id; if (id === 'peak') s.rides.gone = true; // your part still counts as yours, so your worth stays the same
     s.mort = x.loan ? { loan: x.loan, rate: x.rate, pay: x.each, missed: 0, from: s.day + 1 } : null;
     return yes({});
   }

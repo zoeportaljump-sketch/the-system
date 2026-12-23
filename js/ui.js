@@ -1973,12 +1973,12 @@
   const STAR = {
     walkup: () => [L('The cheapest way in', '最平上車盤'), L(`Yours from ${usd(E.homeTerms(s, 'walkup').least)} now. No more rent.`, `首期 ${usd(E.homeTerms(s, 'walkup').least)} 就有自己屋，唔使再交租`)],
     sea: () => [L('Sea view, next door to the bank', '無敵海景，超級近銀行'), L(`${sec(Town.trip('sea', 'bank'))} to work on foot, water outside your window`, `行 ${sec(Town.trip('sea', 'bank'))}就返到工，窗外面就係個海`)],
-    peak: () => [L('Free sports car', '送跑車'), L('A 10 second walk takes 3 seconds', '行路 10 秒嘅路，3 秒就到')]
+    peak: () => [L('Pool and grand piano', '有泳池，有鋼琴'), L('Swim at home, with the whole city below you', '喺屋企就游到水，成個城市喺你腳下')]
   };
   const star = id => { const [a, b] = E.canLet(s, id) || s.lets.includes(id) ? [L('Rent every day', '日日收租'), L(`A tenant pays you ${usd(E.letPay(s, id))} a day`, `租客每日交 ${usd(E.letPay(s, id))} 畀你`)] : STAR[id](); return `<span class="star num"><b>${a}</b><span>${b}</span></span>`; };
   // How long it takes to get to the bank from every home, so you can compare at a glance
-  const commute = id => { const mine = E.ownRide(s), all = ['rent', ...C.homes.map(h => h.id)].map(h => [h, Town.trip(h, 'bank', mine ? mine.faster : s.rides.gone ? -1 : 0)]), max = Math.max(...all.map(a => a[1]));
-    return `<div class="commute num"><b>${L('Time to the bank', '去銀行要幾耐')}${mine ? L(`, by ${tr(mine.name)}`, `（${tr(mine.name)}）`) : ''}</b>${all.map(([h, t]) => `<div class="${h === id ? 'on' : ''}"><span>${h === 'rent' ? L('Rented room', '租屋') : tr(C.homes.find(x => x.id === h).name)}</span><i><u style="width:${t / max * 100}%"></u></i><span>${sec(t)}${h === 'peak' && !mine && !s.rides.gone ? L(' by car', '（揸車）') : ''}</span></div>`).join('')}</div>`; };
+  const commute = id => { const mine = E.ownRide(s), all = ['rent', ...C.homes.map(h => h.id)].map(h => [h, Town.trip(h, 'bank', mine ? mine.faster : E.gift(s) ? 0 : -1)]), max = Math.max(...all.map(a => a[1]));
+    return `<div class="commute num"><b>${L('Time to the bank', '去銀行要幾耐')}${mine ? L(`, by ${tr(mine.name)}`, `（${tr(mine.name)}）`) : ''}</b>${all.map(([h, t]) => `<div class="${h === id ? 'on' : ''}"><span>${h === 'rent' ? L('Rented room', '租屋') : tr(C.homes.find(x => x.id === h).name)}</span><i><u style="width:${t / max * 100}%"></u></i><span>${sec(t)}${h === 'peak' && !mine && E.gift(s) ? L(' by car', '（揸車）') : ''}</span></div>`).join('')}</div>`; };
   const perkOut = x => [L('Rent it out later', '之後可以放租'), L(`${usd(E.letRent(x.id))} every day, and 5% more each day until it is double`, `日日收 ${usd(E.letRent(x.id))}，每日加 5%，加到雙倍為止`)];
   // The vehicle site. A purchase or a sale asks once more on the button itself.
   let sure = '', ridePick = '';
