@@ -11,8 +11,16 @@
   const life = () => { const all = get(OWN) || {}, k = slot(); return [all, all[k] = all[k] || { secs: 0, acts: [] }]; };
   const QUIET = /^(close|creator|span|nudge|pick-|skin|chart-sw|chat|acct|boss|wipe|save-me|plan-amount|leave-pc|web-home)/;
 
+  // The owner is never counted. Signed in: ask once if this is the owner. If so, take out what this browser left as a guest and stop counting here.
+  let known = false, asking = false;
+  async function ask() {
+    if (asking) return; asking = true;
+    try { const c = OnlineCloud(server, localStorage, ''); if (await c.admin('me') === true) { await c.admin('visits', { p_device: (get(STATS) || {}).id }); put(BOSS, 1); } known = true; } catch (e) { /* asked again next time */ }
+    asking = false; if (known) send();
+  }
   function send() {
     const id = (get(STATS) || {}).id; if (dead || off() || !id) return;
+    if (!known && localStorage.getItem('system-game-session')) { if (document.visibilityState === 'visible') ask(); return; }
     let s; try { s = Engine.parse(localStorage.getItem(saveKey(slot()))); } catch (e) { return; } if (!s || !s.day) return;
     const me = life()[1], pop = document.getElementById('pop'), title = pop && pop.open && pop.querySelector('h2'), w = [...s.track.w.slice(-4), Engine.made(s)].map(n => Math.round(n / 100));
     const p = { day: s.day, phase: s.phase, cash: Math.round(s.cash / 100), worth: Math.round(Engine.worth(s) / 100), debt: Math.round(s.debt / 100), days: w, strikes: s.strikes, job: s.job ? s.desk.rank + 1 : 0, home: s.home || '', secs: me.secs, acts: me.acts.slice(-8), at: document.body.className.split(' ')[0].slice(0, 12), pop: title ? title.textContent.slice(0, 60) : '',
