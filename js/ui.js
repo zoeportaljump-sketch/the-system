@@ -623,6 +623,7 @@
   function drawFeed() {
     const n = s.today.news;
     let h = `<div class="sys"><div class="part"><p class="who">${L('NEWS, ', '新聞・')}${esc(tr(n.src))}</p><p class="big">${esc(tr(n.text))}</p></div>` + eventPart();
+    { const bad = s.cr.filter(x => x.d === s.day && worse(x.a, x.b)); if (bad.length) h += `<div class="part crfell"><p class="who">${L('CREDIT RATING', '信貸評級')}</p><p class="num"><b>${bad[0].a} → ${bad[bad.length - 1].b}</b> ${bad.map(x => `${crWhy(x)} ${crPts(x)}`).join(L(', ', '、'))}</p></div>`; }
     if (s.today.lock) h += `<div class="part"><p class="result">${tr('No trading today.')}</p></div>`;
     $('feed').innerHTML = h + '</div>';
   }
@@ -1657,12 +1658,17 @@
     return `<div class="save num"><b>${L(`Your credit rating: ${cur[1]} (${now} of 100)`, `你嘅信貸評級：${cur[1]}（${now} / 100 分）`)}</b><div><span>${L('This loan', '呢筆貸款')}</span><b>${gradeWord(cur)}</b></div>${ups.map(([need, g]) => `<div><span>${L(`Lock ${usd(need)}: ${g[1]}`, `鎖夠 ${usd(need)}：${g[1]}`)}</span><b>${gradeWord(g)}${save(g[2]) ? L(`, saves ${usd(save(g[2]))}`, `，慳 ${usd(save(g[2]))}`) : ''}</b></div>`).join('')}</div>`;
   }
   const gradeWord = g => (g[2] === 1 ? L('no interest', '免息') : g[2] > 0 ? L(`interest -${g[2] * 100}%`, `利息減 ${g[2] * 100}%`) : g[2] < 0 ? L(`interest +${-g[2] * 100}%`, `利息加 ${-g[2] * 100}%`) : L('normal interest', '正常利息')) + (g[3] < 1 ? L(', half the first payment', '，首期減半') : g[3] > 1 ? L(`, first payment +${Math.round((g[3] - 1) * 100)}%`, `，首期加 ${Math.round((g[3] - 1) * 100)}%`) : '') + (g[1] === 'D' ? L(', no car loan', '，借唔到車貸') : '');
+  // Why the rating moved, in a few words
+  const CREV = { surety: () => L('your cousin\'s loan', '同表弟妹擔保'), mule: () => L('the stranger\'s money', '陌生人過數'), oldcard: () => L('the forgotten card', '唔記得咗張信用卡'), income: () => L('what you said you earn', '向銀行報收入'), sofa: () => L('the sofa', '分期買梳化'), probe: () => L('Compliance at the door', '合規部上門') };
+  const crWhy = x => ({ event: () => L('Your choice: ', '你揀嘅：') + (CREV[x.x] ? CREV[x.x]() : L('an event', '特別事件')), tax: () => L('Wealth tax paid', '有交富豪稅'), taxbad: () => L('Caught hiding tax', '逃稅俾人捉到'), ride: () => L('Vehicle bill paid', '準時交車數'), ridebad: () => L('Vehicle bill not paid', '冇交車數'), loan: () => L('Home loan paid', '準時供樓'), loanbad: () => L('Home loan missed', '冇供樓'), law: () => L('Your lawyer helped', '律師幫咗手'), lock: () => L('Money locked at the bank', '鎖錢喺銀行'), unlock: () => L('Locked money came back, its bonus ended', '鎖住嘅錢到期，加分冇咗') })[x.k]();
+  const crPts = x => `<b class="${x.n < 0 ? 'down' : 'up'}">${x.n > 0 ? '+' : '-'}${Math.abs(x.n)}</b>`;
+  const worse = (a, b) => 'AAA AA A B C D'.split(' ').indexOf(b) > 'AAA AA A B C D'.split(' ').indexOf(a);
   // The rating on its own card: where you are, what each grade does, what moves it
   const creditCard = () => {
     const n = E.creditScore(s), cur = E.gradeOf(n), lock = n - s.credit;
-    return `<div class="credit g-${cur[1]}"><div class="split"><b>${L('Credit rating', '信貸評級')}</b><b class="grade">${cur[1]}</b></div><div class="track num"><i style="width:${n}%"></i></div><p class="num">${L(`${n} of 100`, `${n} / 100 分`)}${lock ? L(` (${lock} from locked money)`, `（鎖錢加咗 ${lock} 分）`) : ''}</p>
+    return `<div class="credit g-${cur[1]}"><div class="split"><b>${L('Credit rating', '信貸評級')}</b><b class="grade">${cur[1]}</b></div><div class="track num"><i style="width:${n}%"></i></div><p class="num">${L(`${n} of 100`, `${n} / 100 分`)}${lock ? L(` (${lock} from locked money, until it comes back)`, `（鎖錢加咗 ${lock} 分，到期就冇）`) : ''}</p>${s.cr.length ? `<div class="crlog num"><b>${L('Why it changed', '點解有變')}</b>${s.cr.slice().reverse().map(x => `<div><span class="soft">${L('Day ' + x.d, '第 ' + x.d + ' 日')}</span><span>${crWhy(x)}${x.a !== x.b ? ` <b>${x.a} → ${x.b}</b>` : ''}</span>${crPts(x)}</div>`).join('')}</div>` : ''}
       ${E.T.grades.map(g => `<div class="gline num${g === cur ? ' on' : ''}"><b>${g[1]}</b><span>${g[0]}+</span><span>${gradeWord(g)}</span></div>`).join('')}
-      <p class="soft">${L(`Up: pay loans, cars and tax on time, choose well in events, or lock money (${E.T.creditLock.map(([a, b]) => usd(a) + ' +' + b).join(', ')}). Down: missed payments and bad choices. With C or D the bank may ask you questions, and send you home from work.`, `升：準時供樓、交車數同稅，特別事件揀啱，或者鎖錢（${E.T.creditLock.map(([a, b]) => usd(a) + ' +' + b).join('、')}）。跌：冇供款、揀錯。去到 C 或 D，銀行可能會查你，仲會叫你停職。`)}</p></div>`;
+      <p class="soft">${L(`Up: pay loans, cars and tax on time, choose well in events, or lock money (${E.T.creditLock.map(([a, b]) => usd(a) + ' +' + b).join(', ')}). Down: missed payments, bad choices, and locked money that comes back. With C or D the bank may ask you questions, and send you home from work.`, `升：準時供樓、交車數同稅，特別事件揀啱，或者鎖錢（${E.T.creditLock.map(([a, b]) => usd(a) + ' +' + b).join('、')}）。跌：冇供款、揀錯，或者鎖住嘅錢到期。去到 C 或 D，銀行可能會查你，仲會叫你停職。`)}</p></div>`;
   };
   function loanCard() {
     const m = s.mort, left = m.loan, b = (n, w) => `<button type="button" class="btn line2" data-act="pay-loan" data-n="${n}" ${n < 1 || n > s.cash ? 'disabled' : ''}>${w}<small class="num">${usd(n)}</small></button>`;
@@ -1881,6 +1887,7 @@
       : `<p class="step down"><b>${L('Rent missed: ' + usd(r.rent.due) + '.', '冇交租：' + usd(r.rent.due) + '。')}</b> ${r.over ? L('That was the second time.', '已經係第二次。') : L('It goes on your debt with a $25 fee. This is your only warning.', '租金加 $25 罰款入咗條債度。只會警告你呢一次。')}</p>`;
     if (r.idle) h += `<p class="step down"><b>${L(`You stayed away from the bank for ${E.T.deskRest} days: one rank down.`, `你連續 ${E.T.deskRest} 日冇返銀行：降一級。`)}</b> ${L(`You are now ${C.desk.ranks[r.idle.rank]}.`, `你而家係${tr(C.desk.ranks[r.idle.rank])}。`)}</p>`;
     if (E.workLeft(s)) h += `<p class="step down"><b>${workWarn()}</b></p>`;
+    if (r.grade) h += `<p class="step num ${worse(r.grade.from, r.grade.to) ? 'down' : 'up'}"><b>${L(`Credit rating: ${r.grade.from} → ${r.grade.to}.`, `信貸評級：${r.grade.from} → ${r.grade.to}。`)}</b> ${r.grade.why.map(x => `${crWhy(x)} ${crPts(x)}`).join(L(', ', '、'))}</p>`;
     if (r.power) h += `<p class="step">${L('Your electricity contract ended. A new one is waiting for you.', '供電合約到期。有份新合約等緊你。')}</p>`;
     if (r.ride && r.ride.gift) h += `<p class="step"><b>${L('Your red sports car needs maintenance too.', '你架紅色跑車以後都要交保養費。')}</b> ${L(`${usd(r.ride.due)} every 7 days. You can hand it back on the car site.`, `每 7 日 ${usd(r.ride.due)}。唔想交，可以喺買車網退返佢。`)}</p>`;
     else if (r.ride && r.ride.taken) h += `<p class="step down"><b>${L(`The bank took: ${r.ride.taken.map(k => tr(E.rideOf(k).name)).join(', ')}.`, `銀行收走咗：${r.ride.taken.map(k => tr(E.rideOf(k).name)).join('、')}。`)}</b> ${r.ride.due ? L(`It sold for half. You paid ${usd(r.ride.due)} of the rest.`, `架車得半價賣出，你再補咗 ${usd(r.ride.due)}。`) : ''}</p>`;
@@ -2027,7 +2034,7 @@
       after(r, L(`${usd(n)} locked in: `, `已放入 ${usd(n)}：`) + planName(d.id));
     },
     'ask-break': d => { const x = s.plans[+d.i]; if (x) show({ html: `<h2>${L('Break this deposit?', '提早攞返呢筆定期？')}</h2><p class="num">${L(`You get ${usd(x.amount)} back today, without the profit. If you wait until day ${x.day}, the profit is ${usd(Math.round(x.amount * (x.v ? C.plans[0].win : C.plans[0].was[0])))}.`, `今日攞返 ${usd(x.amount)}，冇利息。等到第 ${x.day} 日，就有 ${usd(Math.round(x.amount * (x.v ? C.plans[0].win : C.plans[0].was[0])))} 利息。`)}</p><button class="btn" data-act="close-pop">${L('Keep it', '繼續放住')}</button><button class="btn line2" data-act="break-plan" data-i="${+d.i}">${L('Take it out', '攞返本金')}</button>` }); },
-    'break-plan': d => { const r = E.breakPlan(s, +d.i); pop.close(); after(r, r.ok ? L(`${usd(r.got)} is back in your cash.`, `${usd(r.got)} 已經返咗去現金。`) : ''); },
+    'break-plan': d => { const gw = E.grade(s), r = E.breakPlan(s, +d.i); pop.close(); after(r, r.ok ? L(`${usd(r.got)} is back in your cash.`, `${usd(r.got)} 已經返咗去現金。`) + (gw !== E.grade(s) ? L(` Credit rating ${gw} → ${E.grade(s)}.`, `信貸評級 ${gw} → ${E.grade(s)}。`) : '') : ''); },
     'close-sheet': () => sheet.close(), 'web-home': () => { sheet.close(); window.scrollTo(0, 0); }, 'web-out': () => { if (sheet.open) sheet.close(); goHome(); },
     'web-jump': d => { const e = $(d.id), top = document.querySelector('#web .wurl').getBoundingClientRect().bottom; window.scrollTo({ top: e.getBoundingClientRect().top + window.scrollY - top - 8, behavior: calm ? 'auto' : 'smooth' }); },
     'close-pop': () => pop.close(),
