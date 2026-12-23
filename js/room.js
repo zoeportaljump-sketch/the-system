@@ -139,7 +139,7 @@ const Room = (function () {
     { sky: ['#2b1c4a', '#f08a5c'], left: '#2c2745', right: '#3d3560', floor: '#5a3a2c', line: '#472c21', wood: '#c9a24a', sheet: '#f6efe6', cover: '#7a2f52', door: '#c9a24a', bg: '#171226' }
   ];
   function art(k, id = 'r-', night = k === 4) {
-    const base = LOOK[k], c = night ? { ...base, sky: k === 0 || k === 1 || k === 4 ? base.sky : ['#141a3c', '#4d4580'] } : { ...base, sky: k === 0 ? ['#8fa9bd', '#cfd8dc'] : ['#62b4ea', '#e2f4fc'] }, wallH = 100, old = k === 0, own = k >= 2, plan = HOME[k], B = plan ? plan.back : 8, S = plan ? plan.side : 8, V = view(k), MORE = 700, full = `x="${V[0] - MORE}" y="${V[1]}" width="${V[2] + MORE * 2}" height="${V[3] + 2}"`; // MORE: what is behind the room goes on to both sides, for a wide window
+    const base = LOOK[k], c = night ? { ...base, sky: k === 0 || k === 1 || k === 4 ? base.sky : ['#141a3c', '#4d4580'] } : { ...base, sky: k === 0 ? ['#8fa9bd', '#cfd8dc'] : ['#62b4ea', '#e2f4fc'] }, wallH = 100, old = k === 0, own = k >= 2, plan = HOME[k], B = plan ? plan.back : 8, S = plan ? plan.side : 8, V = view(k), MORE = 700, full = `x="${V[0] - MORE}" y="${V[1] - MORE}" width="${V[2] + MORE * 2}" height="${V[3] + MORE * 2}"`; // MORE: what is behind the room goes on to both sides, for a wide window
     let o = `<svg viewBox="${V.join(' ')}" aria-hidden="true"><defs>
       <linearGradient id="r-sky" x2="0" y2="1"><stop stop-color="${c.sky[0]}"/><stop offset="1" stop-color="${c.sky[1]}"/></linearGradient>
       <clipPath id="r-win"><path d="M${[at(4.25, 0, 98), at(7.75, 0, 98), at(7.75, 0, 46), at(4.25, 0, 46)].map(p => p.join(' ')).join('L')}Z"/></clipPath>
@@ -214,7 +214,7 @@ const Room = (function () {
     if (night) o += `<rect ${full} fill="#0b0f2e" opacity="${k === 4 ? .12 : old ? .22 : .34}"/>`;
     // lamp
     const [lx, ly] = at(3.6, 2.6, 118);
-    o += `<g class="bulb">${night ? `<circle cx="${lx}" cy="${ly + 22}" r="125" fill="url(#r-lamp)"/>` : ''}<path d="M${lx} ${V[1]}V${ly + 6}" stroke="#120c1c" stroke-width="1.600"/>` + (old ? '' : `<path d="M${lx - 7} ${ly + 4}h14l9 13h-32z" fill="${c.cover}"/>`) + `<circle cx="${lx}" cy="${ly + (old ? 12 : 18)}" r="6" fill="${night ? '#fff1c4' : '#d9d6cc'}"/></g>`;
+    o += `<g class="bulb">${night ? `<circle cx="${lx}" cy="${ly + 22}" r="125" fill="url(#r-lamp)"/>` : ''}<path d="M${lx} ${V[1] - MORE}V${ly + 6}" stroke="#120c1c" stroke-width="1.600"/>` + (old ? '' : `<path d="M${lx - 7} ${ly + 4}h14l9 13h-32z" fill="${c.cover}"/>`) + `<circle cx="${lx}" cy="${ly + (old ? 12 : 18)}" r="6" fill="${night ? '#fff1c4' : '#d9d6cc'}"/></g>`;
     o += `<g class="who${under ? ' sits' : ''}"><g transform="scale(.78) translate(0 -204)">${HERO}<g class="alert"><circle cx="0" cy="86" r="13" fill="#ffd93b"/><path d="M0 79v8M0 92v.5" stroke="#15161c" stroke-width="4.500" stroke-linecap="round"/></g></g></g><g class="rest">${rest}</g>` + (plan ? extras(k) : '');
     o += meal(k) + `<rect class="dark" ${full} fill="#0a0818"/><g class="zzz" fill="#fff" ${FONT}><text x="${hx + 18}" y="${hy - 14}" font-size="15">z</text><text x="${hx + 32}" y="${hy - 30}" font-size="21">z</text><text x="${hx + 50}" y="${hy - 50}" font-size="28">Z</text></g></svg>`;
     return o.replace(/(["#])r-(sky|lamp|dim|win)/g, '$1' + id + '$2'); // every copy on a page needs its own ids
