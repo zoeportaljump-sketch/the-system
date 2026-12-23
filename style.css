@@ -661,3 +661,5 @@ body:is(.home, .map, .shop) main { display: flex; flex-direction: column; } body
   body:not(.pc) #stage { --tall: clamp(400px, min(100dvh - 146px, (min(100vw, 1880px) - 778px) * .8), 1000px); }
   body:not(.pc) #right { grid-row: 1 / span 7; } body:not(.pc) #left > #side { display: block; grid-column: 3; grid-row: 1 / span 7; } body:not(.pc) #hold h2, body.home #perf h2 { margin-top: 0; }
 }
+/* Why the credit rating moved */
+.crlog { margin: 10px 0; font-size: 14px; } .crlog > div { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); } .crlog > b { display: block; margin-bottom: 4px; } .crfell .down { color: var(--down-d); } .crfell .up { color: var(--up-d); }
