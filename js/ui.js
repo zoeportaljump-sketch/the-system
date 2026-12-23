@@ -138,10 +138,11 @@
     try { on ? await sendPage() : await cloud.share(null); pagesAt = 0; } catch (e) { s.me.page = was; save(); draw(); return toast(L('No connection. Try again later.', '連唔到線，遲啲再試。')); }
     draw(); toast(on ? L('Others can see your page.', '人哋睇到你嘅個人頁喇。') : L('Your page is hidden.', '收埋咗你嘅個人頁。')); }
   // On a computer the page never scrolls: the list shows as many people as there is room for, and always you
-  const roomy = matchMedia('(min-width: 980px)');
+  const roomy = matchMedia('(min-width: 980px)'), broad = matchMedia('(min-width: 1800px)');
   function fitBoard() {
     const el = $('board'), li = [...el.querySelectorAll('li')], all = el.querySelector('.all'), box = el.querySelector('.list'); if (!box || !all) return;
-    li.forEach(x => { x.hidden = false; }); all.hidden = true; if (!roomy.matches || document.body.classList.contains('pc') || !el.offsetHeight) return;
+    li.forEach(x => { x.hidden = false; }); all.hidden = true; box.style.maxHeight = box.style.overflow = ''; const pc = document.body.classList.contains('pc'); if (!roomy.matches || pc && !broad.matches || !el.offsetHeight) return;
+    if (pc) { box.style.overflow = 'hidden'; box.style.maxHeight = Math.max(96, innerHeight - $('bar').offsetHeight - 12 - box.getBoundingClientRect().top - scrollY) + 'px'; } // the web page has no set height, so the room left above the bottom bar is worked out
     const over = () => box.scrollHeight > box.clientHeight + 1; if (!over()) return; all.hidden = false;
     for (let i = li.length - 1; i > 0 && over(); i--) if (!li[i].classList.contains('mine')) li[i].hidden = true;
   }
