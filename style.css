@@ -605,7 +605,7 @@ body[data-desk="green"] { --d0: #05150f; --d1: #0a211a; --d2: #0e291f; --dl: #24
 @media (max-width: 979px) { .tin .terms b { font-size: 14px; } }
 /* The computer: a web browser over the whole screen */
 body.pc :is(header, #stats, #room, #acct, #lives, #move, #settings) { display: none !important; } body.pc #app { max-width: none; padding: 0 0 calc(80px + env(safe-area-inset-bottom)); } body.pc #web { display: contents; } body.pc main { display: grid; grid-template-columns: 14px minmax(0, 1fr) 14px; animation: boot .22s ease-out; }
-body.pc main > * { grid-column: 2; order: 9; } body.pc #web > * { grid-column: 1 / -1; order: 0; } body.pc #shut { order: 1; } body.pc #feed { order: 2; } body.pc #market { order: 3; } body.pc #thr { order: 4; } body.pc #side { order: 5; } body.pc #daily { order: 6; } body.pc #missions { order: 7; } @keyframes boot { from { opacity: 0; transform: scale(.94); } }
+body.pc main > *, body.pc :where(#left, #right, #stage) > * { grid-column: 2; order: 9; } body.pc #web > * { grid-column: 1 / -1; order: 0; } body.pc #shut { order: 1; } body.pc #feed { order: 2; } body.pc #market { order: 3; } body.pc #thr { order: 4; } body.pc #side { order: 5; } body.pc #daily { order: 6; } body.pc #missions { order: 7; } @keyframes boot { from { opacity: 0; transform: scale(.94); } }
 body.pc #bar { left: 0; right: 0; width: auto; max-width: none; transform: none; margin: 0; }
 .wtop, .wurl, .wmarks { color: #1b1f29; font-size: 14px; } .wtop { position: sticky; top: 0; z-index: 5; display: flex; align-items: flex-end; gap: 8px; height: 44px; padding: 0 4px 0 10px; background: #c3c9d6; } .wtab { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; background: #f1f3f8; border-radius: 10px 10px 0 0; white-space: nowrap; } .fav { width: 16px; height: 16px; border-radius: 4px; flex: none; } .wclock { margin-left: auto; align-self: center; white-space: nowrap; } .wout { align-self: center; min-height: 44px; padding: 0 10px; font-weight: 700; color: inherit; white-space: nowrap; }
 .wurl { position: sticky; top: 44px; z-index: 5; display: flex; align-items: center; gap: 4px; height: 48px; padding: 0 12px 0 2px; background: #f1f3f8; } .wurl button { width: 44px; height: 44px; font-size: 26px; line-height: 1; text-align: center; color: inherit; } .wurl button:disabled { opacity: .3; } .wurl span { flex: 1; min-width: 0; padding: 7px 14px; background: #dde2ec; border-radius: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #4d5465; } .wurl span b { color: #1b1f29; font-weight: 600; } .wurl svg { margin-right: 6px; }
@@ -629,3 +629,29 @@ body.pc .skins { padding: 0; background: none; } body.pc #sheet:has(> .web) { wi
 /* the counter at the lab */
 .gear { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 4px 12px; margin: 10px 0; padding: 12px; border: 1px solid var(--line); text-align: left; } .gear > svg { width: 56px; height: 56px; padding: 4px; background: #dff3fb; border-radius: 8px; } .gear p { margin: 2px 0; } .gear .do { grid-column: 1 / -1; } .gear .btn { width: 100%; margin-top: 6px; } .gear .three { margin: 6px 0 0; } .gear .three .btn { padding: 8px 4px; }
 .choices .mist { border-color: #6a5bd0; }
+/* The parts of the page. On a phone one long column, in the order money, picture, news, missions, chart. */
+#left, #right, #stage { display: contents; }
+body:is(.home, .map, .shop) main { display: flex; flex-direction: column; } body:not(.pc) #stats { order: -4; } body:not(.pc) :is(#room, #town, #shop) { order: -3; } body:not(.pc) #feed { order: -2; } body:not(.pc) #daily { order: -1; }
+/* On a computer the picture is big on the left, everything else stands on the right. */
+@media (min-width: 980px) {
+  body:not(.pc) #app { max-width: 1880px; padding: 0 20px 92px; }
+  body:is(.home, .map, .shop) main { display: grid; grid-template-columns: minmax(0, 1fr) 370px; gap: 0 22px; align-items: start; }
+  body:not(.pc) #left { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; grid-column: 1; grid-row: 1; container-type: inline-size; align-content: start; } body:not(.pc) #left > * { grid-column: 1 / -1; min-width: 0; } body:not(.pc) #left > #lives { grid-column: 1; } body:not(.pc) #left > #move { grid-column: 2; } body:not(.pc) #left > :is(#lives, #move) { margin-top: 16px; }
+  body:not(.pc) #right { display: flex; flex-direction: column; grid-column: 2; grid-row: 1; min-width: 0; }
+  body:not(.pc) #stage { --tall: clamp(400px, min(100dvh - 146px, 80cqw), 1000px); display: block; height: var(--tall); overflow: hidden; position: relative; line-height: 0; order: -3; }
+  body:not(.pc) :is(#room, #town, #shop) { margin-top: 0; } body:not(.pc) #room, body.shop #shop:not(:has(.frame)) { width: min(100%, var(--tall) * 400 / 312); margin: 0 auto; overflow: visible; } body:not(.pc) #room svg, body.shop #shop:not(:has(.frame)) svg { overflow: visible; }
+  body.map #town, body.shop #shop:has(.frame) { display: flex; flex-direction: column; height: 100%; } body:not(.pc) .frame { flex: 1; aspect-ratio: auto !important; }
+  body:not(.pc) .chips { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } body:not(.pc) .chip { padding: 8px 4px; text-align: center; }
+  body:not(.pc) .spot span { font-size: 15px; } body:not(.pc) .spot small { font-size: 12px; }
+  body:not(.pc) #side { position: static; order: 0; width: auto; max-height: none; overflow: visible; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; gap: 0 16px; } body:not(.pc) #side > * { grid-column: 1; min-width: 0; } body:not(.pc) #side > #board { grid-column: 2; grid-row: 1 / span 2; } body:not(.pc) #hold h2 { margin-top: 16px; } body:is(.map, .shop) :is(#feed, #daily, #missions) { display: block; }
+  body:not(.pc) #bar { left: 0; right: 0; transform: none; width: auto; max-width: none; padding-left: max(20px, 50vw - 920px); padding-right: max(20px, 50vw - 920px); }
+  #sheet { max-width: 760px; margin: auto; } #pop { max-width: 500px; }
+  #sheet:has(.lcols, .homes .listing, .rides) { max-width: 1100px; } .lcols { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; gap: 0 28px; } .lcols > div { grid-column: 1; min-width: 0; } .lcols > .for-good { grid-column: 2; grid-row: 1 / span 2; }
+  .homes:has(> .listing + .listing), .rides { grid-template-columns: 1fr 1fr; align-items: start; } .homes:has(> .listing + .listing + .listing) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* On a very wide screen the chart and the list get their own part on the far right. */
+@media (min-width: 1500px) {
+  body:is(.home, .map, .shop) main { grid-template-columns: minmax(0, 1fr) 370px 324px; grid-template-rows: repeat(6, auto) 1fr; } body:not(.pc) #left { display: contents; } body:not(.pc) #left > * { grid-column: 1; } body:not(.pc) #left > #move { grid-column: 1; margin-top: 8px; }
+  body:not(.pc) #stage { --tall: clamp(400px, min(100dvh - 146px, (min(100vw, 1880px) - 778px) * .8), 1000px); }
+  body:not(.pc) #right { grid-row: 1 / span 7; } body:not(.pc) #left > #side { display: block; grid-column: 3; grid-row: 1 / span 7; } body:not(.pc) #hold h2, body.home #perf h2 { margin-top: 0; }
+}
