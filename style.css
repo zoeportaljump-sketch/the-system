@@ -803,3 +803,13 @@ body.home .away, body:not(.home) .here { display: none; } body.home #hold .own {
   .richapp ol:has(li:nth-child(7)) { columns: 2; column-gap: 28px; } .richapp li { break-inside: avoid; }
   #pop:has(.nightly) { max-width: min(980px, calc(100vw - 40px)); } .nightly { columns: 2; column-gap: 28px; } .nightly > * { break-inside: avoid; } .nightly > .total { break-after: avoid; } #pop .nightly > :first-child { margin-top: 0; } #pop:has(.nightly) > .btn { max-width: 420px; margin-left: auto; margin-right: auto; display: block; }
 }
+
+/* The exchange: three floors and a lift */
+.leaf.lf { transition-duration: .35s; } .ajar .leaf.lf { transform: none; } .lifting .leaf, .lifting .leaf.lf { transform: translateX(var(--go)); } #shop.lifting { filter: brightness(.55); transition: filter .5s .2s; }
+.spot.lift { left: 1%; width: 17%; top: 32%; height: 36%; align-items: flex-end; } [data-shown="exch"] .spot.bed { left: 19%; width: 30%; }
+.floors { display: grid; gap: 8px; margin: 10px 0; } .floors button { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: 10px; font: inherit; color: inherit; background: none; border: 1px solid var(--line); padding: 10px 12px; text-align: left; cursor: pointer; } .floors button > b { font-size: 26px; } .floors small { display: block; font-size: 13px; line-height: 1.4; } .floors button:disabled { cursor: default; opacity: .75; } .floors [aria-current] { border-color: currentColor; }
+.cobar.heat i { background: #d3273e; } .favs { letter-spacing: 2px; } .hallmove { margin: 0; align-content: start; } .hallmove p { font-size: 14px; line-height: 1.45; } .moves { display: grid; gap: 10px; }
+@media (min-width: 760px) and (min-height: 480px) { .moves { grid-template-columns: repeat(3, minmax(0, 1fr)); } .moves.four { grid-template-columns: repeat(4, minmax(0, 1fr)); } .hallmove { grid-template-rows: auto 1fr auto; } }
+.whojob { margin: 0 0 10px; font-size: 13px; color: var(--soft); } .whojob b { font-size: 17px; color: var(--ink); margin-left: 8px; }
+.moves + .soft { margin-top: 10px; }
+@media (max-width: 759.98px), (max-height: 479.98px) { .hallmove { padding: 9px 10px; gap: 0 8px; } .hallmove .btn { padding-block: 7px; margin-top: 4px; } .moves { gap: 7px; } .moves.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } .moves.four .hallmove { grid-template-columns: 22px minmax(0, 1fr); grid-template-rows: auto 1fr auto; } .moves.four .hallmove > :is(p, .btn) { grid-column: 1 / -1; } }
