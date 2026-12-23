@@ -774,3 +774,7 @@ body:is(.home, .map, .shop) main { display: flex; flex-direction: column; } body
 @media (min-width: 980px) and (max-height: 900px) { .web .billpage .due { margin: 8px 0; padding: 8px 12px; } .web .billpage :is(th, td) { padding: 4px; } .web .billpage table { margin: 8px 0; } .web .billpage h3 { margin: 8px 0 0; } .web .billpage .running li { padding: 4px 0; } }
 @media (max-width: 979px) { .billpage.power { display: flex; flex-direction: column; } .billpage.power .bleft { display: contents; } .billpage.power :is(.bright) { order: 1; } .billpage.power .bleft > :not(.due) { order: 2; } }
 #sheet .billpage .sum { display: block; max-width: none; padding: 0; font-weight: 400; } .billpage .sum small { font-size: 14px; }
+/* Several missions done at once: a list on the dark card */
+#pop .mission { background: none; color: inherit; border-color: #3a3c48; padding-left: 0; padding-right: 0; }
+/* Away from the computer your shares can only be looked at */
+body.pc .homeonly, body:not(.pc) #hold [data-act=close-all], body:not(.pc) #hold [data-act=idx-close] { display: none; } #hold .homeonly { padding: 10px 12px; margin: 0; font-size: 14px; } body:not(.pc) #hold .own { cursor: default; }
