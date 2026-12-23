@@ -38,6 +38,7 @@
   function save() {
     if (leaving) return;
     medal(E.awards(s));
+    E.stillHere(s, Date.now());
     try { localStorage.setItem(KEY, E.serialize(s)); if (sync) sync.changed(); }
     catch (e) { if (!saveWarned) { saveWarned = true; toast(L('This browser blocks saving. Progress will be lost.', '呢個瀏覽器唔俾存檔。進度會冇咗。')); } }
   }
@@ -1394,8 +1395,63 @@
       ${answerBtn()}<button type="button" class="btn" style="width:100%" data-act="work" ${why ? 'disabled' : ''}>${L('Work a shift', '開工')}<small>+${usd(E.workPay(s, E.dayWage(s, E.shiftPay(s))))}${E.tired(s) ? L(' (tired: 20% less)', '（攰，少兩成）') : ''}</small></button>`;
   };
   let viewing = null; // the home opened on the property site
-  const KIND = { food: () => L('Food and drinks', '食飯飲嘢'), fund: () => L('Portfolio', '投資組合'), trade: () => L('Stocks, bought and sold', '買賣股票'), plan: () => L('Put into ', '存入'), back: () => L('Back from ', '到期：'), let: () => L('Rent from ', '租客交租：'), rent: () => L('Rent', '交租'), power: () => L('Electricity', '電費'), tax: () => L('Wealth tax', '富豪稅'), loan: () => L('Home loan', '供樓／還樓債'), ride: () => L('Cars and motorcycles', '車同電單車'), home: () => L('Home', '樓宇買賣'), cafe: () => L('Cafe shift', '茶餐廳人工'), desk: () => L('Bank pay', '銀行人工'), test: () => L('Bank test fee', '銀行考試費'), debt: () => L('Debt paid back', '還債'), skill: () => L('Skill upgrade', '升級能力'), mission: () => L('Mission rewards', '任務獎金'), event: () => L('Things that happened', '突發事'), other: () => L('Other', '其他') };
+  const KIND = { food: () => L('Food and drinks', '食飯飲嘢'), fund: () => L('Portfolio', '投資組合'), trade: () => L('Stocks, bought and sold', '買賣股票'), plan: () => L('Put into ', '存入'), back: () => L('Back from ', '到期：'), let: () => L('Rent from ', '租客交租：'), rent: () => L('Rent', '交租'), power: () => L('Electricity', '電費'), tax: () => L('Wealth tax', '富豪稅'), loan: () => L('Home loan', '供樓／還樓債'), ride: () => L('Cars and motorcycles', '車同電單車'), home: () => L('Home', '樓宇買賣'), cafe: () => L('Cafe shift', '茶餐廳人工'), desk: () => L('Bank pay', '銀行人工'), test: () => L('Bank test fee', '銀行考試費'), debt: () => L('Debt paid back', '還債'), skill: () => L('Skill upgrade', '升級能力'), mission: () => L('Mission rewards', '任務獎金'), event: () => L('Things that happened', '突發事'), gig: () => L('Odd jobs while away', '離線做嘢'), other: () => L('Other', '其他') };
   const bookName = b => (b.k === 'let' && !b.x ? L('Rent from tenants', '租客交租') : KIND[b.k]()) + (b.x && b.k !== 'home' ? C.plans.some(p => p.id === b.x) ? planName(b.x) : homeName(b.x) : '');
+  /* Away in real life: what you did meanwhile. In order, so none comes back before all have been seen. */
+  const GIGS = [
+    ["You folded 300 paper boxes for a cake shop.", "你幫餅店摺咗三百個紙盒。"],
+    ["You threaded beads for a jewellery stall. Two rolled under the sofa.", "你幫飾物檔穿珠仔。有兩粒轆咗入梳化底。"],
+    ["You stuffed envelopes for a lawyer. You did not read them. Mostly.", "你幫律師入信封。你冇睇內容。基本上冇。"],
+    ["You walked six dogs. One of them walked you.", "你放咗六隻狗。其中一隻係佢放你。"],
+    ["You gave out leaflets at the station. People took them to be kind.", "你喺車站派傳單。人哋係可憐你先攞。"],
+    ["You knitted three scarves and sold two. You kept the ugly one.", "你織咗三條頸巾，賣咗兩條。最醜嗰條自己留。"],
+    ["You dressed up as a giant fish ball. Children cried. You were paid.", "你扮咗成日大魚蛋。小朋友喊晒，但係有錢收。"],
+    ["You washed cups at the BRD Cafe. 412 of them.", "你喺 BRD 茶餐廳洗杯。洗咗 412 隻。"],
+    ["You queued for new shoes for somebody else.", "你幫人排隊買波鞋。"],
+    ["You helped a neighbour set up a printer. It took all the hours.", "你幫鄰居裝打印機。所有時間都用咗喺度。"],
+    ["You painted a fence. The birds have already reviewed it.", "你油咗道圍欄。啲雀已經俾咗評語。"],
+    ["You glued eyes on 500 toy bears.", "你幫五百隻公仔熊黐眼。"],
+    ["You fed a cat for a week's holiday. The cat did not say thank you.", "主人去旅行，你幫手餵貓。隻貓冇講多謝。"],
+    ["You collected cardboard and sold it by weight.", "你執紙皮，秤重賣咗。"],
+    ["You typed up an old man's life story. Chapter 1 is about soup.", "你幫伯伯打自傳。第一章講飲湯。"],
+    ["You wrapped presents in a shopping mall. You ran out of tape twice.", "你喺商場包禮物。膠紙用晒兩次。"],
+    ["You delivered newspapers. Nobody reads them, but they pay.", "你派報紙。冇人睇，但有人俾錢。"],
+    ["You tested a mattress for a shop. Hardest job so far.", "你幫舖頭試床褥。至今最辛苦嘅工。"],
+    ["You peeled garlic for a restaurant. You smell like success.", "你幫酒樓剝蒜頭。成身都係成功嘅味道。"],
+    ["You clapped in the audience of a TV show.", "你去電視台做觀眾，負責拍手。"],
+    ["You sewed buttons back on 60 shirts.", "你幫六十件恤衫釘返鈕。"],
+    ["You minded a flower stall. You are allergic to flowers.", "你幫手睇花檔。原來你對花敏感。"],
+    ["You wrote other people's birthday cards. You cried at one.", "你幫人寫生日卡。有一張寫到喊。"],
+    ["You taught an auntie how to send stickers. She has not stopped.", "你教姨姨發貼圖。佢而家停唔到手。"]
+  ];
+  const RICHGIGS = [
+    ["You gave a speech about waking up early. You had slept until noon.", "你去演講，講早起嘅好處。嗰日你瞓到十二點。"],
+    ["You sat on a company board. You said \"interesting\" four times.", "你去做董事開會。講咗四次「幾有意思」。"],
+    ["You cut a ribbon at a new hotel. They let you keep the scissors.", "你幫新酒店剪綵。把鉸剪送咗俾你。"],
+    ["A magazine rented your living room for photos.", "有雜誌租你個客廳影相。"],
+    ["You judged a cake contest. You ate everything.", "你做蛋糕比賽評判。全部食晒。"],
+    ["You advised a start-up. Your advice was to stop.", "你幫初創公司做顧問。你嘅意見係收手。"],
+    ["You sold your signature on 200 photos.", "你簽咗二百張相，賣晒。"],
+    ["You let a film crew borrow your doorbell.", "有劇組問你借門鐘拍戲。"],
+    ["You rented your parking space to a man with two boats.", "你將車位租俾一個有兩隻船嘅人。"],
+    ["You played golf with a client. You lost on purpose. Probably.", "你陪客打高爾夫。你係特登輸嘅。應該係。"],
+    ["You were the voice of a lift. \"Doors closing.\"", "你幫部𨋢錄音：「請勿靠近車門。」"],
+    ["You looked at a painting and nodded. The gallery paid you for the nod.", "你望住幅畫點頭。畫廊俾錢買你呢個點頭。"],
+    ["You wrote a book called 'Be Rich'. It has nine pages.", "你出咗本書叫《要有錢》。得九頁。"],
+    ["You taught a class for young traders. Lesson one: sleep.", "你教後生仔炒股。第一課：瞓覺。"],
+    ["You lent your name to a noodle shop. The noodles are fine.", "你借個名俾間麵舖用。啲麵都算食得。"],
+    ["You had lunch with a billionaire. He forgot his wallet, then paid you back double.", "你同億萬富豪食飯。對方唔記得帶銀包，之後雙倍還返俾你。"]
+  ];
+  const offTime = h => { const m = Math.floor(h * 60), d = Math.floor(m / 1440), q = Math.floor(m % 1440 / 60), r = m % 60; return d ? L(`${d} day${d > 1 ? 's' : ''}${q ? ` ${q} h` : ''}`, `${d} 日${q ? ` ${q} 小時` : ''}`) : q ? L(`${q} h ${r} min`, `${q} 小時${r ? ` ${r} 分鐘` : ''}`) : L(`${r} min`, `${r} 分鐘`); };
+  let backBusy = false;
+  async function welcome() { // paid only after the online copy was looked at, so it never looks like a second run
+    if (backBusy || document.hidden || !s) return; backBusy = true;
+    try { if (sync) await sync.start(); } catch (e) { /* offline: this device's own time counts */ }
+    backBusy = false; if (leaving || document.hidden || (sync && sync.state === 'choose')) return;
+    const r = E.comeBack(s, Date.now()); save(); if (!r) return;
+    const list = r.rich ? RICHGIGS : GIGS; draw();
+    show({ html: `<p class="who">${L('WELCOME BACK', '歡迎返嚟')}</p><h2>${L(`You were away for ${offTime(r.hours)}`, `你走開咗 ${offTime(r.hours)}`)}</h2><p>${L(...list[r.line % list.length])}</p><p class="offpay num"><b class="up">+${usd(r.cash)}</b></p><div class="offbar"><i style="width:${Math.max(2, r.part * 100)}%"></i></div><p class="soft num">${r.full ? L(`Full: ${E.T.offRate * 100}% of what you own. It stops after ${E.T.offHours} hours.`, `滿咗：身家嘅 ${E.T.offRate * 100}%。過咗 ${E.T.offHours} 小時就唔會再加。`) : L(`${E.T.offHours} hours away earns ${E.T.offRate * 100}% of what you own. That is the most.`, `走開夠 ${E.T.offHours} 小時，賺身家嘅 ${E.T.offRate * 100}%，最多係咁。`)}</p><button class="btn go" data-act="close-pop">${L('Take it', '收錢')}</button>` });
+  }
   let paper = null; // the month being read. Nothing chosen: this month
   const bankSheet = () => { // one page a month, all the way back to day 1. Bought and sold are already added together
     const now = E.monthOf(s.day), m = paper === null ? now : Math.min(now, paper), x = E.statement(s, m), days = L(`Day ${x.first} to ${x.last}`, `第 ${x.first} 至 ${x.last} 日`);
@@ -2019,4 +2075,8 @@
   const arrive = () => { if (!/^#s=./.test(location.hash)) return; const c = location.hash; history.replaceState(null, '', location.pathname + location.search); dropQueue(); if (pop.open) pop.close(); fromCode(c).then(askLoad); };
   window.addEventListener('hashchange', arrive); arrive();
   startAccount();
+  welcome();
+  let touched = Date.now();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) welcome(); });
+  document.addEventListener('pointerdown', () => { const now = Date.now(); if (now - touched > E.T.offMin * 36e5) welcome(); touched = now; }, true); // left open and not touched counts as away too
 })();
