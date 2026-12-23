@@ -629,6 +629,12 @@ body.pc .skins { padding: 0; background: none; } body.pc #sheet:has(> .web) { wi
 /* the counter at the lab */
 .gear { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 4px 12px; margin: 10px 0; padding: 12px; border: 1px solid var(--line); text-align: left; } .gear > svg { width: 56px; height: 56px; padding: 4px; background: #dff3fb; border-radius: 8px; } .gear p { margin: 2px 0; } .gear .do { grid-column: 1 / -1; } .gear .btn { width: 100%; margin-top: 6px; } .gear .three { margin: 6px 0 0; } .gear .three .btn { padding: 8px 4px; }
 .choices .mist { border-color: #6a5bd0; }
+/* A way out you can always see: a real button in the top right corner. */
+#sheet :is(.abar, .tbar, .head) .x { min-height: 44px; min-width: 0; padding: 0 12px; border: 1.5px solid currentColor; color: var(--ink); font-weight: 700; font-size: 15px; text-align: center; white-space: nowrap; } #sheet .tbar .x { min-height: 36px; padding: 0 8px; color: #fff; } .abar .x i { font-style: normal; } #sheet :is(.abar, .tbar, .head) .x:hover { background: var(--glow); color: var(--sys); border-color: var(--glow); }
+.app .abar { position: sticky; top: 0; z-index: 6; background: var(--d0); margin: 0 -12px; padding: 0 12px; } .abar .acash { margin-left: 14px; padding-left: 14px; border-left: 1px solid var(--line); }
+@media (max-width: 699px) { .abar .who2, .abar .glm + span small { display: none; } .abar .acash { margin-left: 0; padding-left: 10px; } .abar .acash b { font-size: 15px; letter-spacing: 0; } .abar .acash + .who2 + .x { margin-left: auto; } }
+/* The index bet: up is green, down is red, and the slider follows. */
+[data-act="idx-dir"][aria-pressed="true"] { background: var(--up); color: var(--card); box-shadow: none; } [data-act="idx-dir"][data-k="-1"][aria-pressed="true"] { background: var(--down); } .two:has([data-act="idx-dir"][data-k="-1"][aria-pressed="true"]) ~ .amount { --side: var(--down); --reach: #eab0b8; }
 /* The parts of the page. On a phone one long column, in the order money, picture, news, missions, chart. */
 #left, #right, #stage { display: contents; }
 body:is(.home, .map, .shop) main { display: flex; flex-direction: column; } body:not(.pc) #stats { order: -4; } body:not(.pc) :is(#room, #town, #shop) { order: -3; } body:not(.pc) #feed { order: -2; } body:not(.pc) #daily { order: -1; }
