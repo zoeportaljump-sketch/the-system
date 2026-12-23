@@ -347,7 +347,44 @@ const SG_CONTENT = {
     { id: 'ferry', rich: 40, text: 'A retired banker sits next to you on the ferry. "Ask me one thing."', choices: [
       { label: 'Ask about Zapp', out: [{ w: 1, text: '"They just hired a very good engineer." ZAP will probably rise.', tip: { ZAP: 0.78 } }] },
       { label: 'Ask about Glimmer Labs', out: [{ w: 1, text: '"I would not be in there today." GLM will probably fall.', tip: { GLM: 0.22 } }] },
-      { label: 'Ask how to be happy', out: [{ w: 1, text: 'He thinks until the last stop.' }] }] }
+      { label: 'Ask how to be happy', out: [{ w: 1, text: 'He thinks until the last stop.' }] }] },
+
+    // These change your credit rating (credit = points). probe: only at the bank, when your rating is low.
+    { id: 'surety', rich: 4, text: 'Your cousin needs a loan. The bank wants a second name on the paper. Yours.', choices: [
+      { label: 'Sign it', out: [{ w: 5, text: 'The cousin pays every month. The bank likes you both.', credit: 6 }, { w: 5, text: 'The cousin moved. The bank did not. It calls you now.', credit: -12, cash: -60 }] },
+      { label: 'Say no, and buy lunch: -${10}', need: 10, out: [{ w: 1, text: 'A good lunch. Still cousins.', cash: -10 }] }] },
+    { id: 'mule', rich: 4, text: 'A stranger pays ${150} if some money may "pass through" your account. Just once.', choices: [
+      { label: 'Let it pass: +${150}', out: [{ w: 3, text: 'It passed. So did your sleep.', cash: 150, credit: -8 }, { w: 7, text: 'The bank noticed at once. It writes this down in red.', cash: 150, credit: -20 }] },
+      { label: 'Report it to the bank', out: [{ w: 1, text: 'The bank thanks you with a pen, and a better file.', credit: 6 }] }] },
+    { id: 'oldcard', rich: 4, text: 'A letter about a credit card you forgot. You owe ${12}, and seven years of letters.', choices: [
+      { label: 'Pay it now: -${20}', need: 20, out: [{ w: 1, text: 'Paid. The letters stop. You almost miss them.', cash: -20, credit: 5 }] },
+      { label: 'Throw it away', out: [{ w: 7, text: 'The next letter is red.', credit: -9 }, { w: 3, text: 'Nothing happens. The dustman knows, though.' }] },
+      { label: 'Say it is not yours', tongue: 2, out: [{ w: 1, text: 'They believe you, and say sorry for the seven years.', credit: 2 }] }] },
+    { id: 'income', rich: 4, text: 'The bank updates your file. "What do you earn? Roughly."', choices: [
+      { label: 'Tell the truth', out: [{ w: 1, text: 'They look surprised. Then they stamp it.', credit: 5 }] },
+      { label: 'Make it a bit bigger', out: [{ w: 5, text: 'Nobody checks. You get a better file.', credit: 8 }, { w: 5, text: 'Somebody checks. The word on your file is "fraud?"', credit: -16 }] }] },
+    { id: 'sofa', rich: 4, text: 'A shop sells a sofa for ${90}. "Take it today, pay in 48 small parts."', choices: [
+      { label: 'Pay it all: -${90}', need: 90, out: [{ w: 1, text: 'You own a sofa. The shop has never seen this before.', cash: -90, credit: 5 }] },
+      { label: 'Take the 48 parts', out: [{ w: 5, text: 'You forget part nine. The bank does not.', credit: -7 }, { w: 5, text: 'You pay all 48 on time.', cash: -100, credit: 3 }] },
+      { label: 'Stay on the floor', out: [{ w: 1, text: 'The floor needs no loan.' }] }] },
+    { id: 'probe', own: true, text: 'Two people from Compliance stand at the bank\'s door. "Your rating is low. Is this fraud?"', choices: [
+      { label: 'Open all your books', out: [{ w: 7, text: 'Two days of questions, no work. Then they say sorry.', credit: 10, ban: 2 }, { w: 3, text: 'They find a noodle receipt you called "research". A fine.', cash: -80, credit: 3, ban: 1 }] },
+      { label: 'Pay the fine: -${150}', need: 150, out: [{ w: 1, text: 'Paid. You go back to your desk. People look.', cash: -150, credit: 4 }] },
+      { label: 'Go to court (may cost ${250})', need: 250, out: [{ w: 6, text: 'You win. The judge asks for stock tips.', credit: 14 }, { w: 4, text: 'You lose. Three days without work, and a bill.', cash: -250, credit: -5, ban: 3 }] },
+      { label: 'Say you never saw them', out: [{ w: 4, text: 'It works. Nobody knows how.' }, { w: 6, text: 'They have a photo of you waving. Three days without work.', credit: -10, ban: 3 }] }] }
+  ],
+  /* "Failed experiment": Glimmer Labs sells what went wrong. Eight things are on the box with their real chances, the ninth is a question mark.
+     p adds up to 100. odd = what can hide behind the question mark. */
+  lab: [
+    { id: 'zap', p: 16, name: 'Energy +40' }, { id: 'joy', p: 13, name: 'Spirit +40' }, { id: 'full', p: 13, name: 'Full stomach' }, { id: 'odds', p: 12, name: 'See the real odds today' },
+    { id: 'odd', p: 12, name: '???' }, { id: 'back', p: 10, name: 'Three times your money back' }, { id: 'fit', p: 10, name: 'Fitness +3' }, { id: 'sick', p: 8, name: 'Sick: energy -40' }, { id: 'bill', p: 6, name: 'Pay again: you broke it' }
+  ],
+  odd: [
+    { id: 'bug', name: 'Butterfly', text: 'You are a butterfly for a day. You cannot press Buy with wings.', lock: true },
+    { id: 'ghost', name: 'Invisible', text: 'You are fully invisible. The market cannot see your orders either. No trading today.', lock: true },
+    { id: 'tiny', name: 'Ten centimetres tall', text: 'You are ten centimetres tall. One grain of rice and you are full.' },
+    { id: 'glow', name: 'You glow', text: 'You glow in the dark. Everybody smiles at you. Spirit is full.' },
+    { id: 'twin', name: 'Two of you', text: 'There are two of you today. The other one did all your swimming and playing. All traits +2.' }
   ],
 
   /* TEST DATA. Fictional posts, simulated viewers.
