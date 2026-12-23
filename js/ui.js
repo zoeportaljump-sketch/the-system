@@ -398,11 +398,11 @@
       b: () => labTalk('ball', L('BALL ROOM', '水晶球房'), [L('"It is always right. It just hates drama."', '「佢次次都啱。不過佢好憎大場面。」'), L('"I asked it about lunch. It said noodles. It was noodles."', '「我問佢晏晝食咩，佢話麵。真係麵。」')]),
       m: () => labTalk('spray', L('MEMORY ROOM', '記憶房'), [L('"Hello! Who are you? Hello! Who are you?"', '「你好！你係邊位？你好！你係邊位？」'), L('"We tested it on the boss. He thinks he works here."', '「我哋喺老細度試過。佢以為自己喺度打工。」')]) },
     zap: { words: () => ({ a: L('Motorcycles', '電單車'), b: L('Cars', '汽車'), door: L('Leave', '出街') }), a: () => { sure = ''; openWith(() => rideSheet('two')); }, b: () => { sure = ''; openWith(() => rideSheet('car')); } },
-    agent: { words: () => ({ a: L('Model flat', '示範單位'), b: L('Agent', '經紀'), door: L('Leave', '出街') }), a: () => { viewing = null; openWith(agentSheet); },
-      b: () => say(L('THE AGENT', '經紀'), s.home ? [L('"Best customer I ever had. The only one, too."', '「你係我最好嘅客。亦都係唯一一個。」')] : [
+    agent: { words: () => ({ a: L('Model flat', '示範單位'), b: L('Agent', '經紀'), door: L('Leave', '出街') }), a: () => { viewing = null; dealing = false; openWith(agentSheet); },
+      b: () => say(L('THE AGENT', '經紀'), s.home ? [L('"Best customer I ever had. The only one, too."', '「你係我最好嘅客。亦都係唯一一個。」'), L('"Buying or selling? Every paper goes through my hands. I washed them."', '「買定賣？所有文件都要經我手。我洗咗手㗎。」')] : [
         L('"Rent goes up every week. The price on that model does not."', '「租金個個禮拜加，嗰個單位個價就唔會。」'),
         L('"Pay a part now and the rest every day. Just do not fall behind."', '「俾首期就搬得入去，之後日日供。千祈唔好拖。」'),
-        L('"Big window. You can watch other people pay rent."', '「大窗嚟㗎，可以望住人哋交租。」')], `<button class="btn" data-act="to-site">${L('Show me homes', '睇樓盤')}</button>`) }
+        L('"Big window. You can watch other people pay rent."', '「大窗嚟㗎，可以望住人哋交租。」')], `<button class="btn" data-act="to-site">${s.lets.length ? L('Buy or sell a home', '買樓或者賣樓') : L('Buy a home', '買樓')}</button>`) }
   };
   let shopAt = 'cafe';
   /* The sell side: your own company. coSheet is the listing desk, buyerSheet the people who want your shares. */
@@ -702,7 +702,7 @@
       if (m.id === 'lab') x = L('Trader rank, or Market Instinct 3', '升職，或者市場直覺 3 級');
       if (m.id === 'chair') x = L(`Rank of ${C.desk.ranks[2]}, or Silver Tongue 3`, `升到「${tr(C.desk.ranks[2])}」，或者口才 3 級`);
       if (m.id === 'rank') x = s.job ? L('End a bank day in the top 10 of 100', '銀行一日收市排頭 10 名') : L('Work at the bank first', '要先入到銀行做');
-      if (m.id === 'key') x = L('Flats shop: a down payment is enough', '去地產舖，俾首期就得');
+      if (m.id === 'key') x = L('See the agent at the flats shop: a down payment is enough', '去地產舖搵經紀，俾首期就得');
       if (m.id === 'free') x = s.mort ? L('Left: ', '仲欠：') + usd(s.mort.loan) : L('Buy a home first', '要先買樓');
       if (m.id === 'p100') x = L('Profit so far: ', '暫時賺蝕：') + signed(s.stats.trading);
       if (m.id === 'streak') x = L('Days in a row: ', '連續日數：') + Math.min(3, s.stats.streak) + ' / 3';
@@ -1494,6 +1494,7 @@
       ${answerBtn()}<button type="button" class="btn" style="width:100%" data-act="work" ${why ? 'disabled' : ''}>${L('Work a shift', '開工')}<small>+${usd(E.workPay(s, E.dayWage(s, E.shiftPay(s))))}${E.tired(s) ? L(' (tired: 20% less)', '（攰，少兩成）') : ''}</small></button>`;
   };
   let viewing = null; // the home opened on the property site
+  let dealing = false; // you sit with the agent. Only the agent buys and sells homes, everywhere else you just look
   const KIND = { food: () => L('Food and drinks', '食飯飲嘢'), fund: () => L('Portfolio', '投資組合'), trade: () => L('Stocks, bought and sold', '買賣股票'), plan: () => L('Put into ', '存入'), back: () => L('Back from ', '到期：'), let: () => L('Rent from ', '租客交租：'), rent: () => L('Rent', '交租'), power: () => L('Electricity', '電費'), tax: () => L('Wealth tax', '富豪稅'), loan: () => L('Home loan', '供樓／還樓債'), ride: () => L('Cars and motorcycles', '車同電單車'), home: () => L('Home', '樓宇買賣'), cafe: () => L('Cafe shift', '茶餐廳人工'), desk: () => L('Bank pay', '銀行人工'), test: () => L('Bank test fee', '銀行考試費'), tip: () => L('Paid on the phone', '打電話搵人幫手'), lab: () => L('Failed experiments', '實驗失敗品'), co: () => L('Your company', '自己間公司'), debt: () => L('Debt paid back', '還債'), skill: () => L('Skill upgrade', '升級能力'), mission: () => L('Mission rewards', '任務獎金'), event: () => L('Things that happened', '突發事'), gig: () => L('Odd jobs while away', '離線做嘢'), other: () => L('Other', '其他') };
   const bookName = b => (b.k === 'let' && !b.x ? L('Rent from tenants', '租客交租') : KIND[b.k]()) + (b.x && b.k !== 'home' ? C.plans.some(p => p.id === b.x) ? planName(b.x) : homeName(b.x) : '');
   /* Away in real life: what you did meanwhile. In order, so none comes back before all have been seen. */
@@ -1568,7 +1569,8 @@
       ${m === now && s.phase === 'free' ? creditCard() : ''}
       ${dates.length ? `<details class="daily"><summary>${L('Cash in and out, day by day', '逐日睇現金出入')}</summary>${dates.map(d => `<h3>${L('Day ' + d, '第 ' + d + ' 日')}</h3><ul class="running num">${list.filter(b => b.d === d).map(b => `<li><span>${bookName(b)}</span>${amount(b.n)}</li>`).join('')}</ul>`).join('')}</details>` : ''}`, L('my-bank / statement', '我的銀行 / 結單'));
   };
-  const site = (inner, url = L('nest-finder / homes', '搵屋網 / 放盤')) => { const k = view === 'pc' && !onPhone && Object.keys(WEB).find(x => url.startsWith(WEB[x][0]) || url.startsWith(WEB[x][1])); return k ? `<div class="web">${chrome(k, L(url.split(' / ')[1] || '', ''))}<div class="site">${inner}</div></div>` : `<div class="site"><div class="url"><i></i><i></i><i></i><span>${url}</span><button type="button" data-act="close-sheet">${L('Close', '關閉')}</button></div>${inner}</div>`; };
+  const site = (...a) => sitePage(...a);
+  const sitePage = (inner, url = L('nest-finder / homes', '搵屋網 / 放盤')) => { const k = view === 'pc' && !onPhone && Object.keys(WEB).find(x => url.startsWith(WEB[x][0]) || url.startsWith(WEB[x][1])); return k ? `<div class="web">${chrome(k, L(url.split(' / ')[1] || '', ''))}<div class="site">${inner}</div></div>` : `<div class="site"><div class="url"><i></i><i></i><i></i><span>${url}</span><button type="button" data-act="close-sheet">${L('Close', '關閉')}</button></div>${inner}</div>`; };
   // What each home gives you, best thing first
   const PERKS = {
     walkup: () => [[L('Your own home', '自己嘅屋'), L('no landlord ever again', '以後唔使再交租俾業主')], [L('Kitchen and bath', '廚房同浴缸'), L('good food trains Fitness, a bath trains Calm', '食好啲練體能，浸浴練定力')]],
@@ -1611,18 +1613,20 @@
   const agentSheet = () => {
     const value = E.homeValue(s), worse = x => x.price * 100 < value;
     const tag = x => s.home === x.id ? L('Yours', '你屋企') : s.lets.includes(x.id) ? L('Rented out', '放緊租') : worse(x) ? L('Buy to rent out', '可以買嚟放租') : L('For sale', '放售中');
-    if (!viewing) return site(`<h2>${L('Find your nest', '搵返個竇')}</h2><p class="soft num">${L('No agent fee. Pay a part now, the rest every day. You have ', '免佣。俾首期先，之後日日供。你有 ')}${usd(s.cash)}${L('.', '。')}</p><div class="homes">` + C.homes.map(x => `
-      <button type="button" class="listing" data-act="home-view" data-id="${x.id}"><span class="pic">${Room.picture(lookOf(x.id))}<em>${tag(x)}</em></span>${star(x.id)}<span class="info"><b>${tr(x.name)}</b><b class="num">${usd(x.price * 100)}</b><small class="soft num">${E.canLet(s, x.id) ? L(`Rent +${usd(E.letPay(s, x.id))} a day`, `每日收租 +${usd(E.letPay(s, x.id))}`) : x.price * 100 <= value ? '&nbsp;' : L(`From ${usd(E.homeTerms(s, x.id).least)} now`, `首期 ${usd(E.homeTerms(s, x.id).least)} 起`)}</small></span><span class="tags">${PERKS[x.id]().slice(0, 3).map(k => `<i>${k[0]}</i>`).join('')}</span></button>`).join('') + '</div>' + (s.mort ? `<h2 style="margin-top:18px">${L('Pay back your home loan', '還樓債')}</h2>` + loanCard() : ''));
+    const shop = view === 'shop' && shopAt === 'agent', site = (html, dir) => sitePage(html, !shop ? dir : dealing ? L('agent / deals', '經紀 / 買賣') : L('flats shop / model flat', '地產舖 / 示範單位'));
+    const ask = dealing ? '' : `<button type="button" class="btn" style="width:100%;margin-top:12px" data-act="see-agent">${s.lets.length ? L('See the agent to buy or sell', '搵經紀買樓或者賣樓') : L('See the agent to buy', '搵經紀買樓')}</button>`;
+    if (!viewing) return site(`<h2>${L('Find your nest', '搵返個竇')}</h2><p class="soft num">${dealing ? L('No agent fee. Pay a part now, the rest every day. You have ', '免佣。俾首期先，之後日日供。你有 ') : L('Just looking here. Only the agent at the flats shop can buy or sell for you. You have ', '呢度淨係睇樓。買賣要去地產舖搵經紀。你有 ')}${usd(s.cash)}${L('.', '。')}</p><div class="homes">` + C.homes.map(x => `
+      <button type="button" class="listing" data-act="home-view" data-id="${x.id}"><span class="pic">${Room.picture(lookOf(x.id))}<em>${tag(x)}</em></span>${star(x.id)}<span class="info"><b>${tr(x.name)}</b><b class="num">${usd(x.price * 100)}</b><small class="soft num">${E.canLet(s, x.id) ? L(`Rent +${usd(E.letPay(s, x.id))} a day`, `每日收租 +${usd(E.letPay(s, x.id))}`) : x.price * 100 <= value ? '&nbsp;' : L(`From ${usd(E.homeTerms(s, x.id).least)} now`, `首期 ${usd(E.homeTerms(s, x.id).least)} 起`)}</small></span><span class="tags">${PERKS[x.id]().slice(0, 3).map(k => `<i>${k[0]}</i>`).join('')}</span></button>`).join('') + '</div>' + (s.mort ? `<h2 style="margin-top:18px">${L('Pay back your home loan', '還樓債')}</h2>` + loanCard() : '') + ask);
     const x = C.homes.find(k => k.id === viewing), top = `<button type="button" class="back" data-act="home-view" data-id="">${L('← All homes', '← 所有樓盤')}</button><div class="pic big">${Room.picture(lookOf(x.id))}</div>
       <div class="info"><h2>${tr(x.name)}</h2><b class="num">${usd(x.price * 100)}</b></div>${star(x.id)}<p>${tr(x.text)}</p>${commute(x.id)}<ul class="perks num">${[...PERKS[x.id](), ...(x.id === 'peak' ? [] : [perkOut(x)]), ...([[L(`Electricity ${usd(E.powerBill(s, x.id))}`, `電費 ${usd(E.powerBill(s, x.id))}`), L(`Every ${E.T.powerEvery} days, on top of your other homes.`, `每 ${E.T.powerEvery} 日交一次，同你其他屋加埋計。`)]])].map(k => `<li><b>${k[0]}</b><span>${k[1]}</span></li>`).join('')}</ul>`;
     if (s.home === x.id) return site(top + (s.mort ? loanCard() : `<p>${L('You live here. It is all yours.', '你而家住緊呢間。已經供晒。')}</p><p class="num">${L(`Buy a bigger home and you can keep this one. Tenants pay ${usd(E.letRent(x.id))} every day.`, `買間大啲嘅，呢間可以留低放租。租客日日交 ${usd(E.letRent(x.id))}。`)}</p>`));
-    if (s.lets.includes(x.id)) return site(top + `<div class="terms num"><span>${L('Rent every day', '每日收租')}<b class="up">+${usd(E.letPay(s, x.id))}</b></span><span>${L('Tomorrow', '聽日')}<b>${L('comes by itself', '自動入帳')}</b></span></div><button type="button" class="btn line2" style="width:100%" data-act="sell-let" data-id="${x.id}">${L('Sell this home', '賣咗呢間')}<small class="num">+${usd(x.price * 100)}</small></button>`);
+    if (s.lets.includes(x.id)) return site(top + `<div class="terms num"><span>${L('Rent every day', '每日收租')}<b class="up">+${usd(E.letPay(s, x.id))}</b></span><span>${L('Tomorrow', '聽日')}<b>${L('comes by itself', '自動入帳')}</b></span></div>` + (ask || `<button type="button" class="btn line2" style="width:100%" data-act="sell-let" data-id="${x.id}">${L('Sell this home', '賣咗呢間')}<small class="num">+${usd(x.price * 100)}</small></button>`));
     if (E.canLet(s, x.id)) { const price = x.price * 100, gap = price - s.cash; return site(top + `<p style="margin-bottom:6px"><b>${L('Buy it to rent it out', '買嚟放租')}</b></p><p>${L('You keep living in your own home. A tenant moves in here and pays you every day.', '你繼續住而家嗰間。呢間即刻有租客，日日交租畀你。')}</p>
       <div class="terms num"><span>${L('Rent every day', '每日收租')}<b class="up">+${usd(E.letPay(s, x.id))}</b></span><span>${L('Paid back after', '幾耐回本')}<b>${L(`${Math.ceil(price / E.letPay(s, x.id))} days`, `${Math.ceil(price / E.letPay(s, x.id))} 日`)}</b></span></div>
-      <p class="soft num">${gap > 0 ? L(`You need ${usd(gap + 99)} more in cash. Stocks do not count.`, `仲差 ${usd(gap + 99)} 現金。股票唔計。`) : L('Paid all at once, no loan. You can sell it for the same price any day.', '要一次過俾，冇得供。隨時可以原價賣返。')}</p>
-      <button type="button" class="btn" style="width:100%" data-act="buy-let" data-id="${x.id}" ${gap > 0 || s.debt ? 'disabled' : ''}>${L('Buy and rent it out', '買嚟放租')}<small class="num">${usd(price)}</small></button>`); }
+      <p class="soft num">${gap > 0 ? L(`You need ${usd(gap + 99)} more in cash. Stocks do not count.`, `仲差 ${usd(gap + 99)} 現金。股票唔計。`) : L('Paid all at once, no loan. You can sell it for the same price any day.', '要一次過俾，冇得供。隨時可以原價賣返。')}</p>` + (ask || `<button type="button" class="btn" style="width:100%" data-act="buy-let" data-id="${x.id}" ${gap > 0 || s.debt ? 'disabled' : ''}>${L('Buy and rent it out', '買嚟放租')}<small class="num">${usd(price)}</small></button>`)); }
     const canKeep = !!s.home && !s.mort, stay = canKeep && keepOld;
     const o = E.homeTerms(s, x.id, undefined, stay), sums = { least: o.least, half: Math.round((o.least + o.cost) / 200) * 100, cost: o.cost }, pay = sums[part1], t = E.homeTerms(s, x.id, pay, stay), short = pay - s.cash, open = s.phase === 'free' && !s.debt;
+    if (!dealing) { const l = E.homeTerms(s, x.id); return site(top + `<div class="terms num"><span>${L('Pay now, at least', '最少首期')}<b>${usd(l.least)}</b></span><span>${L('Every day', '每日供')}<b>${usd(l.each)}</b></span><span>${L('Interest a week', '每星期利息')}<b>${weekRate(l.rate)}</b></span></div>${ask}${l.loan ? saveTip(l.loan, l.rate, x.id, l.least) : ''}`); }
     const pickBtn = (k, w) => `<button type="button" class="btn line2" data-act="home-part" data-k="${k}" aria-pressed="${part1 === k}">${w}<small class="num">${usd(sums[k])}</small></button>`;
     const note = !open ? tr('Clear the debt first.') : short > 0 ? L(`You need ${usd(short + 99)} more in cash. Stocks do not count.`, `仲差 ${usd(short + 99)} 現金。股票唔計。`) : L(`You keep ${usd(-short)} in cash.`, `之後仲有 ${usd(-short)} 現金。`);
     const oldBtn = (k, w, sub) => `<button type="button" class="btn line2" data-act="old-home" data-k="${k}" aria-pressed="${stay === !!k}">${w}<small class="num">${sub}</small></button>`;
@@ -2068,7 +2072,7 @@
     'ride-gift': () => { if (sure !== 'gift') { sure = 'gift'; return reopen(); } rideDone(E.returnGift(s), L('The car is gone. No more bills for it.', '架車退咗，以後唔使再交。')); },
     'ride-sell': d => { if (sure !== d.id) { sure = d.id; return reopen(); } rideDone(E.sellRide(s, d.id), L('Sold: ', '賣咗：') + tr(E.rideOf(d.id).name)); },
     'ride-use': d => rideDone(E.useRide(s, d.id)), 'ride-fix': () => rideDone(E.fixRides(s), L('Paid. Your vehicles are back.', '交咗。啲車揸得返。')),
-    'browse-homes': () => { viewing = null; openWith(agentSheet); },
+    'browse-homes': () => { viewing = null; dealing = false; openWith(agentSheet); },
     'open-lives': () => openWith(livesSheet),
     'to-life': d => { const n = +d.n; if (n === SLOT || !(n >= 1 && n <= LIVES) || !(open('life' + n) || peekLife(n))) return; save(); leaving = true; try { localStorage.setItem('system-game-slot', n); sessionStorage.removeItem(VIEW); } catch (e) { leaving = false; return; } location.reload(); },
     'open-routine': () => { auto = null; openWith(lifeSheet); const x = $('routine'); if (x) sheet.scrollTop += x.getBoundingClientRect().top - sheet.getBoundingClientRect().top - 12; },
@@ -2113,7 +2117,7 @@
       if (d.to === homeSpot()) return goHome();
       if (d.to === 'rent') return toast(L('You used to live here. Someone else pays the rent now.', '你以前住呢度。而家輪到第二個交租。'));
       const flat = C.homes.find(x => x.id === d.to);
-      if (flat) return toast(L(`${flat.name}: ${usd(flat.price * 100)}. Buy it at the flats shop to get in.`, `${homeName(flat.id)}：${usd(flat.price * 100)}。去地產舖買咗先入得。`));
+      if (flat) return toast(L(`${flat.name}: ${usd(flat.price * 100)}. Buy it from the agent at the flats shop to get in.`, `${homeName(flat.id)}：${usd(flat.price * 100)}。去地產舖搵經紀買咗先入得。`));
       if (E.night(s) && d.to !== 'cafe') return toast(L('Closed for the night. Come back in the daytime.', '夜晚閂咗門。聽日日頭再嚟。'));
       if (d.to === 'glm' && s.phase !== 'free') return toast(L('Glimmer Labs sells only to people without debt. Clear it first.', '實驗室唔賣嘢俾爭緊錢嘅人。還清債務先。'));
       if (d.to === 'bank' && s.phase !== 'free') return toast(L('The bank does not serve people in debt. Clear it first.', '銀行唔招呼爭緊錢嘅人。還清債務先。'));
@@ -2134,14 +2138,19 @@
     flash: d => deskGo(E.flashPick(s, d.k)),
     'start-trial': () => { shiftEnd = null; after(E.startTrial(s)); },
     'home-view': d => { viewing = d.id || null; openWith(agentSheet); },
-    'to-site': () => { pop.close(); viewing = null; openWith(agentSheet); },
+    'see-agent': () => { // in the shop: over to the desk. From anywhere else: the way there
+      const there = view === 'shop' && shopAt === 'agent'; if (!there && E.night(s)) return toast(L('The flats shop is closed for the night. Go in the daytime.', '地產舖夜晚閂咗門。聽日日頭先去。'));
+      pop.close(); sheet.close(); if (there) return acts['shop-use']({ to: 'b' });
+      if (view !== 'map') { const from = view === 'shop' ? shopAt : homeSpot(); go('map'); drawRoom(); Town.put(from); } acts.visit({ to: 'agent' });
+    },
+    'to-site': () => { pop.close(); dealing = true; viewing = null; openWith(agentSheet); },
     'old-home': d => { keepOld = !!d.k; draw(); },
-    'buy-let': d => { const r = E.buyLet(s, d.id); after(r, r.ok && L('Yours. The first rent comes tomorrow morning.', '買咗。聽朝開始有租收。')); },
-    'sell-let': d => after(E.sellLet(s, d.id), L('Sold', '賣咗')),
+    'buy-let': d => { if (!dealing) return; const r = E.buyLet(s, d.id); after(r, r.ok && L('Yours. The first rent comes tomorrow morning.', '買咗。聽朝開始有租收。')); },
+    'sell-let': d => dealing && after(E.sellLet(s, d.id), L('Sold', '賣咗')),
     'ask-refi': () => { const html = refiPaper(); if (html) show({ html }); },
     'refinance': () => { const r = E.refinance(s); if (r.ok) stamp(); else pop.close(); after(r, L('Your interest is lower now', '利息平咗喇')); },
     'home-part': d => { part1 = d.k; draw(); },
-    'buy-home': d => { const r = E.buyHome(s, d.id, +d.n, keepOld && !!s.home && !s.mort); if (!r.ok) return toast(r.msg); viewing = null; part1 = 'least'; keepOld = false; sheet.close(); after(r); goHome(); if (s.mort) show({ html: movedIn() }); else paidOff(true); },
+    'buy-home': d => { if (!dealing) return; const r = E.buyHome(s, d.id, +d.n, keepOld && !!s.home && !s.mort); if (!r.ok) return toast(r.msg); viewing = null; part1 = 'least'; keepOld = false; sheet.close(); after(r); goHome(); if (s.mort) show({ html: movedIn() }); else paidOff(true); },
     'pay-loan': d => { const r = E.payLoan(s, +d.n); after(r, L('Paid ', '還咗 ') + usd(+d.n)); if (r.ok) paidOff(true); },
     'answer': () => show({ html: answerPop() }),
     'gear-one': d => { gearAt = d.k; pop.close(); sheet.open ? draw() : openWith(gearSheet); }, 'gear-buy': d => { const r = E.buyGear(s, d.k, d.t); after(r, r.ok && (d.k === 'clock' ? L(`Today is ${E.T.gear.clock.hours} hours longer`, `今日長咗 ${E.T.gear.clock.hours} 個鐘`) : d.k === 'spray' ? L('In your bag', '放咗入袋') : L('The ball has spoken', '水晶球開咗口'))); },
