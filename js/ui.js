@@ -52,10 +52,9 @@
   const saveWords = () => ({ saved: L('Saved online', '進度已經存上網'), waiting: L('Saving soon', '就快存上網'), offline: L('Not saved online. It will try again.', '未存到上網，陣間會再試'), choose: L('Two runs. Pick one.', '有兩局，要揀一局') })[account.state] || '';
   function drawAccount() { const b = $('acct'); b.hidden = !canSign; if (canSign) b.innerHTML = account.user ? `${L('Signed in', '已登入')}<small>${saveWords()}</small>` : `${L('Sign in with Google', '用 Google 登入')}<small>${L('Same progress on your phone and computer', '電話同電腦自動同一個進度')}</small>`; }
   const acctSheet = () => account.user ? head(L('Your account', '你個帳戶'), esc(account.user.name)) + `<p><b>${saveWords()}</b></p>${account.state === 'choose' ? `<button type="button" class="btn" style="width:100%" data-act="acct-choose">${L('Pick one', '揀一局')}</button>` : account.state === 'offline' || account.state === 'waiting' ? `<button type="button" class="btn" style="width:100%" data-act="acct-push">${L('Save now', '即刻存')}</button>` : ''}
-    <p>${L('Sign in with the same Google account on your other device, and you go on from here.', '喺另一部機用同一個 Google 帳戶登入，就會由呢度繼續。')}</p><button type="button" class="btn line2" style="width:100%;margin-top:8px" data-act="acct-out">${L('Sign out', '登出')}</button>
-    <button type="button" class="btn line2" style="width:100%;margin-top:8px" data-act="ask-forget">${L('Delete my online save and account', '刪除網上存檔同帳戶')}</button>`
+    <p>${L('Sign in with the same Google account on your other device, and you go on from here.', '喺另一部機用同一個 Google 帳戶登入，就會由呢度繼續。')}</p><button type="button" class="btn line2" style="width:100%;margin-top:8px" data-act="acct-out">${L('Sign out', '登出')}</button>`
     : head(L('Sign in with Google', '用 Google 登入')) + `<p>${L('Your progress is saved online. Phone and computer follow each other.', '進度會存上網，電話同電腦會自動跟住。')}</p><p class="fine" style="margin:0 0 12px">${L('Google will show a long address ending in supabase.co. That is normal. It is where the game keeps your progress.', '等陣 Google 會顯示一串 supabase.co 網址。正常㗎，係遊戲存進度嘅地方。')}</p><button type="button" class="btn" style="width:100%" data-act="acct-in">${L('Go to Google', '去 Google 登入')}</button>
-    <p class="soft" style="margin-top:12px">${L('Kept online: your game, and the name, email and picture address of your Google account. Only you can open your save. You can delete it all here at any time.', '網上會存：你嘅遊戲進度，同你 Google 帳戶嘅名、電郵同頭像網址。你個存檔淨係你自己開到，隨時可以喺度刪走。')} <a href="privacy.html" target="_blank" rel="noopener">${L('Privacy', '私隱說明')}</a></p>`;
+    <p class="soft" style="margin-top:12px">${L('Kept online: your game, and the name, email and picture address of your Google account. Only you can open your save. You can delete it all in Settings at any time.', '網上會存：你嘅遊戲進度，同你 Google 帳戶嘅名、電郵同頭像網址。你個存檔淨係你自己開到，隨時可以喺「設定」刪走。')} <a href="privacy.html" target="_blank" rel="noopener">${L('Privacy', '私隱說明')}</a></p>`;
   // Two different runs: nothing is touched until you pick
   /* ---------- the top ten. You are on it only after you said yes (s.me.show). ---------- */
   let board = null, boardAt = 0, boardSent = '';
@@ -644,7 +643,7 @@
     $('lang').textContent = L('中', 'EN'); $('lang').setAttribute('aria-label', L('廣東話', 'English')); $('lang').title = L('廣東話', 'English');
     $('dark').title = dark ? L('Light mode', '淺色模式') : L('Dark mode', '深色模式'); $('dark').setAttribute('aria-label', $('dark').title);
     $('dark').innerHTML = dark ? '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4" fill="currentColor"/><path d="M10 1v3M10 16v3M1 10h3M16 10h3M3.600 3.600l2.100 2.100M14.300 14.300l2.100 2.100M3.600 16.400l2.100-2.100M14.300 5.700l2.100-2.100" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' : '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 12.500A7.500 7.500 0 0 1 7.500 3 7.500 7.500 0 1 0 17 12.500z" fill="currentColor"/></svg>';
-    drawAccount(); drawBoard(); $('reset').textContent = L('Reset', '重玩'); $('lives').hidden = TEST; $('lives').textContent = L(`Life ${SLOT}. Switch or start another`, `人生 ${SLOT}：轉或者開新人生`); $('move').textContent = L('Play on another phone or computer', '搬進度去電話或者另一部機');
+    drawAccount(); drawBoard(); $('settings').textContent = L('Settings', '設定'); $('lives').hidden = TEST; $('lives').textContent = L(`Life ${SLOT}. Switch or start another`, `人生 ${SLOT}：轉或者開新人生`); $('move').textContent = L('Play on another phone or computer', '搬進度去電話或者另一部機');
     $('skills').textContent = L('Abilities', '能力');
     drawPhone();
     $('debt').textContent = s.phase === 'free' && !s.debt ? L('Invest', '投資') : L('Debt', '還債');
@@ -673,14 +672,20 @@
     car: '<path d="M7 26l5-11h24l5 11v11h-6v-4H13v4H7z" fill="#fff"/><circle cx="14" cy="28" r="3" fill="#7a3cf0"/><circle cx="34" cy="28" r="3" fill="#7a3cf0"/>',
     cup: '<path d="M14 8h20v13a10 10 0 0 1-20 0zM21 29h6v6h-6zM14 35h20v5H14z" fill="#fff"/><path d="M14 12H7q0 9 9 11M34 12h7q0 9-9 11" fill="none" stroke="#fff" stroke-width="3.500"/>',
     chat: '<path d="M7 10h34v22H23l-9 8v-8H7z" fill="#fff"/><path d="M14 18h20M14 25h13" stroke="#1d9bd1" stroke-width="3"/>',
+    gear: '<path d="M24 6v7M24 35v7M6 24h7M35 24h7M11.300 11.300l5 5M31.700 31.700l5 5M11.300 36.700l5-5M31.700 16.300l5-5" stroke="#fff" stroke-width="5"/><circle cx="24" cy="24" r="9" fill="none" stroke="#fff" stroke-width="6"/>',
     looks: '<circle cx="24" cy="18" r="12" fill="none" stroke="#fff" stroke-width="3.500"/><path d="M24 30v11M17 41h14" stroke="#fff" stroke-width="3.500" stroke-linecap="round"/><path d="M18.500 18c1-4 3-6 6-6.500" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round"/>',
     shirt: '<path d="M17 8l7 4 7-4 11 8-5 8-4-3v19H15V21l-4 3-5-8z" fill="#fff"/>'
   };
   const APPS = () => [
     ...(chatOn ? [['chat', '#1d9bd1', L('Message', '訊息'), 'phone-chat', chatDot()]] : []), ['home', '#1f8a5b', L('Homes', '地產'), 'browse-homes'], ['food', '#e2552b', L('Food', '外賣'), 'phone-food'], ['call', '#2aa84a', L('Calls', '打電話'), 'phone-calls'],
     ['bank', '#2b5fd0', L('My bank', '我的銀行'), 'browse-bank'], ['power', '#ffd93b', L('Electricity', '電費'), 'open-power', !s.power.on], ['rich', '#f2b632', L('Rich list', '富豪榜'), 'phone-rich'],
-    ['car', '#7a3cf0', L('Cars', '買車'), 'browse-rides', s.rides.off], ['cup', '#c8503a', L('Achievements', '成就'), 'open-ach'], ['shirt', '#5b6172', L('Clothes', '買衫'), 'browse-soon', false, 'clothes'], ['looks', '#c8506e', L('Beauty', '美容'), 'browse-soon', false, 'looks']
+    ['car', '#7a3cf0', L('Cars', '買車'), 'browse-rides', s.rides.off], ['cup', '#c8503a', L('Achievements', '成就'), 'open-ach'], ['shirt', '#5b6172', L('Clothes', '買衫'), 'browse-soon', false, 'clothes'], ['looks', '#c8506e', L('Beauty', '美容'), 'browse-soon', false, 'looks'], ['gear', '#8a909e', L('Settings', '設定'), 'open-settings']
   ];
+  /* Settings. Whatever cannot be undone is folded away here, then asked, then you type the day you are on. A slip of the thumb cannot do all three. */
+  const settingsSheet = () => head(L('Settings', '設定')) + `<button type="button" class="btn line2 wide" data-act="lang">${L('廣東話', 'English')}</button><button type="button" class="btn line2 wide" data-act="dark">${dark ? L('Light mode', '淺色模式') : L('Dark mode', '深色模式')}</button>
+    <details class="danger"><summary>${L('Delete my progress', '刪除進度')}</summary><p class="soft">${L('You are asked twice. It cannot be undone.', '會問你兩次。刪咗冇得還原。')}</p><button type="button" class="btn line2 wide" data-act="ask-wipe" data-k="run">${L('Delete this run, start from day 1', '刪除呢局，由第 1 日再玩')}</button>${account.user ? `<button type="button" class="btn line2 wide" data-act="ask-wipe" data-k="net">${L('Delete my online save and account', '刪除網上存檔同帳戶')}</button>` : ''}</details>`;
+  const WIPE = { run: () => [L('Delete this run?', '刪除呢局？'), `${L('Day ' + s.day, '第 ' + s.day + ' 日')}${L(', ', '，')}${usd(E.worth(s))}${L('. All of it will be gone', '。全部會冇晒')}${account.user ? L(', on your other devices too', '，你另一部機都一樣') : ''}${L('.', '。')}`], net: () => [L('Delete your online save and account?', '刪除網上存檔同帳戶？'), L('Your phone and computer will not follow each other any more. The run on this device stays.', '電話同電腦以後唔會再互相跟住。呢部機嗰局會留低。')] };
+  const wipePop = (k, last) => { const [title, what] = WIPE[k](); return `<p class="who">${last ? L('SECOND AND LAST CHECK', '第二次確認，最後一次') : L('FIRST CHECK', '第一次確認')}</p><h2>${title}</h2><p>${what}</p><p>${L('It cannot be undone.', '冇得還原。')}</p>${last ? `<label for="wipe-day">${L(`Type ${s.day} to delete`, `打「${s.day}」先刪到`)}</label><input id="wipe-day" class="num" inputmode="numeric" autocomplete="off" maxlength="6">` : ''}<button class="btn" data-act="close-pop">${L('Keep it', '唔刪，繼續玩')}</button><button class="btn line2" ${last ? `id="wipe-go" data-act="wipe-go" disabled` : 'data-act="ask-wipe-2"'} data-k="${k}">${last ? L('Delete for good', '永久刪除') : L('I want to delete it', '我想刪除')}</button>`; };
   const phoneSheet = () => `<div class="phone"><div class="pbar num"><b>${L('Day ', '第 ')}${s.day}${L('', ' 日')} · ${E.night(s) ? L('PM', '夜晚') : L('AM', '日頭')}</b><button type="button" class="x" data-act="close-sheet">${L('Put away', '收起')}</button></div>
     <p class="pcash num"><small>${L('Cash', '現金')}</small>${usd(s.cash)}</p>
     <div class="apps">${APPS().map(([k, c, name, act, dot, soon]) => `<button type="button" data-act="${act}"${soon ? ` data-id="${soon}"` : ''}><span class="icon${soon ? ' soon' : ''}" style="background:${c}"><svg viewBox="0 0 48 48" aria-hidden="true">${ICON[k]}</svg>${dot ? `<i title="${L('Needs you', '要你處理')}"></i>` : ''}</span>${name}${soon ? `<small>${L('Not open yet', '未開')}</small>` : ''}</button>`).join('')}</div></div>`;
@@ -1991,8 +1996,6 @@
     'acct-in': async () => { save(); if (await sync.signIn() === false) toast(L('No connection. Try again later.', '連唔到線，遲啲再試。')); },
     'acct-push': () => sync.push(), 'acct-choose': () => { sheet.close(); sync.choose(); },
     'acct-out': async () => { save(); if (!await sync.signOut()) toast(L('Not signed out: your last progress is not online yet.', '未登出到：你最新嘅進度仲未存上網。')); },
-    'ask-forget': () => show({ html: `<p class="who">${L('DELETE', '刪除')}</p><h2>${L('Delete your online save and account?', '刪除網上存檔同帳戶？')}</h2><p>${L('It cannot be undone. The run on this device stays.', '冇得還原。呢部機嗰局會留低。')}</p><button class="btn" data-act="close-pop">${L('Keep it', '唔刪')}</button><button class="btn line2" data-act="acct-forget">${L('Delete', '刪除')}</button>` }),
-    'acct-forget': async () => { pop.close(); toast(await sync.removeOnline() ? L('Deleted.', '刪除咗。') : L('Not deleted. Try again.', '刪除唔到，再試一次。')); },
     'pick-run': d => { const f = askDone; askDone = null; pop.close(); if (f) f(d.k); },
     'open-move': async () => { const c = await toCode(); myCode = SITE + '#s=' + c; if (pop.open) { dropQueue(); pop.close(); } openWith(moveSheet); },
     'copy-code': async () => { const el = $('code-out'); el.focus(); el.select(); try { await navigator.clipboard.writeText(myCode); toast(L('Copied', '複製咗')); } catch (e) { toast(document.execCommand('copy') ? L('Copied', '複製咗') : L('Hold the text to copy it', '撳住段字嚟複製')); } },
@@ -2008,7 +2011,9 @@
     'pick-look': d => { look = d.k; for (const b of pop.querySelectorAll('.look')) b.setAttribute('aria-pressed', b.dataset.k === look); },
     'save-me': () => { const name = E.cleanName($('me-name').value); if (!name) { $('me-name').focus(); return toast(L('Type a name first.', '打個名先。')); } s.me = { ...s.me, name, look }; save(); draw(); pop.close(); },
     'take-code': () => { if (!arriving.me && s.me) arriving.me = s.me; s = arriving; save(); try { sessionStorage.removeItem(VIEW); } catch (e) { /* starts in the room */ } location.reload(); },
-    'ask-reset': () => show({ html: `<p class="who">${L('RESET', '重新開始')}</p><h2>${L('Erase this run?', '刪除呢局？')}</h2><p>${L('Day ' + s.day, '第 ' + s.day + ' 日')}${L(', ', '，')}${usd(E.worth(s))}${L('. It cannot be undone.', '。冇得還原。')}</p><button class="btn" data-act="close-pop">${L('Keep playing', '繼續玩')}</button><button class="btn line2" data-act="new-run">${L('Erase and restart', '刪除再嚟過')}</button>` }),
+    'open-settings': () => openWith(settingsSheet), 'ask-wipe': d => show({ html: wipePop(d.k, false) }),
+    'ask-wipe-2': d => { pop.close(); show({ html: wipePop(d.k, true) }); },
+    'wipe-go': async d => { const box = $('wipe-day'); if (!box || box.value.trim() !== String(s.day)) return; pop.close(); if (d.k === 'run') return newRun(); toast(await sync.removeOnline() ? L('Deleted.', '刪除咗。') : L('Not deleted. Try again.', '刪除唔到，再試一次。')); if (sheet.open && openSheet === settingsSheet) draw(); },
     'new-run': newRun,
     'lang': () => { // the save stays the same, only the words change
       lang = L('yue', 'en');
@@ -2030,7 +2035,7 @@
     if (b && !b.disabled && acts[b.dataset.act]) acts[b.dataset.act](b.dataset, b);
   });
 
-  document.addEventListener('input', e => { if (e.target.id === 'chat-in') chat.draft = e.target.value; if (e.target.id === 'chat-add') chat.add = e.target.value; });
+  document.addEventListener('input', e => { if (e.target.id === 'wipe-day') $('wipe-go').disabled = e.target.value.trim() !== String(s.day); if (e.target.id === 'chat-in') chat.draft = e.target.value; if (e.target.id === 'chat-add') chat.add = e.target.value; });
   let taps = [];
   $('logo').addEventListener('click', () => {
     const now = Date.now();
