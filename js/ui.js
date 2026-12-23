@@ -1396,13 +1396,22 @@
   let viewing = null; // the home opened on the property site
   const KIND = { food: () => L('Food and drinks', '食飯飲嘢'), fund: () => L('Portfolio', '投資組合'), trade: () => L('Stocks, bought and sold', '買賣股票'), plan: () => L('Put into ', '存入'), back: () => L('Back from ', '到期：'), let: () => L('Rent from ', '租客交租：'), rent: () => L('Rent', '交租'), power: () => L('Electricity', '電費'), tax: () => L('Wealth tax', '富豪稅'), loan: () => L('Home loan', '供樓／還樓債'), ride: () => L('Cars and motorcycles', '車同電單車'), home: () => L('Home', '樓宇買賣'), cafe: () => L('Cafe shift', '茶餐廳人工'), desk: () => L('Bank pay', '銀行人工'), test: () => L('Bank test fee', '銀行考試費'), debt: () => L('Debt paid back', '還債'), skill: () => L('Skill upgrade', '升級能力'), mission: () => L('Mission rewards', '任務獎金'), event: () => L('Things that happened', '突發事'), other: () => L('Other', '其他') };
   const bookName = b => (b.k === 'let' && !b.x ? L('Rent from tenants', '租客交租') : KIND[b.k]()) + (b.x && b.k !== 'home' ? C.plans.some(p => p.id === b.x) ? planName(b.x) : homeName(b.x) : '');
-  const bankSheet = () => { // the last 30 days, kept up to date
-    const list = s.book.filter(b => b.d > s.day - 30).reverse(), sum = f => list.filter(f).reduce((a, b) => a + b.n, 0), dates = [...new Set(list.map(b => b.d))];
+  let paper = null; // the month being read. Nothing chosen: this month
+  const bankSheet = () => { // one page a month, all the way back to day 1. Bought and sold are already added together
+    const now = E.monthOf(s.day), m = paper === null ? now : Math.min(now, paper), x = E.statement(s, m), days = L(`Day ${x.first} to ${x.last}`, `第 ${x.first} 至 ${x.last} 日`);
+    const bank = (x.put || []).filter(b => b.k === 'plan' || b.k === 'back'), puts = (x.put || []).filter(b => !bank.includes(b)).concat(bank.length ? { k: '', n: bank.reduce((a, b) => a + b.n, 0) } : []); // put in and come back: one line
+    const row = b => `<li><span>${b.k ? bookName({ k: b.k }) : L('Bank deposits and funds', '銀行存款同基金')}</span><b class="${cls(b.n)}">${signed(b.n)}</b></li>`, part = (name, list, sum, help = '') => list.length ? `<h3><span>${name}</span><b class="${cls(sum)}">${signed(sum)}</b></h3><ul>${list.map(row).join('')}</ul>${help}` : '';
+    const list = s.book.filter(b => E.monthOf(b.d) === m).reverse(), dates = [...new Set(list.map(b => b.d))];
+    const turn = (to, word, off) => `<button type="button" data-act="paper" data-m="${to}" ${off ? 'disabled' : ''}>${word}</button>`;
     return `<div class="site"><div class="url"><i></i><i></i><i></i><span>${L('my-bank / statement', '我的銀行 / 月結單')}</span><button type="button" data-act="close-sheet">${L('Close', '關閉')}</button></div>
-      <h2>${L('Statement', '月結單')}</h2><p class="soft num">${L(`Day ${Math.max(1, s.day - 29)} to day ${s.day}. Updated all the time.`, `第 ${Math.max(1, s.day - 29)} 日至第 ${s.day} 日，每日更新。`)}</p>
-      <div class="terms num"><span>${L('Cash now', '而家現金')}<b>${usd(s.cash)}</b></span><span>${L('Money in', '收入')}<b class="up">+${usd(sum(b => b.n > 0))}</b></span><span>${L('Money out', '支出')}<b class="down">-${usd(-sum(b => b.n < 0))}</b></span></div>
-      <h3>${L('Deposits and funds', '存款同基金')}</h3>${s.plans.length ? `<ul class="running num">${s.plans.slice().sort((a, b) => a.day - b.day).map(k => `<li><span><b>${planName(k.id)}</b> ${usd(k.amount)}</span><span>${L(`in day ${k.day - C.plans.find(p => p.id === k.id).days}, back day ${k.day}`, `第 ${k.day - C.plans.find(p => p.id === k.id).days} 日放，第 ${k.day} 日返`)}</span></li>`).join('')}</ul>` : `<p class="soft">${L('Nothing locked now.', '而家冇鎖住嘅錢。')}</p>`}
-      ${dates.map(d => `<h3>${L('Day ' + d, '第 ' + d + ' 日')}</h3><ul class="running num">${list.filter(b => b.d === d).map(b => `<li><span>${bookName(b)}</span><b class="${cls(b.n)}">${signed(b.n)}</b></li>`).join('')}</ul>`).join('') || `<p class="soft">${L('No records yet. They start from today.', '未有記錄，由今日開始記。')}</p>`}</div>`;
+      <div class="bankbar"><b>${L('The System Bank', '系統銀行')}</b><span>${L('Monthly statement', '月結單')}</span></div>
+      <div class="months">${turn(m - 1, L('‹ Before', '‹ 上個月'), m < 1)}<p class="num"><b>${L('Month ' + (m + 1), '第 ' + (m + 1) + ' 個月')}</b><span>${days}</span></p>${turn(m + 1, L('Next ›', '下個月 ›'), m >= now)}</div>
+      ${x.close === undefined ? `<p class="none">${L('The bank did not keep records yet.', '嗰陣銀行未開始記錄。')}</p>` : `<div class="paper num"><p class="line"><span>${L(`Cash on day ${x.from}`, `第 ${x.from} 日有現金`)}</span><b>${usd(x.open)}</b></p>
+        ${part(L('Money in', '收入'), x.got, x.sums.got)}${part(L('Money out', '支出'), x.spent, x.sums.spent)}${part(L('Investments', '投資'), puts, x.sums.put, `<p class="soft">${L('Bought and sold, added together. What you bought and still hold counts as money out here.', '買同賣已經計埋一齊。買咗未賣嘅，呢度當係出咗錢。')}</p>`)}
+        <p class="line end"><span>${m === now ? L('Cash now', '而家現金') : L(`Cash after day ${x.last}`, `第 ${x.last} 日完有現金`)}</span><b>${usd(x.close)}</b></p></div>`}
+      ${x.grew === null ? '' : `<p class="grew num"><span>${L('With investments, this month you', '連埋投資，呢個月總共')}${x.grew < 0 ? L(' lost', '蝕咗') : L(' made', '賺咗')}</span><b class="${cls(x.grew)}">${signed(x.grew)}</b></p>`}
+      ${m === now && s.plans.length ? `<h3>${L('Locked now', '而家鎖住緊')}</h3><ul class="running num">${s.plans.slice().sort((a, b) => a.day - b.day).map(k => `<li><span><b>${planName(k.id)}</b> ${usd(k.amount)}</span><span>${L(`back day ${k.day}`, `第 ${k.day} 日返`)}</span></li>`).join('')}</ul>` : ''}
+      ${dates.length ? `<details class="daily"><summary>${L('Every day', '逐日睇')}</summary>${dates.map(d => `<h3>${L('Day ' + d, '第 ' + d + ' 日')}</h3><ul class="running num">${list.filter(b => b.d === d).map(b => `<li><span>${bookName(b)}</span><b class="${cls(b.n)}">${signed(b.n)}</b></li>`).join('')}</ul>`).join('')}</details>` : ''}</div>`;
   };
   const site = (inner, url = L('nest-finder / homes', '搵屋網 / 放盤')) => `<div class="site"><div class="url"><i></i><i></i><i></i><span>${url}</span><button type="button" data-act="close-sheet">${L('Close', '關閉')}</button></div>${inner}</div>`;
   // What each home gives you, best thing first
@@ -1790,7 +1799,7 @@
     'no-power': () => { s.power.asked = true; save(); pop.close(); draw(); toast(L('No power. Tap the computer to sign any day.', '冇電用。隨時撳電腦都可以補簽。')); },
     'use-bed': () => goNext(false),
     'span': d => { span = +d.n; drawPerf(); },
-    'browse-bank': () => openWith(bankSheet),
+    'browse-bank': () => { paper = null; openWith(bankSheet); }, paper: d => { paper = +d.m; openWith(bankSheet); },
     'bank-app': d => {
       if (!E.canLogin(s)) return show({ html: `<h2>${L('The bank app', '銀行軟件')}</h2><p>${E.learned(s) ? L('Only for staff. You need a job at the bank to log in.', '職員專用。要喺銀行返緊工先登入到。') : L(`Staff can log in from ${C.desk.ranks[1]}. You read charts there with MA, MACD and RSI.`, `銀行升到「${tr(C.desk.ranks[1])}」就登入到。入面睇到 MA、MACD 同 RSI 圖表。`)}</p><button class="btn" data-act="close-pop">${L('OK', '知道')}</button>` });
       if (d.t === 'IDX' || E.COMPANIES.includes(d.t)) appKey = d.t;
