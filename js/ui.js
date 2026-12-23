@@ -304,7 +304,7 @@
       <p class="num"><b>${L('Every day: ', '每日：')}</b>${cost ? `<b class="down">-${usd(cost)}</b>` : '$0'}${list ? L(', ', '，') + list : ''}</p>
       <button type="button" class="btn" style="width:100%" data-act="auto-save" ${same ? 'disabled' : ''}>${L('Save routine', '儲存日常')}</button>${s.auto ? `<button type="button" class="btn line2" style="width:100%;margin-top:8px" data-act="auto-stop">${L('Stop the routine', '停止日常')}</button>` : ''}`;
   }
-  sheet.addEventListener('change', e => { const k = e.target.dataset.auto; if (k && auto) { auto[k] = e.target.value; draw(); } });
+  sheet.addEventListener('change', e => { if (e.target.id === 'paper-week') { paper = +e.target.value; return openWith(bankSheet); } const k = e.target.dataset.auto; if (k && auto) { auto[k] = e.target.value; draw(); } });
   const levelUp = (name, v, does) => show({ html: `<p class="who">${L('NEW TITLE', '新稱號')}</p><h2>${name}${L(': ', '：')}${TITLES()[tier(v)]}</h2><p><b>${L('Level ' + v, v + ' 級')}</b></p><p class="num">${does}</p><button class="btn" data-act="close-pop">${L('Keep going', '繼續升')}</button>` });
   const milestone = v => v > 0 && v % 5 === 0 && v <= 25;
   const titleUp = t => { const v = t && t.up ? E.traitLevel(s, t.k) : 0; if (milestone(v)) levelUp(tr(C.traits[t.k].name), v, TRAIT[t.k](v)); };
@@ -1452,22 +1452,21 @@
     const list = r.rich ? RICHGIGS : GIGS; draw();
     show({ html: `<p class="who">${L('WELCOME BACK', '歡迎返嚟')}</p><h2>${L(`You were away for ${offTime(r.hours)}`, `你走開咗 ${offTime(r.hours)}`)}</h2><p>${L(...list[r.line % list.length])}</p><p class="offpay num"><b class="up">+${usd(r.cash)}</b></p><div class="offbar"><i style="width:${Math.max(2, r.part * 100)}%"></i></div><p class="soft num">${r.full ? L(`Full: ${E.T.offRate * 100}% of what you own. It stops after ${E.T.offHours} hours.`, `滿咗：身家嘅 ${E.T.offRate * 100}%。過咗 ${E.T.offHours} 小時就唔會再加。`) : L(`${E.T.offHours} hours away earns ${E.T.offRate * 100}% of what you own. That is the most.`, `走開夠 ${E.T.offHours} 小時，賺身家嘅 ${E.T.offRate * 100}%，最多係咁。`)}</p><button class="btn go" data-act="close-pop">${L('Take it', '收錢')}</button>` });
   }
-  let paper = null; // the month being read. Nothing chosen: this month
-  const bankSheet = () => { // one page a month, all the way back to day 1. Bought and sold are already added together
-    const now = E.monthOf(s.day), m = paper === null ? now : Math.min(now, paper), x = E.statement(s, m), days = L(`Day ${x.first} to ${x.last}`, `第 ${x.first} 至 ${x.last} 日`);
-    const bank = (x.put || []).filter(b => b.k === 'plan' || b.k === 'back'), puts = (x.put || []).filter(b => !bank.includes(b)).concat(bank.length ? { k: '', n: bank.reduce((a, b) => a + b.n, 0) } : []); // put in and come back: one line
-    const row = b => `<li><span>${b.k ? bookName({ k: b.k }) : L('Bank deposits and funds', '銀行存款同基金')}</span><b class="${cls(b.n)}">${signed(b.n)}</b></li>`, part = (name, list, sum, help = '') => list.length ? `<h3><span>${name}</span><b class="${cls(sum)}">${signed(sum)}</b></h3><ul>${list.map(row).join('')}</ul>${help}` : '';
-    const list = s.book.filter(b => E.monthOf(b.d) === m).reverse(), dates = [...new Set(list.map(b => b.d))];
+  let paper = null; // the week being read. Nothing chosen: this week
+  const bracket = n => n < 0 ? `(${signed(-n).slice(1)})` : signed(n); // the way a bank writes a loss
+  const bankSheet = () => { // one page a week, all the way back to day 1. The result first, then where it came from
+    const now = E.weekOf(s.day), m = paper === null ? now : Math.min(now, paper), x = E.statement(s, m), amount = n => `<b class="${cls(n)}">${bracket(n)}</b>`;
+    const part = (name, list, sum) => `<h3><span>${name}</span>${amount(sum)}</h3><ul>${list.map(b => `<li><span>${bookName({ k: b.k })}</span>${amount(b.n)}</li>`).join('')}</ul>`;
+    const list = s.book.filter(b => E.weekOf(b.d) === m).reverse(), dates = [...new Set(list.map(b => b.d))], T = E.T.weekDays;
     const turn = (to, word, off) => `<button type="button" data-act="paper" data-m="${to}" ${off ? 'disabled' : ''}>${word}</button>`;
-    return `<div class="site"><div class="url"><i></i><i></i><i></i><span>${L('my-bank / statement', '我的銀行 / 月結單')}</span><button type="button" data-act="close-sheet">${L('Close', '關閉')}</button></div>
-      <div class="bankbar"><b>${L('The System Bank', '系統銀行')}</b><span>${L('Monthly statement', '月結單')}</span></div>
-      <div class="months">${turn(m - 1, L('‹ Before', '‹ 上個月'), m < 1)}<p class="num"><b>${L('Month ' + (m + 1), '第 ' + (m + 1) + ' 個月')}</b><span>${days}</span></p>${turn(m + 1, L('Next ›', '下個月 ›'), m >= now)}</div>
-      ${x.close === undefined ? `<p class="none">${L('The bank did not keep records yet.', '嗰陣銀行未開始記錄。')}</p>` : `<div class="paper num"><p class="line"><span>${L(`Cash on day ${x.from}`, `第 ${x.from} 日有現金`)}</span><b>${usd(x.open)}</b></p>
-        ${part(L('Money in', '收入'), x.got, x.sums.got)}${part(L('Money out', '支出'), x.spent, x.sums.spent)}${part(L('Investments', '投資'), puts, x.sums.put, `<p class="soft">${L('Bought and sold, added together. What you bought and still hold counts as money out here.', '買同賣已經計埋一齊。買咗未賣嘅，呢度當係出咗錢。')}</p>`)}
+    return `<div class="site"><div class="url"><i></i><i></i><i></i><span>${L('my-bank / statement', '我的銀行 / 結單')}</span><button type="button" data-act="close-sheet">${L('Close', '關閉')}</button></div>
+      <div class="bankbar"><b>${L('The System Bank', '系統銀行')}</b><span>${L('Weekly statement', '每週結單')}</span></div>
+      <div class="months">${turn(m - 1, L('‹ Before', '‹ 上星期'), m < 1)}<select id="paper-week" class="num" aria-label="${L('Choose a week', '揀星期')}">${Array.from({ length: now + 1 }, (_, i) => now - i).map(i => `<option value="${i}" ${i === m ? 'selected' : ''}>${L(`Day ${i * T + 1} to ${Math.min(s.day, i * T + T)}`, `第 ${i * T + 1} 至 ${Math.min(s.day, i * T + T)} 日`)}</option>`).join('')}</select>${turn(m + 1, L('Next ›', '下星期 ›'), m >= now)}</div>
+      ${x.total === null ? '' : `<div class="overall num ${x.total < 0 ? 'lost' : 'won'}"><span>${m === now ? L('This week so far you ', '今個星期到而家總共') : L('That week you ', '嗰個星期總共')}${x.total < 0 ? L('lost', '蝕咗') : L('made', '賺咗')}</span><b>${bracket(x.total)}</b></div>`}
+      ${x.close === undefined ? `<p class="none">${L('The bank did not keep the details yet.', '嗰陣銀行未開始記低明細。')}</p>` : `<div class="paper num">${part(L('Income', '收入'), x.got, x.sums.got)}${part(L('Spending', '支出'), x.spent, x.sums.spent)}${x.sums.inv === null ? '' : `<h3><span>${L('Investments', '投資賺蝕')}</span>${amount(x.sums.inv)}</h3><p class="soft">${L('Shares, funds, deposits and homes, less loans.', '股票、基金、定期同樓，減埋貸款。')}</p>`}
         <p class="line end"><span>${m === now ? L('Cash now', '而家現金') : L(`Cash after day ${x.last}`, `第 ${x.last} 日完有現金`)}</span><b>${usd(x.close)}</b></p></div>`}
-      ${x.grew === null ? '' : `<p class="grew num"><span>${L('With investments, this month you', '連埋投資，呢個月總共')}${x.grew < 0 ? L(' lost', '蝕咗') : L(' made', '賺咗')}</span><b class="${cls(x.grew)}">${signed(x.grew)}</b></p>`}
       ${m === now && s.plans.length ? `<h3>${L('Locked now', '而家鎖住緊')}</h3><ul class="running num">${s.plans.slice().sort((a, b) => a.day - b.day).map(k => `<li><span><b>${planName(k.id)}</b> ${usd(k.amount)}</span><span>${L(`back day ${k.day}`, `第 ${k.day} 日返`)}</span></li>`).join('')}</ul>` : ''}
-      ${dates.length ? `<details class="daily"><summary>${L('Every day', '逐日睇')}</summary>${dates.map(d => `<h3>${L('Day ' + d, '第 ' + d + ' 日')}</h3><ul class="running num">${list.filter(b => b.d === d).map(b => `<li><span>${bookName(b)}</span><b class="${cls(b.n)}">${signed(b.n)}</b></li>`).join('')}</ul>`).join('')}</details>` : ''}</div>`;
+      ${dates.length ? `<details class="daily"><summary>${L('Cash in and out, day by day', '逐日睇現金出入')}</summary>${dates.map(d => `<h3>${L('Day ' + d, '第 ' + d + ' 日')}</h3><ul class="running num">${list.filter(b => b.d === d).map(b => `<li><span>${bookName(b)}</span>${amount(b.n)}</li>`).join('')}</ul>`).join('')}</details>` : ''}</div>`;
   };
   const site = (inner, url = L('nest-finder / homes', '搵屋網 / 放盤')) => `<div class="site"><div class="url"><i></i><i></i><i></i><span>${url}</span><button type="button" data-act="close-sheet">${L('Close', '關閉')}</button></div>${inner}</div>`;
   // What each home gives you, best thing first

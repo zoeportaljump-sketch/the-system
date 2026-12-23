@@ -32,7 +32,7 @@ const Engine = (function () {
     thrViral: 8, thrFans: 0.22, thrFade: 0.95, thrFansMax: 60, // a post this many times over the usual brings new people who stay: every later post is seen by more. They drift away slowly
     thrGrow: 1.012, thrStep: 1.18, thrGrowMax: 60, // the account gets known: every post is seen by a little more than the one before, and a hit lifts all later ones a step for good. Up to 60 times the start
     offRate: 0.01, offHours: 24, offMin: 0.5, // while the player is away in real life: 1% of the worth after 24 hours, less for less, and nothing more after that. Under half an hour is not away
-    monthDays: 30, putAside: ['trade', 'fund', 'plan', 'back', 'home'], // on the statement, money that was moved and not spent
+    weekDays: 7, putAside: ['trade', 'fund', 'plan', 'back', 'home', 'debt'], // one statement a week. These only move money, so they are not income and not spending
     thrLoyal: 150, // people who look at every post, however dull. They grow with the account, so quiet nights climb too: 100, a hit, 500, a hit, 1,000
     thrPull: 0.3,          // how much of tonight's result counts in the account's usual number. The price follows that number
     eventChance: 0.6,
@@ -235,7 +235,7 @@ const Engine = (function () {
       phase: 'play', day: 1,
       cash: T.startCash, debt: T.startDebt, loan: T.startDebt,
       rent: T.rent, rentIn: T.rentEvery, rentMod: 1, strikes: 0,
-      price: { THR: thrPrice(T.thrFirstViewers) }, hist: {}, base: 1000, k: { BRD: [], ZAP: [], GLM: [], IDX: [] }, mkt: { mood: 'bull', wild: 1, fair: {}, flow: { BRD: 0, ZAP: 0, GLM: 0 } }, pos: {}, plans: [], lets: [], box: 0, rentUp: 0, rides: { own: [], use: '', in: T.rideEvery, off: false, loans: {}, gone: false }, left: 0, gigs: 0, book: [], months: [{ m: 0, from: 1, open: 0, k: {} }], job: false, home: '', mort: null,
+      price: { THR: thrPrice(T.thrFirstViewers) }, hist: {}, base: 1000, k: { BRD: [], ZAP: [], GLM: [], IDX: [] }, mkt: { mood: 'bull', wild: 1, fair: {}, flow: { BRD: 0, ZAP: 0, GLM: 0 } }, pos: {}, plans: [], lets: [], box: 0, rentUp: 0, rides: { own: [], use: '', in: T.rideEvery, off: false, loans: {}, gone: false }, left: 0, gigs: 0, book: [], weeks: [{ m: 0, from: 1, open: 0, k: {} }], job: false, home: '', mort: null,
       desk: { rank: 0, profit: 0, warn: 0, back: 0, shift: null, trial: null, places: [], best: 0, pot: 0 }, idx: null, fund: null, food: 100, traits: { fit: 0, charm: 0, calm: 0 }, body: { e: 100, m: 100 }, auto: null, power: { on: false, in: 0, owe: 0, asked: false }, tax: { in: T.taxEvery },
       skills: { instinct: 0, nerve: 0, tongue: 0 },
       thr: { viewers: T.thrFirstViewers, usual: T.thrFirstViewers, count: T.thrEvery, deck: [], post: null, guess: null },
@@ -249,7 +249,7 @@ const Engine = (function () {
     nextPost(s, true);
     setDaily(s);
     startDay(s);
-    s.track = { from: 1, w: [made(s)] }; s.months[0].open = s.cash;
+    s.track = { from: 1, w: [made(s)] }; s.weeks[0].open = s.cash; s.weeks[0].w = made(s);
     return s;
   }
 
@@ -1428,29 +1428,30 @@ const Engine = (function () {
   /* The bank statement. Every change of cash is written down; note() is for the ones inside a bigger step. */
   const KINDS = ['food', 'fund', 'trade', 'plan', 'back', 'let', 'rent', 'power', 'tax', 'loan', 'home', 'ride', 'cafe', 'desk', 'test', 'debt', 'skill', 'mission', 'event', 'gig', 'other'];
   let noted = 0;
-  // One record for every 30 days, from day 1 on: the cash it began with, and what each kind of thing brought in or took, bought and sold added together.
-  const monthOf = d => Math.floor((d - 1) / T.monthDays);
-  // A game from before the months were kept: work out what the old records still tell, and nothing more.
-  function oldMonths(s) {
+  // One record for every week, from day 1 on: the cash it began with, and what each kind of thing brought in or took, bought and sold added together.
+  const weekOf = d => Math.floor((d - 1) / T.weekDays);
+  // A game from before the weeks were kept: work out what the old records still tell, and nothing more.
+  function oldWeeks(s) {
     const first = s.book.length ? Math.min(s.day, s.book[0].d + (s.book.length >= 150 ? 1 : 0)) : s.day, list = []; let cash = s.cash;
-    for (let m = monthOf(s.day); m >= monthOf(first); m--) { const k = {}; for (const b of s.book) if (b.d >= first && monthOf(b.d) === m) { k[b.k] = (k[b.k] || 0) + b.n; cash -= b.n; } list.unshift({ m, from: Math.max(first, m * T.monthDays + 1), open: cash, k }); }
+    for (let m = weekOf(s.day); m >= weekOf(first); m--) { const k = {}; for (const b of s.book) if (b.d >= first && weekOf(b.d) === m) { k[b.k] = (k[b.k] || 0) + b.n; cash -= b.n; } list.unshift({ m, from: Math.max(first, m * T.weekDays + 1), open: cash, k }); }
     return list;
   }
-  const goodMonths = s => Array.isArray(s.months) && s.months.length > 0 && s.months.every((x, i) => x && Number.isSafeInteger(x.m) && Number.isSafeInteger(x.from) && Number.isSafeInteger(x.open) && monthOf(x.from) === x.m && (!i || x.m === s.months[i - 1].m + 1) && x.k && typeof x.k === 'object' && Object.keys(x.k).every(k => KINDS.includes(k) && Number.isSafeInteger(x.k[k]))) && s.months[s.months.length - 1].m === monthOf(s.day);
-  // One month's paper: begins with, came in, went out, ends with. The four always add up.
+  const goodWeeks = s => Array.isArray(s.weeks) && s.weeks.length > 0 && s.weeks.every((x, i) => x && Number.isSafeInteger(x.m) && Number.isSafeInteger(x.from) && Number.isSafeInteger(x.open) && (x.w === undefined || Number.isSafeInteger(x.w)) && weekOf(x.from) === x.m && (!i || x.m === s.weeks[i - 1].m + 1) && x.k && typeof x.k === 'object' && Object.keys(x.k).every(k => KINDS.includes(k) && Number.isSafeInteger(x.k[k]))) && s.weeks[s.weeks.length - 1].m === weekOf(s.day);
+  /* One week's paper: income, spending, and what the investments did. Together they are exactly how much richer or poorer the week made you.
+     The last one is what is left over: shares, funds, deposits and homes that moved, less what was still owed on them. */
   function statement(s, m) {
-    const i = s.months.findIndex(x => x.m === m), x = s.months[i], at = d => { const v = s.track.w[d - s.track.from]; return v === undefined ? null : v; };
-    const a = at(m * T.monthDays + 1), b = m === monthOf(s.day) ? made(s) : at((m + 1) * T.monthDays + 1), out = { m, first: m * T.monthDays + 1, last: Math.min(s.day, (m + 1) * T.monthDays), grew: a === null || b === null ? null : b - a };
+    const i = s.weeks.findIndex(x => x.m === m), x = s.weeks[i], at = d => { const v = s.track.w[d - s.track.from]; return v === undefined ? null : v; }, from = x ? x.from : m * T.weekDays + 1;
+    const own = (z, d) => z && z.w !== undefined ? z.w : at(d), a = own(x, from), b = m === weekOf(s.day) ? made(s) : own(s.weeks[i < 0 ? s.weeks.findIndex(z => z.m === m + 1) : i + 1], (m + 1) * T.weekDays + 1), total = a === null || b === null ? null : b - a, out = { m, from, last: Math.min(s.day, (m + 1) * T.weekDays), total };
     if (!x) return out;
-    const close = s.months[i + 1] ? s.months[i + 1].open : s.cash, k = { ...x.k }, gap = close - x.open - Object.values(k).reduce((p, n) => p + n, 0); if (gap) k.other = (k.other || 0) + gap;
-    const all = Object.keys(k).filter(z => k[z]).map(z => ({ k: z, n: k[z] })).sort((p, q) => Math.abs(q.n) - Math.abs(p.n)), sum = l => l.reduce((p, z) => p + z.n, 0), put = all.filter(z => T.putAside.includes(z.k)), rest = all.filter(z => !T.putAside.includes(z.k));
-    const got = rest.filter(z => z.n > 0), spent = rest.filter(z => z.n < 0);
-    return { ...out, from: x.from, open: x.open, close, got, spent, put, sums: { got: sum(got), spent: sum(spent), put: sum(put) } };
+    const close = s.weeks[i + 1] ? s.weeks[i + 1].open : s.cash, k = { ...x.k }, gap = close - x.open - Object.values(k).reduce((p, n) => p + n, 0); if (gap) k.other = (k.other || 0) + gap;
+    const all = Object.keys(k).filter(z => k[z] && !T.putAside.includes(z)).map(z => ({ k: z, n: k[z] })).sort((p, q) => Math.abs(q.n) - Math.abs(p.n)), sum = l => l.reduce((p, z) => p + z.n, 0);
+    const got = all.filter(z => z.n > 0), spent = all.filter(z => z.n < 0);
+    return { ...out, open: x.open, close, got, spent, sums: { got: sum(got), spent: sum(spent), inv: total === null ? null : total - sum(all) } };
   }
   function note(s, k, n, x) {
     if (!n) return;
     noted += n;
-    { const k0 = s.months[s.months.length - 1].k; k0[k] = (k0[k] || 0) + n; } // the month's own sum, kept for good
+    { const k0 = s.weeks[s.weeks.length - 1].k; k0[k] = (k0[k] || 0) + n; } // the week's own sum, kept for good
     const last = s.book.find(b => b.d === s.day && b.k === k && !b.x && !x);
     if (last && ['trade', 'mission', 'other', 'desk', 'food'].includes(k)) last.n += n; else s.book.push(x ? { d: s.day, k, n, x } : { d: s.day, k, n });
     if (s.book.length > 600) s.book.shift();
@@ -1582,7 +1583,7 @@ const Engine = (function () {
     if (s.desk.trial && s.day >= s.desk.trial.end) r.trial = endTrial(s, 'late'); // the week ran out without a last shift
     if (s.phase === 'free') { const was = hunger(s); s.food = Math.max(0, s.food - foodNight(s) - (s.today.worked ? 5 : 0)); if (hunger(s) > was) r.hungry = hunger(s); for (const k of ['e', 'm']) s.body[k] = Math.min(100, s.body[k] + T.sleepBack); }
     s.day++;
-    if (monthOf(s.day) > s.months[s.months.length - 1].m) s.months.push({ m: monthOf(s.day), from: s.day, open: s.cash, k: {} });
+    if (weekOf(s.day) > s.weeks[s.weeks.length - 1].m) s.weeks.push({ m: weekOf(s.day), from: s.day, open: s.cash, w: made(s), k: {} }); // w: all you own at the same moment, so tonight's rent counts in the new week on both sides
 
     s.pending = s.pending.filter(x => {
       if (x.day > s.day) return true;
@@ -1663,7 +1664,7 @@ const Engine = (function () {
       if (s.mort && s.mort.from === undefined && s.mort.loan > 0 && s.mort.rate > 0 && C.homes.some(x => x.id === s.home)) { s.mort.pay = dayPay(s.mort.loan, s.mort.rate, s.home); s.mort.missed = 0; s.mort.from = s.day + 1; } // from when it was paid by the week
       const ok = x => x && Number.isSafeInteger(x.d) && Number.isSafeInteger(x.n) && KINDS.includes(x.k); if (!Array.isArray(s.book) || !s.book.every(ok)) s.book = []; } // the statement is only a record, it never costs the run
     if (s) for (const k of ['left', 'gigs']) if (!Number.isSafeInteger(s[k]) || s[k] < 0) s[k] = 0;
-    if (s && Number.isSafeInteger(s.day) && s.day > 0 && Number.isSafeInteger(s.cash) && !goodMonths(s)) s.months = oldMonths(s);
+    if (s && Number.isSafeInteger(s.day) && s.day > 0 && Number.isSafeInteger(s.cash) && !goodWeeks(s)) s.weeks = oldWeeks(s);
     if (s && s.desk === undefined) s.desk = { rank: 0, profit: 0, warn: 0, back: 0, shift: null, trial: null, places: [] }; // saves from before the bank desk
     { const t = s && s.today && s.today.inside; if (t && s.today.p && COMPANIES.includes(t.t)) s.today.p[t.t] = t.up ? 1 : 0; } // a tip from before they always came true
     { const x = s && s.desk && s.desk.shift; if (x && !x.k && Array.isArray(x.hist) && x.hist.every(h => Array.isArray(h) && h.length > 0 && h.every(v => Number.isFinite(v)))) { // a shift from before the candles: draw them, and take the old stop-loss off
@@ -1728,7 +1729,7 @@ const Engine = (function () {
 
   return {
     T, TICKERS, COMPANIES, C, market, cleanName, NAME_MAX,
-    hunger, level, traitLevel, foodNight, deskKeep, topRank, deskShare, things, menu, feastOk, dishGains, HABITS, BODY, tired, dull, canDo, TOOLS, TOOLAT, knows, macd, rsi, vwap, deskRead, deskSigns, deskSum, deskChance, deskBoth, mustWork, workLeft, rideTimes, rideCost, deskShown, lineAt, known, canHome, hears, canLogin, readInside, comeBack, stillHere, statement, monthOf, readWire, learned, signs, sway, analyst, taxBill, taxOn, taxed, powerBill, powerList, powerDue, powerTry, signPower, workPay, dayWage, traitNeed, hoursLeft, takesHour, eat: booked('food', eat), order: booked('food', order), awards, mark, tally, rideOf, ownRide, riding, rideFee, rideDue, rideOwe, rideTerms, rideRate, gift, saveHalf, clearRide: booked('ride', clearRide), returnGift, rideBack, buyRide: booked('ride', buyRide), sellRide: booked('ride', sellRide), fixRides: booked('ride', fixRides), useRide, deliveryMenu, deliveryFee, train, setAuto, chapter, allDone, fundOpen, fundWeek, fundPays, fundValue, fundPut: booked('fund', fundPut), fundTake: booked('fund', fundTake), fundMix, meet, hiding, index, busy, planRoom, deskPlace, deskOf, deskPct, deskTop, KINDS, letsValue, letRent, letPay, saveCut, mortRate, refinance, dayPay, dayInterest, dueIn, short: booked('trade', short), shortOf: short0, collect: booked('let', collect), sellLet: booked('home', sellLet), canLet, buyLet: booked('home', buyLet),
+    hunger, level, traitLevel, foodNight, deskKeep, topRank, deskShare, things, menu, feastOk, dishGains, HABITS, BODY, tired, dull, canDo, TOOLS, TOOLAT, knows, macd, rsi, vwap, deskRead, deskSigns, deskSum, deskChance, deskBoth, mustWork, workLeft, rideTimes, rideCost, deskShown, lineAt, known, canHome, hears, canLogin, readInside, comeBack, stillHere, statement, weekOf, readWire, learned, signs, sway, analyst, taxBill, taxOn, taxed, powerBill, powerList, powerDue, powerTry, signPower, workPay, dayWage, traitNeed, hoursLeft, takesHour, eat: booked('food', eat), order: booked('food', order), awards, mark, tally, rideOf, ownRide, riding, rideFee, rideDue, rideOwe, rideTerms, rideRate, gift, saveHalf, clearRide: booked('ride', clearRide), returnGift, rideBack, buyRide: booked('ride', buyRide), sellRide: booked('ride', sellRide), fixRides: booked('ride', fixRides), useRide, deliveryMenu, deliveryFee, train, setAuto, chapter, allDone, fundOpen, fundWeek, fundPays, fundValue, fundPut: booked('fund', fundPut), fundTake: booked('fund', fundTake), fundMix, meet, hiding, index, busy, planRoom, deskPlace, deskOf, deskPct, deskTop, KINDS, letsValue, letRent, letPay, saveCut, mortRate, refinance, dayPay, dayInterest, dueIn, short: booked('trade', short), shortOf: short0, collect: booked('let', collect), sellLet: booked('home', sellLet), canLet, buyLet: booked('home', buyLet),
     newGame, nextDay: booked('event', nextDay), choose: booked('event', choose), choiceState, eventOf, fill, scaleCash, eventCash, idxValue, idxMax, idxOpen: booked('trade', idxOpen), idxClose: booked('trade', idxClose),
     buy: booked('trade', buy), close: booked('trade', close), closeAll: booked('trade', closeAll), rentPlan, sellForRent: booked('trade', sellForRent), maxAdd, thrTop, canTrade, repay: booked('debt', repay), invest: booked('plan', invest), work: booked('cafe', work), shiftPay, broke, night, shut, toEvening, noShift, access, meetChair, seeLab, missionList, startTrial: booked('test', startTrial), trialPnl, startShift, setDesk, setSize, setStop, flashPick: booked('desk', flashPick), canPlay, chipsOf, chipsLeft, deskStake, deskNext: booked('desk', deskNext), deskOdds, deskSize, deskPart, deskBase, deskShare, buyHome: booked('home', buyHome), homeTerms, payLoan: booked('loan', payLoan), homeCost, homeValue, upgrade: booked('skill', upgrade), skillCost, instinct,
     guess, scan, clueText, peekText, setCreatorPost, activeMissions, keepPlaying,
