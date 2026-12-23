@@ -420,7 +420,7 @@
       <p class="num"><b>${L('Every day: ', '每天：')}</b>${cost ? `<b class="down">-${usd(cost)}</b>` : '$0'}${list ? L(', ', '，') + list : ''}</p>
       <button type="button" class="btn" style="width:100%" data-act="auto-save" ${same ? 'disabled' : ''}>${L('Save routine', '儲存日常')}</button>${s.auto ? `<button type="button" class="btn line2" style="width:100%;margin-top:8px" data-act="auto-stop">${L('Stop the routine', '停止日常')}</button>` : ''}</div></div>`;
   }
-  sheet.addEventListener('change', e => { if (e.target.id === 'paper-week') { paper = +e.target.value; return openWith(bankSheet); } const k = e.target.dataset.auto; if (k && auto) { auto[k] = e.target.value; draw(); } });
+  sheet.addEventListener('change', e => { if (e.target.id === 'paper-week') { paper = +e.target.value; return openWith(bankSheet); } if (e.target.id === 'boss-week-week') { boss.week = +e.target.value; return openWith(bossSheet); } const k = e.target.dataset.auto; if (k && auto) { auto[k] = e.target.value; draw(); } });
   const levelUp = (name, v, does) => show({ html: `<p class="who">${L('NEW TITLE', '新稱號')}</p><h2>${name}${L(': ', '：')}${TITLES()[tier(v)]}</h2><p><b>${L('Level ' + v, v + ' 級')}</b></p><p class="num">${does}</p><button class="btn" data-act="close-pop">${L('Keep going', '繼續升')}</button>` });
   const milestone = v => v > 0 && v % 5 === 0 && v <= 25;
   const titleUp = t => { const v = t && t.up ? E.traitLevel(s, t.k) : 0; if (milestone(v)) levelUp(tr(C.traits[t.k].name), v, TRAIT[t.k](v)); };
@@ -1012,7 +1012,7 @@
     ${onBoard ? `<button type="button" class="btn line2 wide" data-act="board-leave">${L('Take me off the rich list', '退出富豪榜')}</button>` : ''}${eyeBtn()}${boss.yes && !s.power.on ? `<button type="button" class="btn line2 wide" data-act="open-boss">${L('Back office', '後台')}<small>${L('See every player', '看所有玩家')}</small></button>` : ''}<a class="btn line2 wide" id="privacy" href="privacy.html" target="_blank" rel="noopener">${L('Privacy', '隱私說明')}</a></div>
     <details class="danger"><summary>${L('Delete my progress', '刪除進度')}</summary><p class="soft">${L('You are asked twice. It cannot be undone.', '會問你兩次。刪了不能復原。')}</p><button type="button" class="btn line2 wide" data-act="ask-wipe" data-k="run">${L('Delete this run, start from day 1', '刪除這局，從第 1 天重玩')}</button>${account.user ? `<button type="button" class="btn line2 wide" data-act="ask-wipe" data-k="net">${L('Delete my online save and account', '刪除網路存檔和帳戶')}</button>` : ''}</details>`;
   /* ---------- the owner's page: look at every player, change nothing. The online table checks who asks, see account/admin.sql ---------- */
-  let boss = { yes: false, tab: 'all', part: 'sum', acts: {}, devices: 0, all: null, days: [], count: 0, who: null, down: false, busy: false };
+  let boss = { yes: false, tab: 'all', part: 'sum', week: null, acts: {}, devices: 0, all: null, days: [], count: 0, who: null, down: false, busy: false };
   async function bossAsk() { boss.yes = false; if (!cloud || !account.user || !(window.ONLINE_TEST || ONLINE).admin) return; try { boss.yes = await cloud.admin('me') === true; } catch (e) { /* no button this time */ } if (boss.yes && view === 'pc') $('web').innerHTML = chrome('stock') + stockHead(); if (boss.yes && sheet.open && openSheet && openSheet.of === settingsSheet) reopen(); }
   async function bossLoad() {
     if (boss.busy || !cloud) return; boss.busy = true;
@@ -1067,19 +1067,19 @@
     return old.map((b, i) => ({ d: b.d, g: b.n, p: res[res.length - (old.length - i)] })).concat(l).reverse().sort((a, b) => b.d - a.d).slice(0, 7);
   }
   const bossOf = (n, of) => L(`${n} of ${of}`, `${n} / ${of}`);
+  function bossHas(g) {
+    const home = C.homes.find(h => h.id === g.home), stocks = E.TICKERS.reduce((n, k) => n + E.posValue(g, k), 0) + E.idxValue(g), lets = g.lets.reduce((n, id) => n + C.homes.find(h => h.id === id).price * 100, 0);
+    return [[L('Cash', '現金'), g.cash], [L('Stocks and index', '股票和大盤'), stocks], [L('Portfolio', '投資組合'), g.fund ? g.fund.v : 0], [L('Bank plans', '銀行定存'), E.locked(g)], [L('Own home', '自己的房子'), home ? home.price * 100 : 0], [L('Homes rented out', '出租的房子'), lets], [L('Company', '公司'), E.coValue(g)], [L('Shares of friends', '朋友股票'), E.peerValue(g)], [L('Home loan', '房貸'), g.mort ? -g.mort.loan : 0], [L('Debt', '債務'), -g.debt]].filter(z => z[1]).sort((a, b) => b[1] - a[1]);
+  }
   const BOSSTABS = {
     sum(p, g) {
       const w = E.worth(g), day = E.made(g) - (g.eve || E.made(g)), track = [...g.track.w.slice(-60), E.made(g)], odd = bossOdd(p), home = C.homes.find(h => h.id === g.home), t = bossTime(p);
       return `<div class="bosshero num"><small>${L('Total worth', '總身家')}</small><b>${usd(w)}</b><span class="${cls(day)}">${L('Today ', '今天 ')}${signed(day)}</span></div>` + duo(`${coLine(track)}<p class="soft">${L(`Last ${track.length} days, debt paid back counted in`, `最近 ${track.length} 天，已算進還掉的債`)}</p>`,
         bossTiles([g.job ? bossTile(L('Bank rank', '銀行職級'), bossOf(g.desk.rank + 1, C.desk.ranks.length), tr(C.desk.ranks[g.desk.rank])) : bossTile(L('Bank rank', '銀行職級'), L('No job yet', '還沒有工作')), bossTile(L('Credit rating', '信用評等'), E.grade(g)), bossTile(L('Home', '家'), home ? tr(home.name) : L('Rented room', '租屋')), boss.today ? bossTile(L('Played today', '今天玩了'), bossLong(t.now), L(`Average ${bossLong(t.avg)} a day`, `平均每天 ${bossLong(t.avg)}`)) : bossTile(L('Friends', '朋友'), int(p.friends))]))
-        + `<div class="bossodd${odd.length ? ' bad' : ''}"><b>${odd.length ? L('Worth a look', '值得看一下') : L('No sign of cheating found', '沒有發現作弊跡象')}</b>${odd.map(x => `<p>${x}</p>`).join('')}</div>`;
+        + `<div class="bossodd${odd.length ? ' bad' : ''}"><b>${odd.length ? L('Worth a look', '值得看一下') : L('No sign of cheating found', '沒有發現作弊跡象')}</b>${odd.map(x => `<p>${x}</p>`).join('')}</div><h3>${L('Where the money is', '錢在哪裡')}</h3>${bossBars(bossHas(g))}`;
     },
-    cash(p, g) {
-      const x = E.statement(g, E.weekOf(g.day)), home = C.homes.find(h => h.id === g.home), stocks = E.TICKERS.reduce((n, k) => n + E.posValue(g, k), 0) + E.idxValue(g), lets = g.lets.reduce((n, id) => n + C.homes.find(h => h.id === id).price * 100, 0), power = (x.spent || []).filter(z => z.k === 'power' || z.k === 'fee').reduce((n, z) => n - z.n, 0), sums = x.sums || { got: 0, spent: 0 };
-      const has = [[L('Cash', '現金'), g.cash], [L('Stocks and index', '股票和大盤'), stocks], [L('Portfolio', '投資組合'), g.fund ? g.fund.v : 0], [L('Bank plans', '銀行定存'), E.locked(g)], [L('Own home', '自己的房子'), home ? home.price * 100 : 0], [L('Homes rented out', '出租的房子'), lets], [L('Company', '公司'), E.coValue(g)], [L('Shares of friends', '朋友股票'), E.peerValue(g)], [L('Home loan', '房貸'), g.mort ? -g.mort.loan : 0], [L('Debt', '債務'), -g.debt]].filter(z => z[1]).sort((a, b) => b[1] - a[1]);
-      const flow = l => (l || []).map(z => bossRow(KIND[z.k]().replace(/[：\s]+$/, ''), signed(z.n), cls(z.n))).join('') || `<p class="soft">${L('Nothing yet.', '目前沒有。')}</p>`;
-      return duo(`<h3>${L('Where the money is', '錢在哪裡')}</h3>${bossBars(has)}`, `<h3>${L('This week', '這星期')}</h3>${bossTiles([bossTile(L('Money in', '收入'), usd(sums.got), '', 'up'), bossTile(L('Money out', '支出'), usd(Math.abs(sums.spent)), sums.got > 0 && power ? L(`Electricity and fee: ${Math.round(100 * power / sums.got)}% of income`, `電費和管理費：收入的 ${Math.round(100 * power / sums.got)}%`) : '', 'down')])}${bossFold(L('Money in, one by one', '逐項收入'), flow(x.got), true)}${bossFold(L('Money out, one by one', '逐項支出'), flow(x.spent), true)}`);
-    },
+    // Exactly the page the player reads in their own bank: the same function draws it, with their save in place of yours.
+    paper(p, g) { const own = s; s = g; try { return paperPage(boss.week, 'boss-week'); } finally { s = own; } },
     bank(p, g) {
       const runs = bossShifts(g), moves = [...(g.desk.moves || [])].reverse(), ups = moves.filter(m => m.up).length, won = runs.filter(r => r.p !== undefined);
       const x = E.statement(g, E.weekOf(g.day)), pay = [...(x.got || []), ...(x.spent || [])].filter(z => z.k === 'desk').reduce((n, z) => n + z.n, 0), best = bossBest(g), of = C.desk.ranks.length, at = g.job ? g.desk.rank + 1 : 0;
@@ -1107,7 +1107,7 @@
   const bossPage = inner => sitePage(inner, L('back-office / players', '後台 / 玩家'));
   function bossSheet() {
     const p = boss.who && (boss.all || []).find(p => p.key === boss.who);
-    if (p) return bossPage(`<button type="button" class="bossback" data-act="boss-back"><span aria-hidden="true">‹</span> ${L('All players', '所有玩家')}</button><h2>${bossName(p)}</h2><p class="soft num">${p.g ? L('Day ', '第 ') + p.g.day + L('', ' 天') + L(', ', '，') : ''}${L('played ', '上次玩：')}${bossAt(p.at)}</p>` + (p.g ? bossNav('boss-part', boss.part, [['sum', L('Overview', '概覽')], ['cash', L('Money', '錢')], ['bank', L('Bank', '銀行')], ['life', L('Life', '生活')]]) + BOSSTABS[boss.part](p, p.g) : `<p>${L('This save cannot be read.', '這個存檔讀不出來。')}</p>`));
+    if (p) return bossPage(`<button type="button" class="bossback" data-act="boss-back"><span aria-hidden="true">‹</span> ${L('All players', '所有玩家')}</button><h2>${bossName(p)}</h2><p class="soft num">${p.g ? L('Day ', '第 ') + p.g.day + L('', ' 天') + L(', ', '，') : ''}${L('played ', '上次玩：')}${bossAt(p.at)}</p>` + (p.g ? bossNav('boss-part', boss.part, [['sum', L('Overview', '概覽')], ['paper', L('Statement', '對帳單')], ['bank', L('Bank', '銀行')], ['life', L('Life', '生活')]]) + BOSSTABS[boss.part](p, p.g) : `<p>${L('This save cannot be read.', '這個存檔讀不出來。')}</p>`));
     const body = { all: bossHome, who: () => `<div class="bosscards">${boss.all.map(bossWho).join('')}</div>`, play: bossPlay };
     return bossPage(`<div class="bosshead"><h2>${L('Back office', '後台')}</h2><button type="button" class="btn line2" data-act="boss-load">${L('Look again', '更新')}</button></div>` + (!boss.all ? `<p class="soft">${boss.down ? L('No connection. Try again later.', '連不上網路，晚點再試。') : L('One moment', '等一下')}</p>` : bossNav('boss-tab', boss.tab, [['all', L('Overview', '概覽')], ['who', L('Players', '玩家')], ['play', L('What they do', '他們做什麼')]]) + body[boss.tab]()));
   }
@@ -1944,21 +1944,22 @@
   }
   let paper = null; // the week being read. Nothing chosen: this week
   const bracket = n => n < 0 ? `(${signed(-n).slice(1)})` : signed(n); // the way a bank writes a loss
-  const bankSheet = () => { // one page a week, all the way back to day 1. The result first, then where it came from
-    const now = E.weekOf(s.day), m = paper === null ? now : Math.min(now, paper), x = E.statement(s, m), amount = n => `<b class="${cls(n)}">${bracket(n)}</b>`;
+  const paperPage = (week, act) => { // one page a week, all the way back to day 1. The result first, then where it came from. The owner's page draws other players with it too
+    const now = E.weekOf(s.day), m = week === null ? now : Math.min(now, week), x = E.statement(s, m), amount = n => `<b class="${cls(n)}">${bracket(n)}</b>`;
     const part = (name, list, sum) => `<h3><span>${name}</span>${amount(sum)}</h3><ul>${list.map(b => `<li><span>${bookName({ k: b.k })}</span>${amount(b.n)}</li>`).join('')}</ul>`;
     const list = s.book.filter(b => E.weekOf(b.d) === m).reverse(), dates = [...new Set(list.map(b => b.d))], T = E.T.weekDays;
-    const turn = (to, word, off) => `<button type="button" data-act="paper" data-m="${to}" ${off ? 'disabled' : ''}>${word}</button>`;
-    return site(`
+    const turn = (to, word, off) => `<button type="button" data-act="${act}" data-m="${to}" ${off ? 'disabled' : ''}>${word}</button>`;
+    return `
       <div class="bankbar"><b>${L('The System Bank', '系統銀行')}</b><span>${L('Weekly statement', '每週對帳單')}</span></div>
-      <div class="months">${turn(m - 1, L('‹ Before', '‹ 上星期'), m < 1)}<select id="paper-week" class="num" aria-label="${L('Choose a week', '選星期')}">${Array.from({ length: now + 1 }, (_, i) => now - i).map(i => `<option value="${i}" ${i === m ? 'selected' : ''}>${L(`Day ${i * T + 1} to ${Math.min(s.day, i * T + T)}`, `第 ${i * T + 1} 到 ${Math.min(s.day, i * T + T)} 天`)}</option>`).join('')}</select>${turn(m + 1, L('Next ›', '下星期 ›'), m >= now)}</div>
+      <div class="months">${turn(m - 1, L('‹ Before', '‹ 上星期'), m < 1)}<select id="${act}-week" class="num" aria-label="${L('Choose a week', '選星期')}">${Array.from({ length: now + 1 }, (_, i) => now - i).map(i => `<option value="${i}" ${i === m ? 'selected' : ''}>${L(`Day ${i * T + 1} to ${Math.min(s.day, i * T + T)}`, `第 ${i * T + 1} 到 ${Math.min(s.day, i * T + T)} 天`)}</option>`).join('')}</select>${turn(m + 1, L('Next ›', '下星期 ›'), m >= now)}</div>
       ${x.total === null ? '' : `<div class="overall num ${x.total < 0 ? 'lost' : 'won'}"><span>${m === now ? L('This week so far you ', '這星期到現在總共') : L('That week you ', '那星期總共')}${x.total < 0 ? L('lost', '賠了') : L('made', '賺了')}</span><b>${bracket(x.total)}</b></div>`}
       ${x.close === undefined ? `<p class="none">${L('The bank did not keep the details yet.', '那時候銀行還沒開始記明細。')}</p>` : `<div class="paper num">${part(L('Income', '收入'), x.got, x.sums.got)}${part(L('Spending', '支出'), x.spent, x.sums.spent)}${x.sums.inv === null ? '' : `<h3><span>${L('Investments', '投資損益')}</span>${amount(x.sums.inv)}</h3><p class="soft">${L('Shares, funds, deposits and homes, less loans.', '股票、基金、定存和房子，扣掉貸款。')}</p>`}
         <p class="line end"><span>${m === now ? L('Cash now', '現在現金') : L(`Cash after day ${x.last}`, `第 ${x.last} 天結束時有現金`)}</span><b>${usd(x.close)}</b></p></div>`}
       ${m === now && s.plans.length ? `<h3>${L('Locked now', '現在鎖住中')}</h3><ul class="running num">${s.plans.slice().sort((a, b) => a.day - b.day).map(k => `<li><span><b>${planName(k.id)}</b> ${usd(k.amount)}</span><span>${L(`back day ${k.day}`, `第 ${k.day} 天回來`)}</span></li>`).join('')}</ul>` : ''}
       ${m === now && s.phase === 'free' ? creditCard() : ''}
-      ${dates.length ? `<details class="daily"><summary>${L('Cash in and out, day by day', '逐日看現金進出')}</summary>${dates.map(d => `<h3>${L('Day ' + d, '第 ' + d + ' 天')}</h3><ul class="running num">${list.filter(b => b.d === d).map(b => `<li><span>${bookName(b)}</span>${amount(b.n)}</li>`).join('')}</ul>`).join('')}</details>` : ''}`, L('my-bank / statement', '我的銀行 / 對帳單'));
+      ${dates.length ? `<details class="daily"><summary>${L('Cash in and out, day by day', '逐日看現金進出')}</summary>${dates.map(d => `<h3>${L('Day ' + d, '第 ' + d + ' 天')}</h3><ul class="running num">${list.filter(b => b.d === d).map(b => `<li><span>${bookName(b)}</span>${amount(b.n)}</li>`).join('')}</ul>`).join('')}</details>` : ''}`;
   };
+  const bankSheet = () => site(paperPage(paper, 'paper'), L('my-bank / statement', '我的銀行 / 對帳單'));
   const site = (...a) => sitePage(...a);
   const sitePage = (inner, url = L('nest-finder / homes', '找房網 / 待售房屋')) => { const k = view === 'pc' && !onPhone && Object.keys(WEB).find(x => url.startsWith(WEB[x][0]) || url.startsWith(WEB[x][1])); return k ? `<div class="web">${chrome(k, L(url.split(' / ')[1] || '', ''))}<div class="site">${inner}</div></div>` : `<div class="site"><div class="url"><i></i><i></i><i></i><span>${url}</span><button type="button" data-act="close-sheet">${L('Close', '關閉')}</button></div>${inner}</div>`; };
   // What each home gives you, best thing first
@@ -2665,7 +2666,7 @@
     'pick-look': d => { look = d.k; for (const b of pop.querySelectorAll('.look')) b.setAttribute('aria-pressed', b.dataset.k === look); },
     'save-me': () => { const name = E.cleanName($('me-name').value); if (!name) { $('me-name').focus(); return toast(L('Type a name first.', '先輸入名字。')); } s.me = { ...s.me, name, look }; save(); draw(); pop.close(); },
     'take-code': () => { if (!arriving.me && s.me) arriving.me = s.me; s = arriving; save(); try { sessionStorage.removeItem(VIEW); } catch (e) { /* starts in the room */ } location.reload(); },
-    'open-boss': () => { const f = () => { boss.who = null; openWith(bossSheet); bossLoad(); }; if (!s.power.on) return f(); if (sheet.open && view !== 'pc') sheet.close(); toPc(f); }, 'boss-who': d => { boss.who = d.k; boss.part = 'sum'; openWith(bossSheet); }, 'boss-back': () => { boss.who = null; openWith(bossSheet); }, 'boss-load': () => bossLoad(), 'boss-tab': d => { boss.tab = d.v; openWith(bossSheet); }, 'boss-part': d => { boss.part = d.v; openWith(bossSheet); },
+    'open-boss': () => { const f = () => { boss.who = null; openWith(bossSheet); bossLoad(); }; if (!s.power.on) return f(); if (sheet.open && view !== 'pc') sheet.close(); toPc(f); }, 'boss-who': d => { boss.who = d.k; boss.part = 'sum'; boss.week = null; openWith(bossSheet); }, 'boss-back': () => { boss.who = null; openWith(bossSheet); }, 'boss-load': () => bossLoad(), 'boss-tab': d => { boss.tab = d.v; openWith(bossSheet); }, 'boss-week': d => { boss.week = +d.m; openWith(bossSheet); }, 'boss-part': d => { boss.part = d.v; openWith(bossSheet); },
     'open-settings': () => openWith(settingsSheet), 'ask-wipe': d => show({ html: wipePop(d.k, false) }),
     'ask-wipe-2': d => { pop.close(); show({ html: wipePop(d.k, true) }); },
     'wipe-go': async d => { const box = $('wipe-day'); if (!box || box.value.trim() !== String(s.day)) return; pop.close(); if (d.k === 'run') return newRun(); toast(await sync.removeOnline() ? L('Deleted.', '刪除了。') : L('Not deleted. Try again.', '刪除不了，再試一次。')); if (sheet.open && openSheet === settingsSheet) draw(); },
