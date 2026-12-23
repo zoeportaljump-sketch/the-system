@@ -32,7 +32,7 @@ const Engine = (function () {
     thrViral: 8, thrFans: 0.22, thrFade: 0.95, thrFansMax: 60, // a post this many times over the usual brings new people who stay: every later post is seen by more. They drift away slowly
     thrGrow: 1.012, thrStep: 1.18, thrGrowMax: 60, // the account gets known: every post is seen by a little more than the one before, and a hit lifts all later ones a step for good. Up to 60 times the start
     offRate: 0.01, offHours: 24, offMin: 0.5, // while the player is away in real life: 1% of the worth after 24 hours, less for less, and nothing more after that. Under half an hour is not away
-    weekDays: 7, putAside: ['trade', 'fund', 'plan', 'back', 'home', 'debt'], // one statement a week. These only move money, so they are not income and not spending
+    saveMost: 50000, weekDays: 7, putAside: ['trade', 'fund', 'plan', 'back', 'home', 'debt'], // one statement a week. These only move money, so they are not income and not spending
     thrLoyal: 150, // people who look at every post, however dull. They grow with the account, so quiet nights climb too: 100, a hit, 500, a hit, 1,000
     thrPull: 0.3,          // how much of tonight's result counts in the account's usual number. The price follows that number
     eventChance: 0.6,
@@ -1630,7 +1630,12 @@ const Engine = (function () {
   }
 
   /* ---------- save files ---------- */
-  function serialize(s) { return JSON.stringify(s); }
+  // The online save has room for 60,000 letters. In a very long run the oldest day-by-day lines of the statement go first, then the oldest weeks. The game itself is never cut.
+  function serialize(s) {
+    let t = JSON.stringify(s);
+    while (t.length > T.saveMost && (s.book.length > 60 || s.weeks.length > 60)) { if (s.book.length > 60) s.book.splice(0, 60); else s.weeks.splice(0, 20); t = JSON.stringify(s); }
+    return t;
+  }
 
   // Your name in the game. Returns '' when nothing is left of it.
   const NAME_MAX = 12;
