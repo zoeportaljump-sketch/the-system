@@ -352,9 +352,9 @@ const Lab = (function () {
     // the hall: a bench, a plant in a tube, a robot that sweeps the floor, a visitor
     o += tube(.9, 5, 11, 40, '<path d="M0-10q-9-6-8-16 7 3 8 12-1-14 4-20 5 9-2 21 4-8 9-8 0 8-11 11z" fill="#2fae78"/>') + shadow(3.4, 8.9, 2.8, .9) + box(3.4, 8.8, 0, 2.6, .8, 9, '#6a5bd0') + box(3.4, 8.8, 9, 2.6, .8, 3, '#fff') + folk(6.9, 8.6, '#4b86c9', '#d8d4cc', { size });
     { const [A, B] = at(0, 0), [C, D] = at(0, 3); o += `<g class="pace" style="--dx:${C - A}px;--dy:${D - B}px;--t:9s">${shadow(7.1, 6, .8, .8) + box(7.1, 6, 1, .7, .7, 7, '#2a2360') + box(7.05, 5.95, 8, .8, .8, 3, '#fff') + box(7.35, 6.25, 11, .2, .2, 4, CYAN)}</g>`; }
-    // the counter: long, white and lit, with what they sell on top
+    // the counter: long, white and lit, with the mystery boxes on top
     o += folk(11.5, 6.4, '#f6fafd', '#2a1c18', { size, extra: '<path d="M-14 124h13v7h-13zM1 124h13v7H1zM-2 126h4" fill="#59f0ff" stroke="#2a2360" stroke-width="1.500"/>' }) + shadow(9.4, 7, 4.8, 1.2) + box(9.4, 7, 0, 4.4, .9, 25, '#dfe9f5') + faceY(9.4, 7.9, 25, `<rect y="4" width="105" height="16" fill="#2a2360"/><text x="52" y="16.500" font-family="system-ui, sans-serif" font-weight="800" font-size="13" letter-spacing="2" text-anchor="middle" fill="${CYAN}">GLIMMER</text>`) + box(9.3, 6.9, 25, 4.6, 1.1, 3, '#fff') + line([9.3, 8], [13.9, 8], 26);
-    { const [X, Y] = at(10, 7.5, 28), [U, V] = at(13.4, 7.5, 28); o += `<circle cx="${X}" cy="${Y - 9}" r="9" fill="url(#l-ball)"/><path d="M${X - 7} ${Y}h14l2 3h-18z" fill="#ffd66b"/><g transform="translate(${U} ${V})"><circle cy="-9" r="8.500" fill="#fff" stroke="#ffc93b" stroke-width="2.500"/><path d="M0-14v5l4 2" fill="none" stroke="#2a2360" stroke-width="2"/></g>` + box(10.7, 7.3, 28, .26, .26, 12, '#ff6f91') + box(12.5, 7.2, 28, .5, .5, 10, '#6a5bd0'); }
+    for (const [x, c] of [[9.7, '#6a5bd0'], [11, '#ff6f91'], [12.5, '#6a5bd0']]) o += box(x, 7.1, 28, .8, .7, 11, c) + faceY(x, 7.8, 39, '<text x="9.500" y="10" font-family="system-ui, sans-serif" font-weight="800" font-size="11" text-anchor="middle" fill="#fff">?</text>'); // mystery boxes
     return o + `<g class="who"><g transform="scale(${size}) translate(0 -204)">${HERO}</g></g></svg>`;
   }
   const { walk } = scene; scene.walk = (to, done) => { walk(to, done); slide.follow(scene); };
