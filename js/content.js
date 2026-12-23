@@ -402,6 +402,20 @@ const SG_CONTENT = {
     { id: 'robot', name: 'Delivery robots', up: 0.012, wild: 0.045, text: 'They fall down the stairs a lot. Investors like stairs.' },
     { id: 'game', name: 'Phone game studio', up: 0.016, wild: 0.08, text: 'One hit and you are rich. Until then, nothing.' }
   ],
+  /* What can happen to a listed company in one night. Only numbers here; the words are in ui.js (VNEWS). kind: only for that business, none: for all.
+     hit: what the price does at once, in %. idle: what happens if you do not answer. Every pick: cost in % of the company, sell: % you sell at once (prem: % over the price), back: % you buy back,
+     out: [chance in %, price in %, how much closer the watchdog looks]. */
+  conews: [
+    { id: 'roach', kind: 'tea', hit: -15, idle: -7, picks: [{ cost: 2, out: [[100, 10]] }, { out: [[50, 5], [50, -12]] }, { out: [[35, 16], [65, -10, 20]] }] },
+    { id: 'star', kind: 'tea', hit: 12, idle: -3, picks: [{ cost: 3, out: [[60, 12], [40, -8]] }, { sell: 5, prem: 5, out: [[100, -3]] }, { out: [[100, -2]] }] },
+    { id: 'stairs', kind: 'robot', hit: -14, idle: -7, picks: [{ cost: 3, out: [[100, 11]] }, { out: [[40, 14], [60, -10]] }, { out: [[55, 4], [45, -9]] }] },
+    { id: 'order', kind: 'robot', hit: 11, idle: -4, picks: [{ cost: 4, out: [[65, 14], [35, -10]] }, { sell: 5, prem: 5, out: [[100, -3]] }, { out: [[100, 2]] }] },
+    { id: 'bug', kind: 'game', hit: -17, idle: -9, picks: [{ cost: 2, out: [[100, 11]] }, { out: [[50, 16], [50, -10]] }, { out: [[35, 9], [65, -14]] }] },
+    { id: 'viral', kind: 'game', hit: 18, idle: -5, picks: [{ out: [[55, 14], [45, -15]] }, { sell: 5, prem: 8, out: [[100, -4]] }, { out: [[100, -3]] }] },
+    { id: 'rumour', hit: -11, idle: -6, picks: [{ cost: 1, out: [[100, 8]] }, { back: 2, out: [[100, 5]] }, { out: [[50, 4], [50, -8]] }] },
+    { id: 'poach', hit: -7, idle: -4, picks: [{ cost: 2, out: [[100, 6]] }, { out: [[40, 5], [60, -5]] }] },
+    { id: 'bid', hit: 4, idle: -2, picks: [{ sell: 10, prem: 12, out: [[100, -5]] }, { out: [[50, 7], [50, -5]] }] }
+  ],
   // The four on the top floor of the exchange. foe: who minds when you sit next to them
   hall: [
     { id: 'chair', name: 'Chairman of the bank', foe: 3 },
