@@ -326,7 +326,7 @@ const Room = (function () {
 /* Inside the small shops (the bank is in world.js). Each has a door and two things to use: a on the left, b on the right. */
 const Shop = (function () {
   const I = Iso(200, 108, 24), { at, poly, box, flat, shadow, faceY, faceX, shade } = I;
-  const scene = Scene('shop', { door: at(1.9, 1.2), a: at(4.1, 5.2), b: at(5.9, 3.3) }, 'door', 8);
+  const scene = Scene('shop', { door: at(1.9, 1.2), a: at(4.1, 5.2), b: at(5.9, 3.3), c: at(5.2, 6) }, 'door', 8);
   const FONT = 'font-family="system-ui, sans-serif" font-weight="800" text-anchor="middle"';
   // Other people are the same drawing in other clothes, and never do the walking animation.
   const npc = (x, y, shirt, hair, more = '', flip = false) => { const [X, Y] = at(x, y);
@@ -373,14 +373,21 @@ const Shop = (function () {
       return o + close();
     }
   };
-  scene.draw = (which, words) => {
+  // The new face in the cafe: standing by the last booth, a cup in the hand
+  const LOOK = { aide: ['#4b86c9', '#33231f', '<path d="M-20 158h17v14h-17z" fill="#f3f5fa"/><path d="M-17 162h11M-17 166h8" stroke="#8a93a3" stroke-width="1.600"/>'], books: ['#6d7a52', '#8a8178', '<path d="M4 154h16v20h-16z" fill="#23263a"/><path d="M7 157h10v4h-10z" fill="#9ccf88"/>'], law: ['#2b2f45', '#5a3420', '<path d="M-3 150l3 14 3-14z" fill="#c8303f"/>'], sleuth: ['#a98a5e', '#2a2226', '<path d="M-19 116q19-9 38 0l-7-3q-1-13-12-13t-12 13z" fill="#7d6340"/>'], nobody: ['#17181f', '#17181f', '<path d="M-15 125h13v8h-13zM2 125h13v8H2zM-3 127h6v2h-6z" fill="#000"/><path d="M-12 127h5M5 127h5" stroke="#8a93a3" stroke-width="1.500"/>'] };
+  scene.guest = id => { // drawn in front of the room, behind the lamp and you
+    const el = scene.box(), old = el.querySelector('.guest'); if ((old ? old.dataset.id : '') === (id || '')) return; if (old) old.remove(); if (!id || !LOOK[id]) return;
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'guest'); g.dataset.id = id; g.innerHTML = shadow(5.7, 6.1, 1.1, 1.1) + World.folk(I)(6.3, 6.6, LOOK[id][0], LOOK[id][1], { size: .78, extra: LOOK[id][2] }); el.querySelector('.who').before(g);
+  };
+  scene.draw = (which, words, guest) => {
     const el = scene.box();
     if (el.dataset.shown !== which) { // the bank draws in the same box
       el.dataset.shown = which;
-      el.innerHTML = ART[which]() + ['a', 'door', 'b'].map(x => `<button type="button" class="spot ${{ a: 'bed', door: 'door', b: 'pc' }[x]}" data-act="shop-use" data-to="${x}"><span></span></button>`).join('');
+      el.innerHTML = ART[which]() + ['a', 'door', 'b', 'c'].map(x => `<button type="button" class="spot ${{ a: 'bed', door: 'door', b: 'pc', c: 'new' }[x]}" data-act="shop-use" data-to="${x}"><span></span></button>`).join('');
       scene.put('door');
     }
-    for (const x of ['a', 'door', 'b']) el.querySelector(`[data-to="${x}"] span`).textContent = words[x];
+    for (const x of ['a', 'door', 'b', 'c']) { const k = el.querySelector(`[data-to="${x}"]`); k.hidden = !words[x]; k.firstElementChild.textContent = words[x] || ''; }
+    scene.guest(guest);
   };
   return scene;
 })();
