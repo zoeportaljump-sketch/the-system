@@ -1578,6 +1578,10 @@ const Engine = (function () {
     deskTips(s);
     return yes({});
   }
+  /* The bank's own notes, for the page of the owner: the last shifts { d: day, r: rank, p: won or lost, g: pay, n: place }, and every change of rank { d, r: the new rank, up, idle: stayed away }.
+     at = the real time, written by stillHere, because the rules never look at a clock. */
+  const deskNote = (d, k, x, most) => { d[k] = (d[k] || []).concat(x).slice(-most); };
+  const notesOk = l => l === undefined || (Array.isArray(l) && l.length <= 40 && l.every(x => x && Number.isInteger(x.d) && Number.isInteger(x.r) && x.r >= 0 && x.r < T.desk.length && ['p', 'g', 'n', 'at'].every(k => x[k] === undefined || x[k] === null || Number.isSafeInteger(x[k]))));
   function endShift(s) { // the bank closes every position at today's price
     const d = s.desk, x = d.shift, size = deskSize(s); d.seen = s.day; // you were at work today
     if (x.pnl >= size * .02) s.did.desk = true;
@@ -1598,6 +1602,7 @@ const Engine = (function () {
     if (r.top && r.top.keep && r.top.me.n > r.top.keep.n) { // leaving early does not save you
       { d.rank--; d.pot = 0; d.places = []; r.demoted = true; } // at once. The lowest rank has nowhere to fall, and nobody is fired
     } else if (r.place && x.pnl > 0 && r.place <= T.fieldTop[d.rank]) { d.rank++; d.pot = 0; r.skills = d.rank > (d.best || 0) ? TOOLS.filter(k => TOOLAT[k] === d.rank) : []; d.best = Math.max(d.best || 0, d.rank); d.places = []; r.promoted = s.did.rank = true; }
+    deskNote(d, 'shifts', { d: s.day, r: r.rank, p: x.pnl, g: base + bonus, n: r.place }, 14); if (r.promoted || r.demoted) deskNote(d, 'moves', { d: s.day, r: d.rank, up: r.promoted }, 40);
     r.missions = checkMissions(s);
     return r;
   }
@@ -1644,7 +1649,7 @@ const Engine = (function () {
   /* Away in real life. The page tells the time (ms), the rules never look at a clock. left = the last moment played.
      A clock that was turned back pays nothing until it has caught up. */
   const offFor = (s, now) => s.left ? Math.max(0, now - s.left) / 36e5 : 0;
-  const stillHere = (s, now) => { if (!s.left || (now > s.left && offFor(s, now) < T.offMin)) s.left = now; }; // longer than that is paid first, by comeBack
+  const stillHere = (s, now) => { for (const l of [s.desk.shifts, s.desk.moves]) for (const x of l || []) if (!x.at) x.at = now; if (!s.left || (now > s.left && offFor(s, now) < T.offMin)) s.left = now; }; // longer than that is paid first, by comeBack
   function comeBack(s, now) {
     const hours = offFor(s, now); if (!s.left) { s.left = now; return null; }
     if (!playing(s) || hours < T.offMin) return null;
@@ -1908,7 +1913,7 @@ const Engine = (function () {
     const d = s.desk; if (!s.job || d.trial || !d.rank || s.day <= (s.ban || 0)) { d.seen = s.day; return null; }
     if (d.seen === undefined) d.seen = s.day;
     if (s.day - d.seen < T.deskRest) return null;
-    const size = deskSize(s); d.rank--; d.pot = 0; d.places = []; d.seen = s.day; return { rank: d.rank, size };
+    const size = deskSize(s); d.rank--; d.pot = 0; d.places = []; d.seen = s.day; deskNote(d, 'moves', { d: s.day, r: d.rank, up: false, idle: true }, 40); return { rank: d.rank, size };
   }
   // Days left to show up at the bank before you drop a rank, today included. 0 = nothing to say: you were there yesterday or today
   const workLeft = s => { const away = s.phase === 'free' && !!s.job && !s.desk.trial && !s.desk.shift && s.desk.rank > 0 && s.desk.seen !== undefined ? s.day - s.desk.seen : 0; return away < 2 ? 0 : Math.max(1, T.deskRest + 1 - away); };
@@ -2096,6 +2101,7 @@ const Engine = (function () {
       const own = { rng: s.rng }; x.k = x.hist.map(h => pastBars(own, h.length > 1 ? h : [h[0], h[0]])); delete x.stop; delete x.hit; } }
     if (s && s.desk && s.desk.trial === undefined) s.desk.trial = null;
     if (s) { if (s.credit === undefined) s.credit = T.creditStart; if (s.cr === undefined && Array.isArray(s.plans)) s.cr = creditPast(s); if (s.co === undefined) s.co = null; { const w = s.today && s.today.wire; if (w && w.right === undefined && s.today.p && !s.today.eye && COMPANIES.includes(w.t)) { w.right = Math.round(100 * T.wireRight); s.today.p[w.t] = w.up ? T.wireRight : 1 - T.wireRight; } } /* reports from before had a number that could fight with the chance */ if (s.lab === undefined) s.lab = []; if (s.gear === undefined) s.gear = { spray: 0 }; if (s.pals === undefined) s.pals = [['aide', s.aide], ['books', s.tax && s.tax.book], ['law', s.law], ['sleuth', s.sleuth], ['nobody', s.tax && s.tax.dodge]].filter(x => x[1]).map(x => x[0]); } // from when the office phone had every number: keep the ones you used
+    if (s && s.desk) for (const k of ['shifts', 'moves']) if (!notesOk(s.desk[k])) delete s.desk[k]; // only notes: never a reason to lose a save
     if (s && s.desk && s.desk.pot === undefined) s.desk.pot = 0; // from before the head trader's money grew
     if (s && s.desk && Array.isArray(s.desk.last)) delete s.desk.last; // the first top 10 was a plain list
     if (s && s.desk && [1, 2].includes(s.desk.warn)) s.desk.warn = 0; // there used to be three warnings
