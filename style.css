@@ -678,3 +678,32 @@ body:is(.home, .map, .shop) main { display: flex; flex-direction: column; } body
 .richapp .all { display: none; } @media (max-width: 979px) { #acct.calm { display: none; } } #sheet .btn small { display: block; font-weight: 400; font-size: 13px; } #sheet a.btn { display: grid; place-items: center; text-decoration: none; }
 /* Why the credit rating moved */
 .crlog { margin: 10px 0; font-size: 14px; } .crlog > div { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); } .crlog > b { display: block; margin-bottom: 4px; } .crfell .down { color: var(--down-d); } .crfell .up { color: var(--up-d); }
+/* The trading system on a computer: use the width, so nothing needs scrolling. Reports on top, chart left, work and THR right. */
+@media (min-width: 980px) {
+  #sheet .term .panel > h3:first-child, #sheet .tlog > h3 { margin-top: 0; }
+  .agrid { grid-template-rows: auto auto 1fr; } .aside { grid-column: 1 / -1; grid-row: 1; display: grid; grid-template-columns: 1fr 1fr 158px; gap: 12px; } .amain { grid-row: 2 / span 2; } .awork { grid-row: 2; } .athr { grid-row: 3; }
+  .app .aside .panel, .app .aside .dskins { margin: 10px 0 0; padding: 8px 12px; } .app .aside .big { font-size: 16px; } #sheet .app .aside .panel.lockd { align-content: center; }
+  .aside .dskins { flex-wrap: wrap; align-content: center; gap: 0; } .aside .dskins b { flex-basis: 100%; } .aside .dskins button { width: 26px; height: 32px; } .aside .dskins button::before { width: 18px; height: 18px; }
+  .awork:not(.lockd) { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 6px; } .awork > * { grid-column: 1 / -1; } .awork > .src { grid-column: auto; flex-direction: column; gap: 2px; padding: 4px 0; font-size: 13px; text-align: center; line-height: 1.25; } .awork > .src > span, .awork > .src > .call { margin: auto 0 0; }
+  .app .agrid > .panel { margin-bottom: 0; padding-bottom: 8px; } .amain .tools ul { grid-template-columns: repeat(3, 1fr); } .tkt.low { margin-top: 6px; } .tkt.low > .go { margin: 0; }
+  .tkt.low .tin { position: absolute; left: 0; right: 0; bottom: 100%; max-height: min(56vh, 420px); background: var(--card); border: 1px solid var(--glow); box-shadow: 0 -10px 24px #0008; }
+  #sheet:has(.live) { max-width: 1100px; } .tgrid:has(> .tside > .mb) > .tside { display: contents; } .tside > .mb { grid-column: 1 / -1; grid-row: 2; margin: 0 0 6px; } .tside > .mb + .panel { grid-column: 2; grid-row: 1; } .tgrid:has(> .tside > .mb) > .tmain { grid-column: 1; grid-row: 1; }
+  .term .tsum { padding-top: 2px; padding-bottom: 2px; } .tsum .pnl { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; } .tsum .pnl small { flex-basis: 100%; } .live ~ .tgo { padding-top: 7px; padding-bottom: 7px; } .live .fineprint { margin: 5px 0; }
+  .live .dc { max-width: max(380px, calc((97vh - 720px) * 2.7)); margin: 0 auto; }
+  .tgrid.one:has(> .tmain > .desk) { max-width: none; } .tgrid.one > .tmain > .desk { columns: 3; column-gap: 24px; } .tgrid.one > .tmain > .desk .panel, .tlog > ul, .tlog > h4 { break-inside: avoid; } .tlog > h4, .tlog > h3 { break-after: avoid; }
+}
+@media (min-width: 980px) and (max-width: 1199px) { .tside > .mb .tlog > ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 18px; } .tside > .mb { padding: 8px 12px; } .amain .plot.candles { height: 160px; } .live .tside .top10 li { padding-top: 2px; padding-bottom: 2px; } .tside > .mb h4, .tside > .mb > p { margin: 4px 0; } }
+@media (min-width: 1200px) {
+  #sheet:has(.app:not(.login)) { max-width: 1600px; } .agrid { grid-template-columns: minmax(0, 1fr) 340px; } .aside { grid-column: 1; } .awork { grid-row: 1 / span 2; } .agrid { grid-template-rows: auto auto 1fr; } .athr { grid-row: 3; }
+  .pro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 34%); gap: 0 16px; align-items: start; } .amain .tools h4 { margin-top: 0; } .amain .tools ul { grid-template-columns: 1fr; }
+  #sheet:has(.live) { max-width: 1440px; } .tgrid:has(> .tside > .mb) { grid-template-columns: 290px minmax(0, 1fr) 380px; } .tside > .mb { grid-column: 1; grid-row: 1; margin: 10px 0 0; } .tgrid:has(> .tside > .mb) > .tmain { grid-column: 2; } .tside > .mb + .panel { grid-column: 3; }
+}
+@media (min-width: 1280px) { .tgrid.one > .tmain > .desk { columns: 4; } }
+@media (min-width: 1200px) and (max-height: 930px) { /* a low screen: one more column */
+  .agrid { grid-template-columns: minmax(0, 1fr) 300px 290px; } .aside { grid-column: 3; grid-row: 1; grid-template-columns: 1fr; gap: 0; } .amain { grid-row: 1 / span 3; } .awork { grid-column: 3; grid-row: 2; } .athr { grid-column: 2; grid-row: 1 / span 3; }
+}
+@media (min-width: 1200px) and (max-height: 800px) { /* a small laptop: a smaller chart too */
+  .amain .plot.candles { height: 104px; } .aside .dskins { flex-wrap: nowrap; min-height: 0; } .app .aside .dskins { padding: 2px 8px; } .aside .dskins b { flex: 1; } .atabs button { min-height: 50px; padding: 2px 4px; line-height: 1.2; } .amain .atabs { margin-bottom: 6px; } .amain .tools li, .amain .tools li.sum { padding-top: 0; padding-bottom: 0; } .amain .tools em { padding: 3px 8px; } .amain .gut { margin: 2px 0; }
+  .tgrid.live:not(.one), .tgrid.live:has(> .tside > .mb) { grid-template-columns: minmax(0, 1fr) 340px; } .tgrid.live:has(> .tside > .mb) > .tside { display: block; } .tgrid.live > .tside { max-height: calc(97vh - 200px); overflow-y: auto; } .tgrid.live:has(> .tside > .mb) > .tmain { grid-column: 1; }
+  .live .hk.one { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-auto-flow: dense; align-items: start; } .live .hk.one > * { grid-column: 2; } .live .hk.one > .dc, .live .hk.one > .dt { grid-column: 1; } .live .hk.one > .dc { grid-row: 1 / span 4; max-width: 410px; } .live .hk.one > .dt { grid-row: 5 / span 4; }
+}
