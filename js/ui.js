@@ -1023,7 +1023,7 @@
   const indexSheet = () => { // the three companies together
     const h = E.index(s), n = h.length;
     return head(L('Market index', '大市指數'), points(h[n - 1]) + (n > 1 ? ' ' + pct(h[n - 2], h[n - 1]) : '') + cashLine()) + `<div class="ixg${s.idx ? ' on' : ''}"><div class="ixbet">${idxBox()}</div><div class="ixsee">` + chart('IDX') + `<ul class="running num">${E.COMPANIES.map(t => { const k = s.hist[t]; return `<li><span><b>${t}</b> ${tr(C.stocks[t].name)}</span><b class="${k.length > 1 ? cls(k[k.length - 1] - k[k.length - 2]) : ''}">${k.length > 1 ? pct(k[k.length - 2], k[k.length - 1]) : L('New', '新')}</b></li>`; }).join('')}</ul>
-      <p class="soft" style="margin-top:12px">${L('BRD counts for 80%, ZAP and GLM for 10% each, because big calm companies weigh more. It started at 1,000 on day 1. Over a long time it slowly rises, but bad weeks happen. THR is left out.', 'BRD 佔 80%，ZAP 同 GLM 各佔 10%，因為大間又穩陣嘅公司計得重啲。第 1 日係 1,000 點。長期會慢慢升，但中間會有跌市。THR 唔計。')}</p></div></div>`;
+      <p class="soft" style="margin-top:12px">${L('BRD counts for 40%, ZAP and GLM for 30% each. It moves slower than they do: when the three go up 1% together, the index goes up 0.45%. It started at 1,000 on day 1. Over a long time it slowly rises, but bad weeks happen. THR is left out.', 'BRD 佔 40%，ZAP 同 GLM 各佔 30%。大市郁得慢過佢哋：三隻一齊升 1%，大市就升 0.45%。第 1 日係 1,000 點。長期會慢慢升，但中間會有跌市。THR 唔計。')}</p></div></div>`;
   };
   // The bet on the index: up or down, how many times, how much
   let iDir = 1, iLev = 2;

@@ -59,7 +59,7 @@ const Engine = (function () {
     size: { BRD: 0.017, ZAP: 0.1, GLM: 0.05 }, sizeNews: { BRD: 0.035, ZAP: 0.14, GLM: 0.17 }, sizeTip: { BRD: 0.18, ZAP: 0.28, GLM: 0.28 }, tipMin: { BRD: 10, ZAP: 15, GLM: 15 }, // an inside tip is rare, about once a week, but then the price jumps: never less than tipMin percent
     // a normal day's move, before wild or calm times
     share: { BRD: 0.7, ZAP: 1, GLM: 1.1 }, // how much of the market's growth each one gets
-    weight: { BRD: 0.8, ZAP: 0.1, GLM: 0.1 }, // the index: big calm companies count more, like a real one
+    weight: { BRD: 0.4, ZAP: 0.3, GLM: 0.3 }, slow: 0.45, // the index: the three count nearly the same, and it moves at a bit under half their speed. Without that a 30 times bet wins 47% a night on average, because you never lose more than the stake
     together: 0.45,        // how much of the luck is shared by all companies
     secret: { BRD: 0.35, ZAP: 1.1, GLM: 0.35 }, // what only a good Instinct can see
     pull: { BRD: 6, ZAP: 1.2, GLM: 1.6 },       // lean per 100% away from the fair price
@@ -204,9 +204,9 @@ const Engine = (function () {
   const worth = s => s.cash + tied(s) + idxValue(s) + fundValue(s) + TICKERS.reduce((n, t) => n + posValue(s, t), 0);
   const made = s => worth(s) + s.stats.repaid; // what you built so far. Paying the debt is not a loss.
   // The market: what one dollar became, split over the three companies like the index. As far back as the price history goes.
-  function market(s) {
+  function market(s, w = T) {
     const n = s.hist.BRD.length, m = [1];
-    for (let i = 1; i < n; i++) m.push(m[i - 1] * (1 + COMPANIES.reduce((a, t) => a + T.weight[t] * (s.hist[t][i] / s.hist[t][i - 1] - 1), 0)));
+    for (let i = 1; i < n; i++) m.push(m[i - 1] * (1 + w.slow * COMPANIES.reduce((a, t) => a + w.weight[t] * (s.hist[t][i] / s.hist[t][i - 1] - 1), 0)));
     return m;
   }
   // The same line in points: 1,000 on day 1. s.base remembers the level of the oldest day still kept.
@@ -263,7 +263,7 @@ const Engine = (function () {
       phase: 'play', day: 1,
       cash: T.startCash, debt: T.startDebt, loan: T.startDebt,
       rent: T.rent, rentIn: T.rentEvery, rentMod: 1, strikes: 0,
-      price: { THR: thrPrice(T.thrFirstViewers) }, hist: {}, base: 1000, k: { BRD: [], ZAP: [], GLM: [], IDX: [] }, mkt: { mood: 'bull', wild: 1, fair: {}, flow: { BRD: 0, ZAP: 0, GLM: 0 } }, pos: {}, plans: [], lets: [], box: 0, credit: T.creditStart, cr: [], lab: [], gear: { spray: 0 }, pals: [], co: null, rentUp: 0, rides: { own: [], use: '', in: T.rideEvery, off: false, loans: {}, gone: false }, left: 0, gigs: 0, book: [], weeks: [{ m: 0, from: 1, open: 0, k: {} }], job: false, home: '', mort: null,
+      price: { THR: thrPrice(T.thrFirstViewers) }, hist: {}, base: 1000, even: 1, k: { BRD: [], ZAP: [], GLM: [], IDX: [] }, mkt: { mood: 'bull', wild: 1, fair: {}, flow: { BRD: 0, ZAP: 0, GLM: 0 } }, pos: {}, plans: [], lets: [], box: 0, credit: T.creditStart, cr: [], lab: [], gear: { spray: 0 }, pals: [], co: null, rentUp: 0, rides: { own: [], use: '', in: T.rideEvery, off: false, loans: {}, gone: false }, left: 0, gigs: 0, book: [], weeks: [{ m: 0, from: 1, open: 0, k: {} }], job: false, home: '', mort: null,
       desk: { rank: 0, profit: 0, warn: 0, back: 0, shift: null, trial: null, places: [], best: 0, pot: 0 }, idx: null, fund: null, food: 100, traits: { fit: 0, charm: 0, calm: 0 }, body: { e: 100, m: 100 }, auto: null, power: { on: false, in: 0, owe: 0, asked: false }, tax: { in: T.taxEvery },
       skills: { instinct: 0, nerve: 0, tongue: 0 },
       thr: { viewers: T.thrFirstViewers, usual: T.thrFirstViewers, count: T.thrEvery, deck: [], post: null, guess: null },
@@ -360,7 +360,7 @@ const Engine = (function () {
       s.mkt.fair[t] = Math.min(C.stocks[t].start * T.fairMax, s.mkt.fair[t] * Math.exp(T.grow[bull(s)] * T.share[t]));
       path[t] = c.map(v => v / first);
     }
-    const pts = path.BRD.map((_, i) => Math.round(100 * idx * COMPANIES.reduce((a, t) => a + T.weight[t] * path[t][i], 0)));
+    const pts = path.BRD.map((_, i) => Math.round(100 * idx * (1 + T.slow * (COMPANIES.reduce((a, t) => a + T.weight[t] * path[t][i], 0) - 1))));
     s.k.IDX.push([pts[0], Math.max(...pts), Math.min(...pts), Math.round(100 * COMPANIES.reduce((a, t) => a + T.weight[t] * s.k[t][s.k[t].length - 1][3] / T.base[t], 0))]);
     for (const t in s.k) if (s.k[t].length > T.candles) s.k[t].shift();
     // Calm and wild times come in waves, and so do bull and bear markets.
@@ -2024,7 +2024,13 @@ const Engine = (function () {
     if (s && s.desk && s.desk.places === undefined) { if (s.desk.rank === 2) s.desk.rank = 3; delete s.desk.log; s.desk.places = []; }
     if (s && s.desk && !(s.desk.best >= s.desk.rank)) s.desk.best = s.desk.rank; // the highest rank so far
     if (s && s.mkt === undefined && s.price) { s.mkt = { mood: 'bull', wild: 1, fair: { BRD: s.price.BRD, ZAP: s.price.ZAP, GLM: s.price.GLM }, flow: { BRD: 0, ZAP: 0, GLM: 0 } }; s.k = { BRD: [], ZAP: [], GLM: [], IDX: [] };
-      const h = s.hist, old = h && h.BRD ? h.BRD.reduce((m, x, i) => i ? m * (1 + COMPANIES.reduce((a, t) => a + h[t][i] / h[t][i - 1] - 1, 0) / 3) : m, 1) : 1; if (old > 0) s.base *= old / market(s).pop(); } // from before candles, when the three counted the same in the index. Its level today stays
+      const h = s.hist, old = h && h.BRD ? h.BRD.reduce((m, x, i) => i ? m * (1 + COMPANIES.reduce((a, t) => a + h[t][i] / h[t][i - 1] - 1, 0) / 3) : m, 1) : 1; if (old > 0) s.base *= old / market(s).pop(); s.even = 1; } // from before candles, when the three counted the same in the index. Its level today stays
+    if (s && s.even !== 1 && s.hist && Array.isArray(s.hist.BRD) && s.k && Array.isArray(s.k.IDX)) { // from when BRD was 80% of the index. The level today, and every open bet, stay to the cent. The old days are drawn again
+      const was = market(s, { slow: 1, weight: { BRD: .8, ZAP: .1, GLM: .1 } }).pop(), now = market(s).pop(); if (was > 0 && now > 0) s.base *= was / now;
+      const h = index(s), n = s.k.IDX.length; s.k.IDX = s.k.IDX.map((c, q) => { const d = h.length - n + q, was0 = h[d - 1], at = v => 100 * was0 * (1 + T.slow * COMPANIES.reduce((a, t) => a + T.weight[t] * (v(t) / s.hist[t][d - 1] - 1), 0)), bar = (t, x) => (s.k[t][s.k[t].length - n + q] || [])[x] || s.hist[t][d], open = at(t => bar(t, 0)), end = 100 * h[d], mid = (open + end) / 2;
+        return [Math.round(open), Math.round(Math.max(open, end, mid + (at(t => bar(t, 1)) - mid) * .8)), Math.round(Math.min(open, end, mid + (at(t => bar(t, 2)) - mid) * .8)), c[3]]; });
+      s.even = 1;
+    }
     if (s && s.body === undefined) s.body = { e: 100, m: 100 }; // from before energy and spirit
     if (s && s.power && s.did && (s.power.on || s.power.owe)) { s.did.power = true; if (s.power.owe) s.power = { on: false, in: 0, owe: 0, asked: false }; } // a bill from before contracts of a few days
     if (s && s.power === undefined) s.power = { on: false, in: 0, owe: 0, asked: false }; // from before electricity: asked to sign when the game opens
