@@ -83,7 +83,7 @@ const Engine = (function () {
     fieldSkill: [0.05, 0.1, 0.14, 0.2, 0.25, 0.3, 0.35], // part of them that knows what it is doing, by rank
     homeRank: 5, // the two highest ranks may work from home, everybody else has to go out
     sleuth: { right: 0.8, fee: 0.01, least: 50000, rest: 5 }, // the private detective: how often right, the price as a part of your worth, at least $500, and one job every five days
-    co: { from: 1e8, least: 2e7, parts: [10, 25, 50], sell: [10, 25, 40], price: [-20, 0, 20], days: 3, night: 40, ask: { fund: [30, -5], tv: [40, 0], greed: [-30, 20], cut: [30, -15] }, news: 0.17, newsRest: 4, tv: 0.025, tvWorks: 0.6, tvBad: -10, dump: 0.06, enough: 70, cut: 0.05, pop: 0.2, flop: 0.9, quit: 0.9, rest: 7, haggle: 0.04, keep: 60 }, peer: { pots: [2, 5, 10], parts: [25, 50, 100], least: 1e6, buy: 1e4, most: 10, hold: 3, keep: 30, start: 10000 }, hall: { from: 1e9, fee: .01, push: .08, back: .025, nights: 3, heat: 35, cool: 8, safe: 20, risk: .3, fine: .15, stop: 3, news: 3, part: .02, dine: 7, most: 5, ask: 25 }, // your own company: the worth you need, the least you put in, parts of your cash, parts you can list, price against the real value, nights the order book is open, orders a normal night brings (% of what you sell), the exchange's part, the most a new share jumps, what a failed listing leaves, what you get when you sell everything at once, days before the next one, what one haggle adds, days on the chart
+    co: { from: 1e8, least: 2e7, parts: [10, 25, 50], sell: [10, 25, 40], price: [-20, 0, 20], days: 3, night: 40, ask: { fund: [30, -5], tv: [40, 0], greed: [-30, 20], cut: [30, -15] }, news: 0.17, newsRest: 4, newsOwn: .6, newsGap: 8, tv: 0.025, tvWorks: 0.6, tvBad: -10, dump: 0.06, enough: 70, cut: 0.05, pop: 0.2, flop: 0.9, quit: 0.9, rest: 7, haggle: 0.04, keep: 60 }, peer: { pots: [2, 5, 10], parts: [25, 50, 100], least: 1e6, buy: 1e4, most: 10, hold: 3, keep: 30, start: 10000 }, hall: { from: 1e9, fee: .01, push: .08, back: .025, nights: 3, heat: 35, cool: 8, safe: 20, risk: .3, fine: .15, stop: 3, news: 3, part: .02, dine: 7, most: 5, ask: 25 }, // your own company: the worth you need, the least you put in, parts of your cash, parts you can list, price against the real value, nights the order book is open, orders a normal night brings (% of what you sell), the exchange's part, the most a new share jumps, what a failed listing leaves, what you get when you sell everything at once, days before the next one, what one haggle adds, days on the chart
     book: { cut: 0.2, fee: 0.04 }, // the accountant: a fifth off the wealth tax, legal, never caught. The fee is a part of the bill
     aide: { days: 5, fee: 0.005, least: 100000 }, // the assistant: for some days the chances you see are the real ones, with all news and charts in them
     law: { fee: 0.005, least: 200000, credit: 6, rest: 14 }, // the lawyer: back to work at once, a better rating, and no questions for two weeks
@@ -809,12 +809,12 @@ const Engine = (function () {
   const coOpen = s => playing(s) && s.phase === 'free' && (!!s.co || worth(s) >= T.co.from);
   const coPut = (s, part) => Math.floor(s.cash * part / 10000) * 100;
   /* Vivian from the exchange. She writes on your phone about everything that happens to your company, so you never have to go and look.
-     s.viv = { m: [{ d: day, k: what about, n: numbers }], new: how many you have not read }. Only words: it never costs the run.
+     s.viv = { m: [{ d: day, k: what about, n: numbers }], new: how many you have not read, seen: news stories already told, so none comes twice }. Only words: it never costs the run.
      While the order book is open she asks one thing a day (s.co.ask). T.co.ask: [orders in %, price in %]. No answer changes nothing.
      The fund sells some on the first day, so the jump is smaller (T.co.dump). The advert works six times in ten; if not, people laugh at it. */
   const VIVK = ['hello', 'here', 'open', 'night', 'fund', 'tv', 'greed', 'cut', 'yes', 'no', 'late', 'live', 'flop', 'buyer', 'stop', 'bye', 'news', 'act', 'idle'];
   function viv(s, k, ...n) { const v = s.viv || (s.viv = { m: [], new: 0 }); v.m.push({ d: s.day, k, n }); if (v.m.length > 40) v.m.splice(0, v.m.length - 40); v.new = Math.min(v.m.length, v.new + 1); }
-  const goodViv = v => !!v && Array.isArray(v.m) && v.m.length <= 40 && Number.isInteger(v.new) && v.new >= 0 && v.new <= v.m.length && v.m.every(x => x && Number.isSafeInteger(x.d) && VIVK.includes(x.k) && Array.isArray(x.n) && x.n.length <= 5 && x.n.every(n => Number.isFinite(n) || typeof n === 'string' && n.length <= 24));
+  const goodViv = v => !!v && Array.isArray(v.m) && v.m.length <= 40 && Number.isInteger(v.new) && v.new >= 0 && v.new <= v.m.length && v.m.every(x => x && Number.isSafeInteger(x.d) && VIVK.includes(x.k) && Array.isArray(x.n) && x.n.length <= 5 && x.n.every(n => Number.isFinite(n) || typeof n === 'string' && n.length <= 24)) && (v.seen === undefined || Array.isArray(v.seen) && v.seen.length <= 200 && v.seen.every(z => typeof z === 'string' && z.length <= 24));
   const vivRead = s => { if (s.viv) s.viv.new = 0; };
   const coTv = s => Math.max(100, Math.floor(s.co.v * T.co.tv / 100) * 100); // what the advert costs
   function coAsk(s) { // tonight's question
@@ -833,8 +833,10 @@ const Engine = (function () {
   const newsOf = id => C.conews.find(x => x.id === id), coGrow = (c, pc) => { c.v = Math.max(1e6, Math.round(c.v * (1 + pc / 100))); };
   function coNews(s) {
     const c = s.co; if (s.day < (c.quiet || 0) || rnd(s) >= T.co.news) return null;
-    const list = C.conews.filter(x => (!x.kind || x.kind === c.kind) && x.id !== c.last && (x.id !== 'bid' || c.own > 10)), x = list[Math.floor(rnd(s) * list.length)]; if (!x) return null;
-    coGrow(c, x.hit); c.news = x.id; c.last = x.id; c.quiet = s.day + T.co.newsRest; viv(s, 'news', x.id, x.hit); return x;
+    const fits = C.conews.filter(x => (!x.kind || x.kind === c.kind) && x.id !== c.last && (x.id !== 'bid' || c.own > 10)); s.viv = s.viv || { m: [], new: 0 }; let seen = s.viv.seen || [];
+    if (fits.every(x => seen.includes(x.id))) seen = seen.slice(-T.co.newsGap); // every story told: start again, but not with the newest ones
+    const fresh = fits.filter(x => !seen.includes(x.id)), own = fresh.filter(x => x.kind), all = fresh.filter(x => !x.kind), list = own.length && (!all.length || rnd(s) < T.co.newsOwn) ? own : all, x = list[Math.floor(rnd(s) * list.length)]; if (!x) return null;
+    coGrow(c, x.hit); c.news = x.id; c.last = x.id; s.viv.seen = [...seen, x.id]; c.quiet = s.day + T.co.newsRest; viv(s, 'news', x.id, x.hit); return x;
   }
   const pickCost = (s, p) => Math.ceil(s.co.v * ((p.cost || 0) + (p.back || 0)) / 100), pickCash = (s, p) => Math.floor(s.co.v * (p.sell || 0) / 100 * (1 + (p.prem || 0) / 100));
   function newsCan(s, i) { // why a pick is not possible, or ''
