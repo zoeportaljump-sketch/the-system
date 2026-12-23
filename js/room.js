@@ -48,7 +48,7 @@ function Scene(boxId, PLACE, start, speed, { route, cam } = {}) {
   const box = () => document.getElementById(boxId), who = () => box().querySelector('.who'), world = () => box().querySelector('.world');
   const css = ([x, y]) => `translate(${x}px, ${y}px)`;
   // On a computer the window is as big as the page allows, and the picture fills it: you see more of the place at once. On a phone it keeps its own shape.
-  const base = cam && { vw: cam.vw, vh: cam.vh }, wide = matchMedia('(min-width: 980px)');
+  const base = cam && { vw: cam.vw, vh: cam.vh }, wide = matchMedia('(min-width: 760px) and (min-height: 480px)');
   function lens() {
     const f = box().querySelector('.frame'); if (!f) return; const W = f.clientWidth, H = f.clientHeight;
     if (!wide.matches) Object.assign(cam, base); else if (W && H) { const k = Math.max(W / cam.w, H / cam.h, .9); cam.vw = W / k; cam.vh = H / k; } else return;

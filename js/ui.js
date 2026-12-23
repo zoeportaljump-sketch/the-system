@@ -139,7 +139,20 @@
     try { on ? await sendPage() : await cloud.share(null); pagesAt = 0; } catch (e) { s.me.page = was; save(); draw(); return toast(L('No connection. Try again later.', '連唔到線，遲啲再試。')); }
     draw(); toast(on ? L('Others can see your page.', '人哋睇到你嘅個人頁喇。') : L('Your page is hidden.', '收埋咗你嘅個人頁。')); }
   // On a computer the page never scrolls: the list shows as many people as there is room for, and always you
-  const roomy = matchMedia('(min-width: 980px)'), broad = matchMedia('(min-width: 1240px)'), tall = matchMedia('(min-height: 1010px)');
+  const roomy = matchMedia('(min-width: 760px) and (min-height: 480px)'), broad = matchMedia('(min-width: 1240px)'), tall = matchMedia('(min-height: 1010px)');
+  // A computer never scrolls: a small window shows everything a little smaller
+  function fitWindow() { document.documentElement.style.setProperty('--z', roomy.matches ? Math.max(.6, Math.min(1, innerWidth / 1024, innerHeight / 640)).toFixed(3) : 1); }
+  fitWindow(); addEventListener('resize', fitWindow);
+  // The last step for a box that still has too much in it
+  const shrink = el => { for (let z = 95; z >= 60 && el.scrollHeight > el.clientHeight + 1; z -= 5) for (const x of el.children) x.style.zoom = z / 100; };
+  // The same for a window on top: down to three quarters. What is longer than that is a real list, and stays readable
+  const kids = z => { for (const x of sheet.children) x.style.zoom = z; };
+  function fitSheet() {
+    if (!sheet.open) return; kids(''); if (!roomy.matches || sheet.scrollHeight <= sheet.clientHeight + 1) return;
+    const y = sheet.scrollTop; for (let z = 96; z >= 72; z -= 4) { kids(z / 100); if (sheet.scrollHeight <= sheet.clientHeight + 1) return; }
+    kids(''); sheet.scrollTop = y;
+  }
+  new MutationObserver(fitSheet).observe(sheet, { childList: true, subtree: true, attributes: true, attributeFilter: ['open', 'hidden'] }); addEventListener('resize', fitSheet);
   function fitBoard() {
     const el = $('board'), li = [...el.querySelectorAll('li')], all = el.querySelector('.all'), box = el.querySelector('.list'); if (!box || !all) return;
     li.forEach(x => { x.hidden = false; }); all.hidden = true; if (!roomy.matches || !el.offsetHeight) return;
@@ -149,9 +162,12 @@
   new ResizeObserver(fitBoard).observe($('board'));
   // The same for money, news and missions: when there is no room, they get smaller step by step (class t1 to t5 on the box)
   function fitRight() {
-    const el = $('right'); el.className = ''; if (!roomy.matches || document.body.classList.contains('pc')) return;
+    const el = $('right'); el.className = ''; for (const x of el.children) x.style.zoom = ''; if (!roomy.matches || document.body.classList.contains('pc')) return;
     for (let i = 1; i < 6 && el.scrollHeight > el.clientHeight + 1; i++) el.classList.add('t' + i);
+    shrink(el); fitHold();
   }
+  function fitHold() { const el = $('hold'); for (const x of el.children) x.style.zoom = ''; if (roomy.matches && !document.body.classList.contains('pc')) shrink(el); }
+  new ResizeObserver(fitHold).observe($('hold'));
   { const o = new ResizeObserver(fitRight); ['right', 'stats', 'feed', 'daily', 'missions'].forEach(id => o.observe($(id))); }
   /* The stock site on a computer is one screen, nothing to scroll. The parts move into columns, and a column without room gets smaller step by step (class k1 to k7). */
   const COLS = { wide: [['shut', 'market', 'board'], ['thr'], ['feed', 'daily', 'missions'], ['hold', 'perf']], low: [['shut', 'market'], ['thr', 'board'], ['feed', 'daily', 'missions'], ['hold', 'perf']], mid: [['shut', 'market', 'hold'], ['thr', 'board'], ['feed', 'daily', 'missions', 'perf']] };
@@ -162,11 +178,12 @@
       laid = want; document.body.dataset.cols = want;
       if (want) COLS[want].forEach((ids, i) => { main.append(cols[i]); cols[i].append(...ids.map($)); });
       else { $('right').append(...['feed', 'daily', 'missions'].map($)); $('side').append(...['hold', 'perf', 'board'].map($)); main.append(...['shut', 'market', 'thr'].map($)); }
+      ['shut', 'market', 'thr', 'feed', 'daily', 'missions', 'hold', 'perf', 'board'].forEach(id => { $(id).style.zoom = ''; });
       cols.forEach((e, i) => { if (!want || i >= COLS[want].length) e.remove(); });
     }
     if (want) { cols.forEach(fitCol); fitBoard(); }
   }
-  function fitCol(el) { el.className = 'pcol'; for (let i = 1; i < 8 && el.scrollHeight > el.clientHeight + 1; i++) el.classList.add('k' + i); }
+  function fitCol(el) { el.className = 'pcol'; for (const x of el.children) x.style.zoom = ''; for (let i = 1; i < 8 && el.scrollHeight > el.clientHeight + 1; i++) el.classList.add('k' + i); shrink(el); }
   addEventListener('resize', layDesk);
   async function loadBoard(now) {
     if (!(cloud || reader) || (!now && Date.now() - boardAt < 5 * 60000)) return;
@@ -1963,7 +1980,7 @@
   const GOOD = { deposit: () => L('Never loses. The only one you can break early.', '一定唔會蝕，仲係唯一可以中途攞返本金嘅。'), bond: () => L('More than a deposit, for a small risk.', '賺多過定期，風險細。'), gamble: () => L('The most, if you can stand a bad week.', '賺得最多，但要頂得住蝕一次。') };
   const investSheet = () => {
     const spare = Math.max(0, Math.min(s.cash - E.rentNow(s), E.planRoom(s))), q = (n, label) => `<button type="button" class="btn line2" data-act="plan-amount" data-n="${Math.floor(n / 100)}" ${n < E.T.planMin ? 'disabled' : ''}>${label}</button>`;
-    return head(L('Bank', '銀行'), L('Cash ', '現金 ') + usd(s.cash) + (s.plans.length ? L(', locked ', '，鎖住 ') + usd(E.locked(s)) : '')) + `
+    return head(L('Bank', '銀行'), L('Cash ', '現金 ') + usd(s.cash) + (s.plans.length ? L(', locked ', '，鎖住 ') + usd(E.locked(s)) : '')) + `<div class="invg"><div>
       ${s.debt ? `<button type="button" class="btn" style="width:100%;margin-bottom:12px" data-act="open-debt">${L('You owe money again. Pay it: ', '你又爭人錢。去還：')}${usd(s.debt)}</button>` : ''}
       ${E.fundOpen(s) ? `<div class="list">${fundRow()}</div>` : ''}<p>${L('Lock some cash away. It comes back by itself when the time is up.', '將現金鎖一段時間，夠鐘會自動返嚟。')} ${L(`At most 40% of your worth: ${usd(E.planRoom(s))} more now.`, `最多鎖身家四成，而家仲可以放 ${usd(E.planRoom(s))}。`)}</p>
       <label for="plan-own">${L('How much?', '放幾多？')}</label>
@@ -1973,7 +1990,7 @@
         const on = s.plans.filter(k => k.id === x.id).sort((a, b) => a.day - b.day);
         return `<div class="skill"><div><b>${tr(x.name)}</b><div style="font-size:14px">${planOdds(x)}</div><div style="font-size:14px">${GOOD[x.id]()}</div>${x.p < 1 ? `<div class="soft num" style="font-size:14px">${L('Average over many tries: ', '玩好多次，平均每 7 日賺 ')}${avg(x)}%${L(' every 7 days', '')}</div>` : ''}<div class="soft num" style="font-size:14px"><span id="back-${x.id}">${planBack(x)}</span></div></div>
           <button type="button" class="btn" data-act="ask-invest" data-id="${x.id}" ${E.playing(s) && s.plans.length < E.T.planMax ? '' : 'disabled'}>${L('Lock in', '放入去')}</button>${on.length ? `<ul class="running num">${on.map(k => `<li><span>${usd(k.amount)}</span><span>${L(`in day ${k.day - x.days}, back day ${k.day}`, `第 ${k.day - x.days} 日放，第 ${k.day} 日返`)}</span>${x.id === 'deposit' && E.playing(s) ? `<button type="button" class="btn line2" data-act="ask-break" data-i="${s.plans.indexOf(k)}">${L('Break it', '提早攞返')}</button>` : ''}</li>`).join('')}</ul>` : ''}</div>`;
-      }).join('') + creditCard() + (s.mort ? `<h2 style="margin-top:16px">${L('Your home loan', '樓宇貸款')}</h2>` + loanCard() : '') + jobCard();
+      }).join('') + '</div><div>' + creditCard() + (s.mort ? `<h2 style="margin-top:16px">${L('Your home loan', '樓宇貸款')}</h2>` + loanCard() : '') + jobCard() + '</div></div>';
   };
   sheet.addEventListener('input', e => { if (e.target.id === 'plan-own') { typed = e.target.value; planNotes(); } });
 
