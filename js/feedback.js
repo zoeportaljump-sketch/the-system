@@ -95,7 +95,7 @@
   async function open() {
     form = form || makeForm(); box.replaceChildren(top(), form); if (!box.open) box.showModal(); box.scrollTop = 0;
     const c = owner(); if (!c) return;
-    try { if (await c.admin('me') === true && form && form.isConnected) form.before(button(W.read, ' line2 wide', readAll)); } catch (e) { /* not the owner, or offline */ }
+    try { if (await c.admin('me') === true && form && form.isConnected) form.before(button(W.read, ' line2 wide', readAll), ...(window.Visits ? [button(Visits.name, ' line2 wide', () => { const list = el('div'); box.replaceChildren(top(), button(W.write, ' line2 wide', open), list); Visits.show(list, owner()); })] : [])); } catch (e) { /* not the owner, or offline */ }
   }
   box.addEventListener('click', e => { if (e.target !== box) return; const b = box.getBoundingClientRect(); if (e.clientY < b.top || e.clientY > b.bottom || e.clientX < b.left || e.clientX > b.right) box.close(); });
 
