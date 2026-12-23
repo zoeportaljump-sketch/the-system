@@ -345,13 +345,16 @@
       <div class="wacct num"><span>${L('Total worth', '總身家')}<b>${usd(w)}</b></span><span>${L('Cash', '現金')}<b>${usd(s.cash)}</b></span><span>${L('Since yesterday', '同尋日比')}<b class="${cls(d)}">${signed(d)}</b></span></div>
       ${E.workLeft(s) ? `<div class="warn">${workWarn()}</div>` : ''}${s.strikes ? `<div class="warn">${L('You missed rent once. Miss it again and the run is over.', '你冇交過一次租。再有一次就完。')}</div>` : ''}</div>`;
   };
+  // The exchange is still locked. The sign on its door says what the two jobs will be.
+  const exchSign = () => { const side = (n, w) => `<div class="side"><b>${LOCK} ${n}</b><p>${w}</p></div>`;
+    return `<p class="who">${L('EXCHANGE', '交易所')}</p><h2>${LOCK} ${L('Still locked', '仲鎖住')}</h2><p>${L('One day you can work in here. You will not buy stocks. Other people buy them from you.', '遲啲你可以入嚟做交易所嘅人。唔係你去買股票，而係你賣嘢俾人買。')}</p>${side(L('Sell side', '賣方'), L('You hold the goods and name the price. Customers come to buy.', '你手上有貨，自己開價，等客嚟買。'))}${side(L('Buy side', '買方'), L('You buy for a big customer, and look for the best price.', '你幫大客入貨，搵最抵嘅價。'))}<p class="soft">${L('Not open yet. Come back later.', '暫時未開放，遲啲再嚟。')}</p><button class="btn" data-act="close-pop">${L('Close', '關閉')}</button>`; };
   function drawRoom() {
     document.body.className = view + (s.today.odd ? ' odd-' + s.today.odd : '');
     $('web').innerHTML = view === 'pc' ? chrome('stock') + stockHead() : '';
     if (view === 'shop') shopAt === 'bank' ? Bank.draw(SHOPS.bank.words(), bankLocks(), E.hiding(s), seatOf()) : Shop.draw(shopAt, SHOPS[shopAt].words());
     const here = homeSpot(), deed = L('Owners only', '業主專用');
     Town.draw({ words: { rent: L('Old block', '舊樓'), walkup: homeName('walkup'), sea: homeName('sea'), peak: homeName('peak'), [here]: L('Home', '屋企'), bank: L('Bank', '銀行'), cafe: L('BRD Cafe', 'BRD 茶餐廳'), agent: L('Flats', '地產舖'), exch: L('Exchange', '交易所') },
-      locked: Object.fromEntries(['walkup', 'sea', 'peak'].filter(x => x !== here).map(x => [x, deed]).concat([['exch', L('Coming soon', '未開門')]], E.night(s) ? ['bank', 'agent'].map(x => [x, L('Closed', '閂咗門')]) : [])), home: here, ride: E.riding(s), bankOpen: s.phase === 'free', night: E.night(s) });
+      locked: Object.fromEntries(['walkup', 'sea', 'peak'].filter(x => x !== here).map(x => [x, deed]).concat([['exch', LOCK + ' ' + L('Locked', '鎖住')]], E.night(s) ? ['bank', 'agent'].map(x => [x, L('Closed', '閂咗門')]) : [])), home: here, ride: E.riding(s), bankOpen: s.phase === 'free', night: E.night(s) });
     Room.draw({ words: { ...Object.fromEntries(Object.keys(THINGS).map(x => [x, THINGS[x]()[0]])), ...(s.power.on ? {} : { tv: L('TV: no power', '電視：冇電') }), pc: s.power.on ? L('Computer', '電腦') : L('Computer: no power', '電腦：冇電'), bed: L('Sleep', '瞓覺'), door: L('Go out', '出街'), out: L('← Leave', '← 離開電腦') },
       using: view === 'pc', nopower: !s.power.on, shut: E.shut(s), night: E.night(s), look: s.home ? lookOf(s.home) : s.phase === 'free' || s.phase === 'won' ? 1 : 0, alert: !!s.today.event && !s.today.event.done && E.playing(s), trend: s.eve ? E.made(s) - s.eve : 0 });
     drawBox();
@@ -2016,7 +2019,7 @@
     'use-sure': d => { pop.close(); acts['use-thing']({ to: d.to, sure: true, go: true }); },
     'do-habit': d => { sheet.close(); acts['use-thing']({ to: d.to, go: true }); },
     'use-door': () => Room.walk('door', () => { go('map'); drawRoom(); Town.put(homeSpot()); }),
-    'visit': d => d.to === 'exch' ? toast(L('The exchange is not open yet.', '交易所仲未開門。')) : Town.walk(d.to, () => {
+    'visit': d => d.to === 'exch' ? show({ html: exchSign() }) : Town.walk(d.to, () => {
       if (d.to === homeSpot()) return goHome();
       if (d.to === 'rent') return toast(L('You used to live here. Someone else pays the rent now.', '你以前住呢度。而家輪到第二個交租。'));
       const flat = C.homes.find(x => x.id === d.to);

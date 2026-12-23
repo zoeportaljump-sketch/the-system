@@ -165,7 +165,7 @@ const Town = (function () {
       el.innerHTML = World.html(art(night), CAM, RECT, 'visit'); scene.look();
       scene.put(first ? home : scene.at);
     }
-    World.label(el, words, locked, 'visit', [home, 'bank', 'cafe', 'agent']);
+    World.label(el, words, locked, 'visit', [home, 'bank', 'cafe', 'agent', 'exch']);
     el.classList.toggle('closed', !bankOpen); el.classList.toggle('driving', rides);
     if (ride) { fast = ride.faster; const g = el.querySelector('.ride .flip'); if (g.dataset.id !== ride.id) { g.dataset.id = ride.id; g.innerHTML = RIDES[ride.id]; } }
   };
