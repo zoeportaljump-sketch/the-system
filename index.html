@@ -55,7 +55,7 @@
 <noscript>This game needs JavaScript.</noscript>
 <script>
   // Taiwan and mainland Chinese have their own copy of the two files with words
-  var SG_LANG = 'yue'; try { SG_LANG = localStorage.getItem('system-game-lang') || SG_LANG; } catch (e) { /* Cantonese */ }
+  var SG_LANG = /^zh|^yue/i.test(navigator.language || '') ? 'yue' : 'en'; try { SG_LANG = localStorage.getItem('system-game-lang') || SG_LANG; } catch (e) { /* Cantonese */ }
   if (!/^(yue|en|tw|cn)$/.test(SG_LANG)) SG_LANG = 'yue';
   function words(f) { document.write('<script src="js/' + f + (/tw|cn/.test(SG_LANG) ? '.' + SG_LANG : '') + '.js?v=205"><\/script>'); }
 </script>
