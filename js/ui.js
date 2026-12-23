@@ -65,14 +65,14 @@
   // People from the story, so there is always somebody to compare with. Shown as characters, never as players.
   // [usual worth, how wild, how much of it moves together with the market, names, who they are]
   const CAST = [
-    [10000000000, .006, .3, 'The chairman', '銀行主席', 'Owns the bank. Buys the rest slowly.', '成間銀行都係佢嘅。其他嘢，佢慢慢買。'],
-    [2500000000, .02, 1, 'Fund manager with the pigeons', '錫白鴿嘅基金經理', 'Follows the market. The pigeons follow the manager.', '佢跟大市，白鴿跟佢。'],
-    [980000000, .004, 0, 'Your landlord', '你個業主', 'Only rent. Rent never sleeps.', '淨係收租。租金唔使瞓覺。'],
-    [650000000, .045, .5, "The boss's nephew", '老細個姪仔', 'Big bets, big sunglasses.', '注碼大，墨鏡更大。'],
-    [240000000, .013, .8, 'The bank manager', '銀行經理', 'Careful with money, also with yours.', '對錢好小心，對你啲錢都係。'],
-    [85000000, .024, .6, 'Head of research', '研究部主管', 'Reads every report. Even the ones about soup.', '每份報告都睇，連講湯嗰份都睇。'],
-    [32000000, .008, 0, 'The cafe owner', '茶餐廳老細', 'Milk tea is steady. So is this line.', '奶茶好穩陣，條線都係。'],
-    [4200000, .055, .4, 'The printer guy', '影印機同事', 'Trades on what the printer says.', '影印機話買咩，佢就買咩。']];
+    [200000000, .006, .3, 'The chairman', '銀行主席', 'Owns the bank. Buys the rest slowly.', '成間銀行都係佢嘅。其他嘢，佢慢慢買。'],
+    [80000000, .02, 1, 'Fund manager with the pigeons', '錫白鴿嘅基金經理', 'Follows the market. The pigeons follow the manager.', '佢跟大市，白鴿跟佢。'],
+    [50000000, .004, 0, 'Your landlord', '你個業主', 'Only rent. Rent never sleeps.', '淨係收租。租金唔使瞓覺。'],
+    [30000000, .045, .5, "The boss's nephew", '老細個姪仔', 'Big bets, big sunglasses.', '注碼大，墨鏡更大。'],
+    [20000000, .013, .8, 'The bank manager', '銀行經理', 'Careful with money, also with yours.', '對錢好小心，對你啲錢都係。'],
+    [12000000, .024, .6, 'Head of research', '研究部主管', 'Reads every report. Even the ones about soup.', '每份報告都睇，連講湯嗰份都睇。'],
+    [7000000, .008, 0, 'The cafe owner', '茶餐廳老細', 'Milk tea is steady. So is this line.', '奶茶好穩陣，條線都係。'],
+    [2500000, .055, .4, 'The printer guy', '影印機同事', 'Trades on what the printer says.', '影印機話買咩，佢就買咩。']];
   /* Their money moves a little every day, by a dice of its own, so it changes no other roll of the game. It always comes back to the usual worth in the end. */
   const castDice = (i, d) => { let x = (s.seed ^ Math.imul(d + 1000, 0x9E3779B1) ^ Math.imul(i + 7, 0x85EBCA6B)) >>> 0; x = Math.imul(x ^ x >>> 16, 0x7feb352d); x = Math.imul(x ^ x >>> 15, 0x846ca68b); return ((x ^ x >>> 16) >>> 0) / 4294967296; };
   const castWorth = (i, d) => { const [base, wild, beta] = CAST[i], m = E.index(s), k = m.length - 1 - (s.day - d); let x = 0;
@@ -580,7 +580,7 @@
   function bossCard(n) {
     const c = { 8: [L('Work for yourself', '自己做老闆'), L('Goal: start a company and list it on the exchange.', '目標：開間公司，再搞到佢上市。'), L(`Go to the exchange. You need to be worth ${usd(E.T.co.from)}. Pick a business, sell shares to the public, then wait for buyers to come to you.`, `去交易所。身家要有 ${usd(E.T.co.from)}。揀門生意，賣股份俾公眾，跟住等買家自己嚟搵你。`)],
       9: [L('Every door in town', '全城都係你嘅門'), L(`Goal: own all ${C.homes.length} homes at the same time.`, `目標：同時擁有全城 ${C.homes.length} 間屋。`), L('Live in one, rent out the others. When you move, keep the old home and let it out.', '住一間，其他放租。搬屋嗰陣唔好賣舊屋，留返嚟收租。')],
-      10: [L('The rich list', '富豪榜'), L(`Goal: be worth ${usd(E.T.richGoal)}.`, `目標：總身家去到 ${usd(E.T.richGoal)}。`), L('The bank chairman used to be number one, with about $100,000,000. Be ten times that.', '銀行主席以前坐榜首，身家大約 $100,000,000。你要做到佢十倍。')] }[n];
+      10: [L('The rich list', '富豪榜'), L(`Goal: be worth ${usd(E.T.richGoal)}.`, `目標：總身家去到 ${usd(E.T.richGoal)}。`), L('The bank chairman used to be the rich one here, with about $2,000,000. You are far past that. Now go for the big number.', '銀行主席以前先係呢度最有錢嗰個，身家大約 $2,000,000。你已經拋離佢好遠，而家挑戰最大嗰個數。')] }[n];
     show({ html: `<p class="who">${L('CHAPTER ' + n, '第' + NUM[n] + '章')}</p><h2>${c[0]}</h2><p><b class="num">${c[1]}</b></p><p class="num">${c[2]}</p><p class="soft">${L('New missions are open too.', '仲有新任務開放咗。')}</p><button class="btn" data-act="close-pop">${L('Start Chapter ' + n, '開始第' + NUM[n] + '章')}</button>` });
   }
   // The portfolio opens at E.T.fundAt. A feature, not a chapter.
