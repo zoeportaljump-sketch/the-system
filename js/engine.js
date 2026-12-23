@@ -1116,14 +1116,14 @@ const Engine = (function () {
     return { due, cleared };
   }
   /* Clothes: only how you look. Paid once, never sold back, not part of your worth. Colours are free. */
-  const bare = () => ({ own: [], on: { top: 'hoodie', hat: '', ext: '' }, hue: {} });
+  const bare = () => ({ own: [], on: { top: 'hoodie', hat: '', ext: '', bg: '', edge: '', frame: '' }, hue: {} });
   const wearOf = id => C.wear.find(x => x.id === id), hasWear = (s, id) => id === 'hoodie' || s.wear.own.includes(id);
   const canWear = s => !playing(s) ? 'This run is over.' : s.phase !== 'free' ? 'Pay back the debt first.' : '';
   const wearHue = (s, id) => { const x = wearOf(id); return s.wear.hue[id] === undefined ? x.hue : s.wear.hue[id]; };
   const goodHue = (x, i) => x.hue !== undefined && Number.isInteger(i) && i >= 0 && i < C.hues.length;
   function buyWear(s, id, hue) {
     const x = wearOf(id);
-    if (canWear(s) || !x) return no(canWear(s) || 'Not now.');
+    if (canWear(s) || !x || x.place) return no(canWear(s) || 'Not now.'); // x.place: the frames of the top three are never for sale
     if (hasWear(s, id)) return no('It is already in your wardrobe.');
     if (s.cash < x.price * 100) return no('Not enough cash.');
     s.cash -= x.price * 100; s.wear.own.push(id); s.wear.on[x.slot] = id; if (goodHue(x, hue)) s.wear.hue[id] = hue;
@@ -1144,7 +1144,7 @@ const Engine = (function () {
   // Clothes that cannot be read never cost anybody their run: what is wrong is left out.
   function tidyWear(w) {
     const n = bare(); if (!w || typeof w !== 'object') return n;
-    if (Array.isArray(w.own)) n.own = [...new Set(w.own)].filter(id => id !== 'hoodie' && wearOf(id));
+    if (Array.isArray(w.own)) n.own = [...new Set(w.own)].filter(id => id !== 'hoodie' && wearOf(id) && !wearOf(id).place);
     if (w.on && typeof w.on === 'object') for (const k in n.on) { const x = wearOf(w.on[k]); if (x && x.slot === k && (x.id === 'hoodie' || n.own.includes(x.id))) n.on[k] = x.id; }
     if (w.hue && typeof w.hue === 'object') for (const x of C.wear) if (goodHue(x, w.hue[x.id])) n.hue[x.id] = w.hue[x.id];
     return n;
