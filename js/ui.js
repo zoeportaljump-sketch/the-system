@@ -474,7 +474,7 @@
       : `<p class="who">${L('CHAPTER ' + n, '第' + NUM[n] + '章')}</p><h2>${tr(C.desk.ranks[k])}</h2>
       <p><b>${L(`Goal: rise to rank ${n} of 7 at the bank.`, `目標：喺銀行升到第 ${n} 級。`)}</b></p>
       ${s.desk.best < k - 1 ? `<p>${L(`You start from rank ${s.desk.best + 1}. One rank at a time.`, `你而家第 ${s.desk.best + 1} 級，一級一級升。`)}</p>` : ''}
-      <p class="num">${L(`End one bank day in the top ${top} of 100, with a profit. Then the bank gives you ${usd(E.T.desk[k])} to trade.`, `喺銀行一日收市排到頭 ${top} 名，又有錢賺，就升職。之後銀行俾 ${usd(E.T.desk[k])} 你操盤。`)}</p>
+      <p class="num">${L(`End one bank day in the top ${top} of 100, with a profit. Then the bank gives you ${usd(E.deskFlat(s, k))} to trade.`, `喺銀行一日收市排到頭 ${top} 名，又有錢賺，就升職。之後銀行俾 ${usd(E.deskFlat(s, k))} 你操盤。`)}</p>
       ${k === 2 ? `<p>${L('It also opens the chairman\'s office.', '仲入得主席房。')}</p>` : k === E.T.insideRank ? `<p>${L('People also start telling you things.', '仲開始有人俾內幕消息你。')}</p>` : k === E.T.homeRank ? `<p>${L('You may also work from home.', '仲可以喺屋企返工。')}</p>` : ''}
       <button class="btn" data-act="close-pop">${L('Start Chapter ' + n, '開始第' + NUM[n] + '章')}</button>` });
   }
@@ -1227,12 +1227,12 @@
   }
   /* The bank desk: a second market, open in the daytime, with the bank's money. */
   const HOURS = ['9:30', '11:00', '13:30', '15:00', '16:00'];
-  const GROWS = () => L(`Your bank money grows now: what you win stays in for the next shift, what you lose comes off. Up to ${usd(E.T.deskTop)}. Drop a rank and it starts from ${usd(E.T.desk[E.topRank])} again.`, `由而家起，本金會滾大：每更賺到嘅錢會加入本金，蝕咗就扣返。最多去到 ${usd(E.T.deskTop)}。一降級就由 ${usd(E.T.desk[E.topRank])} 重新開始。`);
+  const GROWS = () => L(`Your bank money grows now: what you win stays in for the next shift, what you lose comes off. Up to ${usd(E.T.deskTop)}. Drop a rank and it starts from ${usd(E.deskFlat(s, E.topRank))} again.`, `由而家起，本金會滾大：每更賺到嘅錢會加入本金，蝕咗就扣返。最多去到 ${usd(E.T.deskTop)}。一降級就由 ${usd(E.deskFlat(s, E.topRank))} 重新開始。`);
   let shiftEnd = null; // the result of the shift that just ended
   function shiftBox(r) {
     if (r.trial) return trialBox(r.trial) + `<div class="desk" style="margin-top:10px">${tradeLog(r.duel, true)}${scoreBox(r.score)}</div>`;
     return `<div class="desk"><p class="who">${L('CLOSED 16:00', '16:00 收市')}</p><div class="total num ${cls(r.pnl)}">${signed(r.pnl)}</div>
-      ${r.demoted ? `<p class="bad"><b>${L('Demoted!', '降級！')}</b> ${L(`You ended in place ${r.top.me.n}, below the line at ${r.top.keep.n}. You are now ${tr(C.desk.ranks[s.desk.rank])}. Bank money ${usd(r.size)} → ${usd(E.deskSize(s))}.${r.rank === E.topRank ? ` What you built up is gone. Back at the top you start from ${usd(E.T.desk[E.topRank])} again.` : ''}`, `你收市排第 ${r.top.me.n}，低過第 ${r.top.keep.n} 名條線。你而家係${tr(C.desk.ranks[s.desk.rank])}，本金 ${usd(r.size)} → ${usd(E.deskSize(s))}。${r.rank === E.topRank ? `之前滾大咗嗰筆冇晒，升返嚟由 ${usd(E.T.desk[E.topRank])} 重新開始。` : ''}`)}</p>` : ''}
+      ${r.demoted ? `<p class="bad"><b>${L('Demoted!', '降級！')}</b> ${L(`You ended in place ${r.top.me.n}, below the line at ${r.top.keep.n}. You are now ${tr(C.desk.ranks[s.desk.rank])}. Bank money ${usd(r.size)} → ${usd(E.deskSize(s))}.${r.rank === E.topRank ? ` What you built up is gone. Back at the top you start from ${usd(E.deskFlat(s, E.topRank))} again.` : ''}`, `你收市排第 ${r.top.me.n}，低過第 ${r.top.keep.n} 名條線。你而家係${tr(C.desk.ranks[s.desk.rank])}，本金 ${usd(r.size)} → ${usd(E.deskSize(s))}。${r.rank === E.topRank ? `之前滾大咗嗰筆冇晒，升返嚟由 ${usd(E.deskFlat(s, E.topRank))} 重新開始。` : ''}`)}</p>` : ''}
       <p>${r.pnl > 0 ? L('Made for the bank.', '幫銀行賺咗。') : r.pnl < 0 ? L('Lost for the bank. It is not your money.', '幫銀行蝕咗。唔使你賠。') : L('Nothing won, nothing lost.', '冇賺冇蝕。')}</p>
       <p class="num">${L('Your pay ', '你收 ')}<b>+${usd(r.base + r.bonus)}</b>${r.bonus ? L(` (${usd(r.base)} and a ${usd(r.bonus)} bonus)`, `（底薪 ${usd(r.base)}，分紅 ${usd(r.bonus)}）`) : ''}${r.weak ? ` <b class="down">${L('You were tired: 20% less.', '你好攰，少咗兩成。')}</b>` : ''}</p>
       ${r.rank === E.topRank && !r.demoted ? `<p class="num grown">${L('Bank money next time', '下次開工本金')} ${usd(r.size)} → <b class="${cls(E.deskSize(s) - r.size)}">${usd(E.deskSize(s))}</b></p>` : ''}
@@ -1369,7 +1369,7 @@
     return `<section class="panel"><h3>${next ? L(`Road to ${tr(next)}`, `升做${tr(next)}`) : L('Top rank. Defend it.', '最高職級，守住佢。')}<span class="num">${L(`Rank ${rank + 1} of ${C.desk.ranks.length}`, `第 ${rank + 1} 級，共 ${C.desk.ranks.length} 級`)}</span></h3>
       ${topBox(o.top || (o.short || o.places ? null : s.desk.last), o.top ? o.when : 'last')}
       ${careerChart(past, live, top || 10, rank ? o.top && o.top.keep ? o.top.keep.n : Math.round(E.deskKeep(s, rank)) : 0)}
-      ${next ? `<p class="num grow">${L(`End one day in the top ${top}, with a profit, and you move up.`, `一日收市排到頭 ${top} 名，又有錢賺，即刻升職。`)}<br>${L('Bank money', '本金')} <b>${usd(E.T.desk[rank])}</b> → <b class="up">${usd(E.T.desk[rank + 1])}</b>${rank + 1 === 5 ? L(', in the same office', '，照坐自己間房') : L(', and you sit at ', '，仲會坐') + SEAT[rank + 1]()}</p>` : ''}
+      ${next ? `<p class="num grow">${L(`End one day in the top ${top}, with a profit, and you move up.`, `一日收市排到頭 ${top} 名，又有錢賺，即刻升職。`)}<br>${L('Bank money', '本金')} <b>${usd(E.deskFlat(s, rank))}</b> → <b class="up">${usd(E.deskFlat(s, rank + 1))}</b>${rank + 1 === 5 ? L(', in the same office', '，照坐自己間房') : L(', and you sit at ', '，仲會坐') + SEAT[rank + 1]()}</p>` : ''}
       ${rank === E.topRank && !o.short ? `<p class="num grow">${L('Bank money', '本金')} <b class="up">${usd(E.deskSize(s))}</b><br>${GROWS()}</p>` : ''}
       ${rec.length && !o.short ? `<p class="recent num"><span>${L('Last shifts', '最近幾更')}</span>${rec.map(v => `<b class="${cls(v)}">${v ? signed(v) : '$0'}</b>`).join('')}</p>` : ''}</section>`;
   }

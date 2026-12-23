@@ -254,7 +254,7 @@ const Bank = (function () {
     o += wall([0, 14], [0, 0], '#c9c2b2') + low([0, 14], [0, 0], '#6b4f35', 30) + wall([0, 0], [9, 0], '#e6decb') + low([0, 0], [9, 0], '#7a5a3c', 30) + wall([9, 0], [15, 0], '#8fa5b0') + low([9, 0], [15, 0], '#6f8590', 8) + wall([15, 0], [22, 0], '#5a2438') + low([15, 0], [22, 0], '#3e2a20', 36);
     o += poly([at(0, 14, H), at(0, 0, H), at(22, 0, H), at(22, -.25, H), at(-.25, -.25, H), at(-.25, 14, H)], '#fff7e2');
     // lobby
-    o += faceX(0, 12, 78, '<rect x="-5" y="-5" width="48" height="83" fill="#4a3423"/><rect width="38" height="78" fill="#6b4a30"/><rect x="5" y="7" width="12" height="44" fill="#bfe0f2"/><rect x="21" y="7" width="12" height="44" fill="#bfe0f2"/><path d="M19 0v78" stroke="#4a3423" stroke-width="2"/>');
+    o += faceX(0, 12, 78, I.front(38, 78, '#6b4a30'));
     o += faceX(0, 8, 90, '<rect x="-3" y="-3" width="118" height="42" fill="#5d4532"/><rect width="112" height="36" fill="#12241d"/><path class="blink" d="M6 28l14-7 12 4 16-14 14 7 14-10 26 5" fill="none" stroke="#5cf0a6" stroke-width="2.600"/>');
     o += faceY(1.6, 0, 92, '<circle cx="22" cy="22" r="20" fill="#c9a24a"/><circle cx="22" cy="22" r="15" fill="#e8c66a"/><path d="M22 12v20M27 16q-10-4-10 1t10 5-10 5" fill="none" stroke="#8a6b1e" stroke-width="2.800"/>');
     o += plant(.7, .8) + folk(1.2, 4.6, '#5a78b8', '#2a1c18', { extra: tie('#c8303f') }) + shadow(2.1, 2.7, 1.3, 5) + box(2, 2.6, 0, .95, 4.8, 26, '#8a6544') + box(1.9, 2.5, 26, 1.15, 5, 4, '#efe6d2');
@@ -336,7 +336,7 @@ const Lab = (function () {
     o += poly([at(.9, 7.3), at(2.5, 5.3), at(12.5, 5.3)], 'none', `stroke="${CYAN}" stroke-width="3" opacity=".8"`).replace('Z"', '"') + poly([at(1.1, 7.6), at(8.6, 9), at(12.6, 9)], 'none', `stroke="${CYAN}" stroke-width="3" opacity=".8"`).replace('Z"', '"');
     // walls
     o += wall([0, 10], [0, 0], '#c5d3e6') + wall([0, 0], [5, 0], '#dcebf5') + wall([5, 0], [10, 0], '#d9d2f2') + wall([10, 0], [15, 0], '#d5eee3') + line([0, 10], [0, 0], 14) + line([0, 0], [15, 0], 14) + line([0, 10], [0, 0], 96) + line([0, 0], [15, 0], 96) + poly([at(0, 10, H), at(0, 0, H), at(15, 0, H), at(15, -.25, H), at(-.25, -.25, H), at(-.25, 10, H)], '#fff');
-    o += faceX(0, 8.1, 78, `<rect x="-4" y="-4" width="48" height="82" fill="#8fa2c4"/><rect width="19" height="78" fill="#bfe9f7"/><rect x="21" width="19" height="78" fill="#bfe9f7"/><path d="M4 60L15 20M25 60l11-40" stroke="#fff" stroke-width="4" opacity=".7"/>`);
+    o += faceX(0, 8.1, 78, I.front(40, 78, '#8fa2c4'));
     // room one: time
     o += faceY(.6, 0, 90, `<circle cx="17" cy="17" r="16" fill="#fff" stroke="#2a2360" stroke-width="3"/><path d="M17 7v10l7 5" fill="none" stroke="#2a2360" stroke-width="3"/><path d="M42 8h38M42 17h30M42 26h34" stroke="#7a93b8" stroke-width="3"/>`);
     o += folk(1.1, 1.5, '#f6fafd', '#33231f', { size, extra: coat }) + glow(3.7, 1.5, 40, 44, 50) + tube(3.7, 1.5, 19, 58, `<g transform="translate(0 -40)"><circle r="14" fill="#fff" stroke="#ffc93b" stroke-width="3"/><g class="wheel"><path d="M0 0v-10" stroke="#2a2360" stroke-width="2.600" stroke-linecap="round"/></g><path d="M0 0l6 4" stroke="#2a2360" stroke-width="2.600" stroke-linecap="round"/></g>`);

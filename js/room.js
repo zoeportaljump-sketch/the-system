@@ -16,7 +16,10 @@ const Iso = (function () {
     // Draw on an upright face. Local units are pixels, right and down.
     const faceY = (x, y, z, inner) => `<g transform="matrix(1 .5 0 1 ${at(x, y, z).map(f).join(' ')})">${inner}</g>`;
     const faceX = (x, y, z, inner) => `<g transform="matrix(1 -.5 0 1 ${at(x, y, z).map(f).join(' ')})">${inner}</g>`;
-    return { at, poly, box, flat, shadow, faceY, faceX, shade };
+    // The way in from the street: two glass panes that slide into the walls. Draw it on a face; the scene opens it (class ajar on its box).
+    const front = (w, h, col) => { const p = w / 2, pane = (k, x) => `<g class="leaf ${k}" style="--go:${k === 'l' ? -p + 2 : p - 2}px"><rect x="${x}" width="${p}" height="${h}" fill="#a9e0f2" opacity=".62"/><path d="M${x + 3} ${h * .62}L${x + p - 4} ${h * .16}v${h * .16}L${x + 3} ${h * .78}z" fill="#fff" opacity=".6"/><rect x="${x + .9}" y=".9" width="${p - 1.8}" height="${h - 1.8}" fill="none" stroke="#f1fafd" stroke-width="1.800"/><rect x="${x}" y="${h - 5}" width="${p}" height="5" fill="#c9d6de"/><path d="M${k === 'l' ? x + p - 4 : x + 4} ${h * .42}v${h * .2}" stroke="#ffd66b" stroke-width="2.600" stroke-linecap="round"/></g>`;
+      return `<rect x="-4" y="-7" width="${w + 8}" height="${h + 7}" fill="${shade(col, .62)}"/><svg width="${w}" height="${h}" overflow="hidden"><rect width="${w}" height="${h}" fill="#cfe9f7"/><path d="M0 ${h * .3}h${w * .4}v${h * .5}H0zM${w * .55} ${h * .18}h${w * .5}v${h * .6}h-${w * .5}z" fill="#9fb8cf"/><rect y="${h * .76}" width="${w}" height="${h * .24}" fill="#aeb4c0"/>${pane('l', 0)}${pane('r', p)}</svg><rect x="-2" y="-4" width="${w + 4}" height="4" fill="#dfe8ee"/>`; };
+    return { at, poly, box, flat, shadow, faceY, faceX, shade, front };
   };
 })();
 
@@ -84,6 +87,7 @@ function Scene(boxId, PLACE, start, speed, { route, cam } = {}) {
       shots.push({ transform: slide(over(PLACE[place])), offset: 1 });
       anims.push(world().animate(shots, { duration: ms, fill: 'forwards' }));
     }
+    if (place === start) turns.push(setTimeout(ajar, Math.max(0, ms - 420), 900));
     timer = setTimeout(finish, ms);
   }
   // Drag to look around. A drag is never a tap.
@@ -96,8 +100,11 @@ function Scene(boxId, PLACE, start, speed, { route, cam } = {}) {
     f.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
     f.addEventListener('focusin', e => { if (e.target.matches('.spot:focus-visible') && !pending) { const b = e.target; see([(parseFloat(b.style.left) + parseFloat(b.style.width) / 2) / 100 * cam.w - cam.vw / 2, (parseFloat(b.style.top) + parseFloat(b.style.height) / 2) / 100 * cam.h - cam.vh / 2]); } });
   }
+  // The front door slides open when you come in and when you walk out, and shuts by itself
+  let shutter = null;
+  const ajar = ms => { const b = box(); b.classList.add('ajar'); clearTimeout(shutter); shutter = setTimeout(() => b.classList.remove('ajar'), ms); };
   const wait = (ms, done, still) => { pending = done; if (calm && !still) finish(); else timer = setTimeout(finish, ms); };
-  return { box, put, walk, wait, look, skip: () => { if (pending) finish(); }, get busy() { return !!pending; }, get at() { return at; } };
+  return { box, put: place => { put(place); if (place === start) ajar(700); }, walk, wait, look, skip: () => { if (pending) finish(); }, get busy() { return !!pending; }, get at() { return at; } };
 }
 
 const Room = (function () {
@@ -333,7 +340,7 @@ const Room = (function () {
 
 /* Inside the small shops (the bank is in world.js). Each has a door and two things to use: a on the left, b on the right. */
 const Shop = (function () {
-  const I = Iso(200, 108, 24), { at, poly, box, flat, shadow, faceY, faceX, shade } = I;
+  const I = Iso(200, 108, 24), { at, poly, box, flat, shadow, faceY, faceX, shade, front } = I;
   const scene = Scene('shop', { door: at(1.9, 1.2), a: at(4.1, 5.2), b: at(5.9, 3.3), c: at(5.2, 6) }, 'door', 8);
   const FONT = 'font-family="system-ui, sans-serif" font-weight="800" text-anchor="middle"';
   // Other people are the same drawing in other clothes, and never do the walking animation.
@@ -350,7 +357,7 @@ const Shop = (function () {
     o += poly([at(0, 8), at(0, 0), at(0, 0, H), at(0, 8, H)], left) + poly([at(0, 0), at(8, 0), at(8, 0, H), at(0, 0, H)], right);
     o += poly([at(0, 8), at(0, 0), at(0, 0, 32), at(0, 8, 32)], shade(trim, .85)) + poly([at(0, 0), at(8, 0), at(8, 0, 32), at(0, 0, 32)], trim);
     o += poly([at(0, 8, H), at(0, 0, H), at(8, 0, H), at(8, -.25, H), at(-.25, -.25, H), at(-.25, 8, H)], shade(right, 1.15));
-    return o + faceY(1.1, 0, 76, `<rect x="-4" y="-4" width="46" height="80" fill="${shade(door, .62)}"/><rect width="38" height="76" fill="${door}"/><rect x="6" y="8" width="26" height="40" fill="#bfe0f2"/><path d="M6 34l26-22v10l-26 22z" fill="#fff" opacity=".5"/><circle cx="33" cy="56" r="2.600" fill="#ffd27a"/>`);
+    return o + faceY(1.1, 0, 76, front(38, 76, door));
   }
   const close = (x = 4, y = 3) => { const [X, Y] = at(x, y, 60); return `<circle cx="${X}" cy="${Y}" r="120" fill="url(#s-lamp)"/><g class="who"><g transform="scale(.78) translate(0 -204)">${HERO}</g></g></svg>`; };
   const ART = {
