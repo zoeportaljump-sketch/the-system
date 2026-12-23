@@ -79,6 +79,7 @@ const Engine = (function () {
     fieldTop: [10, 10, 10, 10, 10, 10], // end one day among this many best, with a profit, and you move up
     fieldSkill: [0.05, 0.1, 0.14, 0.2, 0.25, 0.3, 0.35], // part of them that knows what it is doing, by rank
     homeRank: 5, // the two highest ranks may work from home, everybody else has to go out
+    wireRight: 0.72, // how often the bank's morning report is right
     insideRank: 4, inside: 0.4, insideRest: 5, insideWait: 7, // from this rank on people tell you things. What they say always happens
    
     play: { size: 1, stop: 2, flash: 3 }, // the rank that adds each new way to play at the desk
@@ -345,6 +346,7 @@ const Engine = (function () {
 
   const canHome = s => s.phase === 'free' && !!s.job && s.desk.rank >= T.homeRank;
   const canLogin = s => s.phase === 'free' && !!s.job && learned(s) > 0; // the bank's own software: for staff who can read a chart
+  const readWire = s => { if (s.today.wire && canLogin(s)) s.today.wire.read = true; }; // the bank's own report, on the trading page only
   const hears = s => s.phase === 'free' && !!s.job && s.desk.rank >= T.insideRank; // people tell you things
   function readInside(s) { if (hears(s) && s.today.inside) s.today.inside.read = true; return s.today.inside || null; }
   function startDay(s) {
@@ -373,6 +375,12 @@ const Engine = (function () {
       s.desk.quiet = 0;
       const k = pick(s, COMPANIES.filter(x => x !== t).map(x => ({ x, w: 1 }))).x, who = Math.floor(rnd(s) * 3), up = rnd(s) < 0.5;
       today.inside = { t: k, up, who, line: Math.floor(rnd(s) * 2), read: false }; today.p[k] = up ? 1 : 0; today.big[k] = true;
+    }
+
+    // Staff get a report from the bank's research about one of the other companies. It reads the same day the price will have, so nobody's prices change because of it.
+    if (canLogin(s)) {
+      const k = pick(s, COMPANIES.filter(x => x !== t && !(today.inside && today.inside.t === x)).map(x => ({ x, w: 1 }))).x, c = today.p[k], q = T.wireRight, yes = c * q, all = yes + (1 - c) * (1 - q), up = rnd(s) < all;
+      today.wire = { t: k, up, read: false }; today.p[k] = up ? yes / all : c * (1 - q) / (1 - all);
     }
 
     // Day 1 is quiet so the player can learn the screen.
@@ -446,7 +454,7 @@ const Engine = (function () {
     if (o.odds) s.today.odds = true;
     if (o.peek) s.thr.post.peek = true;
     if (o.rent) s.rentMod = clamp(s.rentMod * o.rent, 0.3, 2);
-    if (o.tip) for (const t in o.tip) { s.today.p[t] = o.tip[t]; s.today.big[t] = true; if (s.today.inside && s.today.inside.t === t) delete s.today.inside; }
+    if (o.tip) for (const t in o.tip) { s.today.p[t] = o.tip[t]; s.today.big[t] = true; if (s.today.inside && s.today.inside.t === t) delete s.today.inside; if (s.today.wire && s.today.wire.t === t) delete s.today.wire; }
     if (o.later) s.pending.push({ day: s.day + o.later.days, cash: eventCash(s, o.later.cash) * 100, text: o.later.text });
     s.stats.peak = Math.max(s.stats.peak, worth(s));
     return r;
@@ -1332,7 +1340,7 @@ const Engine = (function () {
     const lv = s.today.odds ? 5 : five(level(s, 'instinct'));
     if (!lv) return null;
     const sure = s.today.inside; if (sure && sure.t === t && sure.read) return sure.up ? 100 : 0;
-    const base = known(s, t) || !s.today.q ? s.today.p[t] : s.today.q[t]; // news and inside tips are bigger than any chart
+    const base = known(s, t) || !s.today.q || (s.today.wire && s.today.wire.t === t && s.today.wire.read) ? s.today.p[t] : s.today.q[t]; // news and inside tips are bigger than any chart
     return Math.round(100 * clamp(base + s.today.z[t] * T.instinctNoise[lv], 0.05, 0.95));
   }
 
@@ -1657,7 +1665,7 @@ const Engine = (function () {
         (s.thr.post.custom === true || int(s.thr.post.id, 0, C.posts.length - 1)) &&
         [null, 'up', 'down'].includes(s.thr.guess) &&
         s.rides && Array.isArray(s.rides.own) && s.rides.own.every((id, i, a) => rideOf(id) && a.indexOf(id) === i) && (s.rides.use === '' || s.rides.own.includes(s.rides.use)) && int(s.rides.in, 1, T.rideEvery) && typeof s.rides.off === 'boolean' && typeof s.rides.gone === 'boolean' && s.rides.loans && typeof s.rides.loans === 'object' && Object.keys(s.rides.loans).every(id => { const x = s.rides.loans[id]; return s.rides.own.includes(id) && x && int(x.left, 1, rideOf(id).price * 100) && int(x.part, 1) && x.rate >= 0 && x.rate < .1; }) &&
-        COMPANIES.every(t => s.today.p[t] >= 0 && s.today.p[t] <= 1 && Number.isFinite(s.today.z[t])) && (!s.today.inside || (COMPANIES.includes(s.today.inside.t) && int(s.today.inside.who, 0, 2) && int(s.today.inside.line, 0, 1))) && (!s.today.q || COMPANIES.every(t => s.today.q[t] >= 0 && s.today.q[t] <= 1)) &&
+        COMPANIES.every(t => s.today.p[t] >= 0 && s.today.p[t] <= 1 && Number.isFinite(s.today.z[t])) && (!s.today.inside || (COMPANIES.includes(s.today.inside.t) && int(s.today.inside.who, 0, 2) && int(s.today.inside.line, 0, 1))) && (!s.today.wire || (COMPANIES.includes(s.today.wire.t) && typeof s.today.wire.up === 'boolean' && typeof s.today.wire.read === 'boolean')) && (!s.today.q || COMPANIES.every(t => s.today.q[t] >= 0 && s.today.q[t] <= 1)) &&
         TICKERS.includes(s.today.news.t) && typeof s.today.news.text === 'string' && typeof s.today.news.src === 'string' &&
         (!s.today.event || int(s.today.event.id, 0, C.events.length - 1)) &&
         s.eventDeck.every(i => int(i, 0, C.events.length - 1)) &&
@@ -1682,7 +1690,7 @@ const Engine = (function () {
 
   return {
     T, TICKERS, COMPANIES, C, market, cleanName, NAME_MAX,
-    hunger, level, traitLevel, foodNight, deskKeep, topRank, deskShare, things, menu, feastOk, dishGains, HABITS, BODY, tired, dull, canDo, TOOLS, TOOLAT, knows, macd, rsi, vwap, deskRead, deskSigns, deskSum, deskChance, deskBoth, mustWork, workLeft, rideTimes, rideCost, deskShown, lineAt, known, canHome, hears, canLogin, readInside, learned, signs, sway, analyst, taxBill, taxOn, taxed, powerBill, powerList, powerDue, powerTry, signPower, workPay, dayWage, traitNeed, hoursLeft, takesHour, eat: booked('food', eat), order: booked('food', order), awards, mark, tally, rideOf, ownRide, riding, rideFee, rideDue, rideOwe, rideTerms, rideRate, gift, saveHalf, clearRide: booked('ride', clearRide), returnGift, rideBack, buyRide: booked('ride', buyRide), sellRide: booked('ride', sellRide), fixRides: booked('ride', fixRides), useRide, deliveryMenu, deliveryFee, train, setAuto, chapter, allDone, fundOpen, fundWeek, fundPays, fundValue, fundPut: booked('fund', fundPut), fundTake: booked('fund', fundTake), fundMix, meet, hiding, index, busy, planRoom, deskPlace, deskOf, deskPct, deskTop, KINDS, letsValue, letRent, letPay, saveCut, mortRate, refinance, dayPay, dayInterest, dueIn, short: booked('trade', short), shortOf: short0, collect: booked('let', collect), sellLet: booked('home', sellLet), canLet, buyLet: booked('home', buyLet),
+    hunger, level, traitLevel, foodNight, deskKeep, topRank, deskShare, things, menu, feastOk, dishGains, HABITS, BODY, tired, dull, canDo, TOOLS, TOOLAT, knows, macd, rsi, vwap, deskRead, deskSigns, deskSum, deskChance, deskBoth, mustWork, workLeft, rideTimes, rideCost, deskShown, lineAt, known, canHome, hears, canLogin, readInside, readWire, learned, signs, sway, analyst, taxBill, taxOn, taxed, powerBill, powerList, powerDue, powerTry, signPower, workPay, dayWage, traitNeed, hoursLeft, takesHour, eat: booked('food', eat), order: booked('food', order), awards, mark, tally, rideOf, ownRide, riding, rideFee, rideDue, rideOwe, rideTerms, rideRate, gift, saveHalf, clearRide: booked('ride', clearRide), returnGift, rideBack, buyRide: booked('ride', buyRide), sellRide: booked('ride', sellRide), fixRides: booked('ride', fixRides), useRide, deliveryMenu, deliveryFee, train, setAuto, chapter, allDone, fundOpen, fundWeek, fundPays, fundValue, fundPut: booked('fund', fundPut), fundTake: booked('fund', fundTake), fundMix, meet, hiding, index, busy, planRoom, deskPlace, deskOf, deskPct, deskTop, KINDS, letsValue, letRent, letPay, saveCut, mortRate, refinance, dayPay, dayInterest, dueIn, short: booked('trade', short), shortOf: short0, collect: booked('let', collect), sellLet: booked('home', sellLet), canLet, buyLet: booked('home', buyLet),
     newGame, nextDay: booked('event', nextDay), choose: booked('event', choose), choiceState, eventOf, fill, scaleCash, eventCash, idxValue, idxMax, idxOpen: booked('trade', idxOpen), idxClose: booked('trade', idxClose),
     buy: booked('trade', buy), close: booked('trade', close), closeAll: booked('trade', closeAll), rentPlan, sellForRent: booked('trade', sellForRent), maxAdd, thrTop, canTrade, repay: booked('debt', repay), invest: booked('plan', invest), work: booked('cafe', work), shiftPay, broke, night, shut, toEvening, noShift, access, meetChair, seeLab, missionList, startTrial: booked('test', startTrial), trialPnl, startShift, setDesk, setSize, setStop, flashPick: booked('desk', flashPick), canPlay, chipsOf, chipsLeft, deskStake, deskNext: booked('desk', deskNext), deskOdds, deskSize, deskPart, deskBase, deskShare, buyHome: booked('home', buyHome), homeTerms, payLoan: booked('loan', payLoan), homeCost, homeValue, upgrade: booked('skill', upgrade), skillCost, instinct,
     guess, scan, clueText, peekText, setCreatorPost, activeMissions, keepPlaying,
