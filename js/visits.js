@@ -96,15 +96,21 @@
   }
   // Everybody once: who, playing now or how long ago, the day and the money, the last things they did
   const one = r => { const p = r.p, w = Array.isArray(p.days) ? p.days : [], d = w.length > 1 ? num(w[w.length - 1]) - num(w[w.length - 2]) : 0, on = num(r.ago) <= 300, named = typeof p.name === 'string' && p.name, known = (Array.isArray(p.acts) ? p.acts : []).filter(x => DID[String(x && x[0]).split(':')[0]]).slice(-3), odd = signs(p).filter(x => x[0] !== 'none');
-    return el('article', { className: on ? 'on' : '' }, el('div', { className: 'vtop' }, el('strong', { className: named ? '' : 'noname', textContent: named || T('No name yet', '未改名', '還沒取名', '还没取名') }), el('span', { className: on ? 'von' : '', textContent: on ? T('Playing now', '玩緊', '正在玩', '正在玩') : ago(num(r.ago)) })),
+    return el('article', { className: on ? 'on' : '' }, el('div', { className: 'vtop' }, el('strong', { className: named ? '' : 'noname', textContent: named || T('Name not recorded', '未記低個名', '沒有記下名字', '没有记下名字') }), el('span', { className: on ? 'von' : '', textContent: on ? T('Playing now', '玩緊', '正在玩', '正在玩') : ago(num(r.ago)) })),
       el('p', { className: 'vmoney' }, el('b', { textContent: usd(p.worth) }), d ? el('em', { className: d > 0 ? 'up' : 'down', textContent: (d > 0 ? '+' : '') + usd(d) }) : null, el('span', { textContent: T(`Day ${num(p.day)}`, `第 ${num(p.day)} 日`, `第 ${num(p.day)} 天`, `第 ${num(p.day)} 天`) })),
       known.length ? el('p', { className: 'vdid', textContent: known.map(did).join(' → ') }) : null,
       odd.length ? el('div', {}, ...odd.map(([, name, more]) => el('span', { className: 'vtag', textContent: name + (more ? ' ' + more : '') }))) : null,
       el('small', { textContent: [T('Cash ', '現金 ', '現金 ', '现金 ') + usd(p.cash), num(p.debt) ? T('debt ', '欠債 ', '欠債 ', '欠债 ') + usd(p.debt) : '', T('played ', '玩咗 ', '玩了 ', '玩了 ') + mins(p.secs), p.phone ? T('phone', '電話', '手機', '手机') : T('computer', '電腦', '電腦', '电脑'), num(r.life) > 1 ? T('life ', '人生 ', '人生 ', '人生 ') + r.life : ''].filter(Boolean).join(' · ') })); };
+  // Lines from before the game wrote down names. The rich list knows the name: the same day and almost the same money, and only one player fits
+  function nameOld(all, board) {
+    if (!Array.isArray(all) || !Array.isArray(board)) return; const used = new Set(all.map(r => r.p && r.p.name).filter(Boolean)), bare = all.filter(r => r.p && typeof r.p === 'object' && !r.p.name && r.p.signed !== false);
+    const fits = (r, b) => !used.has(b.name) && num(b.day) === num(r.p.day) && Math.abs(num(b.worth) / 100 - num(r.p.worth)) <= Math.max(50, num(r.p.worth) * .03);
+    for (const r of bare) { const b = board.filter(b => fits(r, b)); if (b.length === 1 && bare.filter(x => fits(x, b[0])).length === 1) r.p.name = String(b[0].name).slice(0, 24); }
+  }
   const wait = T('One moment', '等陣', '稍等', '稍等'), down = T('Not ready. Run visits.sql in Supabase first, or try again later.', '未開到。去 Supabase 行咗 visits.sql 先，或者遲啲再試。', '還沒準備好。先在 Supabase 執行 visits.sql，或稍後再試。', '还没准备好。先在 Supabase 执行 visits.sql，或稍后再试。');
   async function show(list) {
     list.replaceChildren(el('p', { textContent: wait }));
-    try { const all = await OnlineCloud(server, localStorage, '').admin('visits', { p_device: (get(STATS) || {}).id || '00000000-0000-4000-8000-000000000000' }); put(BOSS, 1); list.replaceChildren(...view(all)); } // this browser is the owner's: not counted from now on
+    try { const c = OnlineCloud(server, localStorage, ''), [all, board] = await Promise.all([c.admin('visits', { p_device: (get(STATS) || {}).id || '00000000-0000-4000-8000-000000000000' }), c.board().catch(() => [])]); nameOld(all, board); put(BOSS, 1); list.replaceChildren(...view(all)); } // this browser is the owner's: not counted from now on
     catch (e) { list.replaceChildren(el('p', { textContent: down })); }
   }
   const sheet = document.getElementById('sheet'); if (!sheet) return;
