@@ -744,7 +744,7 @@
     else if (p.scan === null) find = `<p class="how">${brief ? L('Which line makes people reply, or scroll away? Check one.', '邊行最令人想留言或碌走？查一行。') : L('Every post hides one clue. Which line would make people reply, or scroll away? You can check only one.', '每個帖都藏咗一條線索。邊一行最令人想留言，或者最想碌走？每個帖只可以檢查一行。')}</p>
       <div class="three">${p.lines.map((l, i) => `<button type="button" class="btn line2" data-act="scan" data-i="${i}">${L('Line ' + (i + 1), '第 ' + (i + 1) + ' 行')}</button>`).join('')}</div>`;
     else find = p.found ? `<p><b>${L('Clue found: ', '搵到線索：')}</b>${esc(tr(E.clueText(s)))}</p>`
-      : `<p>${L(`No clue in line ${p.scan + 1}. This post may come back one day. Then try another line.`, `第 ${p.scan + 1} 行冇線索。呢個帖遲啲可能會再出現，到時再試過。`)}</p>`;
+      : `<p>${L(`No clue in line ${p.scan + 1}. Trust your feeling tonight.`, `第 ${p.scan + 1} 行冇線索。今晚靠你嘅感覺去估。`)}</p>`;
     if (p.peek) { // the hint is about tonight's viewers. Say what that means next to the last post.
       const neat = n => { const m = Math.pow(10, Math.max(0, Math.floor(Math.log10(n)) - 1)); return Math.round(n / m) * m; }, A = neat(200 * (s.thr.fans || 1) * (s.thr.grow || 1)), B = neat(500 * (s.thr.fans || 1) * (s.thr.grow || 1)), [lo, hi] = p.viewers < A ? [0, A - 1] : p.viewers <= B ? [A, B] : [B + 1, Infinity]; // the steps grow with the account
       const range = hi < A ? L(`Under ${int(A)} people will look at this post tonight.`, `今晚睇呢個帖嘅人會少過 ${int(A)}。`) : lo > B ? L(`Over ${int(B)} people will look at this post tonight.`, `今晚睇呢個帖嘅人會多過 ${int(B)}。`) : L(`${int(A)} to ${int(B)} people will look at this post tonight.`, `今晚會有 ${int(A)} 至 ${int(B)} 人睇呢個帖。`);
@@ -918,7 +918,12 @@
   if (chatOn) { let n = 0; setInterval(() => { n++; if (document.visibilityState === 'visible' && (chatOpen() ? chat.who || n % 2 === 0 : n % 12 === 0)) chatLoad(true); }, 5000); }
   const deliverySheet = () => head(L('Food delivery', '外賣'), L('Cash ', '現金 ') + usd(s.cash)) + `<p>${foodWord()}${L('.', '。')}</p>` + E.deliveryMenu(s).slice().reverse().map(x => { const fee = E.deliveryFee(x), all = x.price * 100 + fee; return `<div class="skill dish"><div><b>${tr(x.name)}</b><div class="soft num" style="font-size:14px">${L(`Fills you by ${x.fill}%`, `充 ${x.fill}% 飽肚`)}<br>${L(`${usd(x.price * 100)} + ${usd(fee)} delivery`, `${usd(x.price * 100)} + 運費 ${usd(fee)}`)}</div></div><div class="num"><button type="button" class="btn" data-act="order" data-id="${x.id}" ${s.cash < all || !E.playing(s) ? 'disabled' : ''}>${usd(all)}</button></div></div>`; }).join('') + `<p class="soft" style="font-size:14px">${L('Delivery only fills you. For Elegance points, eat at the cafe yourself.', '外賣淨係飽肚。想加氣質，就要親自去茶餐廳食。')}</p>`;
   // The phone book. Somebody you do not know yet is simply not in it: no lock, no question mark
-  const callSheet = () => { const mates = E.canHome(s), them = pros(); return head(L('Calls', '打電話'), mates || them ? L('Everybody you can phone', '你打得通嘅人') : '') + (mates ? `<h3>${L('Colleagues: how right are they today?', '同事：今日邊個準？')}</h3>` + callList() + `<p class="soft" style="font-size:14px">${L('A low number helps too: do the opposite of what they say.', '數字低都有用：同佢講嘅相反咁買。')}</p>` : '') + (them ? `<h3>${L('Professionals: they work for a fee', '專業人士：俾錢就幫你做嘢')}</h3>` + them : '') + (mates || them ? '' : noCalls()); };
+  // Colleagues answer from the rank with your own office on. Below it, say when, and which rank you are now.
+  const mateRank = E.T.ownRoom, hasMates = () => s.phase === 'free' && !!s.job && s.desk.rank >= mateRank;
+  const mateBox = () => hasMates() ? `<div class="cmates"><h3>${L('Colleagues: how right are they today?', '同事：今日邊個準？')}</h3>${callList()}<p class="soft" style="font-size:14px">${L('A low number helps too: do the opposite of what they say.', '數字低都有用：同佢講嘅相反咁買。')}</p></div>`
+    : s.job ? `<p><b>${L('Colleagues', '銀行同事')}</b><br>${LOCK} ${L(`They answer your calls from rank ${mateRank + 1}, "${tr(C.desk.ranks[mateRank])}". You are rank ${s.desk.rank + 1} of ${C.desk.ranks.length} now, "${tr(C.desk.ranks[s.desk.rank])}".`, `升到第 ${mateRank + 1} 級「${tr(C.desk.ranks[mateRank])}」，佢哋先會聽你電話。你而家係第 ${s.desk.rank + 1} 級「${tr(C.desk.ranks[s.desk.rank])}」，共 ${C.desk.ranks.length} 級。`)}</p>` : '';
+  const proBox = () => { const them = pros(); return them ? `<h3>${L('Professionals: they work for a fee', '專業人士：俾錢就幫你做嘢')}</h3>${them}` : noCalls(); };
+  const callSheet = () => head(L('Calls', '打電話'), '') + mateBox() + proBox();
   const richSheet = () => head(L('Rich list', '富豪榜')) + `<div class="richapp">${$('board').innerHTML.replace(/<h2>.*?<\/h2>/, '').replace(/ hidden=""/g, '') || `<p>${L('No connection.', '連唔到線。')}</p>`}</div>`;
 
   /* ---------- sheets ---------- */
@@ -1864,10 +1869,10 @@
         !top ? '' : s.tax.dodge ? `<p><b>${L('He is working on it. Wait for the bill.', '佢做緊嘢，等張稅單到就知。')}</b></p>` : taxed ? state(taxed) : !due ? state(L('You have no wealth tax to pay now.', '你而家冇富豪稅要交。')) : `<p class="num">${L(`Next bill about ${usd(due)}.`, `下張單大約 ${usd(due)}。`)}</p>${go('dodge', E.dodgeFee(s), L('Let him try', '搏一搏'))}`, !top));
   }
   // The phone book fills up in the cafe. Say so, or people think the phone is broken.
-  const noCalls = () => { const now = E.palHere(s) && !s.pals.includes(E.palHere(s)); return `<p><b>${L('No numbers yet.', '電話簿未有人。')}</b> ${L(`You must meet people first. Go to the BRD Cafe in the daytime, tap "New face" and buy a milk tea (${usd(E.PAL_TEA)}). Then you can phone them from here.`, `要識咗人先有電話。日頭去 BRD 茶餐廳，撳「生面口」，請飲奶茶（${usd(E.PAL_TEA)}），之後就可以喺度打俾佢。`)}</p>${now ? `<p class="up"><b>${L('Somebody new is sitting there today.', '今日就有個生面口坐喺度。')}</b></p>` : ''}`; };
-  const officeCall = () => `<h2>${s.desk.rank === E.topRank ? L("The chairman's phone", '主席嘅電話') : L('Your office phone', '你間房嘅電話')}</h2>${pros() || noCalls()}<button type="button" class="btn" data-act="close-pop">${L('Hang up', '收線')}</button>`;
+  const noCalls = () => { const now = E.palHere(s) && !s.pals.includes(E.palHere(s)); return `<p><b>${L('Professionals', '專業人士')}</b><br>${L(`No numbers yet. Go to the BRD Cafe in the daytime, tap "New face" and buy a milk tea (${usd(E.PAL_TEA)}). Then you can phone them from here.`, `未識到人。日頭去 BRD 茶餐廳，撳「生面口」，請飲奶茶（${usd(E.PAL_TEA)}），之後就可以喺度打俾佢。`)}</p>${now ? `<p class="up"><b>${L('Somebody new is sitting there today.', '今日就有個生面口坐喺度。')}</b></p>` : ''}`; };
+  const officeCall = () => `<h2>${s.desk.rank === E.topRank ? L("The chairman's phone", '主席嘅電話') : L('Your office phone', '你間房嘅電話')}</h2>${mateBox()}${proBox()}<button type="button" class="btn" data-act="close-pop">${L('Hang up', '收線')}</button>`;
   // After a call: draw the card again, wherever it was opened
-  const called = r => { if (!r.ok) return toast(tr(r.msg)); save(); draw(); if (pop.open && pop.querySelector('.caller')) { const y = pop.scrollTop; pop.innerHTML = officeCall(); pop.scrollTop = y; } };
+  const called = r => { if (!r.ok) return toast(tr(r.msg)); save(); draw(); if (pop.open && pop.querySelector('.caller, .cmates')) { const y = pop.scrollTop; pop.innerHTML = officeCall(); pop.scrollTop = y; } };
   const taxPaper = () => `<div class="contract"><p class="bank">${L('TAX OFFICE', '稅務局')}</p><h2>${L('Wealth tax', '富豪稅')}</h2><p class="sum num">${L('Next bill: ', '下張單：')}${usd(E.taxBill(s))}<br><small>${L('Taken ', '')}${taxWhen()}${L('. It changes with your money.', '。會跟你身家升跌。')}</small></p>${taxTable()}
     <ol><li>${L('Every 7 days, once you have more than $1,000,000.', '身家過 $1,000,000 就要交，每 7 日一次。')}</li><li>${L('The homes you own do not count.', '你買咗嘅樓唔計。')}</li><li>${L('Cash goes first. Not enough? Your portfolio, index bet and stocks are sold for you.', '先扣現金。唔夠就會自動賣你嘅投資組合、大市指數同股票。')}</li></ol><button class="btn" data-act="close-pop">${L('Close', '關閉')}</button></div>`;
   const powerCard = () => `${brandBar('GLM')}<h2>${L('Electricity', '電費')}</h2><p class="num">${s.power.in === 1 ? L('Your contract ends tonight. A new one comes in the morning.', '份合約今晚到期，聽朝會出新合約。') : L(`Your contract ends in ${s.power.in} nights.`, `份合約仲有 ${s.power.in} 晚到期。`)} ${L('This is what a new one would cost today:', '如果而家續約，係呢個價：')}</p>${powerTable()}<button class="btn" data-act="close-pop">${L('Close', '關閉')}</button>`;
@@ -2169,7 +2174,7 @@
     'bank-login': () => { bankIn = s.day; E.readInside(s); E.readWire(s); save(); draw(); sheet.scrollTop = 0; },
     'app-ticket': () => { appOpen = !appOpen; draw(); }, 'app-thr': () => sheet.querySelector('.athr').scrollIntoView({ block: 'start' }),
     'app-key': d => { appKey = d.t; draw(); },
-    'call-src': d => { const r = E.meet(s, +d.i); if (!r.ok) return toast(r.msg); save(); draw(); },
+    'call-src': d => called(E.meet(s, +d.i)),
     'desk-tab': d => { deskTab = +d.i; draw(); const b = sheet.querySelector('.dtabs [aria-selected=true]'); if (b) b.focus({ preventScroll: true }); },
     'desk-tool': d => {
       deskOn[d.k] = !deskSee(d.k);
