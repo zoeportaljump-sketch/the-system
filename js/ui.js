@@ -875,7 +875,7 @@
     return `<h3>${L('Bet on the whole market', '買大市')}</h3>${why ? `<p class="warn">${tr(why)}</p>` + answerBtn() : ''}<div class="three two parts">${pick('idx-dir', 1, iDir > 0, L('It rises', '買升'))}${pick('idx-dir', -1, iDir < 0, L('It falls', '買跌'))}</div>
       <p style="margin:10px 0 6px"><b>${L('Leverage', '槓桿')}</b></p><div class="three parts" style="grid-template-columns:repeat(${E.T.idxLev.length},minmax(0,1fr))">${E.T.idxLev.map((l, i) => pick('idx-lev', l, iLev === l, '×' + l, E.T.idxNerve[i] > E.level(s, 'nerve') ? L('Nerve ', '膽量 ') + E.T.idxNerve[i] + L('', ' 級') : '', E.T.idxNerve[i] > E.level(s, 'nerve'))).join('')}</div>
       <p class="num" style="margin:10px 0">${L(`Index ${iDir > 0 ? 'up' : 'down'} 1% = you win ${iLev}% of what you put in. About ${Math.round((1 - E.T.idxStop) * 100 / iLev)}% the wrong way and it closes itself: you lose almost all of it, never more.`, `指數${iDir > 0 ? '升' : '跌'} 1%，你就賺放入去嘅 ${iLev}%。反方向行約 ${Math.round((1 - E.T.idxStop) * 100 / iLev)}% 就會自動平倉，差唔多輸晒，但唔會輸多過你放嘅錢。`)}</p>
-      ${cashBar('idx-open', max, 1000, !!off)}<p class="soft" style="font-size:14px;margin-top:8px">${L(`At most ${p100(E.idxCap(s))} of your worth.`, `最多放身家嘅 ${p100(E.idxCap(s))}。`)}</p>`;
+      <div class="${iDir < 0 ? 'falls' : 'rises'}">${cashBar('idx-open', max, 1000, !!off)}</div><p class="soft" style="font-size:14px;margin-top:8px">${L(`At most ${p100(E.idxCap(s))} of your worth.`, `最多放身家嘅 ${p100(E.idxCap(s))}。`)}</p>`;
   }
   // The portfolio: a ready mix or your own, in steps of 10%
   let fMix = C.mixes[0].mix.slice();
