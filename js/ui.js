@@ -640,11 +640,11 @@
   }
 
   // The clue you may look for, and the System's hint. The home page and the bank's trading page show the same.
-  function thrFind() {
+  function thrFind(brief) { // brief: the narrow box on the bank's page
     const p = s.thr.post, v = s.thr.usual;
     let find, hint = '';
     if (p.custom) find = `<p>${L('Set in the Creator panel. No clue in this one.', '喺創作者面板設定。呢個冇線索。')}</p>`;
-    else if (p.scan === null) find = `<p>${L('Every post hides one clue. Which line would make people reply, or scroll away? You can check only one.', '每個帖都藏咗一條線索。邊一行最令人想留言，或者最想碌走？每個帖只可以檢查一行。')}</p>
+    else if (p.scan === null) find = `<p>${brief ? L('Which line makes people reply, or scroll away? Check one.', '邊行最令人想留言或碌走？查一行。') : L('Every post hides one clue. Which line would make people reply, or scroll away? You can check only one.', '每個帖都藏咗一條線索。邊一行最令人想留言，或者最想碌走？每個帖只可以檢查一行。')}</p>
       <div class="three">${p.lines.map((l, i) => `<button type="button" class="btn line2" data-act="scan" data-i="${i}">${L('Line ' + (i + 1), '第 ' + (i + 1) + ' 行')}</button>`).join('')}</div>`;
     else find = p.found ? `<p><b>${L('Clue found: ', '搵到線索：')}</b>${esc(tr(E.clueText(s)))}</p><p>${(k => k < 1 ? L('Posts like this one almost never beat the usual number.', '呢類帖幾乎冇試過多過平時。') : k > 9 ? L('Posts like this one almost always beat the usual number.', '呢類帖幾乎次次都多過平時。') : L(`About ${k} in 10 posts like this one beat the usual number.`, `呢類帖，10 次大約有 ${k} 次多過平時。`))(Math.round(E.thrChance(s) * 10))}</p>`
       : `<p>${L(`You checked line ${p.scan + 1}. The clue was in line ${E.clueLine(s) + 1}. A new post comes tomorrow.`, `你檢查咗第 ${p.scan + 1} 行，線索其實喺第 ${E.clueLine(s) + 1} 行。聽日有新帖再試。`)}</p>`;
@@ -659,12 +659,12 @@
   const guessBtn = (d, icon, word) => `<button type="button" class="btn line2" data-act="guess" data-d="${d}" aria-pressed="${s.thr.guess === d}">${icon} ${word}</button>`;
   // THR on the bank's trading page: today's post, the clue, your guess and a quick buy
   function thrBox() {
-    const p = s.thr.post, v = s.thr.usual, { find, hint } = thrFind(), now = s.price.THR;
+    const p = s.thr.post, v = s.thr.usual, { find, hint } = thrFind(true), now = s.price.THR;
     return `<section class="panel athr"><h3>THR<span class="num">${price(now)}${s.hist.THR.length > 1 ? ' ' + pct(s.hist.THR[s.hist.THR.length - 2], now) : ''}</span></h3>
       <div class="apost">${p.lines.map(l => esc(tr(l))).join('<br>')}</div>
-      <p class="num">${L(`Usually ${int(v)} viewers. Result tonight.`, `平時 ${int(v)} 人睇，今晚有結果。`)}</p><h4>${L('Look for a clue', '搵線索')}</h4>${find}${hint}
-      <h4>${L('Your guess', '估多過定少過平時')}</h4><div class="two">${guessBtn('up', '▲', L('More', '多過'))}${guessBtn('down', '▼', L('Fewer', '少過'))}</div>
-      <h4>${L('Trade THR', '買賣 THR')}</h4><div class="tkt">${ticket('THR')}</div></section>`;
+      <p class="num">${L(`Usually ${int(v)} viewers. Result tonight.`, `平時 ${int(v)} 人睇，今晚有結果。`)}</p><div class="aclue">${find}${hint}</div>
+      <div class="aguess"><b>${L('Tonight', '今晚估')}</b>${guessBtn('up', '▲', L('More', '多過'))}${guessBtn('down', '▼', L('Fewer', '少過'))}</div>
+      <div class="tkt">${ticket('THR', true)}</div></section>`;
   }
   function drawThr() {
     const p = s.thr.post, v = s.thr.usual, { find, hint } = thrFind();
@@ -1079,6 +1079,14 @@
       <p class="rentnote down">${rentNote(t, n)}</p>
       <button type="button" class="btn go" data-act="${act}" data-t="${t}" data-n="${n}" ${dis}>${amountText(t, act, n)}</button></div>`;
   }
+  // One bar for both ways, for a narrow box. Each button stops at its own most.
+  const duoText = (t, act, n) => `${act === 'buy' ? L('Buy ', '買 ') : L('Short ', '沽空 ')}${n < 1 ? '' : shares(n)}<small class="num">${n < 1 ? '-' : price(n * s.price[t])}</small>`;
+  function duoBar(t, ways) { // ways: [act, most]
+    const max = Math.max(...ways.map(w => w[1])), n = Math.min(1, max), dis = max < 1 ? 'disabled' : '', cap = E.level(s, 'nerve') >= E.T.shortLevel && ways.some(w => w[0] === 'short');
+    return `<div class="amount duo" data-t="${t}" data-act2="${ways[0][0]}" data-max="${max}" data-total="${Math.max(1, max)}" style="--at:${n / Math.max(1, max)};--ok:1.2"><div class="nudge"><button type="button" class="btn line2" data-act="nudge" data-n="-1" aria-label="${L('One share less', '少一股')}" ${dis}>−</button><input type="range" class="range" min="0" max="${Math.max(1, max)}" step="1" value="${n}" aria-label="${L('How many shares', '幾多股')}" ${dis}><button type="button" class="btn line2" data-act="nudge" data-n="1" aria-label="${L('One share more', '多一股')}" ${dis}>+</button></div>
+      <p class="soft num">${max < 1 ? L('No room for one more share.', '一股都加唔到。') : L(`Most ${usd(max * s.price[t])}.`, `最多 ${usd(max * s.price[t])}。`)}${cap ? L(' A short can lose only what you put in.', '沽空最多蝕晒落咗嘅錢。') : ''}</p><p class="rentnote down">${rentNote(t, n)}</p>
+      <div class="gos">${ways.map(([act, m]) => `<button type="button" class="btn go ${act}" data-act="${act}" data-t="${t}" data-cap="${m}" data-n="${Math.min(n, m)}" ${m < 1 ? 'disabled' : ''}>${duoText(t, act, Math.min(n, m))}</button>`).join('')}</div></div>`;
+  }
   const ofWorth = c => { const k = c / E.worth(s) * 100; return c > 0 && k < 1 ? (k < .1 ? L('under 0.1%', '唔夠 0.1%') : k.toFixed(1) + '%') : Math.round(k) + '%'; };
   function amountText(t, act, n) {
     const c = n * s.price[t], word = act === 'buy' ? L('Buy ', '買 ') : L('Short ', '沽空 ');
@@ -1106,18 +1114,18 @@
     const n = cents(+d.max, k); box.querySelector('.range').value = k; box.style.setProperty('--at', k / 100); go.dataset.n = n; go.disabled = !!d.off || n < +d.min; go.innerHTML = cashText(d.act2, n);
     if (d.act2 === 'fund-put' && !s.fund && $('weeks')) { $('weeks').innerHTML = fundPlot(n); if ($('mine')) $('mine').innerHTML = fundPlot(n, true); } // the bars follow your thumb
   }
-  function setAmount(box, n) { // box: with shorts unlocked there are two bars
-    const d = box.dataset, go = box.querySelector('.go');
+  function setAmount(box, n) { // box: with shorts unlocked there are two bars, or one bar with two buttons
+    const d = box.dataset;
     n = Math.max(0, Math.min(+d.max, n));
     box.querySelector('.range').value = n; // springs back when dragged into the grey part
     box.style.setProperty('--at', n / d.total);
     box.querySelector('.rentnote').textContent = rentNote(d.t, n);
-    go.dataset.n = n; go.disabled = n < 1; go.innerHTML = amountText(d.t, d.act2, n);
+    for (const go of box.querySelectorAll('.go')) { const m = Math.min(n, +(go.dataset.cap || n)); go.dataset.n = m; go.disabled = m < 1; go.innerHTML = go.dataset.cap ? duoText(d.t, go.dataset.act, m) : amountText(d.t, d.act2, m); }
   }
   sheet.addEventListener('input', e => { if (e.target.className === 'range') (e.target.closest('.cash') ? setCash : setAmount)(e.target.closest('.amount'), +e.target.value); });
 
   // The order ticket: what you hold, buy, sell, short. The stock page and the bank's own trading page use the same one.
-  function ticket(t) {
+  function ticket(t, brief) { // brief: the narrow box on the bank's page, one bar and short words
     const p = s.pos[t], why = E.canTrade(s), up = E.maxAdd(s, t, 1), dn = E.maxAdd(s, t, -1), have = p ? Math.abs(p.qty) : 0;
     const b = (act, n, label, sub, line) => `<button type="button" class="btn ${line ? 'line2' : ''}" data-act="${act}" data-t="${t}" data-k="${label}" data-n="${n}" ${n < 1 ? 'disabled' : ''}>${L(label, BUTTONS[label])}<small class="num">${sub}</small></button>`;
     const g = p ? E.posValue(s, t) - p.cost : 0, gainNow = p ? usd(E.posValue(s, t)) + (g > 0 ? L(', gain ', '，賺 ') : g < 0 ? L(', loss ', '，蝕 ') : L(', even', '，打和')) + (g ? price(Math.abs(g)) : '') : '';
@@ -1126,6 +1134,10 @@
     let h = `<div class="inpos num"><span>${L('Cash', '現金')}<b>${usd(s.cash)}</b></span><span>${p && p.qty < 0 ? L(`Short ${t}, to buy back`, `沽空 ${t}，要買返`) : L(`In ${t} now`, `你啲 ${t} 而家值`)}<b>${usd(p ? have * s.price[t] : 0)}</b></span>${p ? `<span>${L('Profit', '賺蝕')}<b class="${cls(won)}">${signed(won)}</b></span><small>${shares(have)}${L(', average ', '，均價 ')}${price(p.cost / have)}</small>` : ''}</div>`;
     if (why) return h + `<p class="warn">${tr(why)}</p>` + answerBtn();
     if (E.shut(s)) return h + shutBox();
+    if (brief) {
+      const can = E.level(s, 'nerve') >= E.T.shortLevel, ways = [...(!p || p.qty > 0 ? [['buy', up]] : []), ...(can && (!p || p.qty < 0) ? [['short', dn]] : [])], half = Math.floor(have / 2), long = p && p.qty > 0;
+      return h + duoBar(t, ways) + (p ? `<div class="two">${b('sell', half, long ? 'Sell half' : 'Close half', shares(half), 1)}${b('sell', have, long ? 'Sell all' : 'Close all', shares(have), 1)}</div>` : !can ? `<p class="soft">${L(`Shorting needs Nerve ${E.T.shortLevel}.`, `沽空要膽量 ${E.T.shortLevel} 級。`)}</p>` : '');
+    }
     if (!p || p.qty > 0) h += slide('buy', up);
     if (p && p.qty > 0) h += `<div class="two" style="margin-bottom:8px">${b('sell', Math.floor(have / 2), 'Sell half', shares(Math.floor(have / 2)), 1)}${b('sell', have, 'Sell all', gainNow, 1)}</div>`;
     if (E.level(s, 'nerve') >= E.T.shortLevel && (!p || p.qty < 0)) h += slide('short', dn);
@@ -1133,7 +1145,7 @@
     const side = E.level(s, 'nerve') < E.T.shortLevel ? L(`Shorting (winning when ${t} falls) is locked. It needs Nerve ${E.T.shortLevel}, you have ${E.level(s, 'nerve')}.`, `沽空（跌就賺）未開。要膽量 ${E.T.shortLevel} 級，你而家 ${E.level(s, 'nerve')} 級。`)
       : !p ? '' : p.qty > 0 ? L(`Want to short ${t}? Sell all of it first. Owning and shorting the same stock cancel each other out.`, `想沽空 ${t}？先全部賣晒。同一隻股票又買又沽，賺蝕會互相抵銷。`) : L(`Want to buy ${t}? Close your short first.`, `想買 ${t}？先全部平倉。`);
     if (side) h += `<p class="soft" style="margin:6px 0 0;font-size:14px">${side}</p>`;
-    h += `<p class="soft" style="margin:6px 0 0;font-size:14px">${L(`Nerve limit: ${Math.round(E.capShare(s, t) * 100)}% of your worth in ${t}.`, `膽量上限：${t} 最多佔你身家 ${Math.round(E.capShare(s, t) * 100)}%。`)}${t === 'THR' ? L(` THR has a smaller limit because it can move several times over in one night. $100 is always allowed. The most you can have in it is $200,000, or ${p100(E.thrPart(s))} of your worth if that is more.`, `THR 一晚可以升跌幾倍，所以上限細啲。$100 以內一定買得。最多可以有 $200,000，或者身家 ${p100(E.thrPart(s))}，邊個大用邊個。`) : ''}${E.level(s, 'nerve') >= 3 ? L(' A short closes itself before it can cost more than you put in.', '沽空會自動平倉，最多蝕晒你放低嘅錢。') : ''}</p>`;
+    h += `<p class="soft" style="margin:6px 0 0;font-size:14px">${L(`Nerve limit: ${Math.round(E.capShare(s, t) * 100)}% of your worth in ${t}.`, `膽量上限：${t} 最多佔你身家 ${Math.round(E.capShare(s, t) * 100)}%。`)}${t === 'THR' ? L(` THR jumps a lot, so the most you can have is ${usd(E.thrTop(s))}.`, `THR 升跌好大，最多可以有 ${usd(E.thrTop(s))}。`) : ''}${E.level(s, 'nerve') >= 3 ? L(' A short can lose only what you put in.', '沽空最多蝕晒落咗嘅錢。') : ''}</p>`;
     return h;
   }
   const tradeSheet = t => () => {
@@ -1466,10 +1478,10 @@
     const next = L(C.desk.ranks[E.T.homeRank], tr(C.desk.ranks[E.T.homeRank]));
     return `<div class="desk term app">${appTop(true)}<div class="agrid"><div class="aside">
       <section class="panel wire"><h3>${L('Bank research, staff only', '銀行研究快報，職員先睇到')}<span>${n ? n.t : ''}</span></h3>${n ? `<p class="big">${esc(L(...WIRES[n.t][n.up ? 'up' : 'down'][s.day % 8]))}</p><p class="num"><b class="${n.up ? 'up' : 'down'}">${n.up ? L(`▲ ${n.t} should rise tomorrow`, `▲ 睇好 ${n.t} 聽日升`) : L(`▼ ${n.t} should fall tomorrow`, `▼ 睇淡 ${n.t} 聽日跌`)}</b> <span class="soft">${L(`${E.wireSure(s)}% sure, charts included`, `${E.wireSure(s)}% 準，已經計埋圖表`)}</span></p>${s.today.eye && s.today.eye.t === n.t && s.today.eye.up !== n.up ? `<p class="hot">${L('Your detective looked again after this report and found the opposite. Trust the detective.', '你個偵探喺快報之後再查過，結果相反。信偵探嗰個。')}</p>` : ''}` : `<p class="soft">${L('A new report comes every morning. The first one is here tomorrow.', '每朝早有一份新報告。第一份聽日到。')}</p>`}</section>
-      <section class="panel secret"><h3>${L('Inside information', '內幕消息')}<span>${tip ? tip.t : ''}</span></h3>${!hears ? `<p class="soft">${LOCK} ${L(`Opens at ${C.desk.ranks[E.T.insideRank]}`, `升到「${tr(C.desk.ranks[E.T.insideRank])}」解鎖`)}</p>` : tip ? `<p class="big">${L('“', '「')}${L(...INSIDE[tip.t][tip.up ? 'up' : 'down'][tip.line])}${L('”', '」')}</p><p class="num soft">${INFO[tip.who]()}${L(', always right', '，100% 準')}</p><p class="${tip.up ? 'up' : 'down'}"><b>${tip.up ? L(`${tip.t} goes up tomorrow, by ${E.T.tipMin[tip.t]}% or more`, `${tip.t} 聽日一定升，最少 ${E.T.tipMin[tip.t]}%`) : L(`${tip.t} goes down tomorrow, by ${E.T.tipMin[tip.t]}% or more`, `${tip.t} 聽日一定跌，最少 ${E.T.tipMin[tip.t]}%`)}</b></p>` : `<p class="soft">${L('Nobody called today. Tips are rare, about one a week, but then the price jumps.', '今日冇人打嚟。大約一個禮拜一次，但一嚟就係大升大跌。')}</p>`}</section>${deskSkins()}</div>
+      <section class="panel secret${hears ? '' : ' lockd'}"><h3>${L('Inside information', '內幕消息')}<span>${tip ? tip.t : ''}</span></h3>${!hears ? `<p class="soft">${LOCK} ${L(`Opens at ${C.desk.ranks[E.T.insideRank]}`, `升到「${tr(C.desk.ranks[E.T.insideRank])}」解鎖`)}</p>` : tip ? `<p class="big">${L('“', '「')}${L(...INSIDE[tip.t][tip.up ? 'up' : 'down'][tip.line])}${L('”', '」')}</p><p class="num soft">${INFO[tip.who]()}${L(', always right', '，100% 準')}</p><p class="${tip.up ? 'up' : 'down'}"><b>${tip.up ? L(`${tip.t} goes up tomorrow, by ${E.T.tipMin[tip.t]}% or more`, `${tip.t} 聽日一定升，最少 ${E.T.tipMin[tip.t]}%`) : L(`${tip.t} goes down tomorrow, by ${E.T.tipMin[tip.t]}% or more`, `${tip.t} 聽日一定跌，最少 ${E.T.tipMin[tip.t]}%`)}</b></p>` : `<p class="soft">${L('Nobody called today. Tips are rare, about one a week, but then the price jumps.', '今日冇人打嚟。大約一個禮拜一次，但一嚟就係大升大跌。')}</p>`}</section>${deskSkins()}</div>
       <section class="panel amain"><div class="atabs num" role="tablist">${['IDX', ...E.COMPANIES].map(tab).join('')}<button type="button" class="tothr" data-act="app-thr"><b>THR</b><span>${price(s.price.THR)}</span><small>${L('Below', '喺下面')} ▾</small></button></div>${s.hist.BRD.length > 1 ? candles(key, true) : ''}${key === 'IDX' ? '' : gutLine(key, true)}
         <div class="tkt low"><button type="button" class="btn go" data-act="app-ticket" aria-expanded="${appOpen}">${appOpen ? L('Close the order box ▾', '收起落單 ▾') : key === 'IDX' ? L('Bet on the index', '買賣大市指數') : L(`Trade ${key}`, `買賣 ${key}`)}</button>${appOpen ? `<div class="tin">${key === 'IDX' ? idxBox() : ticket(key)}</div>` : ''}</div></section>
-      <section class="panel awork"><h3>${L('Work from home', '喺屋企開工')}<span class="num">${home ? usd(E.deskSize(s)) : ''}</span></h3>${!home ? `<p class="soft">${LOCK} ${L(`Opens at ${next}`, `升到「${next}」解鎖`)}</p>` : `<p>${L('The same shift as at the bank, without the walk.', '同喺銀行返工一樣，唔使行過去。')}</p>${callList()}${why ? `<p class="hint"><b>${tr(why)}</b></p>${answerBtn()}` : ''}<button type="button" class="btn line2" data-act="desk-start" ${why ? 'disabled' : ''}>${L('Start the shift', '開工')}<small class="num">+${usd(E.deskBase(s))}</small></button>`}</section>${thrBox()}</div></div>`;
+      ${E.night(s) ? '' : `<section class="panel awork${home ? '' : ' lockd'}"><h3>${L('Work from home', '喺屋企開工')}<span class="num">${home ? usd(E.deskSize(s)) : ''}</span></h3>${!home ? `<p class="soft">${LOCK} ${L(`Opens at ${next}`, `升到「${next}」解鎖`)}</p>` : `<p>${L('The same shift as at the bank, without the walk.', '同喺銀行返工一樣，唔使行過去。')}</p>${callList()}${why ? `<p class="hint"><b>${tr(why)}</b></p>${answerBtn()}` : ''}<button type="button" class="btn line2" data-act="desk-start" ${why ? 'disabled' : ''}>${L('Start the shift', '開工')}<small class="num">+${usd(E.deskBase(s))}</small></button>`}</section>`}${thrBox()}</div></div>`;
   }
   const jobSheet = () => {
     if (s.desk.shift) return deskBoard();
