@@ -1,4 +1,4 @@
-/* The feedback box: players write what is wrong or boring, with one picture if they like. The owner reads it in the same window.
+/* The feedback box: players write what is wrong or boring, with one picture if they like. The owner reads it in the Back office.
    It adds its own button to the bookmarks of the computer and to Settings, so no other file has to know about it.
    The button stays away until account/feedback.sql ran in Supabase. */
 (function () {
@@ -16,7 +16,7 @@
     send: T('Send', '送出', '送出', '送出'), busy: T('Sending...', '送緊…', '傳送中…', '发送中…'), thanks: T('Got it. Thank you!', '收到，多謝你！', '收到，謝謝你！', '收到，谢谢你！'),
     empty: T('Write a few words first.', '寫返幾個字先。', '先寫幾個字。', '先写几个字。'), bad: T('This picture cannot be opened. Try a screenshot.', '呢張相開唔到，試下用 screenshot。', '這張圖打不開，試試用截圖。', '这张图打不开，试试用截图。'),
     many: T('That is a lot of feedback. Try again in an hour.', '太多喇，一個鐘後再試。', '太多了，一小時後再試。', '太多了，一小时后再试。'), fail: T('Not sent. Your words are still here, try again.', '送唔到。你寫嘅嘢仲喺度，再試一次。', '沒送出。你寫的還在，再試一次。', '没送出。你写的还在，再试一次。'),
-    read: T('Read feedback', '睇大家嘅意見', '看大家的意見', '看大家的意见'), write: T('Write', '寫意見', '寫意見', '写意见'), none: T('Nothing yet.', '暫時冇。', '暫時沒有。', '暂时没有。'), wait: T('One moment', '等陣', '稍等', '稍等'), off: T('No connection. Try again later.', '連唔到線，遲啲再試。', '連不上，晚點再試。', '连不上，晚点再试。'),
+    none: T('Nothing yet.', '暫時冇。', '暫時沒有。', '暂时没有。'), wait: T('One moment', '等陣', '稍等', '稍等'), off: T('No connection. Try again later.', '連唔到線，遲啲再試。', '連不上，晚點再試。', '连不上，晚点再试。'),
     tick: T('Ask Claude to do this', '叫 Claude 整呢個', '叫 Claude 做這個', '叫 Claude 做这个'), ticked: T('Ticked. Tap to undo', '已經剔咗，撳多次取消', '已勾選，再按取消', '已勾选，再按取消'), fixed: T('Done: ', '整好：', '完成：', '完成：'), skipped: T('Not done: ', '未整：', '未做：', '未做：'), again: T('Ask again', '再叫一次', '再叫一次', '再叫一次'),
     old: T('Has a picture. Open it in Supabase.', '有相，要去 Supabase 睇。', '有圖，要去 Supabase 看。', '有图，要去 Supabase 看。'), nobody: T('No name', '冇留名', '沒留名', '没留名'), day: n => T('Day ' + n, '第 ' + n + ' 日', '第 ' + n + ' 天', '第 ' + n + ' 天')
   };
@@ -24,8 +24,8 @@
     #fb h2 { font-size: 20px; margin: 0; } #fb p { margin: 0 0 12px; } #fb .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; } #fb .x { min-height: 44px; min-width: 60px; text-align: right; color: var(--soft); }
     #fb label, #fb legend { display: block; font-weight: 600; margin: 12px 0 6px; padding: 0; } #fb fieldset { border: 0; margin: 0; padding: 0; min-width: 0; } #fb .kinds { display: flex; flex-wrap: wrap; gap: 8px; } #fb .kinds .btn { min-height: 44px; padding: 8px 14px; }
     #fb textarea, #fb input[type=text] { box-sizing: border-box; width: 100%; padding: 10px; border: 1.5px solid var(--ink); background: var(--card); font-size: 16px; } #fb textarea { min-height: 110px; resize: vertical; }
-    #fb .btn.wide { width: 100%; margin: 12px 0 0; } #fb .shot { display: flex; align-items: center; gap: 12px; margin-top: 12px; } #fb .shot img { width: 84px; height: 84px; object-fit: cover; border: 1px solid var(--line); } #fb .fbnote { font-size: 13px; color: var(--soft); margin: 14px 0 0; } #fb .say { font-weight: 600; margin: 12px 0 0; } #fb .say:empty { display: none; }
-    #fb article { border-top: 1px solid var(--line); padding: 12px 0; } #fb article p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0; } #fb article small { color: var(--soft); } #fb article img { max-width: 100%; max-height: 60vh; display: block; margin-top: 8px; } #fb [hidden] { display: none !important; }`;
+    :is(#fb, .bossx) .btn.wide { width: 100%; margin: 12px 0 0; } #fb .shot { display: flex; align-items: center; gap: 12px; margin-top: 12px; } #fb .shot img { width: 84px; height: 84px; object-fit: cover; border: 1px solid var(--line); } :is(#fb, .bossx) .fbnote { font-size: 13px; color: var(--soft); margin: 14px 0 0; } :is(#fb, .bossx) .say { font-weight: 600; margin: 12px 0 0; } :is(#fb, .bossx) .say:empty { display: none; }
+    .bossx[data-says] article:first-child { border-top: 0; padding-top: 0; } :is(#fb, .bossx) article { border-top: 1px solid var(--line); padding: 12px 0; } :is(#fb, .bossx) article p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0; } :is(#fb, .bossx) article small { color: var(--soft); } :is(#fb, .bossx) article img { max-width: 100%; max-height: 60vh; display: block; margin-top: 8px; } #fb [hidden] { display: none !important; }`;
   const ID = 'system-game-feedback', store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* lasts until reload */ } } };
   const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k !== null)); return n; };
   const rpc = async (fn, body) => { const r = await fetch(server.url + '/rest/v1/rpc/' + fn, { method: 'POST', body: JSON.stringify(body), headers: { apikey: server.key, 'Content-Type': 'application/json' } }); if (!r.ok) throw Object.assign(new Error('feedback ' + r.status), { status: r.status }); return r; };
@@ -84,8 +84,8 @@
     }), draw = () => { note.textContent = f.done ? (f.fixed ? W.fixed : W.skipped) + (f.note || '') : ''; b.textContent = f.done ? W.again : f.ticked ? '✓ ' + W.ticked : W.tick; b.setAttribute('aria-pressed', f.ticked && !f.done); };
     draw(); return el('div', {}, note, b);
   }
-  async function readAll() {
-    const list = el('div', {}, el('p', { textContent: W.wait })); box.replaceChildren(top(), button(W.write, ' line2 wide', open), list);
+  async function readAll(list) {
+    list.replaceChildren(el('p', { textContent: W.wait }));
     try {
       const all = await owner().admin('feedback');
       list.replaceChildren(...(all.length ? all.map(f => { const i = f.info || {}, safe = typeof f.photo === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(f.photo);
@@ -94,8 +94,6 @@
   }
   async function open() {
     form = form || makeForm(); box.replaceChildren(top(), form); if (!box.open) box.showModal(); box.scrollTop = 0;
-    const c = owner(); if (!c) return;
-    try { if (await c.admin('me') === true && form && form.isConnected) form.before(button(W.read, ' line2 wide', readAll), ...(window.Visits ? [button(Visits.name, ' line2 wide', () => { const list = el('div'); box.replaceChildren(top(), button(W.write, ' line2 wide', open), list); Visits.show(list, owner()); })] : [])); } catch (e) { /* not the owner, or offline */ }
   }
   box.addEventListener('click', e => { if (e.target !== box) return; const b = box.getBoundingClientRect(); if (e.clientY < b.top || e.clientY > b.bottom || e.clientX < b.left || e.clientX > b.right) box.close(); });
 
@@ -104,6 +102,7 @@
     const marks = document.querySelector('#web .wmarks'), sets = document.querySelector('#sheet .sets');
     if (marks && !marks.querySelector('[data-fb]')) { const b = el('button', { type: 'button' }); b.dataset.fb = ''; b.innerHTML = '<svg class="fav" viewBox="0 0 18 18" aria-hidden="true"><path d="M0 0h18v18H0z" fill="#d9480f"/><path d="M3 4h12v8H8l-3 3v-3H3z" fill="none" stroke="#fff" stroke-width="1.700" stroke-linejoin="round"/></svg>'; b.append(W.name); b.onclick = open; marks.append(b); }
     if (sets && !sets.querySelector('[data-fb]')) { const b = button(W.name, ' line2 wide', open); b.dataset.fb = ''; b.append(el('small', { textContent: W.sub })); sets.prepend(b); }
+    const says = document.querySelector('#sheet [data-says]:empty'); if (says && owner()) readAll(says); // the Feedback tab of the Back office
   }
   function start() { const see = new MutationObserver(place); ['web', 'sheet'].forEach(id => { const n = document.getElementById(id); if (n) see.observe(n, { childList: true, subtree: true }); }); place(); }
   rpc('feedback_open', {}).then(start, () => { /* not set up yet, or offline: no button */ });

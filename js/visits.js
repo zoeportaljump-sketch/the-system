@@ -1,4 +1,4 @@
-/* Where players stop: how far each browser got, its money, and the last things it did. The owner reads it from the feedback box.
+/* Where players stop: how far each browser got, its money, and the last things it did. The owner reads it in the Back office.
    Same random number and the same off switch as js/stats.js. Never a name, email or account. Nothing is kept until account/visits.sql ran. */
 (function () {
   const server = window.FEEDBACK_TEST || (/\.github\.io$/.test(location.hostname) && ONLINE.url ? ONLINE : null);
@@ -48,7 +48,7 @@
     if (p.pop) out.push(['pop', T('A window was open', '停喺一個視窗', '停在一個視窗', '停在一个窗口'), '"' + p.pop + '"']);
     return out.length ? out : [['none', T('Nothing special', '冇特別跡象', '沒有特別跡象', '没有特别迹象')]];
   }
-  const css = `#fb .vbar { display: grid; grid-template-columns: 92px 1fr 34px; gap: 8px; align-items: center; margin: 6px 0; font-size: 14px; } #fb .vbar.long { grid-template-columns: minmax(130px, 45%) 1fr 34px; } #fb .vbar i { display: block; height: 16px; background: var(--line); } #fb .vbar u { display: block; height: 100%; background: #2b62d9; } #fb .vbar b { text-align: right; } #fb h3 { font-size: 16px; margin: 18px 0 6px; } #fb .vtag { display: inline-block; background: #ffd93b; color: #15161c; font-size: 13px; font-weight: 600; padding: 3px 8px; margin: 4px 6px 0 0; }`;
+  const css = `@media (max-width: 480px) { #sheet .bossnav button { font-size: 14px; padding-left: 0; padding-right: 0; min-width: 0; letter-spacing: 0; } } .bossx .vbar { display: grid; grid-template-columns: 92px 1fr 34px; gap: 8px; align-items: center; margin: 6px 0; font-size: 14px; } .bossx .vbar.long { grid-template-columns: minmax(130px, 45%) 1fr 34px; } .bossx .vbar i { display: block; height: 16px; background: var(--line); } .bossx .vbar u { display: block; height: 100%; background: #2b62d9; } .bossx .vbar b { text-align: right; } .bossx h3 { font-size: 16px; margin: 18px 0 6px; } .bossx .vtag { display: inline-block; background: #ffd93b; color: #15161c; font-size: 13px; font-weight: 600; padding: 3px 8px; margin: 4px 6px 0 0; }`;
   function draw(all) {
     const rows = all.filter(r => r.p && typeof r.p === 'object'), gone = rows.filter(r => r.ago > 3600), n = rows.length;
     if (!n) return [el('p', { textContent: T('Nobody yet. It counts from now on, not the people who played before.', '暫時冇人。由而家開始計，之前玩過嘅人計唔返。', '暫時沒人。從現在開始算，之前玩過的不算。', '暂时没人。从现在开始算，之前玩过的不算。') })];
@@ -63,6 +63,13 @@
         return el('article', {}, el('b', { textContent: T(`Day ${num(p.day)}`, `第 ${num(p.day)} 日`, `第 ${num(p.day)} 天`, `第 ${num(p.day)} 天`) + ' · ' + mins(p.secs) }), el('p', { textContent: T('Worth ', '身家 ', '身家 ', '身家 ') + usd(p.worth) + T(', cash ', '，現金 ', '，現金 ', '，现金 ') + usd(p.cash) + T(', debt ', '，欠債 ', '，欠債 ', '，欠债 ') + usd(p.debt) + (w.length > 1 ? T('. Last day ', '。最後一日 ', '。最後一天 ', '。最后一天 ') + (d > 0 ? '+' : '') + usd(d) : '') }),
           Array.isArray(p.acts) && p.acts.length ? el('p', { textContent: T('Last: ', '最尾：', '最後：', '最后：') + p.acts.slice(-5).map(did).join(' → ') }) : null, el('div', {}, ...signs(p).map(([, name, more]) => el('span', { className: 'vtag', textContent: name + (more ? ' ' + more : '') }))), el('small', { textContent: [ago(num(r.ago)), p.phone ? T('phone', '電話', '手機', '手机') : T('computer', '電腦', '電腦', '电脑'), p.lang, num(r.life) > 1 ? T('life ', '人生 ', '人生 ', '人生 ') + r.life : ''].filter(Boolean).join(' · ') })); })];
   }
-  window.Visits = { name: T('Where players stop', '睇玩家停喺邊', '看玩家停在哪', '看玩家停在哪'), wait: T('One moment', '等陣', '稍等', '稍等'), down: T('Not ready. Run visits.sql in Supabase first, or try again later.', '未開到。去 Supabase 行咗 visits.sql 先，或者遲啲再試。', '還沒準備好。先在 Supabase 執行 visits.sql，或稍後再試。', '还没准备好。先在 Supabase 执行 visits.sql，或稍后再试。'),
-    async show(list, cloud) { put(BOSS, 1); if (!document.getElementById('visits-css')) document.head.append(el('style', { id: 'visits-css', textContent: css })); list.replaceChildren(el('p', { textContent: this.wait })); try { list.replaceChildren(...draw(await cloud.admin('visits', { p_device: (get(STATS) || {}).id || '00000000-0000-4000-8000-000000000000' }))); } catch (e) { list.replaceChildren(el('p', { textContent: this.down })); } } };
+  const wait = T('One moment', '等陣', '稍等', '稍等'), down = T('Not ready. Run visits.sql in Supabase first, or try again later.', '未開到。去 Supabase 行咗 visits.sql 先，或者遲啲再試。', '還沒準備好。先在 Supabase 執行 visits.sql，或稍後再試。', '还没准备好。先在 Supabase 执行 visits.sql，或稍后再试。');
+  async function show(list) {
+    list.replaceChildren(el('p', { textContent: wait }));
+    try { const all = await OnlineCloud(server, localStorage, '').admin('visits', { p_device: (get(STATS) || {}).id || '00000000-0000-4000-8000-000000000000' }); put(BOSS, 1); list.replaceChildren(...draw(all)); } // this browser is the owner's: not counted from now on
+    catch (e) { list.replaceChildren(el('p', { textContent: down })); }
+  }
+  const sheet = document.getElementById('sheet'); if (!sheet) return;
+  document.head.append(el('style', { textContent: css }));
+  new MutationObserver(() => { const n = sheet.querySelector('[data-visits]:empty'); if (n) show(n); }).observe(sheet, { childList: true, subtree: true });
 })();
