@@ -217,14 +217,13 @@ const Bank = (function () {
   const smallDesk = (x, y) => shadow(x, y, 1.9, 1.1) + box(x, y, 0, 1.6, .9, 12, '#e8a33d') + box(x - .08, y - .08, 12, 1.76, 1.06, 2.5, '#ffd23f') + box(x + .2, y + .25, 14.5, .6, .4, 2, '#5fb0d8') + box(x + .2, y + .2, 16.5, .6, .08, 9, '#ff8a96') + ['#c8303f', '#3d9a68', '#5a78b8'].map((c, i) => box(x + 1 + i * .16, y + .5, 14.5, .08, .3, 1.6, c)).join('') + box(x + 1.15, y + .1, 14.5, .3, .25, 7, '#b5835a');
   // A phone on its own little table
   const phone = (x, y) => shadow(x, y, 1, 1) + box(x, y, 0, .8, .9, 22, '#6b4a30') + box(x - .05, y - .05, 22, .9, 1, 3, '#c9a24a') + box(x + .12, y + .2, 25, .55, .5, 5, '#c8303f') + box(x + .02, y + .32, 31, .75, .22, 4, '#e2474f');
-  /* A glass door in a gap of a wall that runs along x. Shut in front of people who may not come in, open for everybody else:
-     then it stands along y, into the room (dir -1) or out of it (dir 1). */
-  const door = (a, b, k, dir = 1, h = 58) => {
-    const leaf = (p, q, side) => { const on = (u, v) => at(p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, h * v), part = (l, col, more = '') => poly(l.map(c => on(...c)), col, more), bar = side ? .16 : .84;
-      return part([[0, 0], [1, 0], [1, 1], [0, 1]], '#9fdcf0', 'opacity=".42"') + part([[.2, .06], [.42, .06], [.8, .94], [.58, .94]], '#fff', 'opacity=".4"') // the pane and the light on it
-        + part([[0, 0], [1, 0], [1, 1], [0, 1]], 'none', 'stroke="#e9f7fc" stroke-width="2.400" stroke-linejoin="round"') + part([[0, 0], [1, 0], [1, .07], [0, .07]], '#c9d6de') + part([[bar, .34], [bar, .66]], 'none', 'stroke="#ffd66b" stroke-width="3.200" stroke-linecap="round"'); }; // steel frame, long handle
-    const end = [a[0], a[1] + dir * (b[0] - a[0]) * .9];
-    return `<g class="shut ${k}">${leaf(a, b)}</g><g class="ajar ${k}">${dir > 0 ? leaf(end, a, true) : leaf(a, end)}</g>`;
+  /* A sliding glass door in a gap of a wall that runs along x. It opens by itself when somebody who may come in walks up to it,
+     and shuts again behind them. It slides along the wall, on a rail above and a groove in the floor. */
+  const DOORS = { r: [11, 6, 1.4], c: [17.3, 6, 1.4], o: [17.5, 10.9, 1.3] };
+  const door = (k, h = 58) => {
+    const [x, y, w] = DOORS[k], O = at(0, 0), D = at(w * .94, 0), on = (u, v) => at(x + w * u, y, h * v), part = (l, col, more = '') => poly(l.map(c => on(...c)), col, more), all = [[0, 0], [1, 0], [1, 1], [0, 1]];
+    return part([[0, 0], [1.94, 0]], 'none', 'stroke="#c9d6de" stroke-width="2" opacity=".6"') + `<g class="slider ${k}" style="--sx:${(D[0] - O[0]).toFixed(1)}px;--sy:${(D[1] - O[1]).toFixed(1)}px">${part(all, '#9fdcf0', 'opacity=".42"') + part([[.2, .06], [.42, .06], [.8, .94], [.58, .94]], '#fff', 'opacity=".4"') // the pane and the light on it
+      + part(all, 'none', 'stroke="#e9f7fc" stroke-width="2.400" stroke-linejoin="round"') + part([[0, 0], [1, 0], [1, .07], [0, .07]], '#c9d6de') + part([[.14, .34], [.14, .66]], 'none', 'stroke="#ffd66b" stroke-width="3.200" stroke-linecap="round"')}</g>` + part([[-.04, 1], [1.98, 1], [1.98, 1.07], [-.04, 1.07]], '#dfe8ee');
   };
   function art(places, rank) {
     const seat = n => { const i = places.indexOf(n) + 1; return i ? folk(...HIDE[n][0], ...World.TIPSTER[i].slice(0, 2), { flip: ![3, 4].includes(n), extra: TIE[i] }) : ''; }; // whoever is there today
@@ -260,7 +259,7 @@ const Bank = (function () {
     o += glass([15, 0], [15, 6]) + `<g class="veil r">${poly(cover(9, 0, 6, 6, H), '#0c1126', 'opacity=".72"')}</g><g class="veil c">${poly(cover(15, 0, 7, 6, H), '#0c1126', 'opacity=".66"')}<ellipse class="glow" cx="${vx}" cy="${vy}" rx="34" ry="34" fill="url(#b-gold)"/></g>`;
     // wall between the back rooms and the trading floor: two doorways and the running board
     for (const [a, b] of [[9, 11], [12.4, 17.3], [18.7, 22]]) o += glass([a, 6], [b, 6]);
-    o += door([11, 6], [12.4, 6], 'r', -1) + door([17.3, 6], [18.7, 6], 'c', -1);
+    o += door('r') + door('c');
     o += `<g class="veil r c-r">${lock(11.7, 6)}</g><g class="veil c">${lock(18, 6)}</g>`;
     o += faceY(9, 6, 94, '<rect width="286" height="17" fill="#0a0f1c"/><svg width="286" height="17"><g class="ticker" font-family="ui-monospace, monospace" font-size="12" font-weight="700"><text y="13" fill="#5cf0a6">TEA +2.1   <tspan fill="#ff8a96">LIFT -1.4</tspan>   DIM +0.8   <tspan fill="#ff8a96">TEA -0.6</tspan>   LIFT +3.2   DIM +1.9   TEA +2.1   <tspan fill="#ff8a96">LIFT -1.4</tspan>   DIM +0.8</text></g></svg>');
     // trading floor
@@ -272,13 +271,22 @@ const Bank = (function () {
     o += shadow(9.6, 12.3, 1.5, 1.3) + box(9.5, 12.2, 0, 1.3, 1.1, 24, '#e9edf0') + box(9.5, 12.2, 24, 1.3, 1.1, 4, '#b9c3cc') + flat(9.7, 12.4, .8, .7, '#bfe6f2', '', 28) + box(10.8, 12.4, 14, .5, .7, 2, '#fff') + seat(0);
     // the private office: wood floor, gold screens, a sofa's worth of plants, a glass wall with a doorway
     o += flat(16.8, 10.9, 5.2, 3.1, '#5a3a26') + flat(17.4, 11.6, 4, 2, '#7a2f52') + flat(17.6, 11.8, 3.6, 1.6, 'none', 'stroke="#e8c66a" stroke-width="1.600"') + glass([16.8, 10.9], [17.5, 10.9], 60) + glass([18.8, 10.9], [22, 10.9], 60) + plant(21.5, 11.4);
-    o += door([17.5, 10.9], [18.8, 10.9], 'o') + phone(16.95, 12.75) + goldDesk() + glass([16.8, 10.9], [16.8, 14], 60) + `<g class="veil o">${poly(cover(16.8, 10.9, 5.2, 3.1, 60), '#0c1126', 'opacity=".62"')}${lock(18.1, 10.9)}</g>`;
+    o += door('o') + phone(16.95, 12.75) + goldDesk() + glass([16.8, 10.9], [16.8, 14], 60) + `<g class="veil o">${poly(cover(16.8, 10.9, 5.2, 3.1, 60), '#0c1126', 'opacity=".62"')}${lock(18.1, 10.9)}</g>`;
     o += `<g class="veil d">${poly(cover(9, 6, 13, 8, 60), '#0c1126', 'opacity=".6"')}</g>` + glass([9, 0], [9, 9.4]) + glass([9, 11], [9, 14]) + `<g class="veil d">${lock(9, 10.2)}</g>`;
     return o + `<g class="who"><g transform="scale(.7) translate(0 -204)">${HERO}</g></g><g class="mine">${CHAIRS[rank][1]()}</g></svg>`;
   }
   function lock(x, y) { const [X, Y] = at(x, y, 30); return `<g transform="translate(${X} ${Y})"><rect x="-13" y="-9" width="26" height="20" rx="3" fill="#c9a24a"/><path d="M-7-9v-6a7 7 0 0 1 14 0v6" fill="none" stroke="#c9a24a" stroke-width="4"/><circle cy="1" r="3.500" fill="#3e2a20"/></g>`; }
   const CHAIR = [NODE.c, RECT.c], PHONE = [NODE.p, RECT.p], walk = scene.walk, put = scene.put, stand = () => scene.box().classList.remove('sat'); let rankNow = 0;
-  scene.walk = (to, done) => { if (!scene.busy && scene.box().classList.contains('sat')) { stand(); put('d'); } walk(to, done); };
+  // The doors look at where you are, many times a second, for as long as you walk
+  let off = {}, watching = false;
+  const floor = () => { const m = new DOMMatrixReadOnly(getComputedStyle(scene.box().querySelector('.who')).transform), O = at(0, 0), X = at(1, 0), Y = at(0, 1), a = X[0] - O[0], b = X[1] - O[1], c = Y[0] - O[0], d = Y[1] - O[1], p = m.e - O[0], q = m.f - O[1], n = a * d - b * c; return [(p * d - q * c) / n, (a * q - b * p) / n]; };
+  function doors(still) {
+    const el = scene.box(), [x, y] = floor();
+    for (const k in DOORS) { const [dx, dy, w] = DOORS[k], far = Math.abs(y - dy), before = off[k], near = Math.abs(x - dx - w / 2) < 1.3 && el.classList.contains('open-' + k), coming = before !== undefined && far < before - .001; off[k] = far; // coming closer: open early. Through it: shut soon
+      const pane = el.querySelector('.slider.' + k); if (pane) pane.classList.toggle('go', near && far < (still ? .5 : coming ? 2.6 : 1.1)); }
+  }
+  const watch = () => { if (!scene.box().querySelector('.slider')) { watching = false; return; } doors(!scene.busy); if (scene.busy) requestAnimationFrame(watch); else { watching = false; off = {}; } };
+  scene.walk = (to, done) => { if (!scene.busy && scene.box().classList.contains('sat')) { stand(); put('d'); } walk(to, done); if (scene.busy && !watching) { watching = true; watch(); } };
   scene.put = to => { stand(); put(to); };
   scene.sit = () => { const [x, y] = at(...CHAIRS[rankNow][0]), el = scene.box(); el.classList.remove('left'); el.classList.add('sat'); el.querySelector('.who').style.transform = `translate(${x}px, ${y}px)`; }; // you have arrived: into the chair, behind the desk
   scene.draw = (words, locked, places, rank = 0) => {
