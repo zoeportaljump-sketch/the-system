@@ -116,7 +116,7 @@
   const whoSheet = () => { const w = whoData(); if (!w) return richSheet();
     const h = w.h && whoCut(w).h, first = h && h.length > 1 ? h[0] : 0, grown = first ? h[h.length - 1] / first - 1 : 0;
     return head(esc(w.name), w.sub) + `<div class="whobox">${w.line ? `<p>${w.line}</p>` : ''}<div class="num whonum"><span>${L('Total worth', '總身家')}<b>${usd(w.worth)}</b></span>${first ? `<span>${L(`Last ${h.length - 1} days`, `過去 ${h.length - 1} 日`)}<b class="${cls(grown)}">${pct(first, h[h.length - 1])}</b></span>` : ''}${bondBtn(w)}</div>
-      ${h ? (h.length > 1 ? spanBtns() : '') + chart('who') + lifeRows(w) : `<p class="soft">${!pagesOn ? L('Pages of real players are coming soon.', '真人玩家嘅個人頁就快開放。') : pages ? L('This player keeps the rest private.', '呢位玩家冇公開個人頁。') : L('Loading...', '載入緊…')}</p>`}${h && w.real && h[h.length - 1] > w.worth ? `<p class="soft">${L('The chart also counts debt already paid back.', '走勢圖已計埋還咗嘅債。')}</p>` : ''}${w.me ? eyeBtn() : ''}
+      ${h ? duo((h.length > 1 ? spanBtns() : '') + chart('who'), lifeRows(w)) : `<p class="soft">${!pagesOn ? L('Pages of real players are coming soon.', '真人玩家嘅個人頁就快開放。') : pages ? L('This player keeps the rest private.', '呢位玩家冇公開個人頁。') : L('Loading...', '載入緊…')}</p>`}${h && w.real && h[h.length - 1] > w.worth ? `<p class="soft">${L('The chart also counts debt already paid back.', '走勢圖已計埋還咗嘅債。')}</p>` : ''}${w.me ? eyeBtn() : ''}
       <button type="button" class="btn line2 wide" data-act="phone-rich">${L('Back to the rich list', '返去富豪榜')}</button></div>`; };
   const whoOpen = () => sheet.open && openSheet && openSheet.of === whoSheet;
   async function loadPages(now) {
@@ -232,11 +232,11 @@
   // The code travels inside a link to the game on the web. A copy on this computer or inside Claude links there too.
   const own = location.protocol === 'https:' && window.top === window && !/claude/.test(location.hostname), SITE = own ? location.href.replace(/[?#].*$/, '') : 'https://zoeportaljump-sketch.github.io/the-system/';
   let myCode = '', arriving = null;
-  const moveSheet = () => head(L('Move your progress', '搬進度去另一部機'), L('Day ', '第 ') + s.day + L(', ', ' 日，') + usd(E.worth(s))) + `
+  const moveSheet = () => head(L('Move your progress', '搬進度去另一部機'), L('Day ', '第 ') + s.day + L(', ', ' 日，') + usd(E.worth(s))) + `<div class="duo"><div>
     <h3>${L('1. On this device', '1. 呢部機')}</h3><p>${L('Copy the link and send it to yourself. Open it on the other device.', '複製條 link，傳俾自己，喺另一部機開。')}</p>
     <textarea id="code-out" rows="3" readonly aria-label="${L('Your code', '你個進度碼')}">${esc(myCode)}</textarea><button type="button" class="btn" style="width:100%;margin-top:8px" data-act="copy-code">${L('Copy', '複製')}</button>
-    <h3 style="margin-top:22px">${L('2. On the other device', '2. 另一部機')}</h3><p>${L('Opening the link is enough. If the game is already open there, paste the link here and load it.', '開條 link 就得。如果嗰邊已經開咗隻遊戲，就喺下面貼上條 link，再撳載入。')}</p>
-    <textarea id="code-in" rows="3" aria-label="${L('Paste a code', '貼上進度碼')}" placeholder="${L('Paste here', '喺度貼上')}"></textarea><button type="button" class="btn line2" style="width:100%;margin-top:8px" data-act="load-code">${L('Load', '載入')}</button>
+    </div><div><h3>${L('2. On the other device', '2. 另一部機')}</h3><p>${L('Opening the link is enough. If the game is already open there, paste the link here and load it.', '開條 link 就得。如果嗰邊已經開咗隻遊戲，就喺下面貼上條 link，再撳載入。')}</p>
+    <textarea id="code-in" rows="3" aria-label="${L('Paste a code', '貼上進度碼')}" placeholder="${L('Paste here', '喺度貼上')}"></textarea><button type="button" class="btn line2" style="width:100%;margin-top:8px" data-act="load-code">${L('Load', '載入')}</button></div></div>
     <p class="soft" style="margin-top:12px">${L('This is a copy. The two devices do not follow each other afterwards.', '呢個係複製一份。之後兩部機會各玩各，唔會自動同步。')}</p>`;
   function askLoad(g) {
     if (!g) return toast(L('That code does not work. Copy all of it again.', '呢個進度碼用唔到。試下成段再複製一次。'));
@@ -531,20 +531,20 @@
     if (!c) {
       const wait = (s.coRest || 0) - s.day, put = E.coPut(s, coPick.part), low = put < X.least;
       return top(L('Start a company', '開公司'), L('Cash ', '現金 ') + usd(s.cash)) + (wait > 0 ? `<p>${L(`You just sold one. The exchange takes a new company from you in ${wait} days.`, `你啱啱賣咗一間。${wait} 日後，交易所先再收你嘅新公司。`)}</p>` : `<ol class="costeps"><li>${L('Start it', '開公司')}</li><li>${L('List it: 3 nights', '招股：3 晚')}</li><li>${L('Buyers come to you', '等客嚟買')}</li></ol>
-        <h3>${L('What does it do?', '做咩生意？')}</h3><div class="cofirms">${C.firms.map(f => `<button type="button" data-act="co-pick" data-k="kind" data-v="${f.id}" aria-pressed="${coPick.kind === f.id}"><b>${tr(f.name)}</b><small>${tr(f.text)}</small><small class="num">${L('A day: ', '每日：')}${coPct(f.up)}${L(', give or take ', '，上落 ')}${+(f.wild * 100).toFixed(1)}%</small></button>`).join('')}</div>
-        <h3><label for="co-name">${L('Its name', '公司名')}</label></h3><input id="co-name" type="text" maxlength="12" autocomplete="off" placeholder="${tr(firmOf(coPick.kind).name)}" value="${esc(coPick.name)}">
+        <div class="duo"><div><h3>${L('What does it do?', '做咩生意？')}</h3><div class="cofirms">${C.firms.map(f => `<button type="button" data-act="co-pick" data-k="kind" data-v="${f.id}" aria-pressed="${coPick.kind === f.id}"><b>${tr(f.name)}</b><small>${tr(f.text)}</small><small class="num">${L('A day: ', '每日：')}${coPct(f.up)}${L(', give or take ', '，上落 ')}${+(f.wild * 100).toFixed(1)}%</small></button>`).join('')}</div>
+        </div><div><h3><label for="co-name">${L('Its name', '公司名')}</label></h3><input id="co-name" type="text" maxlength="12" autocomplete="off" placeholder="${tr(firmOf(coPick.kind).name)}" value="${esc(coPick.name)}">
         <h3>${L('How much do you put in?', '放幾多錢落去？')}</h3>${seg('part', X.parts.map(p => [p, p + '%', usd(E.coPut(s, p))]), L('Money in', '本金'))}
-        ${low ? `<p class="down">${L(`At least ${usd(X.least)}.`, `最少要 ${usd(X.least)}。`)}</p>` : ''}<button type="button" class="btn cowide" data-act="co-start" ${low ? 'disabled' : ''}>${L('Start the company', '開公司')}<small class="num">−${usd(put)}</small></button>`);
+        ${low ? `<p class="down">${L(`At least ${usd(X.least)}.`, `最少要 ${usd(X.least)}。`)}</p>` : ''}<button type="button" class="btn cowide" data-act="co-start" ${low ? 'disabled' : ''}>${L('Start the company', '開公司')}<small class="num">−${usd(put)}</small></button></div></div>`);
     }
     const mine = E.coValue(s), all = mine + c.took - c.put, move = c.k.length > 1 ? c.v / c.k[c.k.length - 2] - 1 : 0;
     const face = `${coLine(c.k)}<div class="terms num" style="--n:3"><span>${L('All of it is worth', '成間值')}<b>${usd(c.v)}</b><small class="${cls(move)}">${coPct(move)}</small></span><span>${L('You own', '你揸住')}<b>${c.own}%</b><small>${usd(mine)}</small></span><span>${L('Unrealised P&amp;L', '未實現盈虧')}<b class="${cls(all)}">${signed(all)}</b></span></div>`;
     if (c.st === 'book') return top(esc(c.name), L('Taking orders', '招股中')) + `<p class="num" style="font-size:44px;font-weight:800;line-height:1.1;margin:6px 0">${c.orders}%</p><div class="cobar"><i style="width:${Math.min(100, c.orders)}%"></i></div><p class="num">${L(`Orders for ${c.orders}% of the shares you sell. The book closes in ${c.left} ${c.left === 1 ? 'night' : 'nights'}.`, `你賣嗰批股份，已經有人落單要 ${c.orders}%。仲有 ${c.left} 晚截止。`)}</p><p class="soft">${L(`Under ${X.enough}% and nobody gets listed. Over 100% and the price jumps on the first day.`, `少過 ${X.enough}% 就上市失敗。多過 100%，第一日個價會跳升。`)}</p>${face}`;
     if (c.st === 'new') {
       const own = { ...s, co: { ...c, part: coPick.sell, price: coPick.price } }, likely = Math.round(E.coDraw(own) * X.days), cash = Math.floor(c.v * Math.min(100, likely) / 100 * coPick.sell / 100 * (1 + coPick.price / 100) * (1 - X.cut));
-      return top(esc(c.name), L('Not listed yet', '未上市')) + face + `<h3>${L('How much of it do you sell?', '拎幾多出嚟賣？')}</h3>${seg('sell', X.sell.map(p => [p, p + '%']), L('Part you sell', '賣幾多'))}
+      return top(esc(c.name), L('Not listed yet', '未上市')) + `<div class="duo"><div>${face}</div><div><h3>${L('How much of it do you sell?', '拎幾多出嚟賣？')}</h3>${seg('sell', X.sell.map(p => [p, p + '%']), L('Part you sell', '賣幾多'))}
         <h3>${L('At what price?', '開咩價？')}</h3>${seg('price', [[-20, L('Cheap', '平賣'), '−20%'], [0, L('Fair', '合理'), '0%'], [20, L('Dear', '貴賣'), '+20%']], L('Price', '價錢'))}
         <p class="num">${L(`You would likely get orders for about ${likely}%, and ${usd(cash)} in cash.`, `估計有大約 ${likely}% 訂單，收到 ${usd(cash)} 現金。`)} ${likely < X.enough ? `<b class="down">${L('That is not enough to get listed.', '咁樣好大機會上市失敗。')}</b>` : likely > 125 ? `<b class="up">${L('Likely to jump on the first day.', '第一日好大機會跳升。')}</b>` : ''}</p>
-        <button type="button" class="btn cowide" data-act="co-list">${L('Open the order book', '開始招股')}</button>${quitBtn()}`;
+        <button type="button" class="btn cowide" data-act="co-list">${L('Open the order book', '開始招股')}</button>${quitBtn()}</div></div>`;
     }
     const n = c.come.filter(x => x.st < 2).length;
     return top(esc(c.name), L('Listed on the exchange', '已經上市')) + face + `<p>${L('The price moves every night. Sell to buyers who offer more than the price.', '個價每晚會變。有客出得高過市價，就賣俾佢。')}</p>${n ? `<button type="button" class="btn cowide" data-act="co-buyers">${L(`See the buyers (${n})`, `見客（${n} 個）`)}</button>` : `<p class="soft">${L('No buyers left today. New ones come tomorrow.', '今日啲客走晒。聽日有新嘅嚟。')}</p>`}${quitBtn()}`;
@@ -903,9 +903,9 @@
     ['car', '#7a3cf0', L('Cars', '買車'), 'browse-rides', s.rides.off], ['cup', '#c8503a', L('Achievements', '成就'), 'open-ach'], ['shirt', '#5b6172', L('Clothes', '買衫'), 'browse-soon', false, 'clothes'], ['looks', '#c8506e', L('Beauty', '美容'), 'browse-soon', false, 'looks'], ['gear', '#8a909e', L('Settings', '設定'), 'open-settings']
   ];
   /* Settings. Whatever cannot be undone is folded away here, then asked, then you type the day you are on. A slip of the thumb cannot do all three. */
-  const settingsSheet = () => head(L('Settings', '設定')) + `<button type="button" class="btn line2 wide" data-act="lang">${L('廣東話', 'English')}</button><button type="button" class="btn line2 wide" data-act="dark">${dark ? L('Light mode', '淺色模式') : L('Dark mode', '深色模式')}</button>
+  const settingsSheet = () => head(L('Settings', '設定')) + `<div class="sets"><button type="button" class="btn line2 wide" data-act="lang">${L('廣東話', 'English')}</button><button type="button" class="btn line2 wide" data-act="dark">${dark ? L('Light mode', '淺色模式') : L('Dark mode', '深色模式')}</button>
     ${canSign ? `<button type="button" class="btn line2 wide" data-act="open-acct">${account.user ? L('Your account', '你個帳戶') + `<small>${saveWords()}</small>` : L('Sign in with Google', '用 Google 登入')}</button>` : ''}${TEST ? '' : `<button type="button" class="btn line2 wide" id="lives" data-act="open-lives">${L(`Life ${SLOT}. Switch or start another`, `人生 ${SLOT}：轉或者開新人生`)}</button>`}<button type="button" class="btn line2 wide" id="move" data-act="open-move">${L('Play on another phone or computer', '搬進度去電話或者另一部機')}</button>
-    ${onBoard ? `<button type="button" class="btn line2 wide" data-act="board-leave">${L('Take me off the rich list', '退出富豪榜')}</button>` : ''}${eyeBtn()}<a class="btn line2 wide" id="privacy" href="privacy.html" target="_blank" rel="noopener">${L('Privacy', '私隱說明')}</a>
+    ${onBoard ? `<button type="button" class="btn line2 wide" data-act="board-leave">${L('Take me off the rich list', '退出富豪榜')}</button>` : ''}${eyeBtn()}<a class="btn line2 wide" id="privacy" href="privacy.html" target="_blank" rel="noopener">${L('Privacy', '私隱說明')}</a></div>
     <details class="danger"><summary>${L('Delete my progress', '刪除進度')}</summary><p class="soft">${L('You are asked twice. It cannot be undone.', '會問你兩次。刪咗冇得還原。')}</p><button type="button" class="btn line2 wide" data-act="ask-wipe" data-k="run">${L('Delete this run, start from day 1', '刪除呢局，由第 1 日再玩')}</button>${account.user ? `<button type="button" class="btn line2 wide" data-act="ask-wipe" data-k="net">${L('Delete my online save and account', '刪除網上存檔同帳戶')}</button>` : ''}</details>`;
   const WIPE = { run: () => [L('Delete this run?', '刪除呢局？'), `${L('Day ' + s.day, '第 ' + s.day + ' 日')}${L(', ', '，')}${usd(E.worth(s))}${L('. All of it will be gone', '。全部會冇晒')}${account.user ? L(', on your other devices too', '，你另一部機都一樣') : ''}${L('.', '。')}`], net: () => [L('Delete your online save and account?', '刪除網上存檔同帳戶？'), L('Your phone and computer will not follow each other any more. The run on this device stays.', '電話同電腦以後唔會再互相跟住。呢部機嗰局會留低。')] };
   const wipePop = (k, last) => { const [title, what] = WIPE[k](); return `<p class="who">${last ? L('SECOND AND LAST CHECK', '第二次確認，最後一次') : L('FIRST CHECK', '第一次確認')}</p><h2>${title}</h2><p>${what}</p><p>${L('It cannot be undone.', '冇得還原。')}</p>${last ? `<label for="wipe-day">${L(`Type ${s.day} to delete`, `打「${s.day}」先刪到`)}</label><input id="wipe-day" class="num" inputmode="numeric" autocomplete="off" maxlength="6">` : ''}<button class="btn" data-act="close-pop">${L('Keep it', '唔刪，繼續玩')}</button><button class="btn line2" ${last ? `id="wipe-go" data-act="wipe-go" disabled` : 'data-act="ask-wipe-2"'} data-k="${k}">${last ? L('Delete for good', '永久刪除') : L('I want to delete it', '我想刪除')}</button>`; };
@@ -969,10 +969,11 @@
   const mateBox = () => hasMates() ? `<div class="cmates"><h3>${L('Colleagues: how right are they today?', '同事：今日邊個準？')}</h3>${callList()}<p class="soft" style="font-size:14px">${L('A low number helps too: do the opposite of what they say.', '數字低都有用：同佢講嘅相反咁買。')}</p></div>`
     : s.job ? `<p><b>${L('Colleagues', '銀行同事')}</b><br>${LOCK} ${L(`They answer your calls from rank ${mateRank + 1}, "${tr(C.desk.ranks[mateRank])}". You are rank ${s.desk.rank + 1} of ${C.desk.ranks.length} now, "${tr(C.desk.ranks[s.desk.rank])}".`, `升到第 ${mateRank + 1} 級「${tr(C.desk.ranks[mateRank])}」，佢哋先會聽你電話。你而家係第 ${s.desk.rank + 1} 級「${tr(C.desk.ranks[s.desk.rank])}」，共 ${C.desk.ranks.length} 級。`)}</p>` : '';
   const proBox = () => { const them = pros(); return (them ? `<h3>${L('Professionals: they work for a fee', '專業人士：俾錢就幫你做嘢')}</h3>${them}` : '') + nextFace(); };
-  const callSheet = () => head(L('Calls', '打電話'), '') + mateBox() + proBox();
+  const callSheet = () => head(L('Calls', '打電話'), '') + `<div class="calls">${mateBox()}${proBox()}</div>`;
   const richSheet = () => head(L('Rich list', '富豪榜')) + `<div class="richapp">${$('board').innerHTML.replace(/<h2>.*?<\/h2>/, '').replace(/ hidden=""/g, '') || `<p>${L('No connection.', '連唔到線。')}</p>`}</div>`;
 
   /* ---------- sheets ---------- */
+  const duo = (a, b) => `<div class="duo"><div>${a}</div><div>${b}</div></div>`; // side by side on a computer, one under the other on a phone
   function openWith(fn) {
     openSheet = () => (onPhone && fn !== phoneSheet ? `<button type="button" class="tophone" data-act="open-phone">‹ ${L('Phone', '電話')}</button>` : '') + fn(); openSheet.of = fn; sheet.innerHTML = openSheet(); readAll(sheet);
     if (!sheet.open) sheet.showModal();
@@ -1048,14 +1049,14 @@
     const f = s.fund, same = f && f.mix.join() === fMix.join(), max = Math.max(0, Math.floor((s.cash - E.rentNow(s)) / 100) * 100);
     const take = (n, w) => `<button type="button" class="btn line2" data-act="fund-take" data-n="${n}">${w}<small class="num">${usd(n)}</small></button>`;
     return head(L('Portfolio', '投資組合'), L('Cash ', '現金 ') + usd(s.cash)) + (f ? `<div class="terms num" style="--n:3"><span>${L('Worth now', '而家值')}<b>${usd(f.v)}</b></span><span>${L('Paid to you', '已派息')}<b class="up">+${usd(f.paid)}</b></span><span>${L('Total result', '總共盈虧')}<b class="${cls(fundWon(f))}">${signed(fundWon(f))}</b></span></div><p class="soft" style="font-size:14px">${L('The total is the price change plus the cash paid to you.', '總共盈虧 = 升跌 + 已經派咗俾你嘅現金。')}</p>` : `<p>${L('Your money goes into four ETFs. Every night they pay you cash. You can take the money out at any time.', '你啲錢會分落四隻 ETF，每晚自動派現金俾你。隨時可以攞返出嚟。')}</p>`) + `
-      <div id="weeks">${fundPlot(cents(max, picked['fund-put']))}</div>
+      <div class="duo"><div><div id="weeks">${fundPlot(cents(max, picked['fund-put']))}</div></div><div>
       <button type="button" class="btn line2" style="width:100%;margin-bottom:12px" data-act="fund-own" aria-expanded="${fOpen || !isMix(fMix)}">${fOpen || !isMix(fMix) ? L('Use a ready mix', '用返現成計劃') : L('Change it myself', '自己改比例')}</button>
       ${fOpen || !isMix(fMix) ? `<div id="mine">${fundPlot(cents(max, picked['fund-put']), true)}</div><p class="soft" style="font-size:14px">${L('More of one takes from the biggest other one. The picture changes at once.', '加多一隻，就會自動喺最多嗰隻度減。上面個圖即刻變。')}</p><div class="mixbar" aria-hidden="true">${fMix.map((w, i) => w ? `<i style="flex:${w};background:${FCOL[i]}"></i>` : '').join('')}</div>
       ${C.funds.map((x, i) => `<div class="fund"><i style="background:${FCOL[i]}"></i><span><b>${tr(x.name)}</b><small class="soft">${tr(x.text)}</small></span><button type="button" data-act="fund-step" data-i="${i}" data-d="-10" aria-label="${tr(x.name)} -10%" ${fMix[i] ? '' : 'disabled'}>−</button><b class="num">${fMix[i]}%</b><button type="button" data-act="fund-step" data-i="${i}" data-d="10" aria-label="${tr(x.name)} +10%" ${fMix[i] < 100 ? '' : 'disabled'}>+</button></div>`).join('')}` : ''}
       ${f && !same ? `<button type="button" class="btn" style="width:100%;margin-bottom:12px" data-act="fund-save">${L('Change to this mix', '轉做呢個組合')}</button>` : ''}
       <h3>${L('Put money in', '放錢入去')}</h3>${cashBar('fund-put', max, E.T.fundMin, false)}
       <p class="soft" style="font-size:14px">${L('Not a hard limit: about 1 week in 20 is even better, and 1 in 20 is even worse.', '唔係封頂：大約 20 個禮拜有 1 個會賺得仲多，有 1 個會仲差。')}</p>
-      ${f ? `<h3>${L('Take money out', '攞錢出嚟')}</h3><div class="three two">${take(Math.ceil(f.v / 2), L('Half', '一半'))}${take(f.v, L('All', '全部'))}</div>` : ''}`;
+      ${f ? `<h3>${L('Take money out', '攞錢出嚟')}</h3><div class="three two">${take(Math.ceil(f.v / 2), L('Half', '一半'))}${take(f.v, L('All', '全部'))}</div>` : ''}</div></div>`;
   }
   const fundRow = () => s.fund ? `<button type="button" class="own" data-act="open-fund"><span><b>${L('Portfolio', '投資組合')}</b><small class="soft">${L('Pays about ', '每日派約 ')}${usd(E.fundPays(s.fund.mix, s.fund.v))}${L(' a day', '')}</small></span><span class="r"><b>${usd(s.fund.v)}</b><small class="${cls(fundWon(s.fund))}">${pct(s.fund.put || 1, (s.fund.put || 1) + fundWon(s.fund))}</small></span></button>`
     : E.fundOpen(s) ? `<button type="button" class="own" data-act="open-fund"><span><b>${L('Portfolio', '投資組合')}</b><small class="soft">${L('ETFs that pay you every night', '一籃子 ETF，每晚派錢俾你')}</small></span><span class="r"><b>${L('Start', '開始')}</b></span></button>`
@@ -1899,11 +1900,11 @@
   const labCounter = () => head(L('Glimmer Labs', '微光實驗室'), L('Cash ', '現金 ') + usd(s.cash)) + labBox() + `<p class="soft">${L('The time capsule, crystal ball and memory spray are sold in the three rooms behind.', '時間膠囊、水晶球同失憶噴霧，入後面三間房先買到。')}</p>`;
   const labBox = () => {
     const fee = E.labFee(s), done = s.today.lab, x = labGot, o = done && C.odd.find(k => k.id === done), k = done && C.lab.find(v => v.id === (o ? 'odd' : done)), hit = done && !labRun ? k.id : '';
-    return `<h2>${L('Failed experiment', '實驗失敗品')}</h2><p class="soft">${L('Glimmer Labs sells what went wrong. Nobody knows which one is in the box.', '微光實驗室將整壞嘅嘢拎出嚟賣。盒入面係邊款，冇人知。')}</p>
+    return `<div class="duo lab2"><div><h2>${L('Failed experiment', '實驗失敗品')}</h2><p class="soft">${L('Glimmer Labs sells what went wrong. Nobody knows which one is in the box.', '微光實驗室將整壞嘅嘢拎出嚟賣。盒入面係邊款，冇人知。')}</p>
       <div class="nine">${C.lab.map(v => `<div class="cell${v.id === hit ? ' on' : ''}${v.id === 'odd' ? ' ask' : ['sick', 'bill'].includes(v.id) ? ' bad' : ''}" data-id="${v.id}">${v.id === 'odd' ? '<b class="mark">?</b>' : `<svg viewBox="0 0 48 48" aria-hidden="true">${LABS[v.id]}</svg>`}<span>${v.id === 'odd' ? L('Nobody knows', '冇人知') : tr(v.name)}</span><small class="num">${v.p}%</small></div>`).join('')}</div>
-      <div role="status">${done && !labRun ? `<div class="labres${o ? ' odd' : ''}"><b>${tr(o ? o.name : k.name)}</b>${o ? `<p>${tr(o.text)}</p>` : ''}${x && x.cash > 0 ? `<p class="up num">+${usd(x.cash)}</p>` : ''}${x && x.first ? `<p>${L('New find!', '新發現！')}</p>` : ''}</div>` : ''}</div>
+      </div><div><div role="status">${done && !labRun ? `<div class="labres${o ? ' odd' : ''}"><b>${tr(o ? o.name : k.name)}</b>${o ? `<p>${tr(o.text)}</p>` : ''}${x && x.cash > 0 ? `<p class="up num">+${usd(x.cash)}</p>` : ''}${x && x.first ? `<p>${L('New find!', '新發現！')}</p>` : ''}</div>` : ''}</div>
       <button type="button" class="btn" style="width:100%" data-act="lab-go" ${done || labRun || s.cash < fee || !E.playing(s) ? 'disabled' : ''}>${done ? L('Next box tomorrow', '聽日先有下一盒') : L(`Open one: ${usd(fee)}`, `開一盒：${usd(fee)}`)}</button>${!done && s.cash < fee ? `<p class="down">${tr('Not enough cash.')}</p>` : ''}
-      <p class="soft num">${L(`What the question mark did so far: ${s.lab.length} of ${C.odd.length}`, `問號出過嘅嘢：${s.lab.length} / ${C.odd.length}`)}</p><p class="finds">${C.odd.map(v => `<span class="${s.lab.includes(v.id) ? 'got' : ''}">${s.lab.includes(v.id) ? tr(v.name) : '？'}</span>`).join('')}</p>`;
+      <p class="soft num">${L(`What the question mark did so far: ${s.lab.length} of ${C.odd.length}`, `問號出過嘅嘢：${s.lab.length} / ${C.odd.length}`)}</p><p class="finds">${C.odd.map(v => `<span class="${s.lab.includes(v.id) ? 'got' : ''}">${s.lab.includes(v.id) ? tr(v.name) : '？'}</span>`).join('')}</p></div></div>`;
   };
   function labGo() {
     const r = E.tryLab(s); if (!r.ok) return toast(tr(r.msg));
@@ -2035,7 +2036,7 @@
   /* ---------- the nightly reveal ---------- */
   function reveal(r) {
     const flat = r.moves.every(m => !m.qty) && !r.idx;
-    let h = `<p class="who">${L('NIGHT ' + r.day, '第 ' + r.day + ' 晚')}</p>`; if (r.idle) h += dropBox({ size: r.idle.size }); // first, so nobody misses it
+    let h = `<p class="who">${L('NIGHT ' + r.day, '第 ' + r.day + ' 晚')}</p><div class="nightly">`; if (r.idle) h += dropBox({ size: r.idle.size }); // first, so nobody misses it
     for (const m of r.moves) {
       if (m.t === 'THR') continue; // THR has its own box, so the count-up is not spoiled
       h += `<div class="move step num"><b>${m.t}</b><span class="${cls(m.to - m.from)}">${price(m.to)} ${pct(m.from, m.to)}</span><span class="${cls(m.pnl)}">${m.qty ? signed(m.pnl) : ''}</span></div>`;
@@ -2081,7 +2082,7 @@
     if (r.tax) h += r.tax.paid ? `<p class="step down"><b>${L(`Wealth tax paid: ${usd(r.tax.due)}.`, `交咗富豪稅：${usd(r.tax.due)}。`)}</b>${r.tax.trick === 'book' ? L(` Your accountant saved you ${usd(r.tax.full - r.tax.due)}.`, `會計師幫你慳咗 ${usd(r.tax.full - r.tax.due)}。`) : r.tax.trick === 'ok' ? L(` "Nobody" saved you ${usd(r.tax.full - r.tax.due)}.`, `「冇人」幫你慳咗 ${usd(r.tax.full - r.tax.due)}。`) : r.tax.trick ? L(' You were caught. The fine is in this bill.', '你俾人捉到，罰款已經計埋入去。') : ''}${soldLine(r.tax.sold)}</p>`
       : r.tax.first ? `<p class="step down"><b>${L('You are rich now, so you pay wealth tax.', '你而家係有錢人，要交富豪稅。')}</b> ${L(`First bill ${taxWhen()}: about ${usd(r.tax.due)}. See "Wealth tax" on your computer.`, `第一張單${taxWhen()}，大約 ${usd(r.tax.due)}。電腦入面有「富豪稅」可以睇。`)}</p>`
       : `<p class="step down"><b>${L(`Wealth tax tonight: about ${usd(r.tax.due)}.`, `今晚收富豪稅，大約 ${usd(r.tax.due)}。`)}</b> ${L('Keep that much in cash, or your things are sold for you.', '記得留夠現金，唔係就會自動賣你啲嘢。')}</p>`;
-    h += `<button class="btn" data-act="close-pop">${r.over ? L('See the damage', '睇下有幾傷') : L('Day ' + (r.day + 1), '第 ' + (r.day + 1) + ' 日')}</button>`;
+    h += `</div><button class="btn" data-act="close-pop">${r.over ? L('See the damage', '睇下有幾傷') : L('Day ' + (r.day + 1), '第 ' + (r.day + 1) + ' 日')}</button>`;
 
     show({ html: h, run() {
       const steps = [...pop.querySelectorAll('.step')], timers = [];
