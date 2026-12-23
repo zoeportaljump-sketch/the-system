@@ -814,3 +814,8 @@ body.home .away, body:not(.home) .here { display: none; } body.home #hold .own {
 .whojob { margin: 0 0 10px; font-size: 13px; color: var(--soft); } .whojob b { font-size: 17px; color: var(--ink); margin-left: 8px; }
 .moves + .soft { margin-top: 10px; }
 @media (max-width: 759.98px), (max-height: 479.98px) { .hallmove { padding: 9px 10px; gap: 0 8px; } .hallmove .btn { padding-block: 7px; margin-top: 4px; } .moves { gap: 7px; } .moves.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } .moves.four .hallmove { grid-template-columns: 22px minmax(0, 1fr); grid-template-rows: auto 1fr auto; } .moves.four .hallmove > :is(p, .btn) { grid-column: 1 / -1; } }
+/* The sound button */
+.snd { flex: none; width: 36px; min-height: 44px; display: grid; place-items: center; color: inherit; } .snd svg { width: 20px; height: 20px; } .wtop .snd { align-self: center; min-height: 36px; } #sheet .head .snd { margin-left: auto; } @media (max-width: 460px) { header .snd { width: 30px; } }
+#sheet .tbar .x { flex: none; } @media (max-width: 460px) { .tbar { gap: 6px; } .tbar ol { gap: 5px; } #sheet .tbar .snd { width: 28px; margin: 0; } } @media (max-width: 345px) { header #dark, .wclock { display: none; } .wtop .snd { margin-left: auto; } }
+@media (max-width: 460px) { #logo { flex: none; width: 38px; min-width: 0; padding: 0; font-size: 0; text-align: center; } #logo::before { content: 'S'; font-size: 22px; } }
+@media (max-width: 400px) { #app > header { gap: 3px; } #app > header #day { font-size: 14px; letter-spacing: -.01em; } }
