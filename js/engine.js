@@ -30,7 +30,8 @@ const Engine = (function () {
     thrBase: [70, 125, 220, 480, 1000, 7000], thrWide: 0.55, // viewers by kind of post, and how far a normal night strays from it
     thrLuck: 0.09, thrBoost: [4, 12], thrDrop: [4, 9], // chance that something odd lifts or sinks any post, and how much
     thrViral: 8, thrFans: 0.22, thrFade: 0.95, thrFansMax: 60, // a post this many times over the usual brings new people who stay: every later post is seen by more. They drift away slowly
-    thrGrow: 1.02, thrGrowMax: 30, // the account gets known: every post is seen by 2% more than the one before, up to 30 times the start
+    thrGrow: 1.012, thrStep: 1.18, thrGrowMax: 60, // the account gets known: every post is seen by a little more than the one before, and a hit lifts all later ones a step for good. Up to 60 times the start
+    thrLoyal: 150, // people who look at every post, however dull. They grow with the account, so quiet nights climb too: 100, a hit, 500, a hit, 1,000
     thrPull: 0.3,          // how much of tonight's result counts in the account's usual number. The price follows that number
     eventChance: 0.6,
     eventGrowth: 0.03,     // event dollars grow 3% of base per day...
@@ -262,7 +263,7 @@ const Engine = (function () {
     const near = (rnd(s) + rnd(s) + rnd(s) - 1.5) * 2, odd = rnd(s), kind = odd < T.thrLuck ? 'up' : odd < 2 * T.thrLuck ? 'down' : '', n = Math.floor(rnd(s) * C.luck.up.length), [a, b] = kind === 'up' ? T.thrBoost : T.thrDrop, by = a * Math.pow(b / a, rnd(s));
     s.thr.post = {
       id, lines: p.lines, custom: false, luck: kind ? { kind, n } : null,
-      viewers: Math.max(9, Math.round(T.thrBase[p.lv - 1] * (s.thr.fans || 1) * (s.thr.grow || 1) * Math.exp(near * T.thrWide) * (kind === 'up' ? by : kind === 'down' ? 1 / by : 1))),
+      viewers: Math.max(Math.round(T.thrLoyal * (s.thr.grow || 1) * (0.7 + 0.6 * rnd(s))), Math.round(T.thrBase[p.lv - 1] * (s.thr.fans || 1) * (s.thr.grow || 1) * Math.exp(near * T.thrWide) * (kind === 'up' ? by : kind === 'down' ? 1 / by : 1))),
       scan: null, found: false, peek: false
     };
     s.thr.guess = null;
@@ -1500,7 +1501,7 @@ const Engine = (function () {
       s.price.THR = thrPrice(s.thr.usual);
       const dir = s.price.THR > old.THR ? 'up' : s.price.THR < old.THR ? 'down' : 'flat';
       const many = post.viewers / was, fans = s.thr.fans || 1, viral = many >= T.thrViral; s.thr.fans = Math.round(1e4 * clamp(Math.pow(fans, T.thrFade) * (viral ? Math.pow(many, T.thrFans) : 1), 1, T.thrFansMax)) / 1e4;
-      s.thr.grow = Math.min(T.thrGrowMax, Math.round(1e4 * (s.thr.grow || 1) * T.thrGrow) / 1e4);
+      s.thr.grow = Math.min(T.thrGrowMax, Math.round(1e4 * (s.thr.grow || 1) * T.thrGrow * (viral ? T.thrStep : 1)) / 1e4);
       let right = null;
       if (s.thr.guess) {
         right = s.thr.guess === dir;
