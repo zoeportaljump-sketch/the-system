@@ -459,7 +459,7 @@
     return `<div class="wsite"><div class="wname"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M0 0h44v44H0z" fill="#e2433f"/><path d="M7 32l10-12 8 7 12-17M29 10h8v8" fill="none" stroke="#fff" stroke-width="4.500"/></svg><h1>${L('Stock Shack', '散户乐园')}<small>${L('Shares for people who are not a bank', '不在银行上班，也能买股票')}</small></h1>
       <div class="skins" role="group" aria-label="${L('Page colour', '网页底色')}">${SKINS.map(([id, c, en, yue]) => `<button type="button" data-act="skin" data-id="${id}" style="--c:${c}" aria-label="${L(en, yue)}" title="${L(en, yue)}" aria-pressed="${skin === id}"></button>`).join('')}</div></div>
       <nav class="wnav">${E.shut(s) ? '' : jump('market', L('Shares', '股票')) + jump('thr', 'THR')}${jump('side', L('My account', '我的账户'))}${jump(s.daily.length ? 'daily' : 'missions', L('Missions', '任务'))}</nav>
-      <div class="wacct num"><span>${L('Total worth', '总身家')}<b>${usd(w)}</b></span><span>${L('Cash', '现金')}<b>${usd(s.cash)}</b></span><span>${L('Since yesterday', '跟昨天比')}<b class="${cls(d)}">${signed(d)}</b></span></div>
+      <div class="wacct num"><span>${L('Total worth', '总身家')}<b>${usd(w)}</b></span><span class="held">${L('In positions', '持股总值')}<b>${usd(inPos())}</b></span><span>${L('Cash', '现金')}<b>${usd(s.cash)}</b></span><span>${L('Since yesterday', '跟昨天比')}<b class="${cls(d)}">${signed(d)}</b></span></div>
       ${E.workLeft(s) ? `<div class="warn">${workWarn()}</div>` : ''}${s.strikes ? `<div class="warn">${L('You missed rent once. Miss it again and the run is over.', '你有一次没交房租。再有一次就结束。')}</div>` : ''}</div>`;
   };
   // The exchange opens for people with some money. Before that, the sign on its door says what is inside.
@@ -661,6 +661,7 @@
   }
 
   /* What you own now. Realised = already sold and in your cash. Unrealised = only on paper. */
+  const inPos = () => (s.idx ? E.idxValue(s) : 0) + E.TICKERS.reduce((n, x) => n + E.posValue(s, x), 0); // everything you hold, at today's prices: the same ones Close all sells
   const paperGain = () => (s.idx ? E.idxValue(s) - s.idx.stake : 0) + E.TICKERS.reduce((n, t) => n + (s.pos[t] ? E.posValue(s, t) - s.pos[t].cost : 0), 0);
   // The way out of the index, or why it is shut. The same in the holdings and on the index page.
   function idxOut() {
