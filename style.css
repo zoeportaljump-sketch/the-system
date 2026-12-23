@@ -20,7 +20,7 @@ h2 { font-size: 15px; margin: 22px 0 8px; }
 header { display: flex; align-items: center; gap: 10px; min-height: 52px; }
 #logo { font: 700 14px var(--mono); letter-spacing: .04em; background: var(--sys); color: var(--glow); padding: 0 10px; min-height: 44px; user-select: none; -webkit-user-select: none; }
 #day { font-weight: 700; flex: 1; white-space: nowrap; }
-#lang, #reset { color: var(--soft); padding: 12px 0 12px 6px; font-size: 14px; white-space: nowrap; }
+#lang { color: var(--soft); padding: 12px 0 12px 6px; font-size: 14px; white-space: nowrap; }
 #lang { color: var(--ink); font-weight: 600; }
 
 #stats .worth { font-size: 40px; font-weight: 750; line-height: 1.05; letter-spacing: -.02em; }
@@ -350,7 +350,7 @@ body.pc #web:has(.shutweb) { align-items: stretch; }
 /* Dark mode for the whole game. At the computer the page colour you picked is used. */
 #dark { flex: none; width: 36px; min-height: 44px; display: grid; place-items: center; color: var(--ink); } #dark svg { width: 20px; height: 20px; }
 body[data-dark="1"] { color-scheme: dark; } body[data-dark="1"]:not(.pc) #room, body[data-dark="1"]:not(.pc) #town, body[data-dark="1"]:not(.pc) #shop { --card: #191b22; } body[data-dark="1"]:not(.pc) .chip { border-color: var(--line); } body[data-dark="1"]:not(.pc) .chip.locked { color: var(--soft); }
-body[data-dark="1"] #room .plain { fill: #161a22; } @media (max-width: 460px) { header { gap: 6px; } #dark { width: 32px; } #lang { min-width: 30px; text-align: center; padding-left: 0; } #reset { padding-left: 2px; } }
+body[data-dark="1"] #room .plain { fill: #161a22; } @media (max-width: 460px) { header { gap: 6px; } #dark { width: 32px; } #lang { min-width: 30px; text-align: center; padding-left: 0; } }
 /* You: name and look */
 .lady { display: none; } body[data-look="f"] .lady, .is-f .lady { display: inline; } body .is-m .lady { display: none; }
 #stats .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; }
@@ -596,3 +596,6 @@ body[data-desk="green"] { --d0: #05150f; --d1: #0a211a; --d2: #0e291f; --dl: #24
 .site .none { padding: 24px 0; text-align: center; } .daily summary { min-height: 44px; padding: 12px 0; cursor: pointer; font-weight: 700; }
 .offpay { margin: 10px 0 8px; font-size: 32px; } .offbar { height: 10px; margin-bottom: 10px; background: rgba(127, 127, 127, .3); } .offbar i { display: block; height: 100%; background: #ffd93b; }
 .months option { background: #fff; color: #14161a; }
+.btn.wide { width: 100%; margin-top: 8px; } .danger { margin-top: 28px; border-top: 1px solid var(--line); } .danger summary { min-height: 48px; padding: 14px 0; cursor: pointer; color: var(--soft); }
+#settings { display: block; min-height: 44px; margin: 8px 0 0; padding: 0; border: 0; background: none; color: var(--soft); font-size: 14px; text-align: left; text-decoration: underline; } body.home #settings { order: 4; }
+#wipe-day { display: block; width: 100%; min-height: 48px; margin: 6px 0 12px; padding: 0 12px; border: 1.5px solid #8a909e; background: #fff; color: #14161a; font: inherit; font-size: 20px; } #wipe-go:disabled { opacity: .4; }
