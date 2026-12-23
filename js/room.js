@@ -44,12 +44,20 @@ function Scene(boxId, PLACE, start, speed, { route, cam } = {}) {
   let at = start, timer = null, pending = null, turns = [], anims = [], eye = [0, 0];
   const box = () => document.getElementById(boxId), who = () => box().querySelector('.who'), world = () => box().querySelector('.world');
   const css = ([x, y]) => `translate(${x}px, ${y}px)`;
+  // On a computer the window is as big as the page allows, and the picture fills it: you see more of the place at once. On a phone it keeps its own shape.
+  const base = cam && { vw: cam.vw, vh: cam.vh }, wide = matchMedia('(min-width: 980px)');
+  function lens() {
+    const f = box().querySelector('.frame'); if (!f) return; const W = f.clientWidth, H = f.clientHeight;
+    if (!wide.matches) Object.assign(cam, base); else if (W && H) { const k = Math.max(W / cam.w, H / cam.h, .9); cam.vw = W / k; cam.vh = H / k; } else return;
+    f.style.aspectRatio = cam.vw + '/' + cam.vh; world().style.width = cam.w / cam.vw * 100 + '%';
+  }
+  const watch = cam && new ResizeObserver(() => { if (!pending && who()) { lens(); see(over(PLACE[at] || PLACE[start])); } });
   // The camera: the top left corner of what you see, never past the edge of the picture
   const keep = ([x, y]) => [Math.max(0, Math.min(cam.w - cam.vw, x)), Math.max(0, Math.min(cam.h - cam.vh, y))];
   const over = ([x, y]) => keep([x - cam.vw / 2, y - cam.vh * .6]);
   const slide = ([x, y]) => `translate(${-x / cam.w * 100}%, ${-y / cam.h * 100}%)`;
   const see = p => { eye = keep(p); world().style.transform = slide(eye); };
-  function put(place) { at = place; for (const a of anims) a.cancel(); anims = []; turns.forEach(clearTimeout); turns = []; who().style.transform = css(PLACE[place]); if (cam) see(over(PLACE[place])); }
+  function put(place) { at = place; for (const a of anims) a.cancel(); anims = []; turns.forEach(clearTimeout); turns = []; who().style.transform = css(PLACE[place]); if (cam) { lens(); see(over(PLACE[place])); } }
   function finish() {
     clearTimeout(timer); timer = null;
     put(at);
@@ -80,7 +88,7 @@ function Scene(boxId, PLACE, start, speed, { route, cam } = {}) {
   }
   // Drag to look around. A drag is never a tap.
   function look() {
-    const f = box().querySelector('.frame'); let grab = null, moved = false;
+    const f = box().querySelector('.frame'); let grab = null, moved = false; lens(); watch.disconnect(); watch.observe(f);
     f.onpointerdown = e => { grab = pending ? null : { x: e.clientX, y: e.clientY, eye }; moved = false; };
     f.onpointermove = e => { if (!grab || pending) return; const k = cam.vw / f.clientWidth, x = e.clientX - grab.x, y = e.clientY - grab.y;
       if (!moved && Math.hypot(x, y) < 7) return; if (!moved) { moved = true; try { f.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ } } see([grab.eye[0] - x * k, grab.eye[1] - y * k]); };
@@ -124,7 +132,7 @@ const Room = (function () {
     { sky: ['#2b1c4a', '#f08a5c'], left: '#2c2745', right: '#3d3560', floor: '#5a3a2c', line: '#472c21', wood: '#c9a24a', sheet: '#f6efe6', cover: '#7a2f52', door: '#c9a24a', bg: '#171226' }
   ];
   function art(k, id = 'r-', night = k === 4) {
-    const base = LOOK[k], c = night ? { ...base, sky: k === 0 || k === 1 || k === 4 ? base.sky : ['#141a3c', '#4d4580'] } : { ...base, sky: k === 0 ? ['#8fa9bd', '#cfd8dc'] : ['#62b4ea', '#e2f4fc'] }, wallH = 100, old = k === 0, own = k >= 2, plan = HOME[k], B = plan ? plan.back : 8, S = plan ? plan.side : 8, V = view(k), full = `x="${V[0]}" y="${V[1]}" width="${V[2]}" height="${V[3]}"`;
+    const base = LOOK[k], c = night ? { ...base, sky: k === 0 || k === 1 || k === 4 ? base.sky : ['#141a3c', '#4d4580'] } : { ...base, sky: k === 0 ? ['#8fa9bd', '#cfd8dc'] : ['#62b4ea', '#e2f4fc'] }, wallH = 100, old = k === 0, own = k >= 2, plan = HOME[k], B = plan ? plan.back : 8, S = plan ? plan.side : 8, V = view(k), MORE = 700, full = `x="${V[0] - MORE}" y="${V[1]}" width="${V[2] + MORE * 2}" height="${V[3] + 2}"`; // MORE: what is behind the room goes on to both sides, for a wide window
     let o = `<svg viewBox="${V.join(' ')}" aria-hidden="true"><defs>
       <linearGradient id="r-sky" x2="0" y2="1"><stop stop-color="${c.sky[0]}"/><stop offset="1" stop-color="${c.sky[1]}"/></linearGradient>
       <clipPath id="r-win"><path d="M${[at(4.25, 0, 98), at(7.75, 0, 98), at(7.75, 0, 46), at(4.25, 0, 46)].map(p => p.join(' ')).join('L')}Z"/></clipPath>
@@ -132,8 +140,8 @@ const Room = (function () {
       <linearGradient id="r-dim" x2="0" y2="1"><stop stop-color="#120c1c" stop-opacity="${old ? .45 : .18}"/><stop offset="1" stop-color="#120c1c" stop-opacity="0"/></linearGradient></defs>
       <rect ${full} ${k < 3 ? 'class="plain"' : ''} fill="${k === 4 && !night ? '#d5e8f4' : c.bg || (old ? '#1c1826' : own ? '#dff0ea' : '#2c2f4c')}"/>`;
     // slab, floor boards, walls with a cut edge
-    if (k === 3) o += `<rect x="${V[0]}" y="150" width="${V[2]}" height="500" fill="#5fb0d8"/>` + Array.from({ length: 16 }, (_, i) => `<path d="M${V[0] + i * 137 % V[2]} ${175 + i * 61 % 330}h${18 + i % 3 * 8}" stroke="#fff" stroke-width="2.500" opacity=".4"/>`).join('');
-    if (k === 4) o += Array.from({ length: 15 }, (_, i) => { const x = V[0] + i * 50, h = 60 + i * 47 % 90; return `<rect x="${x}" y="${190 - h}" width="40" height="500" fill="${night ? '#231c3a' : '#a9bdd2'}"/>` + [0, 1, 2, 3].map(n => `<path d="M${x + 7 + (n + i) % 3 * 10} ${200 - h + n * 14}h5" stroke="${night ? '#ffe39a' : '#dcebf5'}" stroke-width="5" opacity=".7"/>`).join(''); }).join('');
+    if (k === 3) o += `<rect x="${V[0] - MORE}" y="150" width="${V[2] + MORE * 2}" height="500" fill="#5fb0d8"/>` + Array.from({ length: 48 }, (_, i) => `<path d="M${V[0] + (i % 3 - 1) * V[2] + (i / 3 | 0) * 137 % V[2]} ${175 + i * 61 % 330}h${18 + i % 3 * 8}" stroke="#fff" stroke-width="2.500" opacity=".4"/>`).join('');
+    if (k === 4) o += Array.from({ length: 41 }, (_, n) => { const i = n + 1, x = V[0] - 650 + n * 50, h = 60 + i * 47 % 90; return `<rect x="${x}" y="${190 - h}" width="40" height="500" fill="${night ? '#231c3a' : '#a9bdd2'}"/>` + [0, 1, 2, 3].map(n => `<path d="M${x + 7 + (n + i) % 3 * 10} ${200 - h + n * 14}h5" stroke="${night ? '#ffe39a' : '#dcebf5'}" stroke-width="5" opacity=".7"/>`).join(''); }).join('');
     o += box(0, 0, -9, 8, 8, 9, I.shade(c.floor, .8)) + flat(0, 0, 8, 8, c.floor);
     for (let y = 1; y < 8; y++) o += poly([at(0, y), at(8, y)], 'none', `stroke="${c.line}" stroke-width="1.400"`);
     for (let i = 0; i < 12; i++) { const y = i % 8, x = (i * 2.7 + 1.3) % 8; o += poly([at(x, y), at(x, y + 1)], 'none', `stroke="${c.line}" stroke-width="1.400"`); }
@@ -335,7 +343,7 @@ const Shop = (function () {
   const plant = (x, y) => { const [X, Y] = at(x, y); return shadow(x - .3, y - .3, .9, .9) + `<g transform="translate(${X} ${Y})"><path d="M-8-12h16l-2 14q-6 3-12 0z" fill="#e8dcc6"/><path d="M0-12q-18-6-16-24 12 4 16 20-2-22 6-32 8 14-3 32 5-13 16-14 0 14-19 18z" fill="#3d9a68"/><path d="M0-12q-2-22 6-36 8 14-3 32z" fill="#58b983"/></g>`; };
   function shell({ bg, left, right, floor, line, tiles, trim, door }) {
     const H = 100;
-    let o = `<svg viewBox="0 0 400 312" aria-hidden="true"><defs><radialGradient id="s-lamp"><stop stop-color="#ffe2a8" stop-opacity=".5"/><stop offset="1" stop-color="#ffe2a8" stop-opacity="0"/></radialGradient></defs><rect width="400" height="312" fill="${bg}"/>`;
+    let o = `<svg viewBox="0 0 400 312" aria-hidden="true"><defs><radialGradient id="s-lamp"><stop stop-color="#ffe2a8" stop-opacity=".5"/><stop offset="1" stop-color="#ffe2a8" stop-opacity="0"/></radialGradient></defs><rect x="-700" width="1800" height="314" fill="${bg}"/>`;
     o += box(0, 0, -9, 8, 8, 9, shade(floor, .8)) + flat(0, 0, 8, 8, floor);
     if (tiles) for (let i = 0; i < 8; i++) for (let j = i % 2; j < 8; j += 2) o += flat(i, j, 1, 1, line);
     else for (let y = 1; y < 8; y++) o += poly([at(0, y), at(8, y)], 'none', `stroke="${line}" stroke-width="1.400"`);
