@@ -370,7 +370,7 @@ body[data-dark="1"] #room .plain { fill: #161a22; } @media (max-width: 460px) { 
 .food.h1 u { background: #d9822b; } .food.h2 u { background: #c4233a; } .food.h1, .food.h2 { color: inherit; font-weight: 600; }
 .trait { padding: 8px 0; } .trait .track { margin: 4px 0; } .trait small { font-size: 14px; } .trait .split { display: flex; justify-content: space-between; }
 .fund.habit { grid-template-columns: 1fr 44px 56px 44px; }
-.habit2 label { display: block; margin: 8px 0; } .habit2 select { display: block; width: 100%; height: 44px; margin-top: 4px; font: inherit; color: var(--ink); background: var(--paper, #fff); border: 1px solid currentColor; }
+.habit2 label { display: block; margin: 8px 0; } .habit2 select { display: block; width: 100%; height: 44px; margin-top: 4px; font: inherit; color: var(--ink); background: var(--card); border: 1px solid currentColor; } .habit2 option { background: var(--card); color: var(--ink); }
 .locktag { white-space: nowrap; } .locktag .lock { width: 9px; height: 11px; margin-right: 4px; vertical-align: -1px; }
 #lives { display: block; width: 100%; min-height: 48px; margin: 16px 0 0; padding-left: 14px; border: 1.5px solid var(--ink); background: none; font-weight: 600; } #lives[hidden] { display: none; } body.home #lives { order: 2; } #lives + #move { margin-top: 8px; }
 
