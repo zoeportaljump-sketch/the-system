@@ -286,7 +286,7 @@ body.home main { display: flex; flex-direction: column; } body.home #side { orde
 .desk:not(.term) > .panel { border: 0; padding: 0; background: none; } .term .hint { margin: 12px 0 2px; } 
 @media (max-width: 370px) { .tbar { gap: 6px; } .tbar li:not([aria-current]) { display: none; } .tsum { grid-template-columns: 1.5fr 1fr .8fr .9fr; } .tsum > div { padding-left: 6px; } .tsum .pnl b { font-size: 21px; } .tsum small { font-size: 11px; } }
 .row.index { background: var(--sys); color: #fff; margin-bottom: 10px; --up: #4fe39a; --down: #ff8a96; } .row.index:active { background: #262a36; } .row.index small { color: #c3ced7; } .row.index small.up { color: var(--up); } .row.index small.down { color: var(--down); }
-#move { display: block; width: 100%; min-height: 48px; margin: 16px 0 0; border: 1.5px solid var(--ink); background: none; font-weight: 600; } body.home #move { order: 2; } body.home #fine { order: 3; } #sheet h3 { font-size: 16px; margin: 14px 0 4px; } #sheet textarea { word-break: break-all; resize: none; }
+#sheet h3 { font-size: 16px; margin: 14px 0 4px; } #sheet textarea { word-break: break-all; resize: none; }
 
 /* your performance against the market */
 #perf .plot.cmp { height: 132px; margin: 8px 66px 6px 7px; } .plot .lose { fill: #d3273e; opacity: .16; stroke: none; } .plot em { position: absolute; left: calc(100% + 11px); transform: translateY(-50%); font-style: normal; font-size: 12px; line-height: 1.2; color: var(--soft); white-space: nowrap; } .plot em b { display: block; font-size: 14px; color: var(--soft); } .plot em.me { color: var(--ink); } .plot em b.up { color: var(--up); } .plot em b.down { color: var(--down); }
@@ -310,12 +310,11 @@ body.home main { display: flex; flex-direction: column; } body.home #side { orde
 @keyframes steam { 0% { opacity: 0; transform: translateY(5px); } 35% { opacity: .85; } 100% { opacity: 0; transform: translateY(-14px); } } @keyframes bob { 50% { transform: translateY(1.8px); } } @keyframes float { 50% { translate: -5px 2px; } }
 .src { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 15px; } .src span { margin-left: auto; font-weight: 700; } .src .face { flex: none; } .term .panel > .soft, .term .src .soft { color: #a9b8c4; margin: 6px 0 0; } .rules p { font-size: 14px; } .tgrid.one { display: block; max-width: 560px; margin: 0 auto; } .tgrid.one > .tmain > .desk { padding: 14px 0; background: none; } .term .go:disabled { opacity: .45; } .term .hint b { color: #ffd93b; }
 .term .src .soft { margin: 0 0 0 auto; }
-#move { padding-left: 14px; }
 /* a coworker's day */
 .mates button { background: var(--d3); padding: 6px; min-width: 0; min-height: 44px; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; } .mates button:hover { background: var(--d4); } .mates button[aria-pressed="true"] { background: var(--d5); box-shadow: inset 0 -3px 0 #fff; } .term .tapme { color: #a9b8c4; margin: 6px 0 12px; }
 .mateday { background: var(--d1); border: 1px solid var(--d5); padding: 12px; margin: 8px 0 14px; } .mateday h3 { display: flex; justify-content: space-between; margin: 0 0 4px; font-size: 16px; } .desk .mateday h3 span.up { color: var(--up-d); } .desk .mateday h3 span.down { color: var(--down-d); } .mateday p { font-size: 14px; margin: 0 0 8px; } .mateday .dchart { width: 100%; height: auto; max-width: 520px; }
 .mateday table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; table-layout: fixed; } .mateday th, .mateday td { text-align: left; font-weight: 400; padding: 6px 4px 6px 0; border-top: 1px solid var(--dl); vertical-align: top; } .mateday th { color: #a9b8c4; } .mateday td b { display: block; } .mateday td .soft { color: #a9b8c4; }
-#acct { display: block; width: 100%; min-height: 56px; margin: 16px 0 0; padding: 8px 14px; border: 0; background: var(--sys); color: #fff; font-weight: 600; text-align: left; } #acct[hidden] { display: none; } #acct small { display: block; font-weight: 400; opacity: .8; } body.home #acct { order: 2; } #acct + #move { margin-top: 8px; }
+#acct { display: block; width: 100%; min-height: 56px; margin: 16px 0 0; padding: 8px 14px; border: 0; background: var(--sys); color: #fff; font-weight: 600; text-align: left; } #acct[hidden] { display: none; } #acct small { display: block; font-weight: 400; opacity: .8; } body.home #acct { order: 2; }
 /* A contract on paper, inside a pop-up */
 #pop:has(.contract) { background: #fbfaf5; color: var(--sys); border-color: var(--sys); }
 .contract .bank { margin: 0 0 14px; padding-bottom: 8px; border-bottom: 3px double var(--sys); color: var(--sys); font-weight: 700; } .contract h2 { margin: 0 0 6px; color: var(--sys); } .contract p, .contract li, .contract td, .contract th { color: var(--sys); }
@@ -329,7 +328,7 @@ body.home main { display: flex; flex-direction: column; } body.home #side { orde
 @keyframes stamp { from { opacity: 0; transform: rotate(-20deg) scale(2.6); } 60% { opacity: .9; } to { opacity: 1; transform: rotate(-9deg) scale(1); } }
 @keyframes thud { 30% { transform: translateY(4px); } 65% { transform: translateY(-2px); } }
 @media (prefers-reduced-motion: reduce) { .contract .stamp, .contract.signed { animation: none; } }
-#privacy { display: inline-block; padding: 12px 0; color: inherit; font-size: 13px; } body.home #privacy { order: 5; }
+
 .rest { display: none; } .using .rest { display: block; } .using .sits .leg { display: none; }
 /* The browser: tabs wrap on a phone, and you pick the colour behind the pages. Colours live in SKINS (ui.js) and here. */
 #web .skins { display: flex; align-items: center; }
@@ -372,7 +371,7 @@ body[data-dark="1"] #room .plain { fill: #161a22; } @media (max-width: 460px) { 
 .fund.habit { grid-template-columns: 1fr 44px 56px 44px; }
 .habit2 label { display: block; margin: 8px 0; } .habit2 select { display: block; width: 100%; height: 44px; margin-top: 4px; font: inherit; color: var(--ink); background: var(--card); border: 1px solid currentColor; } .habit2 option { background: var(--card); color: var(--ink); }
 .locktag { white-space: nowrap; } .locktag .lock { width: 9px; height: 11px; margin-right: 4px; vertical-align: -1px; }
-#lives { display: block; width: 100%; min-height: 48px; margin: 16px 0 0; padding-left: 14px; border: 1.5px solid var(--ink); background: none; font-weight: 600; } #lives[hidden] { display: none; } body.home #lives { order: 2; } #lives + #move { margin-top: 8px; }
+
 
 /* Candle chart */
 .plot.candles { height: 190px; } .candles .dot { display: none; }
@@ -604,7 +603,7 @@ body[data-desk="green"] { --d0: #05150f; --d1: #0a211a; --d2: #0e291f; --dl: #24
 @media (max-width: 979px) { .atabs { grid-template-columns: repeat(5, minmax(0, 1fr)); } .atabs button { padding: 6px 2px 6px 5px; } } @media (min-width: 980px) { .tin:has(.slide) { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; } .tin:has(.slide) > :not(.slide) { grid-column: 1 / -1; } }
 @media (max-width: 979px) { .tin .terms b { font-size: 14px; } }
 /* The computer: a web browser over the whole screen */
-body.pc :is(header, #stats, #room, #acct, #lives, #move, #settings) { display: none !important; } body.pc #app { max-width: none; padding: 0 0 calc(80px + env(safe-area-inset-bottom)); } body.pc #web { display: contents; } body.pc main { display: grid; grid-template-columns: 14px minmax(0, 1fr) 14px; animation: boot .22s ease-out; }
+body.pc :is(header, #stats, #room, #acct, #settings) { display: none !important; } body.pc #app { max-width: none; padding: 0 0 calc(80px + env(safe-area-inset-bottom)); } body.pc #web { display: contents; } body.pc main { display: grid; grid-template-columns: 14px minmax(0, 1fr) 14px; animation: boot .22s ease-out; }
 body.pc main > *, body.pc :where(#left, #right, #stage) > * { grid-column: 2; order: 9; } body.pc #web > * { grid-column: 1 / -1; order: 0; } body.pc #shut { order: 1; } body.pc #feed { order: 2; } body.pc #market { order: 3; } body.pc #thr { order: 4; } body.pc #side { order: 5; } body.pc #daily { order: 6; } body.pc #missions { order: 7; } @keyframes boot { from { opacity: 0; transform: scale(.94); } }
 body.pc #bar { left: 0; right: 0; width: auto; max-width: none; transform: none; margin: 0; }
 .wtop, .wurl, .wmarks { color: #1b1f29; font-size: 14px; } .wtop { position: sticky; top: 0; z-index: 5; display: flex; align-items: flex-end; gap: 8px; height: 44px; padding: 0 4px 0 10px; background: #c3c9d6; } .wtab { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; background: #f1f3f8; border-radius: 10px 10px 0 0; white-space: nowrap; } .fav { width: 16px; height: 16px; border-radius: 4px; flex: none; } .wclock { margin-left: auto; align-self: center; white-space: nowrap; } .wout { align-self: center; min-height: 44px; padding: 0 10px; font-weight: 700; color: inherit; white-space: nowrap; }
@@ -638,28 +637,42 @@ body.pc .skins { padding: 0; background: none; } body.pc #sheet:has(> .web) { wi
 /* The parts of the page. On a phone one long column, in the order money, picture, news, missions, chart. */
 #left, #right, #stage { display: contents; }
 body:is(.home, .map, .shop) main { display: flex; flex-direction: column; } body:not(.pc) #stats { order: -4; } body:not(.pc) :is(#room, #town, #shop) { order: -3; } body:not(.pc) #feed { order: -2; } body:not(.pc) #daily { order: -1; }
-/* On a computer the picture is big on the left, everything else stands on the right. */
+/* On a computer everything stands on one page and the page never scrolls: picture on the left, money and news beside it, chart and rich list below or on the far right. */
+#sync, #gear, .fold { display: none; }
 @media (min-width: 980px) {
-  body:not(.pc) #app { max-width: 1880px; padding: 0 20px 92px; }
-  body:is(.home, .map, .shop) main { display: grid; grid-template-columns: minmax(0, 1fr) 370px; gap: 0 22px; align-items: start; }
-  body:not(.pc) #left { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; grid-column: 1; grid-row: 1; container-type: inline-size; align-content: start; } body:not(.pc) #left > * { grid-column: 1 / -1; min-width: 0; } body:not(.pc) #left > #lives { grid-column: 1; } body:not(.pc) #left > #move { grid-column: 2; } body:not(.pc) #left > :is(#lives, #move) { margin-top: 16px; }
-  body:not(.pc) #right { display: flex; flex-direction: column; grid-column: 2; grid-row: 1; min-width: 0; }
-  body:not(.pc) #stage { --tall: clamp(400px, min(100dvh - 146px, 80cqw), 1000px); display: block; height: var(--tall); overflow: hidden; position: relative; line-height: 0; order: -3; }
-  body:not(.pc) :is(#room, #town, #shop) { margin-top: 0; } body:not(.pc) #room, body.shop #shop:not(:has(.frame)) { width: min(100%, var(--tall) * 400 / 312); margin: 0 auto; overflow: visible; } body:not(.pc) #room svg, body.shop #shop:not(:has(.frame)) svg { overflow: visible; }
-  body.map #town, body.shop #shop:has(.frame) { display: flex; flex-direction: column; height: 100%; } body:not(.pc) .frame { flex: 1; aspect-ratio: auto !important; }
+  body:not(.pc) #app { max-width: 1880px; height: max(100dvh, 600px); padding: 0 20px 86px; display: flex; flex-direction: column; } body:not(.pc) header { flex: none; }
+  body:is(.home, .map, .shop) main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 0 20px; }
+  body:not(.pc) #left { grid-column: 1; grid-row: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 14px; } body:not(.pc) #left > :is(#acct, #settings) { display: none; }
+  body:not(.pc) #right { grid-column: 2; grid-row: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden auto; scrollbar-width: thin; }
+  body:not(.pc) #stage { flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; position: relative; line-height: 0; order: 0; container-type: size; }
+  body:not(.pc) :is(#room, #town, #shop) { margin: 0; } body:not(.pc) #room, body.shop #shop:not(:has(.frame)) { width: min(100cqw, 100cqh * 400 / 312); overflow: visible; } body:not(.pc) #room svg, body.shop #shop:not(:has(.frame)) svg { overflow: visible; }
+  body.map #town, body.shop #shop:has(.frame) { display: flex; flex-direction: column; width: 100%; height: 100cqh; } body:not(.pc) .frame { flex: 1; aspect-ratio: auto !important; }
   body:not(.pc) .chips { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } body:not(.pc) .chip { padding: 8px 4px; text-align: center; }
   body:not(.pc) .spot span { font-size: 15px; } body:not(.pc) .spot small { font-size: 12px; }
-  body:not(.pc) #side { position: static; order: 0; width: auto; max-height: none; overflow: visible; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; gap: 0 16px; } body:not(.pc) #side > * { grid-column: 1; min-width: 0; } body:not(.pc) #side > #board { grid-column: 2; grid-row: 1 / span 2; } body:not(.pc) #hold h2 { margin-top: 16px; } body:is(.map, .shop) :is(#feed, #daily, #missions) { display: block; }
+  body:not(.pc) #side { position: static; order: 0; width: auto; max-height: none; overflow: hidden; flex: none; height: clamp(230px, 38%, 350px); display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr); gap: 0 16px; } body:not(.pc) #side > * { grid-row: 1; min-width: 0; min-height: 0; } body:not(.pc) #side > #board { grid-column: 2; } body:is(.map, .shop) :is(#feed, #daily, #missions) { display: block; } body:is(.map, .shop) #perf { display: none; }
+  body:not(.pc) #side :is(h2, .holdtop) { margin: 0 0 6px; font-size: 16px; } body:not(.pc) #hold { overflow: hidden auto; scrollbar-width: thin; }
+  body:not(.pc) :is(#perf, #board) { display: flex; flex-direction: column; } body:is(.map, .shop) #perf { display: none; } body:not(.pc) :is(#perf, #board) > .list { flex: 0 1 auto; min-height: 0; overflow: hidden; } body:not(.pc) #perf .plot ~ .soft, body:not(.pc) #perf .spans ~ .soft { display: none; } body:not(.pc) #perf .spans button { min-height: 34px; } body:not(.pc) #perf .plot.cmp { height: clamp(60px, 100dvh * .4 - 250px, 132px); }
+  body:not(.pc) #board .list { display: flex; flex-direction: column; padding: 2px 12px 4px; } body:not(.pc) #board li { padding: 5px 0; font-size: 14px; line-height: 1.35; } body:not(.pc) #board li[hidden] { display: none; } body:not(.pc) #board li.mine { padding-left: 8px; } body:not(.pc) #board li.ghost { padding: 4px 8px; }
+  body:not(.pc) #board li span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } body:not(.pc) #board li small { display: inline; margin-left: 7px; font-weight: 400; } body:not(.pc) #board ol { margin: 0; } body:not(.pc) #board :is(.quit, .btn) { min-height: 32px; padding: 4px 0; margin: 0; flex: none; font-size: 13px; text-align: left; } body:not(.pc) #board .btn { text-align: center; margin: 4px 0; } body:not(.pc) #board .quit[hidden] { display: none; }
+  body:not(.pc) #right h2 { margin: 14px 0 6px; font-size: 16px; } body:not(.pc) #feed { margin-top: 12px; }
+  .t1 .mission { padding: 7px 10px; font-size: 14px; } .t1 .mission :is(br, small) { display: none; } body:not(.pc) #right.t1 h2 { margin: 9px 0 4px; font-size: 15px; } .t1 .sys { padding: 10px 12px; margin-top: 0; } .t1 .sys .big { font-size: 16px; } .t1 .sys .part + .part { margin-top: 8px; padding-top: 8px; }
+  .t2 .choices { gap: 5px; margin-top: 8px; } .t2 .choices button { min-height: 38px; padding: 5px 10px; font-size: 15px; } .t2 .choices small { font-size: 12px; } .t2 .sys .stakes { font-size: 13px; margin-top: 4px; } .t2 #stats .worth { font-size: 32px; } .t2 #missions:not(:has(.mission b)) { display: none; }
+  .t3 .choices, .t3 .stakes { display: none; } .t3 .fold { display: block; background: var(--glow); color: var(--sys); width: 100%; margin-top: 10px; min-height: 42px; } .t4 #missions, body:not(.pc) .t5 #daily { display: none; }
   body:not(.pc) #bar { left: 0; right: 0; transform: none; width: auto; max-width: none; padding-left: max(20px, 50vw - 920px); padding-right: max(20px, 50vw - 920px); }
+  body:not(.pc) :is(#sync, #gear) { display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 12px; font-size: 14px; font-weight: 600; color: var(--ink); white-space: nowrap; } body:not(.pc) #sync[hidden] { display: none; } #sync i { width: 9px; height: 9px; border-radius: 50%; background: #2ea866; } #sync.bad i { background: #e0a020; } body:not(.pc) #sync.join { background: var(--sys); color: #fff; }
   #sheet { max-width: 760px; margin: auto; } #pop { max-width: 500px; }
   #sheet:has(.lcols, .homes .listing, .rides) { max-width: 1100px; } .lcols { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; gap: 0 28px; } .lcols > div { grid-column: 1; min-width: 0; } .lcols > .for-good { grid-column: 2; grid-row: 1 / span 2; }
   .homes:has(> .listing + .listing), .rides { grid-template-columns: 1fr 1fr; align-items: start; } .homes:has(> .listing + .listing + .listing) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-/* On a very wide screen the chart and the list get their own part on the far right. */
-@media (min-width: 1500px) {
-  body:is(.home, .map, .shop) main { grid-template-columns: minmax(0, 1fr) 370px 324px; grid-template-rows: repeat(6, auto) 1fr; } body:not(.pc) #left { display: contents; } body:not(.pc) #left > * { grid-column: 1; } body:not(.pc) #left > #move { grid-column: 1; margin-top: 8px; }
-  body:not(.pc) #stage { --tall: clamp(400px, min(100dvh - 146px, (min(100vw, 1880px) - 778px) * .8), 1000px); }
-  body:not(.pc) #right { grid-row: 1 / span 7; } body:not(.pc) #left > #side { display: block; grid-column: 3; grid-row: 1 / span 7; } body:not(.pc) #hold h2, body.home #perf h2 { margin-top: 0; }
+/* Wide enough: the chart and the list get their own part on the far right, and the picture the whole height. */
+@media (min-width: 1240px) {
+  
+  body:is(.home, .map, .shop) main { grid-template-columns: minmax(0, 1fr) 320px 285px; } body:not(.pc) #left { display: contents; } body:not(.pc) #stage { grid-column: 1; grid-row: 1; height: 100%; }
+  body:not(.pc) #left > #side { grid-column: 3; grid-row: 1; height: 100%; display: flex; flex-direction: column; gap: 14px; } body:not(.pc) #side > :is(#hold, #perf) { flex: 0 0 auto; } body:not(.pc) #side > #hold { max-height: 55%; } body:not(.pc) #side > #board { flex: 1 1 0; }
+  body:not(.pc) #perf .plot.cmp { height: clamp(70px, 100dvh * .3 - 130px, 170px); }
 }
+@media (min-width: 1400px) { body:is(.home, .map, .shop) main { grid-template-columns: minmax(0, 1fr) 340px 310px; } }
+@media (min-width: 1600px) { body:is(.home, .map, .shop) main { grid-template-columns: minmax(0, 1fr) 380px 350px; } }
+.richapp .all { display: none; } @media (max-width: 979px) { #acct.calm { display: none; } } #sheet .btn small { display: block; font-weight: 400; font-size: 13px; } #sheet a.btn { display: grid; place-items: center; text-decoration: none; }
 /* Why the credit rating moved */
 .crlog { margin: 10px 0; font-size: 14px; } .crlog > div { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); } .crlog > b { display: block; margin-bottom: 4px; } .crfell .down { color: var(--down-d); } .crfell .up { color: var(--up-d); }
