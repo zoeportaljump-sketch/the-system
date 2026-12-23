@@ -3,6 +3,7 @@
   const E = Engine, C = E.C, TEST = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) && /[?&]test=bank\b/.test(location.search), LIVES = 5,
     SLOT = (() => { try { const n = +localStorage.getItem('system-game-slot'); return n >= 1 && n <= LIVES ? n : 1; } catch (e) { return 1; } })(), keyOf = n => 'system-game-v1' + (n > 1 ? '-' + n : ''), // up to five lives, one save each
     KEY = TEST ? 'system-game-test' : keyOf(SLOT); // ?test=bank: a second game on this computer, your own is never touched
+  const LOST = KEY + '-lost'; // a save this page could not read is kept here
   const $ = id => document.getElementById(id);
   const sheet = $('sheet'), pop = $('pop'), toastEl = $('toast');
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -92,7 +93,7 @@
     sync = AccountSync.create({ store: localStorage, cloud, ask: pickRun, now: Date.now, later: (f, ms) => setTimeout(f, ms), stopLater: t => clearTimeout(t),
       game: { key: KEY, info: t => { const g = E.parse(t || ''); return g ? { day: g.day, worth: E.worth(g), fresh: g.day === 1 && g.phase === 'play' && g.cash === E.T.startCash && !g.done.length } : null; } },
       onChange: a => { account = { ...a }; drawAccount(); drawBoard(); if (a.state === 'saved') sendBoard(); if (sheet.open && openSheet === acctSheet) draw(); },
-      onReplace: () => { leaving = true; try { sessionStorage.removeItem(VIEW); } catch (e) { /* starts in the room */ } location.reload(); } });
+      onReplace: () => { leaving = true; try { if (read() === null) localStorage.removeItem(LOST); sessionStorage.removeItem(VIEW); } catch (e) { /* starts in the room */ } location.reload(); } });
     cloud.back().then(ok => { if (ok === false) toast(L('The sign-in did not work. Try again.', '登入唔成功，再試一次。')); return sync.start(); }).then(() => { loadBoard(); chatLoad(true); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sync.push(); else { sync.start(); loadBoard(); } });
     window.addEventListener('online', () => sync.push());
@@ -773,7 +774,7 @@
   function chatGo() { openWith(chatSheet); openSheet.chat = true; chatDown(); chatLoad(); }
   if (chatOn) { let n = 0; setInterval(() => { n++; if (document.visibilityState === 'visible' && (chatOpen() ? chat.who || n % 2 === 0 : n % 12 === 0)) chatLoad(true); }, 5000); }
   const deliverySheet = () => head(L('Food delivery', '外賣'), L('Cash ', '現金 ') + usd(s.cash)) + `<p>${foodWord()}${L('.', '。')}</p>` + E.deliveryMenu(s).slice().reverse().map(x => { const fee = E.deliveryFee(x), all = x.price * 100 + fee; return `<div class="skill dish"><div><b>${tr(x.name)}</b><div class="soft num" style="font-size:14px">${L(`Fills you by ${x.fill}%`, `充 ${x.fill}% 飽肚`)}<br>${L(`${usd(x.price * 100)} + ${usd(fee)} delivery`, `${usd(x.price * 100)} + 運費 ${usd(fee)}`)}</div></div><div class="num"><button type="button" class="btn" data-act="order" data-id="${x.id}" ${s.cash < all || !E.playing(s) ? 'disabled' : ''}>${usd(all)}</button></div></div>`; }).join('') + `<p class="soft" style="font-size:14px">${L('Delivery only fills you. For Elegance points, eat at the cafe yourself.', '外賣淨係飽肚。想加氣質，就要親自去茶餐廳食。')}</p>`;
-  const callSheet = () => head(L('Calls', '打電話'), L('Ask how right they are today', '問下佢哋今日幾準')) + (E.canHome(s) ? callList() + `<p class="soft" style="font-size:14px">${L('A low number helps too: do the opposite of what they say.', '數字低都有用：同佢講嘅相反咁買。')}</p>` : `<p>${LOCK} ${L(`They only give you their number once you are "${tr(C.desk.ranks[E.T.homeRank])}" at the bank. Until then, find them there.`, `喺銀行升到「${tr(C.desk.ranks[E.T.homeRank])}」，佢哋先會畀電話你。之前就要去銀行搵佢哋。`)}</p>`);
+  const callSheet = () => head(L('Calls', '打電話'), L('Everybody you can phone', '你打得通嘅人')) + `<h3>${L('Colleagues: how right are they today?', '同事：今日邊個準？')}</h3>` + (E.canHome(s) ? callList() + `<p class="soft" style="font-size:14px">${L('A low number helps too: do the opposite of what they say.', '數字低都有用：同佢講嘅相反咁買。')}</p>` : `<p>${LOCK} ${L(`They only give you their number once you are "${tr(C.desk.ranks[E.T.homeRank])}" at the bank. Until then, find them there.`, `喺銀行升到「${tr(C.desk.ranks[E.T.homeRank])}」，佢哋先會畀電話你。之前就要去銀行搵佢哋。`)}</p>`) + `<h3>${L('Professionals: they work for a fee', '專業人士：俾錢就幫你做嘢')}</h3>` + (E.phoneOn(s) ? pros() : `<p>${LOCK} ${L(`Reach "${tr(C.desk.ranks[E.T.ownRoom])}" at the bank to get their numbers: an assistant, a detective, an accountant and a lawyer.`, `喺銀行升到「${tr(C.desk.ranks[E.T.ownRoom])}」就有佢哋電話：助手、私家偵探、會計師、律師。`)}</p>`);
   const richSheet = () => head(L('Rich list', '富豪榜')) + `<div class="richapp">${$('board').innerHTML.replace(/<h2>.*?<\/h2>/, '') || `<p>${L('No connection.', '連唔到線。')}</p>`}</div>`;
 
   /* ---------- sheets ---------- */
@@ -930,6 +931,7 @@
   function gutLine(t, pro) { // the number is only the gut. What the chart adds is said in words, and only next to the lines
     const odds = E.instinct(s, t); if (odds === null) return rateLine(t);
     if (s.today.sense && s.today.sense.t === t && (odds === 0 || odds === 100)) return `<p class="gut sixth"><b>${odds ? L(`Sixth sense: ${t} goes up tomorrow, 100% sure`, `第六感：${t} 聽日一定升，100% 準`) : L(`Sixth sense: ${t} goes down tomorrow, 100% sure`, `第六感：${t} 聽日一定跌，100% 準`)}</b><small>${L('Sure about the way, not about how far.', '方向一定啱，但係升跌幾多就唔知。')}</small></p>`;
+    if (E.aideOn(s)) return `<p class="gut"><b>${L(`Your assistant: ${odds}% chance to rise tomorrow`, `助手計過：${odds}% 機會聽日升`)}</b><small>${L('All news and charts are in this number.', '已經計埋晒所有新聞同圖表。')}</small></p>`;
     const way = pro ? E.sway(s, t) : 0, more = E.known(s, t) || (s.today.wire && s.today.wire.t === t && s.today.wire.read) ? L('The news is already in this number.', '已經計埋今日嘅消息。') : !pro ? L('This is only your gut. The chart is not in it.', '呢個淨係你嘅直覺，未計圖表。') : way > 0 ? L('This is only your gut. The chart looks strong, so the real chance is higher.', '呢個淨係你嘅直覺。圖表偏強，即係真正機會仲高啲。') : way < 0 ? L('This is only your gut. The chart looks weak, so the real chance is lower.', '呢個淨係你嘅直覺。圖表偏弱，即係真正機會冇咁高。') : L('This is only your gut. The chart gives no clear answer.', '呢個淨係你嘅直覺。圖表就睇唔出。');
     return `<p class="gut"><b>${L(`Your gut: ${odds}% chance to rise tomorrow`, `你直覺：${odds}% 機會聽日升`)}</b><small>${more}</small></p>`;
   }
@@ -1657,12 +1659,22 @@
     step();
   }
   // The phone in your own room at the bank. The detective from the first private office on, the accountant only on the chairman's phone.
-  function officeCall() {
-    const D = E.T.sleuth, X = E.T.dodge, wait = (s.sleuth || 0) - s.day, fee = E.sleuthFee(s), due = E.taxBill(s), top = s.desk.rank === E.topRank, pc = v => Math.round(v * 100) + '%', eye = s.today.eye;
-    const sleuth = `<div class="caller"><b>${L('The detective', '私家偵探')}</b><p>${L(`"Pick a company. I look through its bins and tell you where the price goes tonight." Right ${pc(D.right)} of the time.`, `「揀間公司，我去翻佢啲垃圾桶，話你知今晚升定跌。」${pc(D.right)} 準。`)}</p>${eye ? `<p class="num"><b class="${eye.up ? 'up' : 'down'}">${eye.up ? L(`▲ ${eye.t} should rise tonight`, `▲ ${eye.t} 今晚睇升`) : L(`▼ ${eye.t} should fall tonight`, `▼ ${eye.t} 今晚睇跌`)}</b></p>` : ''}${wait > 0 ? `<p class="soft num">${L(`Next job on day ${s.sleuth}.`, `第 ${s.sleuth} 日先再接到單。`)}</p>` : `<p class="num">${L(`Fee ${usd(fee)}, one job every ${D.rest} days.`, `收費 ${usd(fee)}，每 ${D.rest} 日接一單。`)}</p><div class="three">${E.COMPANIES.map(t => `<button type="button" class="btn line2" data-act="sleuth" data-t="${t}" ${s.cash < fee ? 'disabled' : ''}>${t}</button>`).join('')}</div>${s.cash < fee ? `<p class="down">${tr('Not enough cash.')}</p>` : ''}`}</div>`;
-    const books = !top ? '' : `<div class="caller"><b>${L('A man called "Nobody"', '一個叫「冇人」嘅人')}</b><p>${L(`"Your money was never here. I was never here." Your next wealth tax is cut by ${pc(X.cut)}. But ${pc(X.caught)} of the time you get caught: then you pay all of it and ${pc(X.fine)} more.`, `「你啲錢從來冇喺度，我都係。」下張富豪稅減 ${pc(X.cut)}。但係有 ${pc(X.caught)} 機會俾人捉到，到時要交足，仲要罰多 ${pc(X.fine)}。`)}</p>${s.tax.dodge ? `<p><b>${L('He is working on it. Wait for the bill.', '佢做緊嘢，等張稅單到就知。')}</b></p>` : !due ? `<p class="soft">${L('You have no wealth tax to pay now.', '你而家冇富豪稅要交。')}</p>` : `<p class="num">${L(`Next bill about ${usd(due)}. Fee ${usd(E.dodgeFee(s))}, paid now.`, `下張單大約 ${usd(due)}。收費 ${usd(E.dodgeFee(s))}，而家俾。`)}</p><button type="button" class="btn line2" data-act="dodge" ${s.cash < E.dodgeFee(s) ? 'disabled' : ''}>${L('Let him try', '搏一搏')}</button>`}</div>`;
-    return `<h2>${top ? L("The chairman's phone", '主席嘅電話') : L('Your office phone', '你間房嘅電話')}</h2>${sleuth}${books}<button type="button" class="btn" data-act="close-pop">${L('Hang up', '收線')}</button>`;
+  // The second group on the phone: people you pay. The same cards at the office phone and in the phone's Calls app.
+  function pros() {
+    const T = E.T, D = T.sleuth, X = T.dodge, wait = (s.sleuth || 0) - s.day, fee = E.sleuthFee(s), due = E.taxBill(s), top = s.desk.rank === E.topRank, pc = v => +(v * 100).toFixed(1) + '%', eye = s.today.eye;
+    const card = (icon, name, job, body, off) => `<div class="caller${off ? ' off' : ''}"><i aria-hidden="true">${icon}</i><b>${name}</b><p>${job}</p>${body}</div>`, wallet = f => s.cash < f ? `<p class="down">${tr('Not enough cash.')}</p>` : '', state = t => `<p class="num soft">${t}</p>`, done = t => `<p class="num"><b class="up">✓ ${t}</b></p>`;
+    const go = (act, f, word) => `<button type="button" class="btn line2" data-act="${act}" ${s.cash < f ? 'disabled' : ''}>${word}<small class="num">${usd(f)}</small></button>${wallet(f)}`;
+    const taxed = s.tax.book ? L('The accountant is on this bill.', '今期張稅單，會計師做緊。') : s.tax.dodge ? L('"Nobody" is on this bill.', '今期張稅單，「冇人」做緊。') : '';
+    return card('📰', L('Assistant', '助手'), L(`Reads all the news and charts for you. For ${T.aide.days} days the chances you see have everything in them.`, `幫你睇晒新聞同圖表。${T.aide.days} 日內，你見到嘅機率會計埋晒所有消息，準好多。`), E.aideOn(s) ? done(L(`At work until day ${s.aide}`, `做緊嘢，做到第 ${s.aide} 日`)) : go('hire-aide', E.aideFee(s), L('Hire', '請佢')))
+      + card('🔍', L('The detective', '私家偵探'), L(`"Pick a company. I look through its bins and tell you where the price goes tonight." Right ${pc(D.right)} of the time.`, `「揀間公司，我去翻佢啲垃圾桶，話你知今晚升定跌。」${pc(D.right)} 準。`), `${eye ? `<p class="num"><b class="${eye.up ? 'up' : 'down'}">${eye.up ? L(`▲ ${eye.t} should rise tonight`, `▲ ${eye.t} 今晚睇升`) : L(`▼ ${eye.t} should fall tonight`, `▼ ${eye.t} 今晚睇跌`)}</b></p>` : ''}${wait > 0 ? state(L(`Next job on day ${s.sleuth}.`, `第 ${s.sleuth} 日先再接到單。`)) : `<p class="num">${L(`Fee ${usd(fee)}, one job every ${D.rest} days.`, `收費 ${usd(fee)}，每 ${D.rest} 日接一單。`)}</p><div class="three">${E.COMPANIES.map(t => `<button type="button" class="btn line2" data-act="sleuth" data-t="${t}" ${s.cash < fee ? 'disabled' : ''}>${t}</button>`).join('')}</div>${wallet(fee)}`}`)
+      + card('🧮', L('Accountant', '會計師'), L(`Does your tax the legal way. The next wealth tax bill is ${pc(T.book.cut)} lower, for sure.`, `合法幫你執盤數。下張富豪稅一定平 ${pc(T.book.cut)}，唔會俾人捉。`), taxed ? s.tax.book ? done(taxed) : state(taxed) : !due ? state(L('You have no wealth tax to pay now.', '你而家冇富豪稅要交。')) : `<p class="num">${L(`You save about ${usd(due * T.book.cut - E.bookFee(s))} after the fee.`, `扣咗佢收費，大約慳 ${usd(due * T.book.cut - E.bookFee(s))}。`)}</p>${go('hire-books', E.bookFee(s), L('Hire', '請佢'))}`)
+      + card('⚖️', L('Lawyer', '律師'), L(`Ends a suspension at once, lifts your credit rating, and nobody from the bank asks questions for ${T.law.rest} days.`, `停職即刻復工，信貸評級升返啲，${T.law.rest} 日內銀行唔會查你。`), s.day < (s.law || 0) ? done(L(`You are covered until day ${s.law}`, `幫緊你，到第 ${s.law} 日`)) : E.needLaw(s) ? go('hire-law', E.lawFee(s), L('Hire', '請佢')) : state(L(`Your rating is ${E.grade(s)}. You do not need one now.`, `你評級係 ${E.grade(s)}，而家唔使搵佢。`)))
+      + card(top ? '🕶️' : LOCK, L('A man called "Nobody"', '一個叫「冇人」嘅人'), !top ? L(`He only talks to a "${tr(C.desk.ranks[E.topRank])}".`, `佢淨係同「${tr(C.desk.ranks[E.topRank])}」傾。`) : L(`"Your money was never here. I was never here." Your next wealth tax is cut by ${pc(X.cut)}. But ${pc(X.caught)} of the time you get caught: then you pay all of it and ${pc(X.fine)} more.`, `「你啲錢從來冇喺度，我都係。」下張富豪稅減 ${pc(X.cut)}。但係有 ${pc(X.caught)} 機會俾人捉到，到時要交足，仲要罰多 ${pc(X.fine)}。`),
+        !top ? '' : s.tax.dodge ? `<p><b>${L('He is working on it. Wait for the bill.', '佢做緊嘢，等張稅單到就知。')}</b></p>` : taxed ? state(taxed) : !due ? state(L('You have no wealth tax to pay now.', '你而家冇富豪稅要交。')) : `<p class="num">${L(`Next bill about ${usd(due)}.`, `下張單大約 ${usd(due)}。`)}</p>${go('dodge', E.dodgeFee(s), L('Let him try', '搏一搏'))}`, !top);
   }
+  const officeCall = () => `<h2>${s.desk.rank === E.topRank ? L("The chairman's phone", '主席嘅電話') : L('Your office phone', '你間房嘅電話')}</h2>${pros()}<button type="button" class="btn" data-act="close-pop">${L('Hang up', '收線')}</button>`;
+  // After a call: draw the card again, wherever it was opened
+  const called = r => { if (!r.ok) return toast(tr(r.msg)); save(); draw(); if (pop.open && pop.querySelector('.caller')) { const y = pop.scrollTop; pop.innerHTML = officeCall(); pop.scrollTop = y; } };
   const taxPaper = () => `<div class="contract"><p class="bank">${L('TAX OFFICE', '稅務局')}</p><h2>${L('Wealth tax', '富豪稅')}</h2><p class="sum num">${L('Next bill: ', '下張單：')}${usd(E.taxBill(s))}<br><small>${L('Taken ', '')}${taxWhen()}${L('. It changes with your money.', '。會跟你身家升跌。')}</small></p>${taxTable()}
     <ol><li>${L('Every 7 days, once you have more than $1,000,000.', '身家過 $1,000,000 就要交，每 7 日一次。')}</li><li>${L('The homes you own do not count.', '你買咗嘅樓唔計。')}</li><li>${L('Cash goes first. Not enough? Your portfolio, index bet and stocks are sold for you.', '先扣現金。唔夠就會自動賣你嘅投資組合、大市指數同股票。')}</li></ol><button class="btn" data-act="close-pop">${L('Close', '關閉')}</button></div>`;
   const powerCard = () => `${brandBar('GLM')}<h2>${L('Electricity', '電費')}</h2><p class="num">${s.power.in === 1 ? L('Your contract ends tonight. A new one comes in the morning.', '份合約今晚到期，聽朝會出新合約。') : L(`Your contract ends in ${s.power.in} nights.`, `份合約仲有 ${s.power.in} 晚到期。`)} ${L('This is what a new one would cost today:', '如果而家續約，係呢個價：')}</p>${powerTable()}<button class="btn" data-act="close-pop">${L('Close', '關閉')}</button>`;
@@ -1789,7 +1801,7 @@
     else if (r.ride && r.ride.taken) h += `<p class="step down"><b>${L(`The bank took: ${r.ride.taken.map(k => tr(E.rideOf(k).name)).join(', ')}.`, `銀行收走咗：${r.ride.taken.map(k => tr(E.rideOf(k).name)).join('、')}。`)}</b> ${r.ride.due ? L(`It sold for half. You paid ${usd(r.ride.due)} of the rest.`, `架車得半價賣出，你再補咗 ${usd(r.ride.due)}。`) : ''}</p>`;
     else if (r.ride && r.ride.warn) h += `<p class="step down"><b>${L(`Pay ${usd(r.ride.due)} for your vehicles. In ${r.ride.warn} days the bank takes the one you owe money on.`, `快啲交返 ${usd(r.ride.due)} 車數。仲有 ${r.ride.warn} 日，銀行就會收走未供完嗰架。`)}</b></p>`;
     else if (r.ride) h += `<p class="step${r.ride.paid ? '' : ' down'}">${r.ride.paid ? L(`Vehicle bill paid: ${usd(r.ride.due)}.`, `交咗車數：${usd(r.ride.due)}。`) + (r.ride.cleared.length ? ` <b class="up">${L('One vehicle is fully paid off.', '有架車供完喇。')}</b>` : '') : r.ride.off ? `<b>${L('Not enough cash for your vehicles.', '現金唔夠交車數。')}</b> ${L(`Your vehicles stay parked until you pay ${usd(r.ride.due)}.`, `交返 ${usd(r.ride.due)} 之前，啲車要泊低唔揸得。`)}${r.ride.lent ? L(' After 7 days the bank takes the one you owe money on.', '7 日唔交，銀行就收走未供完嗰架。') : ''}` : L(`Vehicle bill tonight: ${usd(r.ride.due)}. You do not have enough cash yet.`, `今晚要交車數 ${usd(r.ride.due)}，你現金未夠。`)}</p>`;
-    if (r.tax) h += r.tax.paid ? `<p class="step down"><b>${L(`Wealth tax paid: ${usd(r.tax.due)}.`, `交咗富豪稅：${usd(r.tax.due)}。`)}</b>${r.tax.trick === 'ok' ? L(` "Nobody" saved you ${usd(r.tax.full - r.tax.due)}.`, `「冇人」幫你慳咗 ${usd(r.tax.full - r.tax.due)}。`) : r.tax.trick ? L(' You were caught. The fine is in this bill.', '你俾人捉到，罰款已經計埋入去。') : ''}${soldLine(r.tax.sold)}</p>`
+    if (r.tax) h += r.tax.paid ? `<p class="step down"><b>${L(`Wealth tax paid: ${usd(r.tax.due)}.`, `交咗富豪稅：${usd(r.tax.due)}。`)}</b>${r.tax.trick === 'book' ? L(` Your accountant saved you ${usd(r.tax.full - r.tax.due)}.`, `會計師幫你慳咗 ${usd(r.tax.full - r.tax.due)}。`) : r.tax.trick === 'ok' ? L(` "Nobody" saved you ${usd(r.tax.full - r.tax.due)}.`, `「冇人」幫你慳咗 ${usd(r.tax.full - r.tax.due)}。`) : r.tax.trick ? L(' You were caught. The fine is in this bill.', '你俾人捉到，罰款已經計埋入去。') : ''}${soldLine(r.tax.sold)}</p>`
       : r.tax.first ? `<p class="step down"><b>${L('You are rich now, so you pay wealth tax.', '你而家係有錢人，要交富豪稅。')}</b> ${L(`First bill ${taxWhen()}: about ${usd(r.tax.due)}. See "Wealth tax" on your computer.`, `第一張單${taxWhen()}，大約 ${usd(r.tax.due)}。電腦入面有「富豪稅」可以睇。`)}</p>`
       : `<p class="step down"><b>${L(`Wealth tax tonight: about ${usd(r.tax.due)}.`, `今晚收富豪稅，大約 ${usd(r.tax.due)}。`)}</b> ${L('Keep that much in cash, or your things are sold for you.', '記得留夠現金，唔係就會自動賣你啲嘢。')}</p>`;
     h += `<button class="btn" data-act="close-pop">${r.over ? L('See the damage', '睇下有幾傷') : L('Day ' + (r.day + 1), '第 ' + (r.day + 1) + ' 日')}</button>`;
@@ -1868,6 +1880,7 @@
     if (pop.open) pop.close();
     if (sheet.open) sheet.close();
     go('home');
+    try { localStorage.removeItem(LOST); } catch (e) { /* nothing kept */ }
     const me = s.me, ach = s.ach; s = TEST ? testGame() : E.newGame(freshSeed()); if (me) s.me = me; if (ach) s.ach = ach; // the same person, a new run. Achievements stay
     save(); draw(); window.scrollTo(0, 0); intro(); if (!me) askMe(); askPower();
   }
@@ -1936,8 +1949,7 @@
     'next-sure': () => { pop.close(); goNext(true); },
     'sell-rent': () => { const r = E.sellForRent(s); pop.close(); if (!r.ok) return toast(r.msg); goNext(true); missionPops(r.missions); },
     'use-pc': () => Room.walk('pc', () => { if (!s.power.on) return acts['open-power'](); go('pc'); drawRoom(); }),
-    'sleuth': d => { const r = E.sleuth(s, d.t); if (!r.ok) return toast(tr(r.msg)); save(); draw(); pop.innerHTML = officeCall(); },
-    'dodge': () => { const r = E.dodge(s); if (!r.ok) return toast(tr(r.msg)); save(); draw(); pop.innerHTML = officeCall(); },
+    'sleuth': d => called(E.sleuth(s, d.t)), 'dodge': () => called(E.dodge(s)), 'hire-aide': () => called(E.aide(s)), 'hire-law': () => called(E.lawyer(s)), 'hire-books': () => called(E.books(s)),
     'open-tax': () => show({ html: taxPaper() }),
     'open-power': () => show({ html: s.power.on ? powerCard() : powerPaper() }),
     'sign-power': () => { const r = E.signPower(s); if (!r.ok) return toast(r.msg); stamp(L('GLIMMER LABS · GLM', '微光實驗室 · GLM'), L('POWER ON', '已通電')); after(r); },
@@ -2145,8 +2157,17 @@
   });
 
   /* ---------- start ---------- */
-  const raw = read();
+  const raw = read(), newRunYet = g => g.day === 1 && g.phase === 'play' && g.cash === E.T.startCash && !g.done.length;
   s = raw ? E.parse(raw) : null;
+  // A save this page cannot read is never thrown away. Often the page is an old copy the browser kept: get the new one, once.
+  if (raw && !s) {
+    try { localStorage.setItem(LOST, raw); localStorage.removeItem(KEY + '-account'); } catch (e) { /* full */ } // without the account note, a new run can never replace the online copy
+    let again = false; try { again = /^http/.test(location.protocol) && !sessionStorage.getItem('system-game-again'); sessionStorage.setItem('system-game-again', '1'); } catch (e) { again = false; }
+    if (again) { leaving = true; Promise.allSettled([...document.scripts].map(x => x.src).filter(Boolean).concat(location.href.split('#')[0]).map(u => fetch(u, { cache: 'reload' }))).then(() => location.reload()); return; }
+  } else if (raw && newRunYet(s)) { // readable again: put it back
+    let old = null; try { old = E.parse(localStorage.getItem(LOST) || ''); } catch (e) { /* none */ }
+    if (old) { s = old; try { localStorage.removeItem(LOST); localStorage.removeItem(KEY + '-account'); } catch (e) { /* later */ } save(); }
+  }
   if (s) medal(E.awards(s)); // what an old save already reached
   if (s) {
     if (view === 'pc' && !s.power.on) go('home');
@@ -2158,7 +2179,7 @@
   } else {
     if (TEST) { s = testGame(); save(); draw(); return toast(L('Test game: first day at the bank', '測試局：銀行第一日返工')); }
     s = E.newGame(freshSeed()); save(); draw(); intro(); askMe(); askPower();
-    if (raw) toast(L('Your save was damaged. New run started.', '你個存檔壞咗。已開新一局。'));
+    if (raw) toast(L('Your save could not be read. A copy is kept. New run started.', '讀唔到你個存檔，已經留低一份。暫時開新一局。'));
   }
   // Opened from a "move your progress" link
   const arrive = () => { if (!/^#s=./.test(location.hash)) return; const c = location.hash; history.replaceState(null, '', location.pathname + location.search); dropQueue(); if (pop.open) pop.close(); fromCode(c).then(askLoad); };
