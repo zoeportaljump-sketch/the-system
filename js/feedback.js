@@ -17,6 +17,7 @@
     empty: T('Write a few words first.', '寫返幾個字先。', '先寫幾個字。', '先写几个字。'), bad: T('This picture cannot be opened. Try a screenshot.', '呢張相開唔到，試下用 screenshot。', '這張圖打不開，試試用截圖。', '这张图打不开，试试用截图。'),
     many: T('That is a lot of feedback. Try again in an hour.', '太多喇，一個鐘後再試。', '太多了，一小時後再試。', '太多了，一小时后再试。'), fail: T('Not sent. Your words are still here, try again.', '送唔到。你寫嘅嘢仲喺度，再試一次。', '沒送出。你寫的還在，再試一次。', '没送出。你写的还在，再试一次。'),
     read: T('Read feedback', '睇大家嘅意見', '看大家的意見', '看大家的意见'), write: T('Write', '寫意見', '寫意見', '写意见'), none: T('Nothing yet.', '暫時冇。', '暫時沒有。', '暂时没有。'), wait: T('One moment', '等陣', '稍等', '稍等'), off: T('No connection. Try again later.', '連唔到線，遲啲再試。', '連不上，晚點再試。', '连不上，晚点再试。'),
+    tick: T('Ask Claude to do this', '叫 Claude 整呢個', '叫 Claude 做這個', '叫 Claude 做这个'), ticked: T('Ticked. Tap to undo', '已經剔咗，撳多次取消', '已勾選，再按取消', '已勾选，再按取消'), fixed: T('Done: ', '整好：', '完成：', '完成：'), skipped: T('Not done: ', '未整：', '未做：', '未做：'), again: T('Ask again', '再叫一次', '再叫一次', '再叫一次'),
     old: T('Has a picture. Open it in Supabase.', '有相，要去 Supabase 睇。', '有圖，要去 Supabase 看。', '有图，要去 Supabase 看。'), nobody: T('No name', '冇留名', '沒留名', '没留名'), day: n => T('Day ' + n, '第 ' + n + ' 日', '第 ' + n + ' 天', '第 ' + n + ' 天')
   };
   const css = `#fb { margin: auto; background: var(--card); color: var(--ink); max-height: 90dvh; overflow: auto; overscroll-behavior: contain; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); }
@@ -74,12 +75,21 @@
 
   /* The owner's side. The online table checks who asks, so this button alone opens nothing. */
   const owner = () => store.get('system-game-session') && typeof OnlineCloud === 'function' ? OnlineCloud(server, localStorage, '') : null;
+  function tickRow(f) { // stays away until account/feedback-2.sql ran
+    if (f.ticked === undefined) return null;
+    const note = el('p', { className: 'say' }), b = button('', ' line2 wide', async () => {
+      const on = f.done || !f.ticked; b.disabled = true; note.textContent = '';
+      try { await owner().admin('tick', { p_id: f.id, p_on: on }); f.ticked = on; f.done = false; f.note = ''; draw(); } catch (e) { note.textContent = W.off; }
+      b.disabled = false;
+    }), draw = () => { note.textContent = f.done ? (f.fixed ? W.fixed : W.skipped) + (f.note || '') : ''; b.textContent = f.done ? W.again : f.ticked ? '✓ ' + W.ticked : W.tick; b.setAttribute('aria-pressed', f.ticked && !f.done); };
+    draw(); return el('div', {}, note, b);
+  }
   async function readAll() {
     const list = el('div', {}, el('p', { textContent: W.wait })); box.replaceChildren(top(), button(W.write, ' line2 wide', open), list);
     try {
       const all = await owner().admin('feedback');
       list.replaceChildren(...(all.length ? all.map(f => { const i = f.info || {}, safe = typeof f.photo === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(f.photo);
-        return el('article', {}, el('b', { textContent: (W.kinds[f.kind] || f.kind) + ' · ' + (f.who || W.nobody) }), el('p', { textContent: f.body }), el('small', { textContent: [new Date(f.at).toLocaleString(), i.day ? W.day(i.day) : '', i.on, i.lang, i.screen].filter(Boolean).join(' · ') }), safe ? el('img', { src: f.photo, alt: W.pic }) : f.had ? el('p', { className: 'soft', textContent: W.old }) : null); }) : [el('p', { textContent: W.none })]));
+        return el('article', {}, el('b', { textContent: (W.kinds[f.kind] || f.kind) + ' · ' + (f.who || W.nobody) }), el('p', { textContent: f.body }), el('small', { textContent: [new Date(f.at).toLocaleString(), i.day ? W.day(i.day) : '', i.on, i.lang, i.screen].filter(Boolean).join(' · ') }), safe ? el('img', { src: f.photo, alt: W.pic }) : f.had ? el('p', { className: 'soft', textContent: W.old }) : null, tickRow(f)); }) : [el('p', { textContent: W.none })]));
     } catch (e) { list.replaceChildren(el('p', { textContent: W.off })); }
   }
   async function open() {

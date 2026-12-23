@@ -187,7 +187,7 @@ function OnlineCloud({ url, key }, store, home) {
     async share(page) { await (page ? rest('rpc/share_page', { method: 'POST', body: page }) : rest('rpc/hide_page', { method: 'POST', body: {} })); },
     async chat(fn, body) { return rest('rpc/chat_' + fn, { method: 'POST', body }); }, // friends and messages, see account/chat.sql
     async stock(fn, body) { return rest('rpc/stock_' + fn, { method: 'POST', body }); }, // shares of friends, see account/stock.sql
-    async admin(fn) { return rest('rpc/admin_' + fn, { method: 'POST', body: {} }); }, // the owner's page, see account/admin.sql
+    async admin(fn, body = {}) { return rest('rpc/admin_' + fn, { method: 'POST', body }); }, // the owner's page, see account/admin.sql
     async leave() { await rest('rpc/leave_board', { method: 'POST', body: {} }); },
     async remove() { await rest('rpc/delete_me', { method: 'POST', body: {} }); store.removeItem(SESSION); }
   };
