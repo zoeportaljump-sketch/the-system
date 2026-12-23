@@ -1237,7 +1237,7 @@
   const tradeSheet = t => () => {
     const h = head(`${t} ${price(s.price[t])}`, (t === 'THR' ? L(`Usually ${int(s.thr.usual)} viewers a post. New price ${days(s.thr.count)}.`, `平時一個帖有 ${int(s.thr.usual)} 人睇。${days(s.thr.count)}有新價。`) : tr(C.stocks[t].name) + L('. ', '。') + tr(C.stocks[t].kind) + L('.', '。')) + cashLine());
     const more = t === 'BRD' ? `<p class="supplier">${BRDLOGO}<span>${L('They run the cafe in town too. You can eat and work there', '街上間 BRD 茶餐廳都係佢開。可以去食飯同返工')}</span></p>` : t === 'GLM' ? `<button type="button" class="supplier" data-act="open-power">${GLMLOGO}<span>${s.power.on ? L('They power your home too. See your contract', '你屋企嘅電都係佢供應。睇合約') : L('They can power your home. See the contract', '佢可以供電俾你屋企。睇合約')}</span></button>` : '';
-    return h + chart(t) + gutLine(t) + ticket(t) + more;
+    return h + `<div class="ixg"><div class="ixbet">${ticket(t)}${more}</div><div class="ixsee">${chart(t)}${gutLine(t)}</div></div>`;
   };
 
   // What a level gives you. The first five are in content.js, the rest is worked out here.
