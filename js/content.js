@@ -725,15 +725,15 @@ const SG_CONTENT = {
     { id: 'eights', name: 'Lucky number', text: 'Your cash was all 8s.', hidden: true },
     { id: 'switch', name: 'Make up your mind', text: 'You switched light and dark mode 10 times.', hidden: true }
   ],
-  // Things to ride. price and fee in dollars, fee every 7 days. faster = times as fast as walking.
+  // Things to ride. price and fee in dollars, fee every 7 days. faster = times as fast as walking: a way that takes 10 seconds on foot takes 8 on the scooter, 1 in the gold car.
   rides: [
-    { id: 'zapp', kind: 'scooter', name: 'Zapp scooter', price: 800, fee: 20, faster: 2, text: 'By Zapp Scooters, the ZAP on your screen. The battery "gets warm".' },
-    { id: 'moped', kind: 'motor', name: 'Delivery moped', price: 4000, fee: 80, faster: 3, text: 'Still smells of somebody else\'s lunch.' },
-    { id: 'hatch', kind: 'car', name: 'Second-hand small car', price: 15000, fee: 300, faster: 4, text: 'One careful owner, then four others.' },
-    { id: 'bike', kind: 'motor', name: 'Street motorcycle', price: 40000, fee: 800, faster: 5, text: 'Loud enough to wake the landlord.' },
-    { id: 'sports', kind: 'car', name: 'Red sports car', price: 150000, fee: 7500, faster: 6, text: 'No roof, two seats, no room for shopping.' },
-    { id: 'racer', kind: 'motor', name: 'Racing motorcycle', price: 600000, fee: 12000, faster: 8, text: 'Built for a race track. You go to the cafe on it.' },
-    { id: 'hyper', kind: 'car', name: 'Gold hypercar', price: 5000000, fee: 100000, faster: 10, text: 'The bank was already close. Now it is closer.' }
+    { id: 'zapp', kind: 'scooter', name: 'Zapp scooter', price: 800, fee: 20, faster: 10 / 8, text: 'By Zapp Scooters, the ZAP on your screen. The battery "gets warm".' },
+    { id: 'moped', kind: 'motor', name: 'Delivery moped', price: 4000, fee: 80, faster: 10 / 6.5, text: 'Still smells of somebody else\'s lunch.' },
+    { id: 'hatch', kind: 'car', name: 'Second-hand small car', price: 15000, fee: 300, faster: 10 / 5, text: 'One careful owner, then four others.' },
+    { id: 'bike', kind: 'motor', name: 'Street motorcycle', price: 40000, fee: 800, faster: 10 / 4.5, text: 'Loud enough to wake the landlord.' },
+    { id: 'sports', kind: 'car', name: 'Red sports car', price: 150000, fee: 7500, faster: 10 / 3, text: 'No roof, two seats, no room for shopping.' },
+    { id: 'racer', kind: 'motor', name: 'Racing motorcycle', price: 600000, fee: 12000, faster: 10 / 2, text: 'Built for a race track. You go to the cafe on it.' },
+    { id: 'hyper', kind: 'car', name: 'Gold hypercar', price: 5000000, fee: 100000, faster: 10 / 1, text: 'The bank was already close. Now it is closer.' }
   ],
   // The bank desk. start in cents. right = how often that person's tip is true.
   desk: {
@@ -752,10 +752,12 @@ const SG_CONTENT = {
     ]
   },
   // Investment plans, open once the debt is cleared. p = chance to win. win and lose = share of the money.
+  // Each has its own use. Deposit: sure, and the only one you can break early. Bond: a bit more, with a small risk. Go-for-it: most, and it can hurt.
+  // The portfolio pays a little less on average, but it is never locked and has no limit. was = [win, lose] of plans signed before this.
   plans: [
-    { id: 'deposit', name: 'Fixed deposit', days: 7, p: 1, win: 0.2, lose: 0 },
-    { id: 'bond', name: 'Bond fund', days: 7, p: 0.8, win: 0.35, lose: -0.1 },
-    { id: 'gamble', name: 'Go-for-it fund', days: 7, p: 0.55, win: 1.5, lose: -0.4 }
+    { id: 'deposit', name: 'Fixed deposit', days: 7, p: 1, win: 0.1, lose: 0, was: [0.2, 0] },
+    { id: 'bond', name: 'Bond fund', days: 7, p: 0.8, win: 0.2, lose: -0.08, was: [0.35, -0.1] },
+    { id: 'gamble', name: 'Go-for-it fund', days: 7, p: 0.55, win: 0.9, lose: -0.4, was: [1.5, -0.4] }
   ],
   // Food. at = where you get it. price in dollars. fill = how much it fills you: 20 is one day. Dear meals show up as you get richer.
   food: [

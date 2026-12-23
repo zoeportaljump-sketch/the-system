@@ -45,7 +45,7 @@ const Town = (function () {
   }
   const route = (a, b) => a === b ? [] : car ? drive(a, b) : stroll(a, b);
   // Milliseconds for each step of the picture: on foot is slow on purpose, so a car is worth having
-  const DRIVE = 3, WALK = 18; let fast = WALK / DRIVE; // how many times as fast as walking the thing you ride is
+  const DRIVE = 5.4, WALK = 18; let fast = WALK / DRIVE; // how many times as fast as walking the thing you ride is
   const scene = Scene('town', PLACE, 'rent', () => scene.box().classList.contains('driving') ? WALK / fast : WALK, { route, cam: CAM });
   // Seconds from a home to a place, from the same roads and speeds as the real trip. The property site shows this.
   scene.trip = (home, to, own = 0) => { // own: the speed of your own ride
@@ -55,7 +55,7 @@ const Town = (function () {
   };
   scene.faster = WALK / DRIVE;
   const area = (x, y, w, d, h, low = 0) => { const l = at(x, y + d)[0], r = at(x + w, y)[0], t = at(x, y, h)[1], b = at(x + w, y + d, low)[1]; return [l, t, r - l, b - t]; };
-  const RECT = { peak: area(.7, .6, 4.4, 3.8, 52, 20), bank: area(19.2, 5, 3.4, 3, 50), cafe: area(13.3, 5.6, 2.6, 2.4, 34), sea: area(23, 5.3, 2.7, 2.6, 122, 20), walkup: area(4.6, 12.4, 2.5, 2.6, 38), rent: area(.9, 12.4, 2.6, 2.6, 48), agent: area(19.9, 12, 2.8, 2.6, 25) };
+  const RECT = { peak: area(.7, .6, 4.4, 3.8, 52, 20), bank: area(19.2, 5, 3.4, 3, 50), cafe: area(13.3, 5.6, 2.6, 2.4, 34), sea: area(23, 5.3, 2.7, 2.6, 122, 20), walkup: area(4.6, 12.4, 2.5, 2.6, 38), rent: area(.9, 12.4, 2.6, 2.6, 48), agent: area(19.9, 12, 2.8, 2.6, 25), exch: area(13.7, .8, 2.6, 2.6, 194, 40) };
   // Drawn over the legs of the driver. leg = the rider's own leg, left out in the shop pictures
   const wheel = (x, r, hub = '#c9ccd6') => `<circle cx="${x}" cy="${205 - r}" r="${r}" fill="#15161c"/><circle cx="${x}" cy="${205 - r}" r="${r * .42}" fill="${hub}"/>`;
   const under = rx => `<ellipse cx="0" cy="205" rx="${rx}" ry="8" fill="#120c1c" opacity=".35"/>`;
@@ -109,7 +109,13 @@ const Town = (function () {
     o += box(.8, .8, 35, 3.6, 2.8, 2, '#39404f') + box(1.7, .9, 37, 2.9, 1.9, 13, '#f4f5f7') + faceY(1.9, 2.8, 48, glassY(28, 9)) + `${faceY(3.5, 2.8, 50, '<rect width="21" height="13" fill="#a8703f"/><path d="M4 0v13M8 0v13M12 0v13M16 0v13" stroke="#8a5a30" stroke-width="1.200"/>')}` + faceX(4.6, 2.6, 48, glassY(30, 9)) + box(1.6, .8, 50, 3.1, 2.1, 2, '#39404f');
     o += flat(1.1, 4.2, 2.6, 1.6, night ? '#35b9dc' : '#5fd0e8', 'stroke="#fff" stroke-width="2.500"', 20) + box(4, 5.3, 20, .5, .7, 2, '#fff') + up(6.4, .35, 10, .8) + tree(5.6, 7.7, .7) + tree(2.5, 7.7, .7);
     // downtown and the cafe
-    o += tower(10.8, .6, 2.3, 2.4, 134, '#5b7fa8', 1) + box(11.5, 1.3, 134, .8, .8, 14, '#46658a') + tower(13.9, .8, 2.2, 2.2, 96, '#c98a6a', 2);
+    o += tower(10.8, .6, 2.3, 2.4, 134, '#5b7fa8', 1) + box(11.5, 1.3, 134, .8, .8, 14, '#46658a');
+    // the stock exchange, not open yet: the tallest and newest tower in town. Three glass steps, light lines up the sides, prices running around it
+    { const glass = (x, y, z, w, d, h, c) => { const W = w * 20, D = d * 20, bars = (n, k) => Array.from({ length: k - 1 }, (_, i) => `M${n * (i + 1) / k} 0v${h}`).join(''), rows = n => Array.from({ length: Math.floor(h / 9) }, (_, i) => `M0 ${i * 9 + 5}h${n}`).join('');
+        return box(x, y, z, w, d, h, c) + faceY(x, y + d, z + h, `<path d="${rows(W)}" stroke="#bff3ff" stroke-width="1.200" opacity=".35"/><path d="${bars(W, 4)}" stroke="#0d2b4a" stroke-width="1" opacity=".5"/><path d="M1.200 0v${h}M${W - 1.2} 0v${h}" stroke="#59f0ff" stroke-width="2"/><path d="M${W * .2} ${h}L${W * .75} 0h${W * .16}L${W * .36} ${h}z" fill="#fff" opacity=".16"/>`) + faceX(x + w, y + d, z + h, `<path d="${rows(D)}" stroke="#bff3ff" stroke-width="1.200" opacity=".22"/><path d="${bars(D, 4)}" stroke="#0d2b4a" stroke-width="1" opacity=".5"/><path d="M${D - 1.2} 0v${h}" stroke="#59f0ff" stroke-width="2"/>`); };
+      const ring = (x, y, z, w, d) => box(x - .08, y - .08, z, w + .16, d + .16, 9, '#10142a') + faceY(x, y + d + .08, z + 9, `<path d="M3 6l5-3 5 4 6-5 6 3 5-3 6 4 6-4" fill="none" stroke="#2fe08f" stroke-width="1.800"/>`) + faceX(x + w + .08, y + d, z + 9, '<path d="M3 3l6 3 6-2 6 3 6-4 6 3 6-2" fill="none" stroke="#ff6464" stroke-width="1.800"/>');
+      const [sx, sy] = at(15, 2.1, 196);
+      o += shadow(13.7, .8, 3, 3) + glass(13.7, .8, 0, 2.6, 2.6, 74, '#2f6fa8') + ring(13.7, .8, 74, 2.6, 2.6) + glass(13.95, 1.05, 83, 2.1, 2.1, 62, '#3a86c0') + ring(13.95, 1.05, 145, 2.1, 2.1) + glass(14.25, 1.35, 154, 1.5, 1.5, 40, '#58a9dc') + `<path d="M${sx} ${sy}v-30" stroke="#dff6ff" stroke-width="2.600"/><circle class="blink" cx="${sx}" cy="${sy - 31}" r="3.500" fill="#ff5a5a"/>`; }
     // Glimmer Labs: a white lab with a light under its glass dome
     const sign = (x, y, z, w, col, ink, text) => faceY(x, y, z, `<rect width="${w}" height="13" fill="${col}"/><text x="${w / 2}" y="10.500" font-family="system-ui, sans-serif" font-weight="800" font-size="11" text-anchor="middle" fill="${ink}">${text}</text>`);
     const [lx, ly] = at(11.15, 6.2, 44); o += shadow(10.3, 4.9, 2.2, 3) + box(10.2, 4.8, 0, 1.9, 2.9, 36, '#eef3fb') + box(10.1, 4.7, 36, 2.1, 3.1, 4, '#6a5bd0') + sign(10.25, 7.7, 34, 36, '#2a2360', '#b9f3ff', 'GLM') + faceY(10.2, 7.7, 18, '<rect x="4" width="8" height="8" fill="#8fe6ff"/><rect x="26" width="8" height="8" fill="#8fe6ff"/><rect x="15" y="1" width="9" height="17" fill="#2a2360"/>') + faceX(12.1, 7.7, 30, '<rect x="5" y="2" width="46" height="9" fill="#8fe6ff"/><rect x="5" y="16" width="46" height="5" fill="#8fe6ff" opacity=".6"/>') + `<ellipse class="glow" cx="${lx}" cy="${ly - 10}" rx="34" ry="28" fill="url(#t-lab)"/><path d="M${lx - 17} ${ly}a17 19 0 0 1 34 0q-17 9-34 0z" fill="#b9f3ff" opacity=".85" stroke="#fff" stroke-width="1.500"/><circle class="blink" cx="${lx}" cy="${ly - 5}" r="5" fill="#fff6b8"/>`;
@@ -139,8 +145,8 @@ const Town = (function () {
     o += shadow(19.9, 12, 3.2, 3) + box(19.9, 12, 0, 2.8, 2.6, 21, '#4b86c9') + box(19.8, 11.9, 21, 3, 2.8, 4, '#f6efdc') + faceY(19.9, 14.6, 21, '<rect x="5" y="5" width="28" height="12" fill="#e7f3ff"/><path d="M8 8h5v6H8zM17 8h5v6h-5zM26 8h5v6h-5z" fill="#ffc93b"/><rect x="40" y="4" width="10" height="17" fill="#22314f"/>') + faceX(22.7, 14.6, 21, '<rect x="6" y="5" width="38" height="12" fill="#cfe2f5"/>');
     const [hx, hy] = at(21.3, 13.3, 25);
     o += `<g transform="translate(${hx} ${hy})"><path d="M-11-9L0-19 11-9v11h-22z" fill="#ffc93b"/><path d="M-3-7h6v9h-6z" fill="#8a5a00"/></g>`;
-    o += shadow(23.5, 12, 2.4, 2.9) + box(23.5, 12, 0, 2.1, 2.5, 26, '#f0c27c') + box(23.4, 11.9, 26, 2.3, 2.7, 4, '#9c5a2c') + sign(23.55, 14.5, 25, 40, '#9c5a2c', '#fff3d6', 'BRD') + faceY(23.5, 14.5, 11, '<rect x="3" y="-1" width="21" height="9" fill="#fff3d6"/><ellipse cx="9" cy="5" rx="4.500" ry="2.600" fill="#c97b3a"/><ellipse cx="18" cy="5" rx="4.500" ry="2.600" fill="#c97b3a"/><rect x="29" y="-3" width="9" height="14" fill="#5a3420"/>') + faceX(25.6, 14.5, 20, '<rect x="6" y="1" width="38" height="11" fill="#fff3d6"/><path d="M10 10q0-7 6-7t6 7zM27 10q0-7 6-7t6 7z" fill="#c97b3a"/>');
-    { const [X, Y] = at(24.5, 13.2, 30); o += `<g transform="translate(${X} ${Y})"><path d="M-17 0q-4-9 5-13 12-6 24 0 9 4 5 13-17 7-34 0z" fill="#d98a42" stroke="#9c5a2c" stroke-width="1.500"/><path d="M-9-10l5 7M-1-13l5 8M8-11l4 7" stroke="#ffe3b0" stroke-width="2.800" stroke-linecap="round"/></g><path class="steam" d="M${X} ${Y - 18}q-5-6 0-11t0-11" fill="none" stroke="#fff" stroke-width="2.500" opacity=".7"/>`; }
+    // an empty lot beside the property shop, for later
+    o += flat(23.3, 11.9, 2.4, 2.7, '#cdbf9f', 'stroke="#f6efdc" stroke-width="2"') + flat(23.8, 12.4, 1.4, 1.6, '#7dbb74') + tree(24.5, 13.3, .75);
     // pier and ferry
     o += box(8.1, 16, -10, 1.6, 2.8, 8, '#9c7350') + `<g class="ferry">${box(10.5, 17.2, -8, 3, 1.1, 9, '#2f8a63') + box(10.9, 17.35, 1, 2.1, .8, 8, '#f6efdc') + box(11.6, 17.5, 9, .4, .4, 8, '#c8303f')}</g>`;
     if (night) { // darken everything, then light the lamps and the shop fronts
@@ -170,15 +176,15 @@ const Town = (function () {
 const Bank = (function () {
   const I = Iso(318, 112, 22), { at, poly, box, flat, shadow, faceY, faceX, shade } = I, folk = World.folk(I), H = 100;
   const CAM = { w: 812, h: 530, vw: 400, vh: 350 };
-  const NODE = { door: [1.3, 10.9], a: [4.2, 5], b: [6.3, 3.8], gate: [8.2, 10.2], d: [11.9, 11], r: [11.7, 3.6], c: [18, 4], 'r-door': [11.7, 7], 'c-door': [18, 7], t1: [13.4, 12.8], t2: [19.5, 7.7], o: [18.3, 12.5], 'o-door': [18.1, 10.4] };
+  const NODE = { door: [1.3, 10.9], a: [4.2, 5], b: [6.3, 3.8], gate: [8.2, 10.2], d: [11.9, 11], r: [11.7, 3.6], c: [18, 4], 'r-door': [11.7, 7], 'c-door': [18, 7], t1: [13.4, 12.8], t2: [19.5, 7.7], p: [18.1, 13], o: [18.3, 12.5], 'o-door': [18.1, 10.4] };
   // Six places where the printer guy and the nephew may stand: [where they are, where you stop]
   const HIDE = [[[11.6, 12.5], [13.4, 12.8]], [[20.7, 7.3], [19.5, 7.7]], [[8, 11.7], [6.9, 11.5]], [[1.3, 8.7], [2.6, 8.9]], [[9.7, 6.8], [10.4, 7.8]], [[16, 10.7], [14.8, 10.6]]];
-  /* Where you sit, by rank: the small table by the copier, the back row, the front row, your own office, the research room,
-     a side table in the chairman's room, and at last the chairman's own desk. Then the chairman gets the small table. */
-  const SEATS = [[[11.9, 11], [10, 8.4, 3.6, 3, 50]], [[15.4, 13.3], [14.2, 11, 2.8, 2.2, 50]], [[20.7, 10.3], [19.4, 8, 2.6, 2.2, 50]], [[18.3, 12.5], [17.6, 11.4, 3.8, 2.2, 58]], [[10.2, 5.4], [9, 3.2, 2.6, 2.2, 50]], [[16.4, 5.3], [15.1, 2.9, 2.6, 2.2, 50]], [[19, 3.5], [16.2, .4, 5, 4, 60]]];
+  /* Where you sit, by rank: the small table by the copier, the back row, the front row, the research room for two, your own office (for two ranks),
+     and at last the chairman's own desk. Then the chairman gets the small table. */
+  const SEATS = [[[11.9, 11], [10, 8.4, 3.6, 3, 50]], [[15.4, 13.3], [14.2, 11, 2.8, 2.2, 50]], [[20.7, 10.3], [19.4, 8, 2.6, 2.2, 50]], [[10.2, 5.4], [9, 3.2, 2.6, 2.2, 50]], [[18.3, 12.5], [17.6, 11.4, 3.8, 2.2, 58]], [[18.3, 12.5], [17.6, 11.4, 3.8, 2.2, 58]], [[19, 3.5], [16.2, .4, 5, 4, 60]]];
   const PLACE = Object.fromEntries(Object.entries(NODE).map(([k, [x, y]]) => [k, at(x, y)]));
   // Everything you cannot walk through: [x, y, width, depth]. Walls first, then the furniture.
-  const SOLID = [[8.95, 0, .1, 9.4], [8.95, 11, .1, 3], [9, 5.95, 2, .1], [12.4, 5.95, 4.9, .1], [18.7, 5.95, 3.3, .1], [14.95, 0, .1, 6], [1.9, 2.5, 1.2, 5], [4.9, 1.2, 2.9, 1.4], [4.6, 12.5, 2.4, 1.1], [12.8, 2, 1.7, 2.2], [17.7, 1.4, 2.8, 1.3], [20.9, 3.4, .9, 2], [9.5, 12.2, 1.8, 1.1], ...[[10.8, 9.4], [14.4, 8.8], [17.2, 8.8], [19.8, 8.8], [14.4, 11.8]].map(([x, y]) => [x - .05, y - .6, 2.2, 1.7]), [16.75, 10.9, .1, 3.1], [16.8, 10.85, .7, .1], [18.8, 10.85, 3.2, .1], [19, 11.7, 2.4, 1.3], [9.2, 3.5, 2, 1.4], [15.3, 3.2, 2.1, 1.4]]; // the private office, then the desks in the research room and in the chairman's room
+  const SOLID = [[8.95, 0, .1, 9.4], [8.95, 11, .1, 3], [9, 5.95, 2, .1], [12.4, 5.95, 4.9, .1], [18.7, 5.95, 3.3, .1], [14.95, 0, .1, 6], [1.9, 2.5, 1.2, 5], [4.9, 1.2, 2.9, 1.4], [4.6, 12.5, 2.4, 1.1], [12.8, 2, 1.7, 2.2], [17.7, 1.4, 2.8, 1.3], [20.9, 3.4, .9, 2], [9.5, 12.2, 1.8, 1.1], ...[[10.8, 9.4], [14.4, 8.8], [17.2, 8.8], [19.8, 8.8], [14.4, 11.8]].map(([x, y]) => [x - .05, y - .6, 2.2, 1.7]), [16.75, 10.9, .1, 3.1], [16.8, 10.85, .7, .1], [18.8, 10.85, 3.2, .1], [19, 11.7, 2.4, 1.3], [9.2, 3.5, 2, 1.4], [15.4, 3.6, 1, 1], [16.95, 12.75, .8, .9]]; // the private office, then the desks in the research room and in the chairman's room
   // Does the straight line from p to q touch a block?
   const hits = (p, q, [x, y, w, d], m) => { let a = 0, b = 1; for (const [s, e, lo, hi] of [[p[0], q[0], x - m, x + w + m], [p[1], q[1], y - m, y + d + m]]) { const v = e - s; if (Math.abs(v) < 1e-9) { if (s <= lo || s >= hi) return false; } else { const t = [(lo - s) / v, (hi - s) / v].sort((i, j) => i - j); a = Math.max(a, t[0]); b = Math.min(b, t[1]); if (a >= b) return false; } } return true; };
   const free = (p, q) => !SOLID.some(k => hits(p, q, k, .15));
@@ -192,7 +198,7 @@ const Bank = (function () {
   };
   const scene = Scene('shop', PLACE, 'door', 6, { route, cam: CAM });
   const area = (x, y, w, d, h) => { const l = at(x, y + d)[0], r = at(x + w, y)[0], t = at(x, y, h)[1], b = at(x + w, y + d)[1]; return [l, t, r - l, b - t]; };
-  const RECT = { door: area(0, 9.6, 1.6, 2.6, 70), a: area(1, 2.4, 2.4, 5, 50), b: area(4.8, .8, 2.8, 2.4, 70), d: area(10, 8.4, 3.6, 3, 50), r: area(9.6, .4, 4.6, 3.8, 60), c: area(16.2, .4, 5, 4, 60), o: area(17.6, 11.4, 3.8, 2.2, 58) };
+  const RECT = { door: area(0, 9.6, 1.6, 2.6, 70), a: area(1, 2.4, 2.4, 5, 50), b: area(4.8, .8, 2.8, 2.4, 70), d: area(10, 8.4, 3.6, 3, 50), r: area(9.6, .4, 4.6, 3.8, 60), c: area(16.2, .4, 5, 4, 60), o: area(17.6, 11.4, 3.8, 2.2, 58), p: area(16.9, 12.6, 1.1, 1.1, 44) };
   const tie = c => `<path d="M-3 150h6l-1 16-2 3-2-3z" fill="${c}"/>`;
   const plant = (x, y) => { const [X, Y] = at(x, y); return shadow(x - .3, y - .3, .9, .9) + `<g transform="translate(${X} ${Y})"><path d="M-8-12h16l-2 14q-6 3-12 0z" fill="#e8dcc6"/><path d="M0-12q-18-6-16-24 12 4 16 20-2-22 6-32 8 14-3 32 5-13 16-14 0 14-19 18z" fill="#3d9a68"/><path d="M0-12q-2-22 6-36 8 14-3 32z" fill="#58b983"/></g>`; };
   // Everything a room of this size covers on the screen, so a dark sheet can hide it
@@ -203,9 +209,18 @@ const Bank = (function () {
   const TIE = { 1: tie('#33446b'), 2: World.TIPSTER[2][2] + '<path d="M12 168h9l-1.500 12h-6z" fill="#fff"/>' };
   const bigDesk = () => shadow(17.8, 1.5, 3, 1.4) + box(17.8, 1.5, 0, 2.6, 1.1, 23, '#3e2219') + box(17.7, 1.4, 23, 2.8, 1.3, 4, '#c9a24a'), goldDesk = () => shadow(19.1, 11.8, 2.4, 1.3) + box(19.1, 11.8, 0, 2.2, 1.1, 24, '#3e2219') + box(19, 11.7, 24, 2.4, 1.3, 3, '#c9a24a') + [0, .72, 1.44].map((a, i) => [27, 43].map(z => box(19.15 + a, 11.95, z, .66, .1, 15, '#151b2c') + faceY(19.2 + a, 12.05, z + 14, `<rect width="12" height="12" fill="#0d1f19"/><path class="blink" style="animation-delay:-${i + z / 20}s" d="M1 9l3-${3 + i} 3 2 4-5" fill="none" stroke="#5cf0a6" stroke-width="1.600"/>`)).join('')).join('');
   // The chair behind each desk, and the desk itself, in the order of SEATS
-  const CHAIRS = [[[11.6, 9.2], () => smallDesk(10.8, 9.6)], [[15.4, 11.45], () => screens(14.4, 11.8)], [[20.8, 8.45], () => screens(19.8, 8.8)], [[20.2, 11.4], goldDesk], [[10.3, 3.5], () => screens(9.3, 3.9)], [[16.4, 3.4], () => screens(15.4, 3.8)], [[19.1, 1], bigDesk]];
+  const CHAIRS = [[[11.6, 9.2], () => smallDesk(10.8, 9.6)], [[15.4, 11.45], () => screens(14.4, 11.8)], [[20.8, 8.45], () => screens(19.8, 8.8)], [[10.3, 3.5], () => screens(9.3, 3.9)], [[20.2, 11.4], goldDesk], [[20.2, 11.4], goldDesk], [[19.1, 1], bigDesk]];
   // A child's table: low, bright, with crayons and a toy laptop
   const smallDesk = (x, y) => shadow(x, y, 1.9, 1.1) + box(x, y, 0, 1.6, .9, 12, '#e8a33d') + box(x - .08, y - .08, 12, 1.76, 1.06, 2.5, '#ffd23f') + box(x + .2, y + .25, 14.5, .6, .4, 2, '#5fb0d8') + box(x + .2, y + .2, 16.5, .6, .08, 9, '#ff8a96') + ['#c8303f', '#3d9a68', '#5a78b8'].map((c, i) => box(x + 1 + i * .16, y + .5, 14.5, .08, .3, 1.6, c)).join('') + box(x + 1.15, y + .1, 14.5, .3, .25, 7, '#b5835a');
+  // A phone on its own little table
+  const phone = (x, y) => shadow(x, y, 1, 1) + box(x, y, 0, .8, .9, 22, '#6b4a30') + box(x - .05, y - .05, 22, .9, 1, 3, '#c9a24a') + box(x + .12, y + .2, 25, .55, .5, 5, '#c8303f') + box(x + .02, y + .32, 31, .75, .22, 4, '#e2474f');
+  /* A wooden door in a gap of a wall that runs along x. Shut in front of people who may not come in, open for everybody else:
+     then it stands along y, into the room (dir -1) or out of it (dir 1). */
+  const door = (a, b, k, dir = 1, h = 58) => {
+    const w = b[0] - a[0], leaf = (p, q, c) => poly([at(...p), at(...q), at(...q, h), at(...p, h)], c, 'stroke="#3e2a20" stroke-width="1.600"') + poly([[.18, .12], [.82, .12], [.82, .46], [.18, .46]].map(([u, v]) => at(p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, h * (1 - v))), '#bfe0f2', 'opacity=".75"');
+    const knob = (x, y) => { const [X, Y] = at(x, y, h * .42); return `<circle cx="${X}" cy="${Y}" r="2.600" fill="#ffd66b"/>`; }, end = [a[0], a[1] + dir * w * .9];
+    return `<g class="shut ${k}">${leaf(a, b, '#8a6544')}${knob(b[0] - .18, b[1])}</g><g class="ajar ${k}">${leaf(...(dir > 0 ? [end, a] : [a, end]), '#a57a52')}${knob(end[0], end[1] - dir * .2)}</g>`;
+  };
   function art(places, rank) {
     const seat = n => { const i = places.indexOf(n) + 1; return i ? folk(...HIDE[n][0], ...World.TIPSTER[i].slice(0, 2), { flip: ![3, 4].includes(n), extra: TIE[i] }) : ''; }; // whoever is there today
     let o = `<svg viewBox="0 0 ${CAM.w} ${CAM.h}" aria-hidden="true"><defs><radialGradient id="b-gold"><stop stop-color="#ffd66b" stop-opacity=".9"/><stop offset="1" stop-color="#ffd66b" stop-opacity="0"/></radialGradient></defs><rect width="${CAM.w}" height="${CAM.h}" fill="#1c2440"/>`;
@@ -233,13 +248,14 @@ const Bank = (function () {
     o += `<ellipse class="glow" cx="${vx}" cy="${vy}" rx="62" ry="62" fill="url(#b-gold)"/>` + faceY(15.4, 0, 72, '<circle cx="22" cy="30" r="27" fill="#6d7688"/><circle cx="22" cy="30" r="21" fill="#aab3c4"/><circle cx="22" cy="30" r="8" fill="#6d7688"/><path d="M22 14v32M6 30h32M11 19l22 22M33 19L11 41" stroke="#6d7688" stroke-width="3"/>');
     o += faceY(18.2, 0, 90, '<rect x="-3" y="-3" width="66" height="46" fill="#c9a24a"/><rect width="60" height="40" fill="#8cc4e8"/><path d="M0 40V26h8V14h10v14h8V8h11v20h8V18h9v22z" fill="#5b7fa8"/>') + flat(16.4, 2.2, 4, 3, '#7a2f52') + flat(16.6, 2.4, 3.6, 2.6, 'none', 'stroke="#e8c66a" stroke-width="1.600"');
     o += (rank < 6 ? folk(19.1, 1, '#2a2436', '#e6e2da', { flip: true, extra: tie('#c9a24a') }) : '') + bigDesk() + box(20.9, 3.4, 0, .9, 2, 16, '#3e2219') + box(20.9, 3.4, 16, .9, 2, 22, '#5fb0d8') + `<g class="blink">${faceX(21.8, 5.2, 34, '<path d="M8 8l6 3-6 3zM14 11q5-5 9 0-4 5-9 0zM26 4l5 2-5 3zM31 6q4-4 7 0-3 4-7 0z" fill="#ffc93b"/>')}</g>`;
-    o += screens(15.4, 3.8);
+    o += phone(15.4, 3.6);
     // research: boards, papers, someone who never stops walking
     o += faceY(9.7, 0, 88, '<rect width="66" height="40" fill="#fbfbf6"/><path d="M6 32l10-9 9 4 12-14 8 5 13-11" fill="none" stroke="#c8303f" stroke-width="2.400"/><path d="M6 8h20M6 14h14" stroke="#33446b" stroke-width="2.400"/><rect x="74" y="4" width="34" height="32" fill="#e3d6a8"/><path d="M79 10h10v8H79zM94 12h9v7h-9zM82 24h9v8h-9z" fill="#fff"/><path d="M84 14l14 2-11 12" fill="none" stroke="#c8303f" stroke-width="1.500"/>');
-    o += shadow(12.9, 2, 2, 2.4) + box(12.8, 2, 0, 1.7, 2.2, 21, '#c2cbd1') + box(13, 2.3, 21, .8, .8, 4, '#fff') + box(13.4, 3.2, 21, .7, .7, 9, '#fff') + folk(10.1, 1.6, ...World.TIPSTER[0].slice(0, 2), { go: [2, 0], time: 5 }) + (rank === 4 ? '' : folk(10.3, 3.5, '#6fa39a', '#2a1c18', { extra: tie('#fff') })) + screens(9.3, 3.9);
+    o += shadow(12.9, 2, 2, 2.4) + box(12.8, 2, 0, 1.7, 2.2, 21, '#c2cbd1') + box(13, 2.3, 21, .8, .8, 4, '#fff') + box(13.4, 3.2, 21, .7, .7, 9, '#fff') + folk(10.1, 1.6, ...World.TIPSTER[0].slice(0, 2), { go: [2, 0], time: 5 }) + (rank === 3 ? '' : folk(10.3, 3.5, '#6fa39a', '#2a1c18', { extra: tie('#fff') })) + screens(9.3, 3.9);
     o += glass([15, 0], [15, 6]) + `<g class="veil r">${poly(cover(9, 0, 6, 6, H), '#0c1126', 'opacity=".72"')}</g><g class="veil c">${poly(cover(15, 0, 7, 6, H), '#0c1126', 'opacity=".66"')}<ellipse class="glow" cx="${vx}" cy="${vy}" rx="34" ry="34" fill="url(#b-gold)"/></g>`;
     // wall between the back rooms and the trading floor: two doorways and the running board
     for (const [a, b] of [[9, 11], [12.4, 17.3], [18.7, 22]]) o += glass([a, 6], [b, 6]);
+    o += door([11, 6], [12.4, 6], 'r', -1) + door([17.3, 6], [18.7, 6], 'c', -1);
     o += `<g class="veil r c-r">${lock(11.7, 6)}</g><g class="veil c">${lock(18, 6)}</g>`;
     o += faceY(9, 6, 94, '<rect width="286" height="17" fill="#0a0f1c"/><svg width="286" height="17"><g class="ticker" font-family="ui-monospace, monospace" font-size="12" font-weight="700"><text y="13" fill="#5cf0a6">TEA +2.1   <tspan fill="#ff8a96">LIFT -1.4</tspan>   DIM +0.8   <tspan fill="#ff8a96">TEA -0.6</tspan>   LIFT +3.2   DIM +1.9   TEA +2.1   <tspan fill="#ff8a96">LIFT -1.4</tspan>   DIM +0.8</text></g></svg>');
     // trading floor
@@ -251,12 +267,12 @@ const Bank = (function () {
     o += shadow(9.6, 12.3, 1.5, 1.3) + box(9.5, 12.2, 0, 1.3, 1.1, 24, '#e9edf0') + box(9.5, 12.2, 24, 1.3, 1.1, 4, '#b9c3cc') + flat(9.7, 12.4, .8, .7, '#bfe6f2', '', 28) + box(10.8, 12.4, 14, .5, .7, 2, '#fff') + seat(0);
     // the private office: wood floor, gold screens, a sofa's worth of plants, a glass wall with a doorway
     o += flat(16.8, 10.9, 5.2, 3.1, '#5a3a26') + flat(17.4, 11.6, 4, 2, '#7a2f52') + flat(17.6, 11.8, 3.6, 1.6, 'none', 'stroke="#e8c66a" stroke-width="1.600"') + glass([16.8, 10.9], [17.5, 10.9], 60) + glass([18.8, 10.9], [22, 10.9], 60) + plant(21.5, 11.4);
-    o += goldDesk() + glass([16.8, 10.9], [16.8, 14], 60) + `<g class="veil o">${poly(cover(16.8, 10.9, 5.2, 3.1, 60), '#0c1126', 'opacity=".62"')}${lock(18.1, 10.9)}</g>`;
+    o += door([17.5, 10.9], [18.8, 10.9], 'o') + phone(16.95, 12.75) + goldDesk() + glass([16.8, 10.9], [16.8, 14], 60) + `<g class="veil o">${poly(cover(16.8, 10.9, 5.2, 3.1, 60), '#0c1126', 'opacity=".62"')}${lock(18.1, 10.9)}</g>`;
     o += `<g class="veil d">${poly(cover(9, 6, 13, 8, 60), '#0c1126', 'opacity=".6"')}</g>` + glass([9, 0], [9, 9.4]) + glass([9, 11], [9, 14]) + `<g class="veil d">${lock(9, 10.2)}</g>`;
     return o + `<g class="who"><g transform="scale(.7) translate(0 -204)">${HERO}</g></g><g class="mine">${CHAIRS[rank][1]()}</g></svg>`;
   }
   function lock(x, y) { const [X, Y] = at(x, y, 30); return `<g transform="translate(${X} ${Y})"><rect x="-13" y="-9" width="26" height="20" rx="3" fill="#c9a24a"/><path d="M-7-9v-6a7 7 0 0 1 14 0v6" fill="none" stroke="#c9a24a" stroke-width="4"/><circle cy="1" r="3.500" fill="#3e2a20"/></g>`; }
-  const CHAIR = [NODE.c, RECT.c], walk = scene.walk, put = scene.put, stand = () => scene.box().classList.remove('sat'); let rankNow = 0;
+  const CHAIR = [NODE.c, RECT.c], PHONE = [NODE.p, RECT.p], walk = scene.walk, put = scene.put, stand = () => scene.box().classList.remove('sat'); let rankNow = 0;
   scene.walk = (to, done) => { if (!scene.busy && scene.box().classList.contains('sat')) { stand(); put('d'); } walk(to, done); };
   scene.put = to => { stand(); put(to); };
   scene.sit = () => { const [x, y] = at(...CHAIRS[rankNow][0]), el = scene.box(); el.classList.remove('left'); el.classList.add('sat'); el.querySelector('.who').style.transform = `translate(${x}px, ${y}px)`; }; // you have arrived: into the chair, behind the desk
@@ -264,10 +280,10 @@ const Bank = (function () {
     rankNow = rank;
     const el = scene.box();
     if (el.dataset.shown !== 'bank' + places + '/' + rank) { el.dataset.shown = 'bank' + places + '/' + rank;
-      const sit = (k, node, rect) => { NODE[k] = node; PLACE[k] = at(...node); RECT[k] = rect; }, mine = SEATS[rank]; sit('d', mine[0], area(...mine[1])); if (rank === 6) sit('c', SEATS[0][0], area(...SEATS[0][1])); else sit('c', ...CHAIR);
+      const sit = (k, node, rect) => { NODE[k] = node; PLACE[k] = at(...node); RECT[k] = rect; }, mine = SEATS[rank]; sit('d', mine[0], area(...mine[1])); if (rank === 6) sit('c', SEATS[0][0], area(...SEATS[0][1])); else sit('c', ...CHAIR); if (rank === 6) sit('p', [16.9, 4.9], area(15.2, 3.4, 1.2, 1.2, 44)); else sit('p', ...PHONE);
       places.forEach((n, i) => { const [[x, y], stand] = HIDE[n], k = 't' + (i + 1); NODE[k] = stand; PLACE[k] = at(...stand); RECT[k] = area(x - .8, y - .8, 1.6, 1.6, 80); });
       el.innerHTML = World.html(art(places, rank), CAM, Object.fromEntries(Object.entries(RECT).filter(([k]) => words[k])), 'shop-use'); scene.look(); scene.put('door'); }
-    World.label(el, words, locked, 'shop-use', ['door', 'a', 'b', 'd', 'r', 'c', 'o'].filter(k => words[k]));
+    World.label(el, words, locked, 'shop-use', ['door', 'a', 'b', 'd', 'r', 'c', 'o', 'p'].filter(k => words[k]));
     for (const k of ['d', 'r', 'c', 'o']) el.classList.toggle('open-' + k, !locked[k]);
   };
   return scene;

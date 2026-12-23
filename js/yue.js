@@ -578,7 +578,7 @@ const SG_YUE = (function () {
     'One shift a day.': '一日得一更。', 'It is evening now. Work starts in the morning.': '而家夜晚喇。聽朝先有工開。', 'Too tired to trade after the cafe. Go to sleep.': '喺茶餐廳做到攰晒，今晚買賣唔到。去瞓啦。', 'That is more than the loan.': '多過你仲欠嘅數。', 'The bank wants a bigger down payment.': '首期唔夠。', 'Finish your shift at the bank first.': '銀行份工未收工，做埋佢先。',
     'You already own this or better.': '你已經有呢間或者更好嘅。',
     'Pick at least $10.': '最少放 $10。', 'Too many plans at once.': '同時做得太多計劃。', 'Pay off your home first.': '供晒而家間屋先。', 'Clear the debt first.': '還清債務先。',
-    'Nothing to choose.': '冇嘢要揀。', 'Not enough cash': '現金唔夠', 'The bank locks at most 40% of your worth.': '銀行最多收你身家四成。', 'Not enough cash.': '現金唔夠。',
+    'Nothing to choose.': '冇嘢要揀。', 'Not enough cash': '現金唔夠', 'You know that already.': '呢個你一早知。', 'The bank locks at most 40% of your worth.': '銀行最多收你身家四成。', 'Not enough cash.': '現金唔夠。',
     'No power. Sign with Glimmer Labs first.': '冇電。要先同微光實驗室簽約。',
     'This run is over.': '呢局完咗。', 'Answer the System first.': '覆咗系統先。', 'No trading today.': '今日冇得買賣。',
     'Unknown stock.': '冇呢隻股票。', 'Pick at least 1 share.': '最少揀 1 股。', 'Shorting needs Nerve 3.': '沽空要膽量 3 級。',

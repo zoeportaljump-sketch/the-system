@@ -30,7 +30,7 @@ const Engine = (function () {
     thrBase: [70, 105, 160, 430, 850, 7000], thrWide: 0.45, // viewers by kind of post, and how far a normal night strays from it
     thrLuck: 0.09, thrBoost: [4, 12], thrDrop: [4, 9], // chance that something odd lifts or sinks any post, and how much
     thrViral: 8, thrFans: 0.22, thrFade: 0.95, thrFansMax: 60, // a post this many times over the usual brings new people who stay: every later post is seen by more. They drift away slowly
-    thrGrow: 1.012, thrStep: 1.18, thrGrowMax: 60, // the account gets known: every post is seen by a little more than the one before, and a hit lifts all later ones a step for good. Up to 60 times the start
+    thrGrowMax: 60, thrStep: 1.18, thrHome: 5, thrPullHome: 0.02, thrAir: 0.035, thrShake: 0.03, thrTurn: 0.1, // fame comes and goes. The account is in or out of fashion (thrAir a night, up or down), and that turns about every ten nights. A hit lifts it a step, but in the long run it is pulled to thrHome times the start, so nothing is for good
     offRate: 0.01, offHours: 24, offMin: 0.5, // while the player is away in real life: 1% of the worth after 24 hours, less for less, and nothing more after that. Under half an hour is not away
     saveMost: 50000, weekDays: 7, putAside: ['trade', 'fund', 'plan', 'back', 'home', 'debt'], // one statement a week. These only move money, so they are not income and not spending
     thrLoyal: 150, // people who look at every post, however dull. They grow with the account, so quiet nights climb too: 100, a hit, 500, a hit, 1,000
@@ -82,6 +82,8 @@ const Engine = (function () {
     fieldTop: [10, 10, 10, 10, 10, 10], // end one day among this many best, with a profit, and you move up
     fieldSkill: [0.05, 0.1, 0.14, 0.2, 0.25, 0.3, 0.35], // part of them that knows what it is doing, by rank
     homeRank: 5, // the two highest ranks may work from home, everybody else has to go out
+    sleuth: { right: 0.8, fee: 0.01, least: 50000, rest: 5 }, // the private detective: how often right, the price as a part of your worth, at least $500, and one job every five days
+    dodge: { cut: 0.5, caught: 0.3, fine: 0.5, fee: 0.1 }, // the creative accountant: half the wealth tax, but three in ten times you pay all of it and half again. The fee is a tenth of the bill
     wireRight: 0.72, // how often the bank's morning report is right
     insideRank: 4, inside: 0.4, insideRest: 5, insideWait: 7, // from this rank on people tell you things. What they say always happens
    
@@ -93,7 +95,7 @@ const Engine = (function () {
     tipKeep: [1, 0.9, 0.75, 0.6, 0.5, 0.45, 0.4], // the higher you stand, the less the people around you know that you do not
     flash: 0.7, flashJump: [0.015, 0.035], // how often a shift has breaking news, and how far the price jumps at once
     flashRight: [0.78, 0.58, 0.3], // how often the price goes on the same way after: the exchange, the news wire, a forum
-    ownRoom: 3,            // from this rank on you trade in your own office
+    ownRoom: 4,            // from this rank on you trade in your own office
     deskBase: 1,           // the bank pays this many cafe shifts for a day
     deskTop: 30000000000, // the head trader's money grows with every win, up to this ($300,000,000: a good week then pays about the wealth tax on $100,000,000)
     deskShare: 0.1,        // your part of a winning shift...
@@ -104,7 +106,8 @@ const Engine = (function () {
     foodMax: 200, foodNight: 20, foodLow: 40, foodOut: 15, // full = 100, a big meal goes over it. Below low: Instinct -1. Below out: every ability -1
     foodRich: 0.01,        // meals up to this part of your free money are on the menu
     skillMax: 40, skillFrom: 500000, skillUp: 1.8, // abilities go on after level 5: level 6 costs this many cents, every next one this many times more
-    skillPay: 0.05, skillDesk: 0.03, skillShare: 0.01, fitPay: 0.05, charmMore: 0.005, calmMore: 0.5, // what each level after 5 adds
+    skillPay: 0.05, skillDesk: 0.03, skillShare: 0.01, fitPay: 0.05, fitSave: 0.02, fitMore: 0.01, fitMost: 0.25, // fitness: this part of a loss on your own shares comes back, for each level
+     charmMore: 0.005, calmMore: 0.5, // what each level after 5 adds
     traitAt: [5, 15, 35, 70, 120], traitDay: 3, // points for each level; one thing counts this many times a day
     fundAt: 100000000,     // worth that opens the portfolio, in cents ($1,000,000)
     fundMin: 100000,       // smallest amount to put in
@@ -203,6 +206,7 @@ const Engine = (function () {
   const traitNeed = n => n <= 0 ? 0 : n <= 5 ? T.traitAt[n - 1] : T.traitAt[4] + (n - 5) * 55 + (n - 5) * (n - 5) * 5;
   const traitLevel = (s, k) => { let n = 0; while (s.traits[k] >= traitNeed(n + 1)) n++; return n; };
   const five = n => Math.min(5, n), over = n => Math.max(0, n - 5); // the first five levels, and the ones after
+  const fitSave = s => s.phase === 'free' ? Math.min(T.fitMost, T.fitSave * five(traitLevel(s, 'fit')) + T.fitMore * over(traitLevel(s, 'fit'))) : 0;
   const foodNight = s => T.foodNight - 2 * five(traitLevel(s, 'fit'));
   const deskKeep = (s, rank = s.desk.rank) => rank ? Math.min(90, T.deskKeep[rank] + T.keepCalm * five(traitLevel(s, 'calm')) + T.calmMore * over(traitLevel(s, 'calm'))) : 0; // the last safe place, 0 = nothing to lose
   const capShare = (s, t) => (t === 'THR' ? T.thrCap : T.cap)[five(level(s, 'nerve'))];
@@ -253,10 +257,10 @@ const Engine = (function () {
     return s;
   }
 
-  // Every kind of post is spread evenly over the pile: no long run of only good or only bad ones, and a big one about once a month.
+  // Every kind of post is spread over the pile, evenly but not like a clock: no long run of only good or only bad ones, and a big one about once a month.
   function deal(s, ids) {
     const by = {}; for (const i of ids) (by[C.posts[i].lv] = by[C.posts[i].lv] || []).push(i);
-    return Object.values(by).flatMap(a => a.map((id, k) => [id, (k + rnd(s)) / a.length])).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+    return Object.values(by).flatMap(a => a.map((id, k) => [id, (k + 3 * rnd(s) - 1) / a.length])).sort((a, b) => a[1] - b[1]).map(x => x[0]);
   }
   const thrCrowd = s => (s.thr.fans || 1) * (s.thr.grow || 1);
   // The true chance that tonight's post beats the usual number, worked out from the same dice nextPost throws. The clue shows it.
@@ -590,8 +594,8 @@ const Engine = (function () {
   function settle(s, t, n) {
     const p = s.pos[t], have = Math.abs(p.qty), back = backFor(s, t, n);
     const cost = n === have ? p.cost : Math.round(p.cost * n / have);
-    const profit = back - cost;
-    s.cash += back;
+    const raw = back - cost, saved = raw < 0 ? Math.floor(-raw * fitSave(s)) : 0, profit = raw + saved; // fit people jump out quicker: they lose less when they sell at a loss
+    s.cash += back + saved;
     if (p.qty < 0 && profit > 0) s.did.short = true;
     s.log.trades++; if (profit > 0) s.log.gain = true;
     if (n === have) delete s.pos[t];
@@ -705,15 +709,35 @@ const Engine = (function () {
     s.log = log; s.did.short = had; // a sale you did not choose is not a mission
     return sold;
   }
+  // The phone in your own office. The report is honest about its odds: the real chance is changed so that it comes true that often.
+  const phoneOn = s => access(s, 'o');
+  const sleuthFee = s => Math.max(T.sleuth.least, Math.floor(worth(s) * T.sleuth.fee / 100) * 100);
+  function sleuth(s, t) {
+    if (!playing(s) || !phoneOn(s) || !COMPANIES.includes(t)) return no('Not now.');
+    if (s.day < (s.sleuth || 0)) return no('Not now.');
+    if (s.today.inside && s.today.inside.t === t && s.today.inside.read) return no('You know that already.');
+    const fee = sleuthFee(s); if (s.cash < fee) return no('Not enough cash.');
+    const c = s.today.p[t], q = T.sleuth.right, both = c * q, all = both + (1 - c) * (1 - q), up = rnd(s) < all;
+    s.today.p[t] = up ? both / all : c * (1 - q) / (1 - all); s.today.eye = { t, up }; s.sleuth = s.day + T.sleuth.rest;
+    s.cash -= fee; note(s, 'tip', -fee);
+    return yes({ up, t, fee });
+  }
+  const dodgeFee = s => Math.floor(taxBill(s) * T.dodge.fee / 100) * 100;
+  function dodge(s) { // only from the chairman's phone, once per bill
+    if (!playing(s) || !phoneOn(s) || s.desk.rank < topRank || !taxBill(s) || s.tax.dodge) return no('Not now.');
+    const fee = dodgeFee(s); if (s.cash < fee) return no('Not enough cash.');
+    s.cash -= fee; note(s, 'tip', -fee); s.tax.dodge = true;
+    return yes({ fee });
+  }
   function taxNight(s) {
     if (!taxBill(s)) { s.tax.in = T.taxEvery; return null; } // the clock only runs for the rich
     if (s.tax.in === T.taxEvery && !s.did.tax) { s.did.tax = true; s.tax.in--; return { first: true, due: taxBill(s) }; }
     if (--s.tax.in > 0) return s.tax.in === 1 ? { soon: true, due: taxBill(s) } : null;
-    const due = taxBill(s), sold = sellFor(s, due);
+    const full = taxBill(s), trick = !s.tax.dodge ? '' : rnd(s) < T.dodge.caught ? 'caught' : 'ok', due = trick ? Math.floor(full * (trick === 'ok' ? 1 - T.dodge.cut : 1 + T.dodge.fine) / 100) * 100 : full, sold = sellFor(s, due); delete s.tax.dodge;
     s.tax.in = T.taxEvery;
     const paid = Math.min(due, s.cash); // money locked in a plan cannot be taken, the office lets that part go
     s.cash -= paid; note(s, 'tax', -paid);
-    return { due: paid, paid: true, sold };
+    return { due: paid, paid: true, sold, trick, full };
   }
   /* Achievements. ach = { id: the day you got it }, tally = small counts towards one.
      Most are read off the game itself, so somebody who already did it gets it at once. The rest are marked where they happen. */
@@ -919,14 +943,20 @@ const Engine = (function () {
     if (cents > s.cash) return no('Not enough cash.');
     if (cents > planRoom(s)) return no('The bank locks at most 40% of your worth.');
     s.cash -= cents;
-    s.plans.push({ id, amount: cents, day: s.day + plan.days }); s.did.plan = true;
+    s.plans.push({ id, amount: cents, day: s.day + plan.days, v: 2 }); s.did.plan = true;
     return yes({ missions: checkMissions(s) });
+  }
+  function breakPlan(s, i) { // only a deposit: your own money back today, without the profit
+    const x = Number.isInteger(i) ? s.plans[i] : null;
+    if (!playing(s) || !x || x.id !== 'deposit') return no('Not now.');
+    s.plans.splice(i, 1); s.cash += x.amount; note(s, 'back', x.amount, x.id);
+    return yes({ got: x.amount });
   }
   function endPlans(s) { // runs before rent, so money that comes back tonight can pay it
     const out = [];
     s.plans = s.plans.filter(x => {
       if (x.day > s.day) return true;
-      const plan = C.plans.find(k => k.id === x.id), back = Math.round(x.amount * (1 + (rnd(s) < plan.p ? plan.win : plan.lose)));
+      const plan = C.plans.find(k => k.id === x.id), [win, lose] = x.v ? [plan.win, plan.lose] : plan.was, back = Math.round(x.amount * (1 + (rnd(s) < plan.p ? win : lose))); // a promise is kept: older contracts pay what they said
       s.cash += back; note(s, 'back', back, x.id);
       out.push({ id: x.id, amount: x.amount, back });
       return false;
@@ -1239,15 +1269,15 @@ const Engine = (function () {
     }
     const weak = tired(s), base = workPay(s, dayWage(s, deskBase(s))), bonus = x.pnl > 0 ? workPay(s, Math.round(x.pnl * deskShare(s))) : 0;
     const r = { pnl: x.pnl, mates: x.mates || null, duel: x.duel || null, score: x.score || null, base, bonus, weak, demoted: false, promoted: false, size };
-    if (d.rank === topRank) d.pot = Math.max(0, Math.min(T.deskTop, (d.pot || 0) + x.pnl)); // waits for you if you drop a rank and come back
+    if (d.rank === topRank) d.pot = Math.max(0, Math.min(T.deskTop, (d.pot || 0) + x.pnl)); // gone when you drop a rank
     s.cash += base + bonus; spend(s, 'work'); s.today.worked = true; d.shift = null;
     r.rank = d.rank; r.past = d.places || []; r.places = x.places || []; r.top = x.field ? deskTop(x.pnl, x.field, deskKeep(s), size) : null; if (r.top) { if (d.rank === topRank) r.top.pct = true; d.last = r.top; } // seen again before the next shift
     r.place = x.step >= T.deskSlots ? r.top.me.n : null; // only a full day can move you up
     d.profit += Math.max(0, x.pnl); if (r.place) d.places = r.past.concat(r.places[r.places.length - 1]).slice(-30);
     d.recent = (d.recent || []).concat(x.pnl).slice(-5);
     if (r.top && r.top.keep && r.top.me.n > r.top.keep.n) { // leaving early does not save you
-      { d.rank--; d.places = []; r.demoted = true; } // at once. The lowest rank has nowhere to fall, and nobody is fired
-    } else if (r.place && x.pnl > 0 && r.place <= T.fieldTop[d.rank]) { d.rank++; r.skills = d.rank > (d.best || 0) ? TOOLS.filter(k => TOOLAT[k] === d.rank) : []; d.best = Math.max(d.best || 0, d.rank); d.places = []; r.promoted = s.did.rank = true; }
+      { d.rank--; d.pot = 0; d.places = []; r.demoted = true; } // at once. The lowest rank has nowhere to fall, and nobody is fired
+    } else if (r.place && x.pnl > 0 && r.place <= T.fieldTop[d.rank]) { d.rank++; d.pot = 0; r.skills = d.rank > (d.best || 0) ? TOOLS.filter(k => TOOLAT[k] === d.rank) : []; d.best = Math.max(d.best || 0, d.rank); d.places = []; r.promoted = s.did.rank = true; }
     r.missions = checkMissions(s);
     return r;
   }
@@ -1283,11 +1313,6 @@ const Engine = (function () {
     const paid = Math.min(hours, T.offHours), rich = worth(s) >= 1e8, cash = Math.floor(Math.max(0, worth(s)) * T.offRate * paid / T.offHours / 100) * 100; if (!cash) return null;
     s.cash += cash; note(s, 'gig', cash);
     return { hours, cash, full: hours >= T.offHours, part: paid / T.offHours, rich, line: s.gigs++ };
-  }
-  function collect(s) { // the rent your tenants left for you
-    if (!s.box) return no('Not now.');
-    const cash = s.box; s.cash += cash; s.box = 0; note(s, 'let', cash); s.rentUp = Math.min(T.letMost, s.rentUp + 1);
-    return yes({ cash, missions: checkMissions(s) });
   }
   function sellLet(s, id) {
     if (s.phase !== 'free' || !s.lets.includes(id)) return no('Not now.');
@@ -1371,7 +1396,7 @@ const Engine = (function () {
     const lv = s.today.odds ? 5 : five(level(s, 'instinct'));
     if (!lv) return null;
     const sure = s.today.inside; if (sure && sure.t === t && sure.read) return sure.up ? 100 : 0;
-    const base = known(s, t) || !s.today.q || (s.today.wire && s.today.wire.t === t && s.today.wire.read) ? s.today.p[t] : s.today.q[t]; // news and inside tips are bigger than any chart
+    const base = known(s, t) || !s.today.q || (s.today.wire && s.today.wire.t === t && s.today.wire.read) || (s.today.eye && s.today.eye.t === t) ? s.today.p[t] : s.today.q[t]; // news and inside tips are bigger than any chart
     return Math.round(100 * clamp(base + s.today.z[t] * T.instinctNoise[lv], 0.05, 0.95));
   }
 
@@ -1442,7 +1467,7 @@ const Engine = (function () {
 
   // Pays every active mission that is complete. The last one, the debt, is always watched.
   /* The bank statement. Every change of cash is written down; note() is for the ones inside a bigger step. */
-  const KINDS = ['food', 'fund', 'trade', 'plan', 'back', 'let', 'rent', 'power', 'tax', 'loan', 'home', 'ride', 'cafe', 'desk', 'test', 'debt', 'skill', 'mission', 'event', 'gig', 'other'];
+  const KINDS = ['food', 'fund', 'trade', 'plan', 'back', 'let', 'rent', 'power', 'tax', 'loan', 'home', 'ride', 'cafe', 'desk', 'test', 'debt', 'skill', 'mission', 'event', 'gig', 'tip', 'other'];
   let noted = 0;
   // One record for every week, from day 1 on: the cash it began with, and what each kind of thing brought in or took, bought and sold added together.
   const weekOf = d => Math.floor((d - 1) / T.weekDays);
@@ -1513,7 +1538,7 @@ const Engine = (function () {
     const d = s.desk; if (!s.job || d.trial || !d.rank) { d.seen = s.day; return null; }
     if (d.seen === undefined) d.seen = s.day;
     if (s.day - d.seen < T.deskRest) return null;
-    d.rank--; d.places = []; d.seen = s.day; return { rank: d.rank };
+    d.rank--; d.pot = 0; d.places = []; d.seen = s.day; return { rank: d.rank };
   }
   // Days left to show up at the bank before you drop a rank, today included. 0 = nothing to say: you were there yesterday or today
   const workLeft = s => { const away = s.phase === 'free' && !!s.job && !s.desk.trial && !s.desk.shift && s.desk.rank > 0 && s.desk.seen !== undefined ? s.day - s.desk.seen : 0; return away < 2 ? 0 : Math.max(1, T.deskRest + 1 - away); };
@@ -1524,7 +1549,7 @@ const Engine = (function () {
 
     const r = { day: s.day, moves: [], thr: null, closed: [], pnl: 0, rent: null, interest: 0, daily: [], later: [], plans: [], shift: null, trial: null, mort: null, missions: [], over: false,
       early: s.daily.filter(d => d.done).map(d => ({ id: d.id, reward: d.reward, target: d.target })) }; // daily missions already paid during the day
-    if (s.box) { s.cash += s.box; note(s, 'let', s.box); s.box = 0; } // rent you did not pick up is never lost
+    if (s.box) { s.cash += s.box; note(s, 'let', s.box); s.box = 0; } // rent that still waited in a save from before it came by itself
     tally(s, 'dark', s.phase === 'free' && !s.power.on); tally(s, 'lazy', s.phase === 'free' && !s.log.trades && !s.today.worked && !s.desk.shift);
     r.auto = routine(s); // before the night, so the work of today still felt how hungry you were
     if (s.desk.shift) r.shift = endShift(s); // walked out in the middle: the bank closes it for you
@@ -1552,7 +1577,8 @@ const Engine = (function () {
       s.price.THR = thrPrice(s.thr.usual);
       const dir = s.price.THR > old.THR ? 'up' : s.price.THR < old.THR ? 'down' : 'flat';
       const many = post.viewers / was, fans = s.thr.fans || 1, viral = many >= T.thrViral; s.thr.fans = Math.round(1e4 * clamp(Math.pow(fans, T.thrFade) * (viral ? Math.pow(many, T.thrFans) : 1), 1, T.thrFansMax)) / 1e4;
-      s.thr.grow = Math.min(T.thrGrowMax, Math.round(1e4 * (s.thr.grow || 1) * T.thrGrow * (viral ? T.thrStep : 1)) / 1e4);
+      if (rnd(s) < T.thrTurn) s.thr.air = -(s.thr.air || 1);
+      { const now = s.thr.grow || 1; s.thr.grow = Math.round(1e4 * clamp(now * (viral ? T.thrStep : 1) * Math.exp((s.thr.air || 1) * T.thrAir + T.thrShake * gauss(s) - T.thrPullHome * Math.log(now / T.thrHome)), 1, T.thrGrowMax)) / 1e4; }
       let right = null;
       if (s.thr.guess) {
         right = s.thr.guess === dir;
@@ -1609,7 +1635,7 @@ const Engine = (function () {
     });
 
     r.plans = endPlans(s);
-    r.lets = s.lets.map(id => ({ id, cash: letPay(s, id) })); for (const x of r.lets) s.box += x.cash; // waits at home, to be picked up
+    r.lets = s.lets.map(id => ({ id, cash: letPay(s, id) })); for (const x of r.lets) { s.cash += x.cash; note(s, 'let', x.cash); } if (r.lets.length) s.rentUp = Math.min(T.letMost, s.rentUp + 1); // comes by itself, 5% more every day up to double
     if (s.mort && s.mort.from < s.day) r.mort = mortgageDay(s);
 
     s.rentIn--;
@@ -1721,7 +1747,7 @@ const Engine = (function () {
           (!s.pos[t] || (int(Math.abs(s.pos[t].qty), 1) && int(s.pos[t].cost, 0)))) &&
         ['bull', 'bear'].includes(s.mkt.mood) && s.mkt.wild >= 0.5 && s.mkt.wild <= 2 && COMPANIES.every(t => s.mkt.fair[t] > 0 && Number.isFinite(s.mkt.fair[t]) && Math.abs(s.mkt.flow[t]) <= 1) &&
         [...COMPANIES, 'IDX'].every(t => Array.isArray(s.k[t]) && s.k[t].length <= T.candles && s.k[t].length < s.hist.BRD.length && s.k[t].every(c => Array.isArray(c) && c.length === 4 && c.every(x => int(x, 1)) && c[1] >= c[2])) &&
-        int(s.thr.viewers, 1) && int(s.thr.usual, 1) && (s.thr.know === undefined || int(s.thr.know, 1, C.posts.length)) && (s.thr.grow === undefined || (typeof s.thr.grow === 'number' && s.thr.grow >= 1 && s.thr.grow <= T.thrGrowMax)) && (s.thr.fans === undefined || (typeof s.thr.fans === 'number' && s.thr.fans >= 1 && s.thr.fans <= T.thrFansMax)) && (!s.thr.post.luck || (C.luck[s.thr.post.luck.kind] && int(s.thr.post.luck.n, 0, C.luck.up.length - 1))) && int(s.thr.count, 1, T.thrEvery) && Array.isArray(s.thr.deck) &&
+        int(s.thr.viewers, 1) && int(s.thr.usual, 1) && (s.thr.know === undefined || int(s.thr.know, 1, C.posts.length)) && (s.thr.air === undefined || [1, -1].includes(s.thr.air)) && (s.thr.grow === undefined || (typeof s.thr.grow === 'number' && s.thr.grow >= 1 && s.thr.grow <= T.thrGrowMax)) && (s.thr.fans === undefined || (typeof s.thr.fans === 'number' && s.thr.fans >= 1 && s.thr.fans <= T.thrFansMax)) && (!s.thr.post.luck || (C.luck[s.thr.post.luck.kind] && int(s.thr.post.luck.n, 0, C.luck.up.length - 1))) && int(s.thr.count, 1, T.thrEvery) && Array.isArray(s.thr.deck) &&
         s.thr.deck.every(i => int(i, 0, C.posts.length - 1)) &&
         int(s.thr.post.viewers, 1) && Array.isArray(s.thr.post.lines) && s.thr.post.lines.every(x => typeof x === 'string') &&
         (s.thr.post.custom === true || int(s.thr.post.id, 0, C.posts.length - 1)) &&
@@ -1734,7 +1760,7 @@ const Engine = (function () {
         s.pending.every(x => int(x.day, 1) && int(x.cash, 0) && typeof x.text === 'string') &&
         (s.mort === null || (s.home !== '' && int(s.mort.loan, 1, homeValue(s)) && s.mort.rate >= 0 && s.mort.rate < 0.05 && int(s.mort.pay, 1) && int(s.mort.missed, 0, T.mortMiss - 1) && int(s.mort.from, 1, s.day + 1))) &&
         deskOk(s.desk, int) && Array.isArray(s.today.met) && s.today.met.length === C.desk.sources.length && s.today.met.every(v => typeof v === 'boolean') && (s.desk.trial === null || (!s.job && int(s.desk.trial.end, s.day, s.day + T.trialDays - 1) && Array.isArray(s.desk.trial.line) && int(s.desk.trial.line.length, 1, T.trialDays * T.deskSlots + 1) && s.desk.trial.line.every(Number.isSafeInteger))) && typeof s.job === 'boolean' && (s.home === '' || C.homes.some(x => x.id === s.home)) && Array.isArray(s.plans) && s.plans.length <= T.planMax && Array.isArray(s.lets) && new Set(s.lets).size === s.lets.length && s.lets.every(id => id !== s.home && C.homes.some(x => x.id === id)) &&
-        !!s.tax && int(s.tax.in, 1, T.taxEvery) && !!s.power && typeof s.power.on === 'boolean' && typeof s.power.asked === 'boolean' && int(s.power.in, s.power.on ? 1 : 0, s.power.on ? T.powerEvery : 0) && s.power.owe === 0 && !!s.body && int(s.body.e, 0, 100) && int(s.body.m, 0, 100) && int(s.box, 0) && int(s.rentUp, 0, T.letMost) && int(s.food, 0, T.foodMax) && !!s.traits && Object.keys(C.traits).every(k => int(s.traits[k], 0)) && autoOk(s.auto) && (s.fund === null || (int(s.fund.v, 1) && int(s.fund.put, 0) && int(s.fund.paid, 0) && mixOk(s.fund.mix))) && (s.idx === null || ([1, -1].includes(s.idx.dir) && T.idxLev.includes(s.idx.lev) && int(s.idx.stake, 1) && s.idx.from > 0 && Number.isFinite(s.idx.from) && int(s.idx.day, 1, s.day))) && s.plans.every(x => { const k = C.plans.find(y => y.id === x.id); return k && int(x.amount, T.planMin) && int(x.day, s.day, s.day + k.days); }) &&
+        (s.sleuth === undefined || int(s.sleuth, 1, s.day + T.sleuth.rest)) && (!s.today.eye || (COMPANIES.includes(s.today.eye.t) && typeof s.today.eye.up === 'boolean')) && !!s.tax && (s.tax.dodge === undefined || s.tax.dodge === true) && int(s.tax.in, 1, T.taxEvery) && !!s.power && typeof s.power.on === 'boolean' && typeof s.power.asked === 'boolean' && int(s.power.in, s.power.on ? 1 : 0, s.power.on ? T.powerEvery : 0) && s.power.owe === 0 && !!s.body && int(s.body.e, 0, 100) && int(s.body.m, 0, 100) && int(s.box, 0) && int(s.rentUp, 0, T.letMost) && int(s.food, 0, T.foodMax) && !!s.traits && Object.keys(C.traits).every(k => int(s.traits[k], 0)) && autoOk(s.auto) && (s.fund === null || (int(s.fund.v, 1) && int(s.fund.put, 0) && int(s.fund.paid, 0) && mixOk(s.fund.mix))) && (s.idx === null || ([1, -1].includes(s.idx.dir) && T.idxLev.includes(s.idx.lev) && int(s.idx.stake, 1) && s.idx.from > 0 && Number.isFinite(s.idx.from) && int(s.idx.day, 1, s.day))) && s.plans.every(x => { const k = C.plans.find(y => y.id === x.id); return k && int(x.amount, T.planMin) && int(x.day, s.day, s.day + k.days); }) &&
         s.done.every(id => [...C.missions, ...C.missions2].some(m => m.id === id)) && Array.isArray(s.seen) && s.seen.every(i => int(i, 0, C.news.length - 1)) && s.did && typeof s.did === 'object' &&
         ['peak', 'trading', 'streak', 'best', 'worst', 'bestDay', 'worstDay', 'rentPaid', 'repaid', 'guesses', 'guessesRight'].every(k => Number.isSafeInteger(s.stats[k])) &&
         (playing(s) || (s.end && int(s.end.day, 1) && int(s.end.worth, 0)));
@@ -1752,9 +1778,9 @@ const Engine = (function () {
 
   return {
     T, TICKERS, COMPANIES, C, market, cleanName, NAME_MAX,
-    hunger, level, traitLevel, foodNight, deskKeep, topRank, deskShare, things, menu, feastOk, dishGains, HABITS, BODY, tired, dull, canDo, TOOLS, TOOLAT, knows, macd, rsi, vwap, deskRead, deskSigns, deskSum, deskChance, deskBoth, mustWork, workLeft, rideTimes, rideCost, deskShown, lineAt, known, canHome, hears, canLogin, readInside, comeBack, stillHere, statement, weekOf, readWire, learned, signs, sway, analyst, taxBill, taxOn, taxed, powerBill, powerList, powerDue, powerTry, signPower, workPay, dayWage, traitNeed, hoursLeft, takesHour, eat: booked('food', eat), order: booked('food', order), awards, mark, tally, rideOf, ownRide, riding, rideFee, rideDue, rideOwe, rideTerms, rideRate, gift, saveHalf, clearRide: booked('ride', clearRide), returnGift, rideBack, buyRide: booked('ride', buyRide), sellRide: booked('ride', sellRide), fixRides: booked('ride', fixRides), useRide, deliveryMenu, deliveryFee, train, setAuto, chapter, allDone, fundOpen, fundWeek, fundPays, fundValue, fundPut: booked('fund', fundPut), fundTake: booked('fund', fundTake), fundMix, meet, hiding, index, busy, planRoom, deskPlace, deskOf, deskPct, deskTop, KINDS, letsValue, letRent, letPay, saveCut, mortRate, refinance, dayPay, dayInterest, dueIn, short: booked('trade', short), shortOf: short0, collect: booked('let', collect), sellLet: booked('home', sellLet), canLet, buyLet: booked('home', buyLet),
+    hunger, level, traitLevel, foodNight, fitSave, deskKeep, topRank, deskShare, things, menu, feastOk, dishGains, HABITS, BODY, tired, dull, canDo, TOOLS, TOOLAT, knows, macd, rsi, vwap, deskRead, deskSigns, deskSum, deskChance, deskBoth, mustWork, workLeft, rideTimes, rideCost, deskShown, lineAt, known, canHome, hears, canLogin, readInside, comeBack, stillHere, statement, weekOf, readWire, learned, signs, sway, analyst, taxBill, taxOn, taxed, powerBill, powerList, powerDue, powerTry, signPower, workPay, dayWage, traitNeed, hoursLeft, takesHour, eat: booked('food', eat), order: booked('food', order), awards, mark, tally, rideOf, ownRide, riding, rideFee, rideDue, rideOwe, rideTerms, rideRate, gift, saveHalf, clearRide: booked('ride', clearRide), returnGift, rideBack, buyRide: booked('ride', buyRide), sellRide: booked('ride', sellRide), fixRides: booked('ride', fixRides), useRide, deliveryMenu, deliveryFee, train, setAuto, chapter, allDone, fundOpen, fundWeek, fundPays, fundValue, fundPut: booked('fund', fundPut), fundTake: booked('fund', fundTake), fundMix, meet, hiding, index, busy, planRoom, deskPlace, deskOf, deskPct, deskTop, KINDS, letsValue, letRent, letPay, saveCut, mortRate, refinance, dayPay, dayInterest, dueIn, short: booked('trade', short), shortOf: short0, sellLet: booked('home', sellLet), canLet, buyLet: booked('home', buyLet),
     newGame, nextDay: booked('event', nextDay), choose: booked('event', choose), choiceState, eventOf, fill, scaleCash, eventCash, idxValue, idxMax, idxOpen: booked('trade', idxOpen), idxClose: booked('trade', idxClose),
-    buy: booked('trade', buy), close: booked('trade', close), closeAll: booked('trade', closeAll), rentPlan, sellForRent: booked('trade', sellForRent), maxAdd, thrTop, canTrade, repay: booked('debt', repay), invest: booked('plan', invest), work: booked('cafe', work), shiftPay, broke, night, shut, toEvening, noShift, access, meetChair, seeLab, missionList, startTrial: booked('test', startTrial), trialPnl, startShift, setDesk, setSize, setStop, flashPick: booked('desk', flashPick), canPlay, chipsOf, chipsLeft, deskStake, deskNext: booked('desk', deskNext), deskOdds, deskSize, deskPart, deskBase, deskShare, buyHome: booked('home', buyHome), homeTerms, payLoan: booked('loan', payLoan), homeCost, homeValue, upgrade: booked('skill', upgrade), skillCost, instinct,
+    buy: booked('trade', buy), close: booked('trade', close), closeAll: booked('trade', closeAll), rentPlan, sellForRent: booked('trade', sellForRent), maxAdd, thrTop, canTrade, repay: booked('debt', repay), invest: booked('plan', invest), breakPlan, sleuth, sleuthFee, dodge, dodgeFee, phoneOn, work: booked('cafe', work), shiftPay, broke, night, shut, toEvening, noShift, access, meetChair, seeLab, missionList, startTrial: booked('test', startTrial), trialPnl, startShift, setDesk, setSize, setStop, flashPick: booked('desk', flashPick), canPlay, chipsOf, chipsLeft, deskStake, deskNext: booked('desk', deskNext), deskOdds, deskSize, deskPart, deskBase, deskShare, buyHome: booked('home', buyHome), homeTerms, payLoan: booked('loan', payLoan), homeCost, homeValue, upgrade: booked('skill', upgrade), skillCost, instinct,
     guess, scan, clueText, thrChance, clueLine: s => C.posts[s.thr.post.id] ? C.posts[s.thr.post.id].clueLine : null, peekText, setCreatorPost, activeMissions, keepPlaying,
     worth, locked, tied, made, posValue, capShare, rentNow, interestNow, thrPrice, thrNext, playing, serialize, parse
   };

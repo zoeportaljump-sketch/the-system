@@ -1,6 +1,6 @@
 /* Where the online saves live. Empty = no sign-in, the game only saves in the browser.
    The publishable key may be public: the rules in account/setup.sql protect the saves. NEVER put a secret or service_role key here. */
-const ONLINE = { url: 'https://wggtcnpugaugfafspisd.supabase.co', key: 'sb_publishable_WIZqFris8dognrl5UUVEJA_Fb44USuE', chat: false }; // chat: true only after account/chat.sql ran
+const ONLINE = { url: 'https://wggtcnpugaugfafspisd.supabase.co', key: 'sb_publishable_WIZqFris8dognrl5UUVEJA_Fb44USuE', chat: true }; // chat: true only after account/chat.sql ran
 
 /* Guest and signed-in saves. js/account.js is a copy of this file plus the real online storage: change both.
 
