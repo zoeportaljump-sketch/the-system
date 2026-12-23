@@ -737,3 +737,8 @@ body:is(.home, .map, .shop) main { display: flex; flex-direction: column; } body
   #sheet[open]:has(> .skill) { max-width: 1400px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 28px; align-items: start; align-content: start; } #sheet:has(> .skill) > :not(.skill) { grid-column: 1 / -1; }
 }
 @media (min-width: 1900px) { body:is(.home, .map, .shop) main { grid-template-columns: minmax(0, 1fr) 400px 380px; } body.pc #side h2 { margin: 8px 0 4px; } }
+@media (min-width: 1800px) { body.pc #perf .plot.cmp { height: 120px; } body.pc #perf .spans ~ .soft { display: none; } body.pc #board li { padding: 4px 0; } body.pc #board .quit { min-height: 32px; padding: 4px 0; margin: 0; font-size: 13px; } }
+/* What the indicators say: a small list, so the chart gets the room */
+@media (min-width: 980px) { .amain .tools h4 { font-size: 13px; margin: 0 0 4px; } .amain .tools li { padding: 2px 0; min-height: 0; font-size: 13px; } .amain .tools li.sum { padding: 2px 6px; } .amain .tools em { padding: 1px 7px; font-size: 12px; } .amain .tools li button { min-height: 24px; } .amain .tools p { font-size: 12px; } }
+@media (min-width: 1200px) { .pro { grid-template-columns: minmax(0, 1fr) 205px; gap: 0 14px; } }
+@media (min-width: 1200px) and (min-height: 931px) { .amain .plot.candles { height: clamp(200px, 100vh - 800px, 420px); } }
