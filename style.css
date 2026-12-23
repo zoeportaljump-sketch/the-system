@@ -353,6 +353,8 @@ body[data-dark="1"] #room .plain { fill: #161a22; } @media (max-width: 460px) { 
 /* The top ten */
 #board[hidden] { display: none; } :is(#board, .richapp) .list { padding: 4px 12px 12px; } :is(#board, .richapp) p { margin: 10px 0; } :is(#board, .richapp) ol { list-style: none; margin: 0 0 10px; padding: 0; }
 :is(#board, .richapp) li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--line); } :is(#board, .richapp) li span { overflow-wrap: anywhere; } :is(#board, .richapp) li small { display: block; font-size: 12px; color: var(--soft); }
+:is(#board, .richapp) li { position: relative; } .whois { border: 0; padding: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; } .whois::after { content: ""; position: absolute; inset: 0; } :is(#board, .richapp) li:hover .whois { text-decoration-color: currentColor; }
+.whonum { display: flex; gap: 28px; margin: 0 0 12px; font-size: 13px; color: var(--soft); } .whonum b { display: block; font-size: 20px; color: var(--ink); } .whonum b.up { color: var(--up); } .whonum b.down { color: var(--down); } .whobox .btn { margin-top: 10px; }
 :is(#board, .richapp) .mine { box-shadow: inset 3px 0 #ffd93b; padding-left: 8px; font-weight: 700; } :is(#board, .richapp) .btn { width: 100%; } :is(#board, .richapp) .quit { min-height: 44px; padding: 0; font-size: 14px; color: var(--soft); text-decoration: underline; }
 @media (max-width: 979px) { body.pc #board { display: none; } }
 
