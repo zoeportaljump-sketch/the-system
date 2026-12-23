@@ -83,7 +83,7 @@ const Engine = (function () {
     fieldSkill: [0.05, 0.1, 0.14, 0.2, 0.25, 0.3, 0.35], // part of them that knows what it is doing, by rank
     homeRank: 5, // the two highest ranks may work from home, everybody else has to go out
     sleuth: { right: 0.8, fee: 0.01, least: 50000, rest: 5 }, // the private detective: how often right, the price as a part of your worth, at least $500, and one job every five days
-    co: { from: 1e8, least: 2e7, parts: [10, 25, 50], sell: [10, 25, 40], price: [-20, 0, 20], days: 3, night: 50, enough: 70, cut: 0.05, pop: 0.2, flop: 0.9, quit: 0.9, rest: 7, haggle: 0.04, keep: 60 }, // your own company: the worth you need, the least you put in, parts of your cash, parts you can list, price against the real value, nights the order book is open, orders a normal night brings (% of what you sell), the exchange's part, the most a new share jumps, what a failed listing leaves, what you get when you sell everything at once, days before the next one, what one haggle adds, days on the chart
+    co: { from: 1e8, least: 2e7, parts: [10, 25, 50], sell: [10, 25, 40], price: [-20, 0, 20], days: 3, night: 50, enough: 70, cut: 0.05, pop: 0.2, flop: 0.9, quit: 0.9, rest: 7, haggle: 0.04, keep: 60 }, hall: { from: 1e9, fee: .01, push: .08, back: .025, nights: 3, heat: 35, cool: 8, safe: 20, risk: .3, fine: .15, stop: 3, news: 3, part: .02, dine: 7, most: 5, ask: 25 }, // your own company: the worth you need, the least you put in, parts of your cash, parts you can list, price against the real value, nights the order book is open, orders a normal night brings (% of what you sell), the exchange's part, the most a new share jumps, what a failed listing leaves, what you get when you sell everything at once, days before the next one, what one haggle adds, days on the chart
     book: { cut: 0.2, fee: 0.04 }, // the accountant: a fifth off the wealth tax, legal, never caught. The fee is a part of the bill
     aide: { days: 5, fee: 0.005, least: 100000 }, // the assistant: for some days the chances you see are the real ones, with all news and charts in them
     law: { fee: 0.005, least: 200000, credit: 6, rest: 14 }, // the lawyer: back to work at once, a better rating, and no questions for two weeks
@@ -835,11 +835,11 @@ const Engine = (function () {
     x.st = 3; return yes({ up: false });
   }
   function coQuit(s) { // everything at once, for less
-    const c = s.co; if (!playing(s) || !c || c.st === 'book') return no('Not now.');
+    const c = s.co; if (!playing(s) || !c || c.st === 'book' || coStopped(s)) return no('Not now.');
     const cash = Math.floor(coValue(s) * T.co.quit); s.cash += cash; note(s, 'co', cash); c.took += cash; coGood(s); return yes({ cash, end: coEnd(s) });
   }
   function coNight(s) {
-    const c = s.co; if (!c) return null; const f = C.firms.find(x => x.id === c.kind), was = c.v, r = { name: c.name, st: c.st };
+    const c = s.co; if (!c) { hallNight(s, 0); return null; } const f = C.firms.find(x => x.id === c.kind), was = c.v, r = { name: c.name, st: c.st };
     const mood = s.mkt.mood === 'bull' ? .003 : s.mkt.mood === 'bear' ? -.004 : 0, grow = x => { c.v = Math.max(1e6, Math.round(c.v * x)); };
     grow(1 + Math.max(-.3, Math.min(.3, f.up + mood + f.wild * gauss(s))));
     if (c.st === 'book') {
@@ -854,14 +854,72 @@ const Engine = (function () {
         for (const k of ['part', 'price', 'left', 'orders', 'in']) delete c[k];
       } else r.left = c.left;
     }
-    if (c.st === 'live') coBuyers(s);
+    const up = hallNight(s, was); if (up) r.hall = up;
+    if (c.st === 'live') { if (coStopped(s)) c.come = []; else { coBuyers(s); if (s.hall && s.hall.nice) for (const x of c.come) x.bid = Math.min(20, x.bid + 3); } if (s.hall) delete s.hall.nice; }
     c.k.push(c.v); if (c.k.length > T.co.keep) c.k.shift(); r.move = c.v / was - 1; r.v = c.v; return r;
   }
-  const goodCo = (s, int) => { const c = s.co; if (s.coRest !== undefined && !int(s.coRest, 1, s.day + T.co.rest)) return false; if (c === null) return true;
+  /* Upstairs at the exchange. Second floor: moves on the price of your own company, one a day. They make the watchdog look at you (heat).
+     Third floor: people who owe you a favour. s.hall = { heat, fav: one count for each of C.hall, push: nights the price still falls back, ... }. Not there until used. */
+  const hallOf = s => s.hall || (s.hall = { heat: 0, fav: C.hall.map(() => 0) }), hallSee = s => s.hall || { heat: 0, fav: C.hall.map(() => 0) };
+  const coLive = s => !!s.co && s.co.st === 'live', coStopped = s => !!s.hall && s.hall.stop > s.day;
+  const hallMet = s => !!s.did.chair || hallSee(s).fav.some(n => n > 0) || !!hallSee(s).dine;
+  const floorOpen = (s, n) => n === 1 ? coOpen(s) : n === 2 ? coOpen(s) && coLive(s) : playing(s) && s.phase === 'free' && worth(s) >= T.hall.from && hallMet(s);
+  const heatUp = (h, n) => { h.heat = Math.max(0, Math.min(100, h.heat + n)); }, favUp = (h, i, n) => { h.fav[i] = Math.max(0, Math.min(T.hall.most, h.fav[i] + n)); };
+  const hallRisk = s => { const h = hallSee(s).heat; return h > T.hall.safe ? (h - T.hall.safe) / 100 * T.hall.risk : 0; }; // the chance of being caught, each night
+  const hallCost = (s, k) => !s.co ? 0 : k === 'push' ? Math.ceil(coValue(s) * T.hall.fee) : k === 'back' ? Math.ceil(s.co.v * T.hall.part) : 0;
+  function hallCan(s, k) { // why a move is not possible, or ''
+    const h = hallSee(s); if (!floorOpen(s, 2)) return 'Not now.';
+    if (coStopped(s)) return 'Trading in your company is stopped.'; if (h.act === s.day) return 'One move a day.';
+    if (k === 'push' && h.push) return 'The last jump is still falling back.'; if (k === 'back' && s.co.own > 98) return 'Nobody has 2% to sell.'; if (k === 'news' && s.day < (h.news || 0) + T.hall.news && h.news) return 'No news today.';
+    return s.cash < hallCost(s, k) ? 'Not enough cash.' : '';
+  }
+  function hallMove(s, k, who) {
+    if (!['push', 'back', 'pay', 'news'].includes(k) || k === 'news' && !['all', 'fund', 'nephew'].includes(who)) return no('Not now.');
+    const why = hallCan(s, k); if (why) return no(why);
+    const c = s.co, fee = hallCost(s, k), was = c.v, h = hallOf(s), grow = x => { c.v = Math.max(1e6, Math.round(c.v * x)); }; let cash = 0; h.act = s.day;
+    if (fee) { s.cash -= fee; note(s, 'co', -fee); c.put += fee; cash = -fee; }
+    if (k === 'push') { grow(1 + T.hall.push); h.push = T.hall.nights; heatUp(h, T.hall.heat); }
+    else if (k === 'back') { c.own += 2; grow(1.01); }
+    else if (k === 'pay') { cash = Math.floor(coValue(s) * T.hall.part); grow(1 - T.hall.part); s.cash += cash; note(s, 'co', cash); c.took += cash; h.nice = true; heatUp(h, -10); coGood(s); }
+    else { h.news = s.day; if (who === 'all') { grow(1.01); heatUp(h, -10); } else if (who === 'fund') { grow(1.025); heatUp(h, 30); favUp(h, 1, 1); } else { grow(rnd(s) < .6 ? 1.06 : .95); heatUp(h, 5); } }
+    c.k[c.k.length - 1] = c.v; return yes({ cash, move: c.v / was - 1 });
+  }
+  const dineIn = s => Math.max(0, hallSee(s).dine ? hallSee(s).dine + T.hall.dine - s.day : 0); // days until the next dinner
+  function dine(s, i) { // one dinner a week. The one next to you owes you a favour, and somebody else does not like it
+    if (!floorOpen(s, 3) || !C.hall[i] || dineIn(s)) return no('Not now.');
+    const h = hallOf(s); h.dine = s.day; favUp(h, i, 1); favUp(h, C.hall[i].foe, -1); delete h.ask; if (coLive(s) && rnd(s) < .5) h.ask = i; return yes({ ask: h.ask !== undefined });
+  }
+  function hallAsk(s, take) { // they ask you to hide something: one more favour, and the watchdog looks at you
+    const h = s.hall; if (!floorOpen(s, 3) || !h || h.ask === undefined) return no('Not now.');
+    if (take) { favUp(h, h.ask, 1); heatUp(h, T.hall.ask); } delete h.ask; return yes({});
+  }
+  function favCan(s, i) {
+    const h = hallSee(s); if (!floorOpen(s, 3) || !C.hall[i]) return 'Not now.'; if (!h.fav[i]) return 'Nobody owes you that.';
+    if (i === 0) return s.credit >= 100 ? 'Your credit is already perfect.' : ''; if (i === 3) return h.heat ? '' : 'Nobody is looking at you.';
+    if (!coLive(s)) return 'You need a listed company.'; if (i === 2) return h.shield ? 'It is already arranged.' : '';
+    return coStopped(s) || !s.co.come.length ? 'Trading in your company is stopped.' : s.co.come.some(x => x.bid === 15 && x.n === 8) ? 'It is already arranged.' : '';
+  }
+  function useFav(s, i) {
+    const why = favCan(s, i); if (why) return no(why); const h = s.hall; h.fav[i]--;
+    if (i === 0) addCredit(s, 8, 100, 'hall'); else if (i === 1) s.co.come[0] = { b: C.buyers.findIndex(b => b.id === 'fund'), n: 8, bid: 15, st: 0 }; else if (i === 2) h.shield = true; else heatUp(h, -50);
+    return yes({});
+  }
+  function hallNight(s, was) { // after the normal night of the company. was: its value before
+    const h = s.hall, c = s.co; if (!h) return null; let r = null;
+    if (h.stop !== undefined && h.stop <= s.day) delete h.stop;
+    if (c && c.st === 'live') {
+      if (h.push) { c.v = Math.max(1e6, Math.round(c.v * (1 - T.hall.back))); if (!--h.push) delete h.push; }
+      if (h.shield && c.v < was) { c.v = was; delete h.shield; r = { shield: true }; }
+      const p = hallRisk(s); if (p && rnd(s) < p) { const fine = Math.min(s.cash, Math.floor(coValue(s) * T.hall.fine)); s.cash -= fine; note(s, 'co', -fine); h.heat = 0; h.stop = s.day + T.hall.stop; addCredit(s, -8, 100, 'hall'); r = { caught: true, fine, days: T.hall.stop }; }
+    } else { delete h.push; delete h.shield; }
+    heatUp(h, -T.hall.cool); return r;
+  }
+  const goodHall = (s, int) => { const h = s.hall; return h === undefined || !!h && int(h.heat, 0, 100) && Array.isArray(h.fav) && h.fav.length === C.hall.length && h.fav.every(n => int(n, 0, T.hall.most)) && ['act', 'news', 'dine'].every(k => h[k] === undefined || int(h[k], 1, s.day)) && (h.push === undefined || int(h.push, 1, T.hall.nights)) && (h.stop === undefined || int(h.stop, 1, s.day + T.hall.stop)) && (h.ask === undefined || int(h.ask, 0, C.hall.length - 1)) && [h.shield, h.nice].every(v => v === undefined || v === true); };
+  const goodCo = (s, int) => { const c = s.co; if (!goodHall(s, int)) return false; if (s.coRest !== undefined && !int(s.coRest, 1, s.day + T.co.rest)) return false; if (c === null) return true;
     if (!c || !C.firms.some(f => f.id === c.kind) || typeof c.name !== 'string' || !c.name || cleanName(c.name) !== c.name || !int(c.put, 1) || !int(c.v, 1) || !int(c.own, 1, 100) || !int(c.took, 0) || !Array.isArray(c.k) || !c.k.length || c.k.length > T.co.keep || !c.k.every(v => int(v, 1))) return false;
     if (c.st === 'new') return c.own === 100;
     if (c.st === 'book') return c.own === 100 && T.co.sell.includes(c.part) && T.co.price.includes(c.price) && int(c.left, 1, T.co.days) && int(c.orders, 0) && Array.isArray(c.in) && c.in.length <= T.co.days && c.in.every(v => int(v, 0));
-    return c.st === 'live' && Array.isArray(c.come) && c.come.length === 3 && c.come.every(x => x && int(x.b, 0, C.buyers.length - 1) && int(x.n, 1, 8) && int(x.bid, -20, 25) && int(x.st, 0, 3)); };
+    return c.st === 'live' && Array.isArray(c.come) && (c.come.length === 3 || !c.come.length && !!s.hall) && c.come.every(x => x && int(x.b, 0, C.buyers.length - 1) && int(x.n, 1, 8) && int(x.bid, -20, 25) && int(x.st, 0, 3)); };
   /* The failed experiment. One box a day. What it did is known at once. */
   const labFee = s => Math.max(T.labLeast, Math.floor((worth(s) - tied(s)) * T.labFee / 10000) * 10000);
   function tryLab(s) {
@@ -1486,7 +1544,7 @@ const Engine = (function () {
   const saveCut = s => gradeOf(creditScore(s))[2], firstPart = s => gradeOf(creditScore(s))[3];
   const addCredit = (s, n, most = 100, why = 'event') => { const was = s.credit, from = creditScore(s); s.credit = n > 0 ? Math.max(was, Math.min(most, was + n)) : Math.max(0, was + n); creditNote(s, why, from); return s.credit - was; };
   /* Why the rating moved: s.cr = the last changes, { d: day, k: why, n: points, a: grade before, b: grade after, x: which event }. The same good habit twice in a row is one line. */
-  const WHYS = ['event', 'tax', 'taxbad', 'ride', 'ridebad', 'loan', 'loanbad', 'law', 'lock', 'unlock'], CR_MOST = 10;
+  const WHYS = ['event', 'tax', 'taxbad', 'ride', 'ridebad', 'loan', 'loanbad', 'law', 'lock', 'unlock', 'hall'], CR_MOST = 10;
   function creditNote(s, k, from) {
     const n = creditScore(s) - from; if (!n) return;
     const a = gradeOf(from)[1], b = grade(s), last = s.cr[s.cr.length - 1], ev = k === 'event' && s.today.event ? { x: C.events[s.today.event.id].id } : {};
@@ -2022,7 +2080,7 @@ const Engine = (function () {
     T, TICKERS, COMPANIES, C, market, cleanName, NAME_MAX,
     hunger, level, traitLevel, foodNight, fitSave, deskKeep, topRank, deskShare, things, menu, feastOk, dishGains, HABITS, BODY, tired, dull, canDo, TOOLS, TOOLAT, knows, macd, rsi, vwap, deskRead, deskSigns, deskSum, deskChance, deskBoth, mustWork, workLeft, rideTimes, rideCost, deskShown, lineAt, known, canHome, hears, canLogin, readInside, comeBack, stillHere, statement, weekOf, readWire, wireSure, learned, signs, sway, analyst, taxBill, taxOn, taxed, powerBill, powerList, powerDue, powerTry, signPower, workPay, dayWage, traitNeed, hoursLeft, takesHour, eat: booked('food', eat), order: booked('food', order), awards, mark, tally, rideOf, ownRide, riding, rideFee, rideDue, rideOwe, rideTerms, rideRate, gift, firstPart, clearRide: booked('ride', clearRide), returnGift, rideBack, buyRide: booked('ride', buyRide), sellRide: booked('ride', sellRide), fixRides: booked('ride', fixRides), useRide, deliveryMenu, deliveryFee, train, setAuto, chapter, allDone, fundOpen, fundWeek, fundPays, fundValue, fundPut: booked('fund', fundPut), fundTake: booked('fund', fundTake), fundMix, meet, hiding, index, busy, planRoom, deskPlace, deskOf, deskPct, deskTop, KINDS, letsValue, letRent, letPay, saveCut, mortRate, rideRate, senseGap, senseIn, idxCap, thrPart, talkLoan, talkBill, talkLet, refinance, dayPay, dayInterest, dueIn, short: booked('trade', short), shortOf: short0, sellLet: booked('home', sellLet), canLet, buyLet: booked('home', buyLet),
     newGame, nextDay: booked('event', nextDay), choose: booked('event', choose), choiceState, eventOf, fill, scaleCash, eventCash, idxValue, idxMax, idxOpen: booked('trade', idxOpen), idxClose: booked('trade', idxClose),
-    buy: booked('trade', buy), close: booked('trade', close), closeAll: booked('trade', closeAll), rentPlan, sellForRent: booked('trade', sellForRent), maxAdd, thrTop, canTrade, repay: booked('debt', repay), invest: booked('plan', invest), breakPlan, creditScore, gradeOf, grade, tryLab, labFee, gearFee, gearNo, buyGear, canSpray, useSpray, coValue, coOpen, coPut, coStart, coList, coDraw, coBid, coTalk, coSell, coHaggle, coQuit, PALS, PAL_TEA, palOk, palNext, palHere, canCall, meetPal, sleuth, sleuthFee, aide, aideOn, aideFee, lawyer, lawFee, needLaw, books, bookFee, dodge, dodgeFee, phoneOn, work: booked('cafe', work), shiftPay, broke, night, shut, toEvening, noShift, access, meetChair, seeLab, missionList, startTrial: booked('test', startTrial), trialPnl, startShift, setDesk, setSize, setStop, flashPick: booked('desk', flashPick), canPlay, chipsOf, chipsLeft, deskStake, deskNext: booked('desk', deskNext), deskOdds, deskSize, deskFlat, deskPart, deskBase, deskShare, buyHome: booked('home', buyHome), homeTerms, payLoan: booked('loan', payLoan), homeCost, homeValue, upgrade: booked('skill', upgrade), skillCost, instinct,
+    buy: booked('trade', buy), close: booked('trade', close), closeAll: booked('trade', closeAll), rentPlan, sellForRent: booked('trade', sellForRent), maxAdd, thrTop, canTrade, repay: booked('debt', repay), invest: booked('plan', invest), breakPlan, creditScore, gradeOf, grade, tryLab, labFee, gearFee, gearNo, buyGear, canSpray, useSpray, coValue, coOpen, coPut, coStart, coList, coDraw, coBid, coTalk, coSell, coHaggle, coQuit, coLive, coStopped, hallSee, floorOpen, hallMet, hallRisk, hallCost, hallCan, hallMove: booked('co', hallMove), dineIn, dine, hallAsk, favCan, useFav, PALS, PAL_TEA, palOk, palNext, palHere, canCall, meetPal, sleuth, sleuthFee, aide, aideOn, aideFee, lawyer, lawFee, needLaw, books, bookFee, dodge, dodgeFee, phoneOn, work: booked('cafe', work), shiftPay, broke, night, shut, toEvening, noShift, access, meetChair, seeLab, missionList, startTrial: booked('test', startTrial), trialPnl, startShift, setDesk, setSize, setStop, flashPick: booked('desk', flashPick), canPlay, chipsOf, chipsLeft, deskStake, deskNext: booked('desk', deskNext), deskOdds, deskSize, deskFlat, deskPart, deskBase, deskShare, buyHome: booked('home', buyHome), homeTerms, payLoan: booked('loan', payLoan), homeCost, homeValue, upgrade: booked('skill', upgrade), skillCost, instinct,
     guess, scan, clueText, thrChance, clueLine: s => C.posts[s.thr.post.id] ? C.posts[s.thr.post.id].clueLine : null, peekText, setCreatorPost, activeMissions, deed, missionPay, homesOwned, keepPlaying,
     worth, locked, tied, made, posValue, capShare, rentNow, interestNow, thrPrice, thrNext, playing, serialize, parse
   };

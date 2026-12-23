@@ -341,14 +341,17 @@ const Room = (function () {
 /* Inside the small shops (the bank is in world.js). Each has a door and two things to use: a on the left, b on the right. */
 const Shop = (function () {
   const I = Iso(200, 108, 24), { at, poly, box, flat, shadow, faceY, faceX, shade, front } = I;
-  const scene = Scene('shop', { door: at(1.9, 1.2), a: at(4.1, 5.2), b: at(5.9, 3.3), c: at(5.2, 6) }, 'door', 8);
+  const scene = Scene('shop', { door: at(1.9, 1.2), a: at(4.1, 5.2), b: at(5.9, 3.3), c: at(5.2, 6), l: at(1.3, 6.6) }, 'door', 8);
   const FONT = 'font-family="system-ui, sans-serif" font-weight="800" text-anchor="middle"';
   // Other people are the same drawing in other clothes, and never do the walking animation.
   const npc = (x, y, shirt, hair, more = '', flip = false) => { const [X, Y] = at(x, y);
     const body = PERSON.replace(/class="[^"]*"/g, '').replace(/#ffc93b/g, shirt).replace(/#e5a81c/g, shade(shirt, .82)).replace(/#dba514/g, shade(shirt, .72)).replace(/#ffd766/g, shade(shirt, 1.12)).replace(/#33231f/g, hair).replace(/#6b4a3e/g, shade(hair, 1.4));
     return `<g transform="translate(${X} ${Y}) scale(${flip ? -.78 : .78} .78) translate(0 -204)">${body}${more}</g>`; };
   const plant = (x, y) => { const [X, Y] = at(x, y); return shadow(x - .3, y - .3, .9, .9) + `<g transform="translate(${X} ${Y})"><path d="M-8-12h16l-2 14q-6 3-12 0z" fill="#e8dcc6"/><path d="M0-12q-18-6-16-24 12 4 16 20-2-22 6-32 8 14-3 32 5-13 16-14 0 14-19 18z" fill="#3d9a68"/><path d="M0-12q-2-22 6-36 8 14-3 32z" fill="#58b983"/></g>`; };
-  function shell({ bg, left, right, floor, line, tiles, trim, door }) {
+  // Two steel doors. own: a lift that does not open with the street door
+  const lift = (w, h, n, own) => { const p = w / 2, leaf = (k, x) => `<g class="leaf ${k}${own ? ' lf' : ''}" style="--go:${k === 'l' ? -p + 2 : p - 2}px"><rect x="${x}" width="${p}" height="${h}" fill="${k === 'l' ? '#c3cbd6' : '#b3bcc9'}"/><path d="M${x + p * .35} 0v${h}M${x + p * .65} 0v${h}" stroke="#d8dee6" stroke-width="1.500"/></g>`;
+    return `<rect x="-4" y="-16" width="${w + 8}" height="${h + 16}" fill="#3a4152"/><rect x="${p - 13}" y="-14" width="26" height="12" fill="#0a0d18"/><text x="${p}" y="-4" ${FONT} font-size="11" fill="#ffb84d">${n}</text><svg width="${w}" height="${h}" overflow="hidden"><rect width="${w}" height="${h}" fill="#7a5c3c"/><path d="M0 ${h * .55}h${w}" stroke="#d9b56a" stroke-width="3"/>${leaf('l', 0)}${leaf('r', p)}</svg><circle cx="${w + 9}" cy="${h * .5}" r="3" fill="#ffb84d"/>`; };
+  function shell({ bg, left, right, floor, line, tiles, trim, door, up }) {
     const H = 100;
     let o = `<svg viewBox="0 0 400 312" aria-hidden="true"><defs><radialGradient id="s-lamp"><stop stop-color="#ffe2a8" stop-opacity=".5"/><stop offset="1" stop-color="#ffe2a8" stop-opacity="0"/></radialGradient></defs><rect x="-700" width="1800" height="314" fill="${bg}"/>`;
     o += box(0, 0, -9, 8, 8, 9, shade(floor, .8)) + flat(0, 0, 8, 8, floor);
@@ -357,7 +360,7 @@ const Shop = (function () {
     o += poly([at(0, 8), at(0, 0), at(0, 0, H), at(0, 8, H)], left) + poly([at(0, 0), at(8, 0), at(8, 0, H), at(0, 0, H)], right);
     o += poly([at(0, 8), at(0, 0), at(0, 0, 32), at(0, 8, 32)], shade(trim, .85)) + poly([at(0, 0), at(8, 0), at(8, 0, 32), at(0, 0, 32)], trim);
     o += poly([at(0, 8, H), at(0, 0, H), at(8, 0, H), at(8, -.25, H), at(-.25, -.25, H), at(-.25, 8, H)], shade(right, 1.15));
-    return o + faceY(1.1, 0, 76, front(38, 76, door));
+    return o + faceY(1.1, 0, 76, up ? lift(38, 76, up) : front(38, 76, door));
   }
   const close = (x = 4, y = 3) => { const [X, Y] = at(x, y, 60); return `<circle cx="${X}" cy="${Y}" r="120" fill="url(#s-lamp)"/><g class="who"><g transform="scale(.78) translate(0 -204)">${HERO}</g></g></svg>`; };
   const ART = {
@@ -376,12 +379,33 @@ const Shop = (function () {
     exch() {
       let o = shell({ bg: '#0c1226', left: '#1c2a4a', right: '#24365e', floor: '#dfe6f2', line: '#c3cee2', tiles: true, trim: '#2f6fa8', door: '#59c8ff' });
       // the wall of prices, the bell for a new company, and the desk
-      o += faceX(0, 7.2, 94, '<rect width="142" height="52" fill="#080c1a"/><rect x="1.500" y="1.500" width="139" height="49" fill="none" stroke="#59f0ff" stroke-width="1.500"/><path d="M8 38l14-8 12 5 16-16 12 7 16-12 14 6 14-10 14 5 12-8" fill="none" stroke="#2fe08f" stroke-width="2.600"/><path d="M8 46h126" stroke="#33406a" stroke-width="1.500"/><path d="M8 9h22M8 14h15" stroke="#7fd8ff" stroke-width="2.400"/>');
+      o += faceX(0, 5.4, 94, '<rect width="122" height="52" fill="#080c1a"/><rect x="1.500" y="1.500" width="119" height="49" fill="none" stroke="#59f0ff" stroke-width="1.500"/><path d="M7 38l12-8 10 5 14-16 10 7 14-12 12 6 12-10 12 5 10-8" fill="none" stroke="#2fe08f" stroke-width="2.600"/><path d="M7 46h108" stroke="#33406a" stroke-width="1.500"/><path d="M7 9h20M7 14h14" stroke="#7fd8ff" stroke-width="2.400"/>') + faceX(0, 7.6, 74, lift(40, 74, 1, true));
       o += faceY(3.7, 0, 92, `<rect width="94" height="24" fill="#080c1a"/><path d="M8 17l6-8 5 5 6-9" fill="none" stroke="#2fe08f" stroke-width="2.600"/><text x="60" y="17.500" ${FONT} font-size="15" fill="#59f0ff">IPO</text>`);
       o += World.folk(I)(6.4, .95, '#2b2f45', '#33231f', { size: .78 }) + shadow(4.6, 1.6, 3.4, 1.4) + box(4.6, 1.4, 0, 3, 1, 27, '#f4f7fc') + box(4.5, 1.3, 27, 3.2, 1.2, 4, '#2f6fa8') + box(4.8, 1.5, 31, 1.1, .15, 16, '#0d1428') + box(6.9, 1.6, 31, .5, .5, 3, '#ffd27a');
       const [bx, by] = at(5.2, 6.7); const bell = shadow(4.7, 6.3, 1.1, 1.1) + `<g transform="translate(${bx} ${by})"><path d="M-15 0v-46h30v46" fill="none" stroke="#8a5a30" stroke-width="4"/><path d="M-10-20q0-18 10-18t10 18l3 5h-26z" fill="#ffc93b"/><path d="M-10-20q0-18 10-18-4 6-4 23h-9z" fill="#ffe08a"/><circle cy="-12" r="3" fill="#c98a1a"/></g>`;
-      o += World.folk(I)(1.3, 4.6, '#c8303f', '#5a3420', { size: .78 }) + World.folk(I)(1.5, 6, '#3d9a68', '#8a8178', { size: .78 }) + bell;
+      o += World.folk(I)(1.2, 2.9, '#c8303f', '#5a3420', { size: .78 }) + World.folk(I)(1.9, 4.2, '#3d9a68', '#8a8178', { size: .78 }) + bell;
       return o + close();
+    },
+    // Second floor: the members' room. Dark wood, a round table with prices, a board of news
+    exch2() {
+      const man = World.folk(I); let o = shell({ bg: '#120e1c', left: '#3a2438', right: '#4a2f45', floor: '#6b4a3a', line: '#5c3e30', trim: '#8a5a30', up: 2 });
+      o += faceX(0, 7, 92, '<rect width="60" height="44" fill="#c9a24a"/><rect x="3" y="3" width="54" height="38" fill="#0f1a26"/><path d="M8 32l10-6 8 3 10-14 8 4 8-10" fill="none" stroke="#2fe08f" stroke-width="3"/>') + faceX(0, 3.7, 92, '<rect width="72" height="44" fill="#c9a24a"/><rect x="3" y="3" width="66" height="38" fill="#26352b"/><circle cx="36" cy="22" r="13" fill="none" stroke="#c9a24a" stroke-width="2.500"/><path d="M29 27l6-9 4 5 5-8" fill="none" stroke="#c9a24a" stroke-width="2.500"/>');
+      o += faceY(3.7, 0, 92, '<rect width="94" height="40" fill="#efe6d2"/><rect x="5" y="5" width="38" height="5" fill="#2a1c18"/><path d="M5 15h38M5 20h38M5 25h30M50 27h38M50 32h30M5 32h34" stroke="#8a8178" stroke-width="1.800"/><rect x="50" y="6" width="38" height="16" fill="#9aa6b5"/><path d="M52 20l9-8 7 5 8-8 10 11z" fill="#4c5a6c"/>');
+      o += man(6.5, 1, '#23263a', '#8a8178', { size: .78 }) + shadow(4.7, 1.6, 3.2, 1.4) + box(4.7, 1.4, 0, 2.9, 1, 26, '#7a4a2c') + box(4.6, 1.3, 26, 3.1, 1.2, 3, '#c9a24a') + flat(5, 1.5, .9, .7, '#fff', '', 29) + flat(6.1, 1.6, .9, .7, '#efe6d2', '', 29);
+      o += flat(.4, 2.2, 3.3, 4.8, '#7a2f3a') + flat(.6, 2.4, 2.9, 4.4, 'none', 'stroke="#c9a24a" stroke-width="2"') + man(1.1, 2.9, '#4a3a6a', '#33231f', { size: .78 }) + shadow(1.1, 3.8, 2, 2) + box(1.9, 4.6, 0, .4, .4, 18, '#3a2418') + box(1.2, 3.9, 18, 1.9, 1.9, 4, '#8a5a30') + flat(1.4, 4.1, 1.5, 1.5, '#0f1a26', '', 22) + flat(1.6, 4.7, 1.1, .12, '#2fe08f', '', 22) + flat(1.6, 5, .7, .12, '#e0524a', '', 22) + man(1.2, 6.5, '#2f6f5a', '#d8d4cc', { size: .78 });
+      return o + plant(7.3, 6.9) + close();
+    },
+    // Top floor: a long table over the whole city
+    exch3() {
+      const man = World.folk(I); let o = shell({ bg: '#0a0f24', left: '#22304f', right: '#2b3a5e', floor: '#e9e2d6', line: '#d6ccba', tiles: true, trim: '#c9a24a', up: 3 });
+      const tower = (x, w, h, c) => `<rect x="${x}" y="${58 - h}" width="${w}" height="${h}" fill="${c}"/>` + Array.from({ length: Math.floor(h / 8) }, (_, i) => `<path d="M${x + 3} ${58 - h + 5 + i * 8}h${w - 6}" stroke="#ffd98a" stroke-width="2" stroke-dasharray="3 3" stroke-dashoffset="${i * 2}"/>`).join('');
+      const city = (w, list) => `<svg width="${w}" height="58"><rect width="${w}" height="58" fill="#16245a"/><rect y="34" width="${w}" height="24" fill="#4a3f7a"/>${list.map(l => tower(...l)).join('')}</svg><rect width="${w}" height="58" fill="none" stroke="#c9a24a" stroke-width="3"/><path d="M${w / 2} 0v58" stroke="#c9a24a" stroke-width="2"/>`;
+      o += faceX(0, 7.4, 95, city(168, [[6, 18, 26, '#2b3568'], [28, 14, 40, '#38447e'], [46, 22, 22, '#2b3568'], [72, 16, 46, '#414e8c'], [94, 20, 30, '#2f3a70'], [118, 14, 42, '#38447e'], [138, 24, 24, '#2b3568']])) + faceY(3.7, 0, 95, city(96, [[6, 16, 30, '#2f3a70'], [26, 14, 44, '#414e8c'], [46, 18, 24, '#2b3568'], [68, 20, 36, '#38447e']]));
+      const seat = (x, y, c, h, flip) => shadow(x - .4, y - .4, .9, .9) + man(x, y, c, h, { size: .78, flip });
+      o += seat(1.1, 3, '#2b2f45', '#d8d4cc') + seat(1.1, 4.7, '#6a2f52', '#33231f') + shadow(1.7, 2.6, 1.9, 4.6) + box(2.2, 3, 0, .5, .5, 17, '#3a2418') + box(2.2, 6, 0, .5, .5, 17, '#3a2418') + box(1.7, 2.6, 17, 1.6, 4.4, 4, '#f7f3ea') + [3, 4.2, 5.4, 6.3].map(y => { const [X, Y] = at(2.5, y, 21); return `<ellipse cx="${X}" cy="${Y}" rx="9" ry="4.500" fill="#fff" stroke="#c9a24a" stroke-width="1.500"/><circle cx="${X + 1}" cy="${Y - 1}" r="2.500" fill="#c4563a"/>`; }).join('');
+      o += seat(4, 4, '#3d6a58', '#8a8178', true) + seat(4, 5.7, '#a98a5e', '#2a1c18', true);
+      o += shadow(4.9, 1.5, 2.8, 1.3) + box(4.9, 1.3, 0, 2.5, 1, 26, '#5a3420') + box(4.8, 1.2, 26, 2.7, 1.2, 3, '#c9a24a') + box(5.3, 1.5, 29, 1.2, .8, 3, '#7a2f3a') + flat(5.35, 1.55, 1.1, .7, '#fff', '', 32) + box(6.9, 1.6, 29, .25, .25, 14, '#c9a24a');
+      return o + plant(7.4, 6.8) + close();
     },
     zap() {
       let o = shell({ bg: '#1c1440', left: '#cfc4f2', right: '#e6defb', floor: '#e9ebf2', line: '#cdd2e0', tiles: true, trim: '#7a3cf0', door: '#22314f' });
@@ -415,14 +439,15 @@ const Shop = (function () {
     const el = scene.box(), old = el.querySelector('.guest'); if ((old ? old.dataset.id : '') === (id || '')) return; if (old) old.remove(); if (!id || !LOOK[id]) return;
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'guest'); g.dataset.id = id; g.innerHTML = shadow(5.7, 6.1, 1.1, 1.1) + World.folk(I)(6.3, 6.6, LOOK[id][0], LOOK[id][1], { size: .78, extra: LOOK[id][2] }); el.querySelector('.who').before(g);
   };
+  scene.ride = done => { const b = scene.box(); b.classList.add('lifting'); scene.wait(700, () => { b.classList.remove('lifting'); done(); }); };
   scene.draw = (which, words, guest) => {
     const el = scene.box();
     if (el.dataset.shown !== which) { // the bank draws in the same box
       el.dataset.shown = which;
-      el.innerHTML = ART[which]() + ['a', 'door', 'b', 'c'].map(x => `<button type="button" class="spot ${{ a: 'bed', door: 'door', b: 'pc', c: 'new' }[x]}" data-act="shop-use" data-to="${x}"><span></span></button>`).join('');
+      el.innerHTML = ART[which]() + ['a', 'door', 'b', 'c', 'l'].map(x => `<button type="button" class="spot ${{ a: 'bed', door: 'door', b: 'pc', c: 'new', l: 'lift' }[x]}" data-act="shop-use" data-to="${x}"><span></span></button>`).join('');
       scene.put('door');
     }
-    for (const x of ['a', 'door', 'b', 'c']) { const k = el.querySelector(`[data-to="${x}"]`); k.hidden = !words[x]; k.firstElementChild.textContent = words[x] || ''; }
+    for (const x of ['a', 'door', 'b', 'c', 'l']) { const k = el.querySelector(`[data-to="${x}"]`); k.hidden = !words[x]; k.firstElementChild.textContent = words[x] || ''; }
     scene.guest(guest);
   };
   return scene;

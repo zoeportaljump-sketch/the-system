@@ -402,6 +402,13 @@ const SG_CONTENT = {
     { id: 'robot', name: 'Delivery robots', up: 0.012, wild: 0.045, text: 'They fall down the stairs a lot. Investors like stairs.' },
     { id: 'game', name: 'Phone game studio', up: 0.016, wild: 0.08, text: 'One hit and you are rich. Until then, nothing.' }
   ],
+  // The four on the top floor of the exchange. foe: who minds when you sit next to them
+  hall: [
+    { id: 'chair', name: 'Chairman of the bank', foe: 3 },
+    { id: 'fund', name: 'Fund manager', foe: 2 },
+    { id: 'paper', name: 'Newspaper owner', foe: 1 },
+    { id: 'dog', name: 'Head watchdog', foe: 0 }
+  ],
   // Who comes to buy your shares. from and to: what they offer against the price on the screen
   buyers: [
     { id: 'auntie', name: 'Auntie with a red bag', n: [1, 2], from: -0.04, to: 0.12 },
