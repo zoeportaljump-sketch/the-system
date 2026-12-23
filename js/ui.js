@@ -51,9 +51,9 @@
     g.today.event = null; g.done = C.missions.map(m => m.id); g.did.ch2 = g.did.clock = g.did.own = true; E.signPower(g); return E.parse(E.serialize(g)) || g;
   }
   const saveWords = () => ({ saved: L('Saved online', '進度已經存上網'), waiting: L('Saving soon', '就快存上網'), offline: L('Not saved online. It will try again.', '未存到上網，陣間會再試'), choose: L('Two runs. Pick one.', '有兩局，要揀一局') })[account.state] || '';
-  // On a computer the top right corner says it. On a phone the big button stays until you signed in, and comes back when something needs you.
-  function drawAccount() { const b = $('acct'), top = $('sync'), ok = account.user && ['saved', 'waiting'].includes(account.state); b.hidden = !canSign; b.classList.toggle('calm', !!ok); top.hidden = !canSign;
-    if (canSign) { top.className = !account.user ? 'join' : ok ? 'ok' : 'bad'; top.innerHTML = !account.user ? L('Sign in with Google', '用 Google 登入') : `<i aria-hidden="true"></i>${ok ? account.state === 'saved' ? L('Signed in, saved', '已登入，已同步') : L('Signed in, saving', '已登入，同步緊') : saveWords()}`; }
+  // The top right corner says it: words on a computer, a dot on a phone. The big button at the bottom of a phone only comes when something needs you.
+  function drawAccount() { const b = $('acct'), top = $('sync'), ok = account.user && ['saved', 'waiting'].includes(account.state); b.hidden = !canSign; b.classList.toggle('calm', !account.user || !!ok); top.hidden = !canSign;
+    if (canSign) { top.className = !account.user ? 'join' : ok ? 'ok' : 'bad'; const words = !account.user ? L('Sign in with Google', '用 Google 登入') : ok ? account.state === 'saved' ? L('Signed in, saved', '已登入，已同步') : L('Signed in, saving', '已登入，同步緊') : saveWords(); top.title = words; top.setAttribute('aria-label', words); top.innerHTML = `${account.user ? '<i aria-hidden="true"></i>' : ''}<span class="wide">${words}</span>${account.user ? '' : `<span class="slim">${L('Sign in', '登入')}</span>`}`; }
     if (canSign) b.innerHTML = account.user ? `${L('Signed in', '已登入')}<small>${saveWords()}</small>` : `${L('Sign in with Google', '用 Google 登入')}<small>${L('Same progress on your phone and computer', '電話同電腦自動同一個進度')}</small>`; }
   const acctSheet = () => account.user ? head(L('Your account', '你個帳戶'), esc(account.user.name)) + `<p><b>${saveWords()}</b></p>${account.state === 'choose' ? `<button type="button" class="btn" style="width:100%" data-act="acct-choose">${L('Pick one', '揀一局')}</button>` : account.state === 'offline' || account.state === 'waiting' ? `<button type="button" class="btn" style="width:100%" data-act="acct-push">${L('Save now', '即刻存')}</button>` : ''}
     <p>${L('Sign in with the same Google account on your other device, and you go on from here.', '喺另一部機用同一個 Google 帳戶登入，就會由呢度繼續。')}</p><button type="button" class="btn line2" style="width:100%;margin-top:8px" data-act="acct-out">${L('Sign out', '登出')}</button>`
@@ -80,15 +80,16 @@
     return Math.round(base * Math.exp(x) / 100) * 100; };
   const castTrack = i => Array.from({ length: Math.min(30, s.day) }, (_, n, len = Math.min(30, s.day)) => castWorth(i, s.day - len + 1 + n));
   const castNow = () => CAST.map((c, i) => ({ worth: castWorth(i, s.day), name: L(c[3], c[4]), cast: true, id: 'c' + i }));
+  let onBoard = false;
   function drawBoard() {
     const el = $('board'); el.hidden = false;
-    const on = account.user && s.me && s.me.show && board && board.some(r => r.me), real = board || [], cast = castNow();
+    const on = account.user && s.me && s.me.show && board && board.some(r => r.me), real = board || [], cast = castNow(); onBoard = !!on;
     const rows = [...real, ...cast, ...(on ? [] : [{ worth: E.worth(s), name: s.me ? s.me.name : L('You', '你'), day: s.day, me: true, ghost: true }])].sort((a, b) => b.worth - a.worth);
     const others = real.filter(r => !r.me), last = others.length >= 10 ? others[others.length - 1].worth : -1; // only ten players are sent, so below them your place is a guess
     const place = (r, i) => r.me && on ? int(r.place + cast.filter(c => c.worth > r.worth).length) : (r.me && r.worth < last ? '≈' : '') + int(i + 1);
     const line = (r, i) => `<li class="${r.me ? 'mine' : ''}${r.ghost ? ' ghost' : ''}${r.cast ? ' cast' : ''}"><b>${place(r, i)}</b><span><button type="button" class="whois" data-act="rich-who" data-k="${r.cast ? r.id : r.me ? 'me' : 'p' + r.place}">${esc(r.name)}</button><small>${r.ghost ? L('Only you see this line', '淨係你自己見到') : r.cast ? L('Character', '遊戲角色') : L('Day ', '第 ') + int(r.day) + L('', ' 日')}</small></span><b>${usd(r.worth)}</b></li>`;
     el.innerHTML = `<h2>${L('Richest people', '富豪榜')}</h2><div class="list"><ol class="num">${rows.map(line).join('')}</ol>
-      ${!board || !cloud ? '' : on ? `<button type="button" class="quit" data-act="board-leave">${L('Take me off', '退出排行榜')}</button>` : `<button type="button" class="btn line2" data-act="board-ask">${L('Show me to everybody', '我要上榜')}</button>`}<button type="button" class="quit all" data-act="phone-rich" hidden>${L('See all', '睇晒全部')}</button></div>`;
+      ${!board || !cloud || on ? '' : `<button type="button" class="btn line2" data-act="board-ask">${L('Show me to everybody', '我要上榜')}</button>`}<button type="button" class="quit all" data-act="phone-rich" hidden>${L('See all', '睇晒全部')}</button></div>`;
     fitBoard();
     if (sheet.open && sheet.querySelector('.richapp')) sheet.innerHTML = openSheet();
   }
@@ -151,7 +152,7 @@
     const el = $('right'); el.className = ''; if (!roomy.matches || document.body.classList.contains('pc')) return;
     for (let i = 1; i < 6 && el.scrollHeight > el.clientHeight + 1; i++) el.classList.add('t' + i);
   }
-  new ResizeObserver(fitRight).observe($('right'));
+  { const o = new ResizeObserver(fitRight); ['right', 'stats', 'feed', 'daily', 'missions'].forEach(id => o.observe($(id))); }
   /* The stock site on a computer is one screen, nothing to scroll. The parts move into columns, and a column without room gets smaller step by step (class k1 to k7). */
   const COLS = { wide: [['shut', 'market', 'board'], ['thr'], ['feed', 'daily', 'missions'], ['hold', 'perf']], low: [['shut', 'market'], ['thr', 'board'], ['feed', 'daily', 'missions'], ['hold', 'perf']], mid: [['shut', 'market', 'hold'], ['thr', 'board'], ['feed', 'daily', 'missions', 'perf']] };
   const cols = [0, 1, 2, 3].map(i => { const e = document.createElement('div'); e.className = 'pcol'; e.dataset.n = i; return e; }); let laid = '';
@@ -517,7 +518,7 @@
         ${low ? `<p class="down">${L(`At least ${usd(X.least)}.`, `最少要 ${usd(X.least)}。`)}</p>` : ''}<button type="button" class="btn cowide" data-act="co-start" ${low ? 'disabled' : ''}>${L('Start the company', '開公司')}<small class="num">−${usd(put)}</small></button>`);
     }
     const mine = E.coValue(s), all = mine + c.took - c.put, move = c.k.length > 1 ? c.v / c.k[c.k.length - 2] - 1 : 0;
-    const face = `${coLine(c.k)}<div class="terms num" style="--n:3"><span>${L('All of it is worth', '成間值')}<b>${usd(c.v)}</b><small class="${cls(move)}">${coPct(move)}</small></span><span>${L('You own', '你揸住')}<b>${c.own}%</b><small>${usd(mine)}</small></span><span>${L('Profit so far', '到而家賺')}<b class="${cls(all)}">${signed(all)}</b></span></div>`;
+    const face = `${coLine(c.k)}<div class="terms num" style="--n:3"><span>${L('All of it is worth', '成間值')}<b>${usd(c.v)}</b><small class="${cls(move)}">${coPct(move)}</small></span><span>${L('You own', '你揸住')}<b>${c.own}%</b><small>${usd(mine)}</small></span><span>${L('Unrealised P&amp;L', '未實現盈虧')}<b class="${cls(all)}">${signed(all)}</b></span></div>`;
     if (c.st === 'book') return top(esc(c.name), L('Taking orders', '招股中')) + `<p class="num" style="font-size:44px;font-weight:800;line-height:1.1;margin:6px 0">${c.orders}%</p><div class="cobar"><i style="width:${Math.min(100, c.orders)}%"></i></div><p class="num">${L(`Orders for ${c.orders}% of the shares you sell. The book closes in ${c.left} ${c.left === 1 ? 'night' : 'nights'}.`, `你賣嗰批股份，已經有人落單要 ${c.orders}%。仲有 ${c.left} 晚截止。`)}</p><p class="soft">${L(`Under ${X.enough}% and nobody gets listed. Over 100% and the price jumps on the first day.`, `少過 ${X.enough}% 就上市失敗。多過 100%，第一日個價會跳升。`)}</p>${face}`;
     if (c.st === 'new') {
       const own = { ...s, co: { ...c, part: coPick.sell, price: coPick.price } }, likely = Math.round(E.coDraw(own) * X.days), cash = Math.floor(c.v * Math.min(100, likely) / 100 * coPick.sell / 100 * (1 + coPick.price / 100) * (1 - X.cut));
@@ -805,7 +806,7 @@
   function drawMissions() {
     const act = E.activeMissions(s);
     const now = { guess: !!s.thr.guess, news: !!s.log.news, buy: s.log.bought, calm: s.log.trades === 0, safe: E.shortOf(s) <= 0, full: s.food >= 80, spirit: s.body.m >= 80, meal: !!s.log.ate, body: ['pool', 'piano', 'bath'].some(k => (s.today.did || {})[k]), three: E.TICKERS.filter(t => s.pos[t] && s.pos[t].qty > 0).length >= 3 };
-    const note = d => d.done ? L('Done, money received', '完成咗，錢已收') : d.id === 'repay' ? L('Paid today: ', '今日還咗：') + usd(s.log.repaid) : where(d.id) ? where(d.id) : d.id === 'shift' ? L('Daytime, at the bank', '日頭返銀行') : d.id === 'clue' ? L('THR, the clue step', '去 THR 搵線索') : d.id === 'predict' ? (s.thr.guess ? L('Guess set. Result tonight.', '已經估咗。今晚有結果。') : L('Use step 2 of THR', '去 THR 第 2 步估')) : now[d.id] ? L('On track. Checked tonight.', '暫時達標。今晚結算。') : C.daily.find(x => x.id === d.id).night ? L('Checked tonight', '今晚結算') : L('Today only', '限今日');
+    const note = d => d.done ? L('Done, money received', '完成咗，錢已收') : d.id === 'repay' ? L('Paid today: ', '今日還咗：') + usd(s.log.repaid) : where(d.id) ? where(d.id) : d.id === 'shift' ? L('Daytime, at the bank', '日頭返銀行') : d.id === 'clue' ? L('THR, the clue step', '去 THR 搵線索') : d.id === 'predict' ? (s.thr.guess ? L('Guess set. Result tonight.', '已經估咗。今晚有結果。') : L('Use step 2 of THR', '去 THR 第 2 步估')) : now[d.id] ? L('On track. Checked tonight.', '而家達標。今晚結算。') : C.daily.find(x => x.id === d.id).night ? L('Checked tonight', '今晚結算') : L('Today only', '限今日');
     const three = s.phase === 'play' && s.daily.length === 3, did = s.daily.filter(d => d.done).length;
     const daily = s.phase === 'play' && s.day === 1 ? `<h2>${L('Daily missions', '每日任務')}</h2><p class="soft">${L('From tomorrow: three small jobs a day. They pay well, to help you out of debt.', '聽日開始，每日有三個小任務。獎金唔少，幫你還債。')}</p>` : s.daily.length ? `<h2>${L('Daily missions', '每日任務')}</h2><div>` + s.daily.map(d => `<div class="mission${d.done ? ' soft' : ''}"><span>${d.done ? '✓ ' : ''}${esc(dailyName(d))}<br><small class="soft num">${note(d)}</small></span><b>+$${int(d.reward)}</b></div>`).join('') + (three ? `<div class="mission bonus num${did === 3 ? ' soft' : ''}"><span>${did === 3 ? '✓ ' : ''}${L(`All three: ${did} of 3 done`, `做齊三個：完成 ${did} / 3`)}<br><small class="soft">${L('Extra money to pay the debt', '額外獎金，幫你還債')}</small></span><b>+$${int(E.T.newbieAll)}</b></div>` : '') + '</div>' : '';
     const list = E.missionList(s), got = list.filter(m => s.done.includes(m.id)).length, two = s.phase === 'free', of = (v, n) => Math.min(n, v) + ' / ' + n, up = (v, n) => usd(Math.max(0, Math.min(v, n))) + ' / ' + usd(n);
@@ -823,7 +824,7 @@
       if (m.id === 'rank') x = s.job ? L('End a bank day in the top 10 of 100', '銀行一日收市排頭 10 名') : L('Work at the bank first', '要先入到銀行做');
       if (m.id === 'key') x = L('See the agent at the flats shop: a down payment is enough', '去地產舖搵經紀，俾首期就得');
       if (m.id === 'free') x = s.mort ? L('Left: ', '仲欠：') + usd(s.mort.loan) : L('Buy a home first', '要先買樓');
-      if (m.id === 'p100') x = L('Profit so far: ', '暫時盈虧：') + signed(s.stats.trading);
+      if (m.id === 'p100') x = L('Profit and loss: ', '盈虧：') + signed(s.stats.trading);
       if (m.id === 'streak') x = L('Days in a row: ', '連續日數：') + Math.min(3, s.stats.streak) + ' / 3';
       if (m.id === 'three') x = L('Owned now: ', '而家揸住：') + E.TICKERS.filter(t => s.pos[t] && s.pos[t].qty > 0).length + ' / 3';
       if (m.id === 'predict') x = s.thr.guess ? L('Guess set. Result tonight.', '已經估咗。今晚有結果。') : L('Use step 2 of THR', '去 THR 第 2 步估');
@@ -843,7 +844,7 @@
     $('lang').textContent = L('中', 'EN'); $('lang').setAttribute('aria-label', L('廣東話', 'English')); $('lang').title = L('廣東話', 'English');
     $('dark').title = dark ? L('Light mode', '淺色模式') : L('Dark mode', '深色模式'); $('dark').setAttribute('aria-label', $('dark').title);
     $('dark').innerHTML = dark ? '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4" fill="currentColor"/><path d="M10 1v3M10 16v3M1 10h3M16 10h3M3.600 3.600l2.100 2.100M14.300 14.300l2.100 2.100M3.600 16.400l2.100-2.100M14.300 5.700l2.100-2.100" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' : '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 12.500A7.500 7.500 0 0 1 7.500 3 7.500 7.500 0 1 0 17 12.500z" fill="currentColor"/></svg>';
-    drawAccount(); drawBoard(); $('settings').textContent = $('gear').textContent = L('Settings', '設定');
+    drawAccount(); drawBoard(); $('settings').textContent = L('Settings', '設定'); $('gear').title = L('Settings', '設定'); $('gear').setAttribute('aria-label', L('Settings', '設定')); $('gear').innerHTML = `<span class="wide">${L('Settings', '設定')}</span><svg class="slim" viewBox="0 0 48 48" aria-hidden="true">${ICON.gear}</svg>`;
     $('skills').textContent = L('Abilities', '能力');
     drawPhone();
     $('debt').textContent = s.phase === 'free' && !s.debt ? L('Invest', '投資') : L('Debt', '還債');
@@ -885,7 +886,7 @@
   /* Settings. Whatever cannot be undone is folded away here, then asked, then you type the day you are on. A slip of the thumb cannot do all three. */
   const settingsSheet = () => head(L('Settings', '設定')) + `<button type="button" class="btn line2 wide" data-act="lang">${L('廣東話', 'English')}</button><button type="button" class="btn line2 wide" data-act="dark">${dark ? L('Light mode', '淺色模式') : L('Dark mode', '深色模式')}</button>
     ${canSign ? `<button type="button" class="btn line2 wide" data-act="open-acct">${account.user ? L('Your account', '你個帳戶') + `<small>${saveWords()}</small>` : L('Sign in with Google', '用 Google 登入')}</button>` : ''}${TEST ? '' : `<button type="button" class="btn line2 wide" id="lives" data-act="open-lives">${L(`Life ${SLOT}. Switch or start another`, `人生 ${SLOT}：轉或者開新人生`)}</button>`}<button type="button" class="btn line2 wide" id="move" data-act="open-move">${L('Play on another phone or computer', '搬進度去電話或者另一部機')}</button>
-    ${eyeBtn()}<a class="btn line2 wide" id="privacy" href="privacy.html" target="_blank" rel="noopener">${L('Privacy', '私隱說明')}</a>
+    ${onBoard ? `<button type="button" class="btn line2 wide" data-act="board-leave">${L('Take me off the rich list', '退出富豪榜')}</button>` : ''}${eyeBtn()}<a class="btn line2 wide" id="privacy" href="privacy.html" target="_blank" rel="noopener">${L('Privacy', '私隱說明')}</a>
     <details class="danger"><summary>${L('Delete my progress', '刪除進度')}</summary><p class="soft">${L('You are asked twice. It cannot be undone.', '會問你兩次。刪咗冇得還原。')}</p><button type="button" class="btn line2 wide" data-act="ask-wipe" data-k="run">${L('Delete this run, start from day 1', '刪除呢局，由第 1 日再玩')}</button>${account.user ? `<button type="button" class="btn line2 wide" data-act="ask-wipe" data-k="net">${L('Delete my online save and account', '刪除網上存檔同帳戶')}</button>` : ''}</details>`;
   const WIPE = { run: () => [L('Delete this run?', '刪除呢局？'), `${L('Day ' + s.day, '第 ' + s.day + ' 日')}${L(', ', '，')}${usd(E.worth(s))}${L('. All of it will be gone', '。全部會冇晒')}${account.user ? L(', on your other devices too', '，你另一部機都一樣') : ''}${L('.', '。')}`], net: () => [L('Delete your online save and account?', '刪除網上存檔同帳戶？'), L('Your phone and computer will not follow each other any more. The run on this device stays.', '電話同電腦以後唔會再互相跟住。呢部機嗰局會留低。')] };
   const wipePop = (k, last) => { const [title, what] = WIPE[k](); return `<p class="who">${last ? L('SECOND AND LAST CHECK', '第二次確認，最後一次') : L('FIRST CHECK', '第一次確認')}</p><h2>${title}</h2><p>${what}</p><p>${L('It cannot be undone.', '冇得還原。')}</p>${last ? `<label for="wipe-day">${L(`Type ${s.day} to delete`, `打「${s.day}」先刪到`)}</label><input id="wipe-day" class="num" inputmode="numeric" autocomplete="off" maxlength="6">` : ''}<button class="btn" data-act="close-pop">${L('Keep it', '唔刪，繼續玩')}</button><button class="btn line2" ${last ? `id="wipe-go" data-act="wipe-go" disabled` : 'data-act="ask-wipe-2"'} data-k="${k}">${last ? L('Delete for good', '永久刪除') : L('I want to delete it', '我想刪除')}</button>`; };
@@ -977,7 +978,7 @@
   function idxBox() {
     const x = s.idx, why = E.canTrade(s), v = E.idxValue(s), off = why || E.shut(s) || !E.playing(s) ? 'disabled' : '';
     if (s.phase !== 'free') return `<p class="soft">${L('You can bet on the index once your debt is cleared.', '還清債務之後，就可以買指數。')}</p>`;
-    if (x) return `<div class="terms num" style="--n:3"><span>${idxWord(x)}<b>${usd(x.stake)}</b></span><span>${L('Worth now', '而家值')}<b>${usd(v)}</b></span><span>${L('Profit or loss', '盈虧')}<b class="${cls(v - x.stake)}">${signed(v - x.stake)}</b></span></div>${idxOut()}`;
+    if (x) return `<div class="terms num" style="--n:3"><span>${idxWord(x)}<b>${usd(x.stake)}</b></span><span>${L('Worth now', '而家值')}<b>${usd(v)}</b></span><span>${L('Unrealised P&amp;L', '未實現盈虧')}<b class="${cls(v - x.stake)}">${signed(v - x.stake)}</b></span></div>${idxOut()}`;
     if (E.T.idxNerve[E.T.idxLev.indexOf(iLev)] > E.level(s, 'nerve')) iLev = 2;
     const max = E.idxMax(s), pick = (act, k, on, w, sub, no) => `<button type="button" class="btn line2" data-act="${act}" data-k="${k}" aria-pressed="${on}" ${no ? 'disabled' : ''}>${w}${sub ? `<small class="num">${sub}</small>` : ''}</button>`;
     return `<h3>${L('Bet on the whole market', '買大市')}</h3>${why ? `<p class="warn">${tr(why)}</p>` + answerBtn() : ''}<div class="three two parts">${pick('idx-dir', 1, iDir > 0, L('It rises', '買升'))}${pick('idx-dir', -1, iDir < 0, L('It falls', '買跌'))}</div>
@@ -1263,7 +1264,7 @@
     const g = p ? E.posValue(s, t) - p.cost : 0, gainNow = p ? usd(E.posValue(s, t)) + (g > 0 ? L(', gain ', '，賺 ') : g < 0 ? L(', loss ', '，蝕 ') : L(', even', '，打和')) + (g ? price(Math.abs(g)) : '') : '';
     const slide = (act, max) => `<div class="slide">${amountBar(t, act, max)}${b(act, max, act === 'buy' ? 'Buy max' : 'Short max', shares(max), 1)}</div>`;
     const won = p ? E.posValue(s, t) - p.cost : 0; // cash and what is in this stock, side by side
-    let h = `<div class="inpos num"><span>${L('Cash', '現金')}<b>${usd(s.cash)}</b></span><span>${p && p.qty < 0 ? L(`Short ${t}, to buy back`, `沽空 ${t}，要買返`) : L(`In ${t} now`, `你啲 ${t} 而家值`)}<b>${usd(p ? have * s.price[t] : 0)}</b></span>${p ? `<span>${L('Profit', '盈虧')}<b class="${cls(won)}">${signed(won)}</b></span><small>${shares(have)}${L(', average ', '，均價 ')}${price(p.cost / have)}</small>` : ''}</div>`;
+    let h = `<div class="inpos num"><span>${L('Cash', '現金')}<b>${usd(s.cash)}</b></span><span>${p && p.qty < 0 ? L(`Short ${t}, to buy back`, `沽空 ${t}，要買返`) : L(`In ${t} now`, `你啲 ${t} 而家值`)}<b>${usd(p ? have * s.price[t] : 0)}</b></span>${p ? `<span>${L('Unrealised P&amp;L', '未實現盈虧')}<b class="${cls(won)}">${signed(won)}</b></span><small>${shares(have)}${L(', average ', '，均價 ')}${price(p.cost / have)}</small>` : ''}</div>`;
     if (why) return h + `<p class="warn">${tr(why)}</p>` + answerBtn();
     if (E.shut(s)) return h + shutBox();
     if (brief) {
@@ -2364,7 +2365,7 @@
     },
     'rich-who': d => { richWho = d.k; openWith(whoSheet); if (d.k[0] === 'p') loadPages(); }, 'bond-add': bondAdd,
     'page-show': () => setPage(!s.me.page), 'page-yes': () => pop.close(), 'page-no': () => { s.me.page = false; save(); pop.close(); draw(); },
-    'board-leave': async () => { try { await cloud.leave(); } catch (e) { return toast(L('No connection. Try again later.', '連唔到線，遲啲再試。')); } s.me.show = false; delete s.me.page; boardSent = ''; save(); await loadBoard(true); toast(L('You are off it.', '退出咗。')); },
+    'board-leave': async () => { try { await cloud.leave(); } catch (e) { return toast(L('No connection. Try again later.', '連唔到線，遲啲再試。')); } s.me.show = false; delete s.me.page; boardSent = ''; save(); await loadBoard(true); if (sheet.open) sheet.close(); toast(L('You are off it.', '退出咗。')); },
     'pick-look': d => { look = d.k; for (const b of pop.querySelectorAll('.look')) b.setAttribute('aria-pressed', b.dataset.k === look); },
     'save-me': () => { const name = E.cleanName($('me-name').value); if (!name) { $('me-name').focus(); return toast(L('Type a name first.', '打個名先。')); } s.me = { ...s.me, name, look }; save(); draw(); pop.close(); },
     'take-code': () => { if (!arriving.me && s.me) arriving.me = s.me; s = arriving; save(); try { sessionStorage.removeItem(VIEW); } catch (e) { /* starts in the room */ } location.reload(); },
