@@ -295,7 +295,7 @@ const Bank = (function () {
     if (el.dataset.shown !== 'bank' + places + '/' + rank) { el.dataset.shown = 'bank' + places + '/' + rank;
       const sit = (k, node, rect) => { NODE[k] = node; PLACE[k] = at(...node); RECT[k] = rect; }, mine = SEATS[rank]; sit('d', mine[0], area(...mine[1])); if (rank === 6) sit('c', SEATS[0][0], area(...SEATS[0][1])); else sit('c', ...CHAIR); if (rank === 6) sit('p', [16.9, 4.9], area(15.2, 3.4, 1.2, 1.2, 44)); else sit('p', ...PHONE);
       places.forEach((n, i) => { const [[x, y], stand] = HIDE[n], k = 't' + (i + 1); NODE[k] = stand; PLACE[k] = at(...stand); RECT[k] = area(x - .8, y - .8, 1.6, 1.6, 80); });
-      el.innerHTML = World.html(art(places, rank), CAM, Object.fromEntries(Object.entries(RECT).filter(([k]) => words[k])), 'shop-use'); scene.look(); scene.put('door'); }
+      el.innerHTML = World.html(art(places, rank), CAM, Object.fromEntries(Object.entries(RECT).filter(([k]) => words[k] || k === 't1' || k === 't2')), 'shop-use'); scene.look(); scene.put('door'); } // the two who hide have no name yet, but you must be able to press them
     World.label(el, words, locked, 'shop-use', ['door', 'a', 'b', 'd', 'r', 'c', 'o', 'p'].filter(k => words[k]));
     for (const k of ['d', 'r', 'c', 'o']) el.classList.toggle('open-' + k, !locked[k]);
   };
