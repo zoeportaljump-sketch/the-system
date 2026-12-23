@@ -187,7 +187,7 @@ dialog::backdrop { background: rgba(12, 13, 18, .6); }
 .thr .price .spark { display: inline-block; margin-left: 10px; vertical-align: middle; }
 /* Buying is green, shorting is red: bar, main button and the max button under it. */
 .amount { --side: var(--up); --reach: #9ccbb0; }
-.amount[data-act2="short"] { --side: var(--down); --reach: #eab0b8; }
+.amount[data-act2="short"], .falls .amount { --side: var(--down); --reach: var(--fall, #eab0b8) !important; }
 .amount .go:not(:disabled) { background: var(--side); }
 .btn[data-k="Buy max"]:not(:disabled) { color: var(--up); box-shadow: inset 0 0 0 1.5px var(--up); }
 .btn[data-k="Short max"]:not(:disabled) { color: var(--down); box-shadow: inset 0 0 0 1.5px var(--down); }
@@ -338,7 +338,7 @@ body[data-dark="1"]:not(.pc), body.pc[data-skin="black"] { --page: #0b0c10; --ca
 body.pc[data-skin="wine"] { --page: #290c16; --card: #431726; --ink: #fff3ef; --soft: #dcb4bf; --line: #6d3344; --tint: #561f31; --tab: #672b3e; }
 body.pc[data-skin="navy"] { --page: #0b152c; --card: #162647; --ink: #f0f5ff; --soft: #adbcdb; --line: #314876; --tint: #20345d; --tab: #2b426f; }
 body.pc[data-skin="green"] { --page: #09201a; --card: #133429; --ink: #effaf3; --soft: #a9cbbb; --line: #2c5847; --tint: #1b4536; --tab: #265443; }
-:is(body[data-dark="1"]:not(.pc), body.pc:is([data-skin="black"], [data-skin="wine"], [data-skin="navy"], [data-skin="green"])) { --up: #62e39f; --down: #ff9ba6; --btn: #f6f4ef; --btn-ink: #15161c; } :is(body[data-dark="1"]:not(.pc), body.pc:is([data-skin="black"], [data-skin="wine"], [data-skin="navy"], [data-skin="green"])) :is(.shutbox, .row.index, #acct, .sys) { box-shadow: inset 0 0 0 1px var(--line); } :is(body[data-dark="1"]:not(.pc), body.pc:is([data-skin="black"], [data-skin="wine"], [data-skin="navy"], [data-skin="green"])) .amount { --reach: var(--tab); }
+:is(body[data-dark="1"]:not(.pc), body.pc:is([data-skin="black"], [data-skin="wine"], [data-skin="navy"], [data-skin="green"])) { --up: #62e39f; --down: #ff9ba6; --fall: #8a4650; --btn: #f6f4ef; --btn-ink: #15161c; } :is(body[data-dark="1"]:not(.pc), body.pc:is([data-skin="black"], [data-skin="wine"], [data-skin="navy"], [data-skin="green"])) :is(.shutbox, .row.index, #acct, .sys) { box-shadow: inset 0 0 0 1px var(--line); } :is(body[data-dark="1"]:not(.pc), body.pc:is([data-skin="black"], [data-skin="wine"], [data-skin="navy"], [data-skin="green"])) .amount { --reach: var(--tab); }
 #pop .answer { margin: 0; padding: 0; } #pop .answer p { margin: 0 0 4px; }
 /* Dark mode for the whole game. At the computer the page colour you picked is used. */
 #dark { flex: none; width: 36px; min-height: 44px; display: grid; place-items: center; color: var(--ink); } #dark svg { width: 20px; height: 20px; }
@@ -633,7 +633,7 @@ body.pc .skins { padding: 0; background: none; } body.pc #sheet:has(> .web) { wi
 .app .abar { position: sticky; top: 0; z-index: 6; background: var(--d0); margin: 0 -12px; padding: 0 12px; } .abar .acash { margin-left: 14px; padding-left: 14px; border-left: 1px solid var(--line); }
 @media (max-width: 699px) { .abar .who2, .abar .glm + span small { display: none; } .abar .acash { margin-left: 0; padding-left: 10px; } .abar .acash b { font-size: 15px; letter-spacing: 0; } .abar .acash + .who2 + .x { margin-left: auto; } }
 /* The index bet: up is green, down is red, and the slider follows. */
-[data-act="idx-dir"][aria-pressed="true"] { background: var(--up); color: var(--card); box-shadow: none; } [data-act="idx-dir"][data-k="-1"][aria-pressed="true"] { background: var(--down); } .two:has([data-act="idx-dir"][data-k="-1"][aria-pressed="true"]) ~ .amount { --side: var(--down); --reach: #eab0b8; }
+[data-act="idx-dir"][aria-pressed="true"] { background: var(--up); color: var(--card); box-shadow: none; } [data-act="idx-dir"][data-k="-1"][aria-pressed="true"] { background: var(--down); }
 /* The parts of the page. On a phone one long column, in the order money, picture, news, missions, chart. */
 #left, #right, #stage { display: contents; }
 body:is(.home, .map, .shop) main { display: flex; flex-direction: column; } body:not(.pc) #stats { order: -4; } body:not(.pc) :is(#room, #town, #shop) { order: -3; } body:not(.pc) #feed { order: -2; } body:not(.pc) #daily { order: -1; }
