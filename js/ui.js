@@ -78,7 +78,7 @@
   const castWorth = (i, d) => { const [base, wild, beta] = CAST[i], m = E.index(s), k = m.length - 1 - (s.day - d); let x = 0;
     for (let n = 0; n < 70; n++) { const j = k - n; x += Math.pow(.94, n) * (wild * (castDice(i, d - n) + castDice(i + 50, d - n) - 1) * 2.4 + (j > 0 ? beta * Math.max(-.1, Math.min(.1, m[j] / m[j - 1] - 1)) * .6 : 0)); }
     return Math.round(base * Math.exp(x) / 100) * 100; };
-  const castTrack = i => Array.from({ length: Math.min(30, s.day) }, (_, n, len = Math.min(30, s.day)) => castWorth(i, s.day - len + 1 + n));
+  const castTrack = i => Array.from({ length: Math.min(60, s.day) }, (_, n, len = Math.min(60, s.day)) => castWorth(i, s.day - len + 1 + n));
   const castNow = () => CAST.map((c, i) => ({ worth: castWorth(i, s.day), name: L(c[3], c[4]), cast: true, id: 'c' + i }));
   let onBoard = false;
   function drawBoard() {
@@ -96,12 +96,13 @@
   /* ---------- tap a name on the list: who it is, and their last 30 days ---------- */
   const pagesOn = !!(window.ONLINE_TEST || ONLINE).pages; let richWho = null, pages = null, pagesAt = 0; // pages: what other players show, see account/pages.sql
   const CASTLIFE = [['peak', 'hyper'], ['sea', 'sports'], ['sea', 'hatch'], ['sea', 'racer'], ['sea', 'hatch'], ['walkup', 'bike'], ['walkup', 'moped'], ['', 'zapp']]; // home and ride of the eight characters
-  const myTrack = () => { const h = s.track.w.slice(-30); h[h.length - 1] = E.made(s); return h.map(v => Math.max(0, Math.min(100000000000, Math.round(v)))); };
+  const PAGE_DAYS = 30; // how many days the online table takes for one page
+  const myTrack = (n = PAGE_DAYS) => { const h = s.track.w.slice(-n); h[h.length - 1] = E.made(s); return h.map(v => Math.max(0, Math.min(100000000000, Math.round(v)))); };
   const myPage = () => { const h = myTrack(), ride = E.riding(s); return { p_from: s.day - h.length + 1, p_points: h, p_home: s.home || '', p_ride: ride ? ride.id : '', p_job: s.job ? s.desk.rank : -1, p_firm: s.co ? s.co.name : '', p_cups: Object.keys(s.ach || {}).length }; };
   const whoData = () => {
     if (!richWho) return null;
     if (richWho[0] === 'c') { const i = +richWho.slice(1), h = castTrack(i); return { ...castNow()[i], h, from: s.day - h.length + 1, sub: L('Character', '遊戲角色'), line: L(CAST[i][5], CAST[i][6]), home: CASTLIFE[i][0], ride: CASTLIFE[i][1], job: -1 }; }
-    if (richWho === 'me') { const m = myPage(); return { name: s.me ? s.me.name : L('You', '你'), worth: E.worth(s), h: m.p_points, from: m.p_from, me: true, sub: L('This is you', '呢個係你'), home: m.p_home, ride: m.p_ride, job: m.p_job, firm: m.p_firm, cups: m.p_cups }; }
+    if (richWho === 'me') { const m = myPage(), h = myTrack(400); return { name: s.me ? s.me.name : L('You', '你'), worth: E.worth(s), h, from: s.day - h.length + 1, me: true, sub: L('This is you', '呢個係你'), home: m.p_home, ride: m.p_ride, job: m.p_job, firm: m.p_firm, cups: m.p_cups }; }
     const r = (board || []).find(x => 'p' + x.place === richWho), c = r && (pages || []).find(x => +x.place === +r.place), open = c && Array.isArray(c.points);
     return r ? { name: r.name, worth: +r.worth, h: open ? c.points.map(Number) : null, from: open ? +c.first_day : 1, real: true, place: +r.place, bond: c ? c.bond : null, sub: L('Player, day ', '玩家，第 ') + int(r.day) + L('', ' 日'), ...(open ? { home: c.home, ride: c.ride, job: +c.job, firm: c.firm, cups: +c.cups } : {}) } : null;
   };
@@ -111,10 +112,11 @@
   const lifeRows = w => { const home = C.homes.find(x => x.id === w.home), ride = C.rides.find(x => x.id === w.ride), rank = C.desk.ranks[w.job], row = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
     return `<div class="wholife"><span class="pic">${Room.picture(lookOf(home ? home.id : ''))}<em>${home ? tr(home.name) : L('Rented room', '租屋')}</em></span>${ride ? `<span class="wride"><svg viewBox="-76 134 152 84" aria-hidden="true">${Town.rideArt(ride.id)}</svg><em>${tr(ride.name)}</em></span>` : ''}</div>
       ${w.cast ? '' : `<dl class="whodl">${row(L('Job', '職位'), rank ? tr(rank) : L('No bank job', '冇喺銀行做'))}${w.firm ? row(L('Company', '公司'), esc(String(w.firm).slice(0, 12))) : ''}${row(L('Achievements', '成就'), `<span class="num">${Math.max(0, Math.min(C.achievements.length, w.cups || 0))}/${C.achievements.length}</span>`)}</dl>`}`; };
+  const whoCut = w => { const n = Math.min(w.h.length, span > 30 ? 9999 : span + 1); return { h: w.h.slice(-n), from: w.from + w.h.length - n }; }; // the days picked above the chart
   const whoSheet = () => { const w = whoData(); if (!w) return richSheet();
-    const h = w.h, first = h && h.length > 1 ? h[0] : 0, grown = first ? h[h.length - 1] / first - 1 : 0;
+    const h = w.h && whoCut(w).h, first = h && h.length > 1 ? h[0] : 0, grown = first ? h[h.length - 1] / first - 1 : 0;
     return head(esc(w.name), w.sub) + `<div class="whobox">${w.line ? `<p>${w.line}</p>` : ''}<div class="num whonum"><span>${L('Total worth', '總身家')}<b>${usd(w.worth)}</b></span>${first ? `<span>${L(`Last ${h.length - 1} days`, `過去 ${h.length - 1} 日`)}<b class="${cls(grown)}">${pct(first, h[h.length - 1])}</b></span>` : ''}${bondBtn(w)}</div>
-      ${h ? chart('who') + lifeRows(w) : `<p class="soft">${!pagesOn ? L('Pages of real players are coming soon.', '真人玩家嘅個人頁就快開放。') : pages ? L('This player keeps the rest private.', '呢位玩家冇公開個人頁。') : L('Loading...', '載入緊…')}</p>`}${h && w.real && h[h.length - 1] > w.worth ? `<p class="soft">${L('The chart also counts debt already paid back.', '走勢圖已計埋還咗嘅債。')}</p>` : ''}${w.me ? eyeBtn() : ''}
+      ${h ? (h.length > 1 ? spanBtns() : '') + chart('who') + lifeRows(w) : `<p class="soft">${!pagesOn ? L('Pages of real players are coming soon.', '真人玩家嘅個人頁就快開放。') : pages ? L('This player keeps the rest private.', '呢位玩家冇公開個人頁。') : L('Loading...', '載入緊…')}</p>`}${h && w.real && h[h.length - 1] > w.worth ? `<p class="soft">${L('The chart also counts debt already paid back.', '走勢圖已計埋還咗嘅債。')}</p>` : ''}${w.me ? eyeBtn() : ''}
       <button type="button" class="btn line2 wide" data-act="phone-rich">${L('Back to the rich list', '返去富豪榜')}</button></div>`; };
   const whoOpen = () => sheet.open && openSheet && openSheet.of === whoSheet;
   async function loadPages(now) {
@@ -1058,7 +1060,8 @@
   const fundRow = () => s.fund ? `<button type="button" class="own" data-act="open-fund"><span><b>${L('Portfolio', '投資組合')}</b><small class="soft">${L('Pays about ', '每日派約 ')}${usd(E.fundPays(s.fund.mix, s.fund.v))}${L(' a day', '')}</small></span><span class="r"><b>${usd(s.fund.v)}</b><small class="${cls(fundWon(s.fund))}">${pct(s.fund.put || 1, (s.fund.put || 1) + fundWon(s.fund))}</small></span></button>`
     : E.fundOpen(s) ? `<button type="button" class="own" data-act="open-fund"><span><b>${L('Portfolio', '投資組合')}</b><small class="soft">${L('ETFs that pay you every night', '一籃子 ETF，每晚派錢俾你')}</small></span><span class="r"><b>${L('Start', '開始')}</b></span></button>`
     : s.phase === 'free' ? `<p class="soft">${L(`Portfolio: opens when you are worth ${usd(E.T.fundAt)}.`, `投資組合：身家到 ${usd(E.T.fundAt)} 解鎖。`)}</p>` : '';
-  let span = 30; // days shown in your own chart
+  let span = 30; // days shown in your own chart, and on the page of somebody else
+  const spanBtns = () => `<div class="spans">${[[7, L('7 days', '7 日')], [30, L('30 days', '30 日')], [59, L('Longest', '最長')]].map(([d, w]) => `<button type="button" data-act="span" data-n="${d}" aria-pressed="${span === d}">${w}</button>`).join('')}</div>`;
   function series(key) {
     if (key === 'IDX' || E.COMPANIES.includes(key)) { // candles: the last 30 days
       const all = key === 'IDX' ? E.index(s) : s.hist[key], n = Math.min(30, all.length), at = all.length - n, k = s.k[key], u = key === 'IDX' ? 100 : 1;
@@ -1066,7 +1069,7 @@
       const avg = all.map((_, j) => { const a = all.slice(Math.max(0, j - 9), j + 1); return a.reduce((p, q) => p + q, 0) / a.length; });
       return { h: all.slice(at), c, avg: avg.slice(at), prev: at ? all[at - 1] : 0, from: s.day - n + 1, money: key === 'IDX' ? points : price };
     }
-    if (key === 'who') { const w = whoData(); return { h: w.h, from: w.from, money: usd }; }
+    if (key === 'who') return { ...whoCut(whoData()), money: usd };
     if (key !== 'me') return { h: s.hist[key], from: s.day - s.hist[key].length + 1, money: price };
     const h = s.track.w.slice(); // the last point is live
     h[h.length - 1] = E.made(s);
@@ -1155,13 +1158,13 @@
     : `<p class="soft">${LOCK} ${E.learned(s) ? L('MA and the other lines are in the bank app. You need a job at the bank to log in.', 'MA 呢啲線喺銀行軟件度睇。要喺銀行返緊工先登入到。') : L(`MA and the other lines are in the bank app. You can log in from ${C.desk.ranks[1]}.`, `MA 呢啲線喺銀行軟件度睇。升到「${tr(C.desk.ranks[1])}」就登入到。`)}</p>`;
   function chart(key) {
     if (s.hist.BRD.length > 1 && (key === 'IDX' || E.COMPANIES.includes(key))) return candles(key);
-    const { h, m, from, money } = series(key), n = h.length, title = key === 'who' ? L('Worth, day by day', '每日嘅身家') : key === 'IDX' ? L('Market index history', '大市指數走勢') : L(key + ' price history', key + ' 過往股價'), all = m ? h.concat(m) : h;
+    const { h, m, from, money } = series(key), n = h.length, flat = key === 'who' && n ? h.map(() => h[0]) : null, title = key === 'who' ? L('Worth, day by day', '每日嘅身家') : key === 'IDX' ? L('Market index history', '大市指數走勢') : L(key + ' price history', key + ' 過往股價'), all = m ? h.concat(m) : h;
     if (n < 2) return `<p class="soft">${key === 'me' || key === 'who' ? key === 'who' ? L('The line starts tomorrow.', '聽日開始有條線。') : L('Your line starts tomorrow.', '聽日開始有你條線。') : L('The price chart starts tomorrow.', '聽日開始有股價圖。')}</p>`;
     const X = i => i / (n - 1) * 100, line = a => a.map((v, i) => X(i).toFixed(2) + ',' + level(all, v).toFixed(2)).join(' '), pts = line(h);
     // Green between the lines where you are ahead of the market, red where you are behind. The colour changes at the crossing.
-    const between = side => { let d = ''; for (let i = 1; i < n; i++) { const a = side * (h[i - 1] - m[i - 1]), b = side * (h[i] - m[i]); if (a <= 0 && b <= 0) continue; const k = a * b < 0 ? a / (a - b) : null, c = k === null ? null : [X(i - 1 + k), level(all, h[i - 1] + (h[i] - h[i - 1]) * k)], L0 = [[X(i - 1), level(all, h[i - 1])], [X(i - 1), level(all, m[i - 1])]], R0 = [[X(i), level(all, m[i])], [X(i), level(all, h[i])]];
+    const between = (side, m) => { let d = ''; for (let i = 1; i < n; i++) { const a = side * (h[i - 1] - m[i - 1]), b = side * (h[i] - m[i]); if (a <= 0 && b <= 0) continue; const k = a * b < 0 ? a / (a - b) : null, c = k === null ? null : [X(i - 1 + k), level(all, h[i - 1] + (h[i] - h[i - 1]) * k)], L0 = [[X(i - 1), level(all, h[i - 1])], [X(i - 1), level(all, m[i - 1])]], R0 = [[X(i), level(all, m[i])], [X(i), level(all, h[i])]];
       d += 'M' + (k === null ? [...L0, ...R0] : a > 0 ? [...L0, c] : [c, ...R0]).map(p => p.map(v => v.toFixed(2)).join(' ')).join('L') + 'Z'; } return d; };
-    const win = m ? between(1) : '', lose = m ? between(-1) : '';
+    const than = m || flat, win = than ? between(1, than) : '', lose = than ? between(-1, than) : ''; // no market line for somebody else: their first day instead
     let ends = ''; // at the right end of each line: who it is, and how much it grew
     if (m) {
       let a = level(all, h[n - 1]), b = level(all, m[n - 1]); const zero = level(all, h[0]), gap = 32;
@@ -1170,7 +1173,7 @@
     }
     return `<div class="chart num"><div class="read"></div>
       <div class="plot${m ? ' cmp' : ''}" tabindex="0" role="slider" aria-label="${key === 'me' ? L('Your worth, day by day', '你每日嘅身家') : title}" aria-valuemin="${from}" aria-valuemax="${s.day}" data-key="${key}" data-i="${n - 1}">
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${win ? `<path class="win" d="${win}"/>` : ''}${lose ? `<path class="lose" d="${lose}"/>` : ''}<path class="grid" d="M0 6H100M0 94H100"/>${m ? `<polyline class="mkt" points="${line(m)}"/>` : ''}<polyline points="${pts}"/></svg>${ends}<i class="hair"></i><i class="dot"></i></div>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${win ? `<path class="win" d="${win}"/>` : ''}${lose ? `<path class="lose" d="${lose}"/>` : ''}<path class="grid" d="M0 6H100M0 94H100"/>${than ? `<polyline class="mkt" points="${line(than)}"/>` : ''}<polyline points="${pts}"/></svg>${ends}<i class="hair"></i><i class="dot"></i></div>
       <div class="axis soft"><span>${L('Day ' + from, '第 ' + from + ' 日')}</span>${m ? '' : `<span>${L('Low ', '最低 ')}${money(Math.min(...h))}${L(', high ', '，最高 ')}${money(Math.max(...h))}</span>`}<span>${L('Today', '今日')}</span></div></div>`;
   }
   function readChart(el, i) {
@@ -1207,7 +1210,7 @@
     e.preventDefault(); readChart(e.target, +e.target.dataset.i + step);
   });
   function drawPerf() {
-    $('perf').innerHTML = `<h2>${L('Your performance', '你嘅表現')}</h2><div class="list">${s.track.w.length > 1 ? `<div class="spans">${[[7, L('7 days', '7 日')], [30, L('30 days', '30 日')], [59, L('Longest', '最長')]].map(([d, w]) => `<button type="button" data-act="span" data-n="${d}" aria-pressed="${span === d}">${w}</button>`).join('')}</div>` : ''}${chart('me')}${s.track.w.length > 1 ? `<p class="soft">${L('Dashed: the same money in the market index.', '虛線：同一筆錢買大市指數。')}</p>` : ''}${s.stats.repaid ? `<p class="soft">${L(`Includes ${usd(s.stats.repaid)} of debt you paid back.`, `已計埋你還咗嘅 ${usd(s.stats.repaid)} 債。`)}</p>` : ''}</div>`;
+    $('perf').innerHTML = `<h2>${L('Your performance', '你嘅表現')}</h2><div class="list">${s.track.w.length > 1 ? spanBtns() : ''}${chart('me')}${s.track.w.length > 1 ? `<p class="soft">${L('Dashed: the same money in the market index.', '虛線：同一筆錢買大市指數。')}</p>` : ''}${s.stats.repaid ? `<p class="soft">${L(`Includes ${usd(s.stats.repaid)} of debt you paid back.`, `已計埋你還咗嘅 ${usd(s.stats.repaid)} 債。`)}</p>` : ''}</div>`;
     readAll($('perf'));
   }
 
@@ -2236,7 +2239,7 @@
     'sign-power': () => { const r = E.signPower(s); if (!r.ok) return toast(r.msg); stamp(L('GLIMMER LABS · GLM', '微光實驗室 · GLM'), L('POWER ON', '已通電')); after(r); },
     'no-power': () => { s.power.asked = true; save(); pop.close(); draw(); toast(L('No power. Tap the computer to sign any day.', '冇電用。隨時撳電腦都可以補簽。')); },
     'use-bed': () => goNext(false),
-    'span': d => { span = +d.n; drawPerf(); },
+    'span': d => { span = +d.n; drawPerf(); if (whoOpen()) { draw(); const b = sheet.querySelector('.spans [aria-pressed=true]'); if (b) b.focus({ preventScroll: true }); } },
     'browse-bank': () => { paper = null; openWith(bankSheet); }, paper: d => { paper = +d.m; openWith(bankSheet); },
     'bank-app': d => {
       if (!E.canLogin(s)) return show({ html: `<h2>${L('The bank app', '銀行軟件')}</h2><p>${E.learned(s) ? L('Only for staff. You need a job at the bank to log in.', '職員專用。要喺銀行返緊工先登入到。') : L(`Staff can log in from ${C.desk.ranks[1]}. You read charts there with MA, MACD and RSI.`, `銀行升到「${tr(C.desk.ranks[1])}」就登入到。入面睇到 MA、MACD 同 RSI 圖表。`)}</p><button class="btn" data-act="close-pop">${L('OK', '知道')}</button>` });
