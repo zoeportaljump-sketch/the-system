@@ -63,19 +63,64 @@
   /* ---------- the top ten. You are on it only after you said yes (s.me.show). ---------- */
   let board = null, boardAt = 0, boardSent = '';
   // People from the story, so there is always somebody to compare with. Shown as characters, never as players.
-  const CAST = [[10000000000, 'The chairman', '銀行主席'], [2500000000, 'Fund manager with the pigeons', '錫白鴿嘅基金經理'], [980000000, 'Your landlord', '你個業主'], [650000000, "The boss's nephew", '老細個姪仔'], [240000000, 'The bank manager', '銀行經理'], [85000000, 'Head of research', '研究部主管'], [32000000, 'The cafe owner', '茶餐廳老細'], [4200000, 'The printer guy', '影印機同事']];
+  // [usual worth, how wild, how much of it moves together with the market, names, who they are]
+  const CAST = [
+    [10000000000, .006, .3, 'The chairman', '銀行主席', 'Owns the bank. Buys the rest slowly.', '成間銀行都係佢嘅。其他嘢，佢慢慢買。'],
+    [2500000000, .02, 1, 'Fund manager with the pigeons', '錫白鴿嘅基金經理', 'Follows the market. The pigeons follow the manager.', '佢跟大市，白鴿跟佢。'],
+    [980000000, .004, 0, 'Your landlord', '你個業主', 'Only rent. Rent never sleeps.', '淨係收租。租金唔使瞓覺。'],
+    [650000000, .045, .5, "The boss's nephew", '老細個姪仔', 'Big bets, big sunglasses.', '注碼大，墨鏡更大。'],
+    [240000000, .013, .8, 'The bank manager', '銀行經理', 'Careful with money, also with yours.', '對錢好小心，對你啲錢都係。'],
+    [85000000, .024, .6, 'Head of research', '研究部主管', 'Reads every report. Even the ones about soup.', '每份報告都睇，連講湯嗰份都睇。'],
+    [32000000, .008, 0, 'The cafe owner', '茶餐廳老細', 'Milk tea is steady. So is this line.', '奶茶好穩陣，條線都係。'],
+    [4200000, .055, .4, 'The printer guy', '影印機同事', 'Trades on what the printer says.', '影印機話買咩，佢就買咩。']];
+  /* Their money moves a little every day, by a dice of its own, so it changes no other roll of the game. It always comes back to the usual worth in the end. */
+  const castDice = (i, d) => { let x = (s.seed ^ Math.imul(d + 1000, 0x9E3779B1) ^ Math.imul(i + 7, 0x85EBCA6B)) >>> 0; x = Math.imul(x ^ x >>> 16, 0x7feb352d); x = Math.imul(x ^ x >>> 15, 0x846ca68b); return ((x ^ x >>> 16) >>> 0) / 4294967296; };
+  const castWorth = (i, d) => { const [base, wild, beta] = CAST[i], m = E.index(s), k = m.length - 1 - (s.day - d); let x = 0;
+    for (let n = 0; n < 70; n++) { const j = k - n; x += Math.pow(.94, n) * (wild * (castDice(i, d - n) + castDice(i + 50, d - n) - 1) * 2.4 + (j > 0 ? beta * Math.max(-.1, Math.min(.1, m[j] / m[j - 1] - 1)) * .6 : 0)); }
+    return Math.round(base * Math.exp(x) / 100) * 100; };
+  const castTrack = i => Array.from({ length: Math.min(30, s.day) }, (_, n, len = Math.min(30, s.day)) => castWorth(i, s.day - len + 1 + n));
+  const castNow = () => CAST.map((c, i) => ({ worth: castWorth(i, s.day), name: L(c[3], c[4]), cast: true, id: 'c' + i }));
   function drawBoard() {
     const el = $('board'); el.hidden = false;
-    const on = account.user && s.me && s.me.show && board && board.some(r => r.me), real = board || [];
-    const rows = [...real, ...CAST.map(([worth, en, yue]) => ({ worth, name: L(en, yue), cast: true })), ...(on ? [] : [{ worth: E.worth(s), name: s.me ? s.me.name : L('You', '你'), day: s.day, me: true, ghost: true }])].sort((a, b) => b.worth - a.worth);
+    const on = account.user && s.me && s.me.show && board && board.some(r => r.me), real = board || [], cast = castNow();
+    const rows = [...real, ...cast, ...(on ? [] : [{ worth: E.worth(s), name: s.me ? s.me.name : L('You', '你'), day: s.day, me: true, ghost: true }])].sort((a, b) => b.worth - a.worth);
     const others = real.filter(r => !r.me), last = others.length >= 10 ? others[others.length - 1].worth : -1; // only ten players are sent, so below them your place is a guess
-    const place = (r, i) => r.me && on ? int(r.place + CAST.filter(c => c[0] > r.worth).length) : (r.me && r.worth < last ? '≈' : '') + int(i + 1);
-    const line = (r, i) => `<li class="${r.me ? 'mine' : ''}${r.ghost ? ' ghost' : ''}${r.cast ? ' cast' : ''}"><b>${place(r, i)}</b><span>${esc(r.name)}<small>${r.ghost ? L('Only you see this line', '淨係你自己見到') : r.cast ? L('Character', '遊戲角色') : L('Day ', '第 ') + int(r.day) + L('', ' 日')}</small></span><b>${usd(r.worth)}</b></li>`;
+    const place = (r, i) => r.me && on ? int(r.place + cast.filter(c => c.worth > r.worth).length) : (r.me && r.worth < last ? '≈' : '') + int(i + 1);
+    const line = (r, i) => `<li class="${r.me ? 'mine' : ''}${r.ghost ? ' ghost' : ''}${r.cast ? ' cast' : ''}"><b>${place(r, i)}</b><span><button type="button" class="whois" data-act="rich-who" data-k="${r.cast ? r.id : r.me ? 'me' : 'p' + r.place}">${esc(r.name)}</button><small>${r.ghost ? L('Only you see this line', '淨係你自己見到') : r.cast ? L('Character', '遊戲角色') : L('Day ', '第 ') + int(r.day) + L('', ' 日')}</small></span><b>${usd(r.worth)}</b></li>`;
     el.innerHTML = `<h2>${L('Richest people', '富豪榜')}</h2><div class="list"><ol class="num">${rows.map(line).join('')}</ol>
       ${!board || !cloud ? '' : on ? `<button type="button" class="quit" data-act="board-leave">${L('Take me off', '退出排行榜')}</button>` : `<button type="button" class="btn line2" data-act="board-ask">${L('Show me to everybody', '我要上榜')}</button>`}<button type="button" class="quit all" data-act="phone-rich" hidden>${L('See all', '睇晒全部')}</button></div>`;
     fitBoard();
     if (sheet.open && sheet.querySelector('.richapp')) sheet.innerHTML = openSheet();
   }
+  /* ---------- tap a name on the list: who it is, and their last 30 days ---------- */
+  const chartsOn = !!(window.ONLINE_TEST || ONLINE).charts; let richWho = null, charts = null, chartsAt = 0; // charts: what other players chose to show, see account/charts.sql
+  const myTrack = () => { const h = s.track.w.slice(-30); h[h.length - 1] = E.made(s); return h.map(v => Math.max(0, Math.min(100000000000, Math.round(v)))); };
+  const whoData = () => {
+    if (!richWho) return null;
+    if (richWho[0] === 'c') { const i = +richWho.slice(1), h = castTrack(i); return { ...castNow()[i], h, from: s.day - h.length + 1, sub: L('Character', '遊戲角色'), line: L(CAST[i][5], CAST[i][6]) }; }
+    if (richWho === 'me') { const h = myTrack(); return { name: s.me ? s.me.name : L('You', '你'), worth: E.worth(s), h, from: s.day - h.length + 1, me: true, sub: L('This is you', '呢個係你') }; }
+    const r = (board || []).find(x => 'p' + x.place === richWho), c = r && (charts || []).find(x => +x.place === +r.place), h = c && c.points.map(Number);
+    return r ? { name: r.name, worth: +r.worth, h: h || null, from: c ? +c.first_day : 1, real: true, sub: L('Player, day ', '玩家，第 ') + int(r.day) + L('', ' 日') } : null;
+  };
+  const eyeBtn = () => !chartsOn || !account.user || !s.me || !s.me.show ? '' : `<button type="button" class="btn line2 wide eye" data-act="chart-show" aria-pressed="${!!s.me.chart}">${L('Others can see my chart: ', '人哋睇到我嘅走勢圖：')}${s.me.chart ? L('yes', '開') : L('no', '熄')}<small>${s.me.chart ? L('Tap to hide it', '撳一下就收埋') : L('Tap to show it', '撳一下就公開')}</small></button>`;
+  const whoSheet = () => { const w = whoData(); if (!w) return richSheet();
+    const h = w.h, first = h && h.length > 1 ? h[0] : 0, grown = first ? h[h.length - 1] / first - 1 : 0;
+    return head(esc(w.name), w.sub) + `<div class="whobox">${w.line ? `<p>${w.line}</p>` : ''}<p class="num whonum"><span>${L('Total worth', '總身家')}<b>${usd(w.worth)}</b></span>${first ? `<span>${L(`Last ${h.length - 1} days`, `過去 ${h.length - 1} 日`)}<b class="${cls(grown)}">${pct(first, h[h.length - 1])}</b></span>` : ''}</p>
+      ${h ? chart('who') : `<p class="soft">${!chartsOn ? L('Charts of real players are coming soon.', '真人玩家嘅走勢圖就快開放。') : charts ? L('This player does not show a chart.', '呢位玩家冇公開走勢圖。') : L('Loading...', '載入緊…')}</p>`}${h && w.real && h[h.length - 1] > w.worth ? `<p class="soft">${L('The chart also counts debt already paid back.', '走勢圖已計埋還咗嘅債。')}</p>` : ''}${w.me ? eyeBtn() : ''}
+      <button type="button" class="btn line2 wide" data-act="phone-rich">${L('Back to the rich list', '返去富豪榜')}</button></div>`; };
+  async function loadCharts() {
+    if (!chartsOn || !(cloud || reader) || Date.now() - chartsAt < 60000) return; chartsAt = Date.now();
+    try { await loadBoard(true); charts = await (cloud || reader).charts(); } catch (e) { chartsAt = 0; charts = charts || []; }
+    if (sheet.open && openSheet && openSheet.of === whoSheet) draw();
+  }
+  // Your chart goes online only after you said yes. Players who were on the list before are asked once.
+  async function sendChart() { if (chartsOn && cloud && account.user && s.me && s.me.show && s.me.chart) await cloud.share(s.day - myTrack().length + 1, myTrack()); }
+  function askChart() { if (!chartsOn || !account.user || !s.me || !s.me.show || s.me.chart !== undefined || askedChart) return; askedChart = true;
+    show({ html: `<p class="who">${L('RICH LIST', '富豪榜')}</p><h2>${L('Show your chart too?', '公開埋你嘅走勢圖？')}</h2><p>${L('New: people can tap a name and see the last 30 days of their worth. Everybody would see yours.', '新功能：撳個名就睇到嗰個人過去 30 日嘅身家走勢。公開咗，人人都睇到你嗰條。')}</p><p>${L('You can change it in Settings at any time.', '隨時可以喺「設定」改。')}</p><button class="btn" data-act="chart-yes">${L('Show it', '公開')}</button><button class="btn line2" data-act="chart-no">${L('Keep it hidden', '唔公開')}</button>` }); }
+  let askedChart = false;
+  async function setChart(on) { const was = s.me.chart; s.me.chart = on; save();
+    try { on ? await sendChart() : await cloud.share(1, null); chartsAt = 0; } catch (e) { s.me.chart = was; save(); draw(); return toast(L('No connection. Try again later.', '連唔到線，遲啲再試。')); }
+    draw(); toast(on ? L('Others can see your chart.', '人哋睇到你嘅走勢圖喇。') : L('Your chart is hidden.', '收埋咗你嘅走勢圖。')); }
   // On a computer the page never scrolls: the list shows as many people as there is room for, and always you
   const roomy = matchMedia('(min-width: 980px)');
   function fitBoard() {
@@ -102,7 +147,7 @@
     if (!cloud || !account.user || !s.me || !(joining || s.me.show)) return true;
     const key = s.day + s.me.name; if (key === boardSent) return true;
     const before = boardSent; boardSent = key;
-    try { await cloud.join(s.me.name, Math.max(0, E.worth(s)), s.day); await loadBoard(true); return true; } catch (e) { boardSent = before; return e; }
+    try { await cloud.join(s.me.name, Math.max(0, E.worth(s)), s.day); if (!joining) { await sendChart().catch(() => {}); askChart(); } await loadBoard(true); return true; } catch (e) { boardSent = before; return e; }
   }
   const pickRun = (mine, online) => new Promise(done => { askDone = done; const row = (w, x, k) => `<button class="btn${k === 'online' ? '' : ' line2'}" data-act="pick-run" data-k="${k}">${w}<small class="num">${L('Day ', '第 ')}${x.day}${L(', ', ' 日，')}${usd(x.worth)}</small></button>`;
     show({ html: `<p class="who">${L('TWO RUNS', '有兩局')}</p><h2>${L('Which one do you keep?', '留邊一局？')}</h2><p>${L('The other one will be gone.', '另一局會冇咗。')}</p>${row(L('The online one', '網上嗰局'), online, 'online')}${row(L('The one on this device', '呢部機嗰局'), mine, 'mine')}<button class="btn line2" data-act="close-pop">${L('Decide later', '遲啲先揀')}</button>`, closed: () => { askDone = null; done(null); } }); });
@@ -111,7 +156,7 @@
     cloud = OnlineCloud(window.ONLINE_TEST || ONLINE, localStorage, location.origin + location.pathname);
     sync = AccountSync.create({ store: localStorage, cloud, ask: pickRun, now: Date.now, later: (f, ms) => setTimeout(f, ms), stopLater: t => clearTimeout(t),
       game: { key: KEY, info: t => { const g = E.parse(t || ''); return g ? { day: g.day, worth: E.worth(g), fresh: g.day === 1 && g.phase === 'play' && g.cash === E.T.startCash && !g.done.length } : null; } },
-      onChange: a => { account = { ...a }; drawAccount(); drawBoard(); if (a.state === 'saved') sendBoard(); if (sheet.open && openSheet === acctSheet) draw(); },
+      onChange: a => { account = { ...a }; drawAccount(); drawBoard(); if (a.state === 'saved') sendBoard(); if (sheet.open && openSheet && openSheet.of === acctSheet) draw(); },
       onReplace: () => { leaving = true; try { if (read() === null) localStorage.removeItem(LOST); sessionStorage.removeItem(VIEW); } catch (e) { /* starts in the room */ } location.reload(); } });
     cloud.back().then(ok => { if (ok === false) toast(L('The sign-in did not work. Try again.', '登入唔成功，再試一次。')); return sync.start(); }).then(() => { loadBoard(); chatLoad(true); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sync.push(); else { sync.start(); loadBoard(); } });
@@ -783,7 +828,7 @@
   /* Settings. Whatever cannot be undone is folded away here, then asked, then you type the day you are on. A slip of the thumb cannot do all three. */
   const settingsSheet = () => head(L('Settings', '設定')) + `<button type="button" class="btn line2 wide" data-act="lang">${L('廣東話', 'English')}</button><button type="button" class="btn line2 wide" data-act="dark">${dark ? L('Light mode', '淺色模式') : L('Dark mode', '深色模式')}</button>
     ${canSign ? `<button type="button" class="btn line2 wide" data-act="open-acct">${account.user ? L('Your account', '你個帳戶') + `<small>${saveWords()}</small>` : L('Sign in with Google', '用 Google 登入')}</button>` : ''}${TEST ? '' : `<button type="button" class="btn line2 wide" id="lives" data-act="open-lives">${L(`Life ${SLOT}. Switch or start another`, `人生 ${SLOT}：轉或者開新人生`)}</button>`}<button type="button" class="btn line2 wide" id="move" data-act="open-move">${L('Play on another phone or computer', '搬進度去電話或者另一部機')}</button>
-    <a class="btn line2 wide" id="privacy" href="privacy.html" target="_blank" rel="noopener">${L('Privacy', '私隱說明')}</a>
+    ${eyeBtn()}<a class="btn line2 wide" id="privacy" href="privacy.html" target="_blank" rel="noopener">${L('Privacy', '私隱說明')}</a>
     <details class="danger"><summary>${L('Delete my progress', '刪除進度')}</summary><p class="soft">${L('You are asked twice. It cannot be undone.', '會問你兩次。刪咗冇得還原。')}</p><button type="button" class="btn line2 wide" data-act="ask-wipe" data-k="run">${L('Delete this run, start from day 1', '刪除呢局，由第 1 日再玩')}</button>${account.user ? `<button type="button" class="btn line2 wide" data-act="ask-wipe" data-k="net">${L('Delete my online save and account', '刪除網上存檔同帳戶')}</button>` : ''}</details>`;
   const WIPE = { run: () => [L('Delete this run?', '刪除呢局？'), `${L('Day ' + s.day, '第 ' + s.day + ' 日')}${L(', ', '，')}${usd(E.worth(s))}${L('. All of it will be gone', '。全部會冇晒')}${account.user ? L(', on your other devices too', '，你另一部機都一樣') : ''}${L('.', '。')}`], net: () => [L('Delete your online save and account?', '刪除網上存檔同帳戶？'), L('Your phone and computer will not follow each other any more. The run on this device stays.', '電話同電腦以後唔會再互相跟住。呢部機嗰局會留低。')] };
   const wipePop = (k, last) => { const [title, what] = WIPE[k](); return `<p class="who">${last ? L('SECOND AND LAST CHECK', '第二次確認，最後一次') : L('FIRST CHECK', '第一次確認')}</p><h2>${title}</h2><p>${what}</p><p>${L('It cannot be undone.', '冇得還原。')}</p>${last ? `<label for="wipe-day">${L(`Type ${s.day} to delete`, `打「${s.day}」先刪到`)}</label><input id="wipe-day" class="num" inputmode="numeric" autocomplete="off" maxlength="6">` : ''}<button class="btn" data-act="close-pop">${L('Keep it', '唔刪，繼續玩')}</button><button class="btn line2" ${last ? `id="wipe-go" data-act="wipe-go" disabled` : 'data-act="ask-wipe-2"'} data-k="${k}">${last ? L('Delete for good', '永久刪除') : L('I want to delete it', '我想刪除')}</button>`; };
@@ -847,7 +892,7 @@
 
   /* ---------- sheets ---------- */
   function openWith(fn) {
-    openSheet = () => (onPhone && fn !== phoneSheet ? `<button type="button" class="tophone" data-act="open-phone">‹ ${L('Phone', '電話')}</button>` : '') + fn(); sheet.innerHTML = openSheet(); readAll(sheet);
+    openSheet = () => (onPhone && fn !== phoneSheet ? `<button type="button" class="tophone" data-act="open-phone">‹ ${L('Phone', '電話')}</button>` : '') + fn(); openSheet.of = fn; sheet.innerHTML = openSheet(); readAll(sheet);
     if (!sheet.open) sheet.showModal();
     sheet.scrollTop = 0;
   }
@@ -941,6 +986,7 @@
       const avg = all.map((_, j) => { const a = all.slice(Math.max(0, j - 9), j + 1); return a.reduce((p, q) => p + q, 0) / a.length; });
       return { h: all.slice(at), c, avg: avg.slice(at), prev: at ? all[at - 1] : 0, from: s.day - n + 1, money: key === 'IDX' ? points : price };
     }
+    if (key === 'who') { const w = whoData(); return { h: w.h, from: w.from, money: usd }; }
     if (key !== 'me') return { h: s.hist[key], from: s.day - s.hist[key].length + 1, money: price };
     const h = s.track.w.slice(); // the last point is live
     h[h.length - 1] = E.made(s);
@@ -1029,8 +1075,8 @@
     : `<p class="soft">${LOCK} ${E.learned(s) ? L('MA and the other lines are in the bank app. You need a job at the bank to log in.', 'MA 呢啲線喺銀行軟件度睇。要喺銀行返緊工先登入到。') : L(`MA and the other lines are in the bank app. You can log in from ${C.desk.ranks[1]}.`, `MA 呢啲線喺銀行軟件度睇。升到「${tr(C.desk.ranks[1])}」就登入到。`)}</p>`;
   function chart(key) {
     if (s.hist.BRD.length > 1 && (key === 'IDX' || E.COMPANIES.includes(key))) return candles(key);
-    const { h, m, from, money } = series(key), n = h.length, title = key === 'IDX' ? L('Market index history', '大市指數走勢') : L(key + ' price history', key + ' 過往股價'), all = m ? h.concat(m) : h;
-    if (n < 2) return `<p class="soft">${key === 'me' ? L('Your line starts tomorrow.', '聽日開始有你條線。') : L('The price chart starts tomorrow.', '聽日開始有股價圖。')}</p>`;
+    const { h, m, from, money } = series(key), n = h.length, title = key === 'who' ? L('Worth, day by day', '每日嘅身家') : key === 'IDX' ? L('Market index history', '大市指數走勢') : L(key + ' price history', key + ' 過往股價'), all = m ? h.concat(m) : h;
+    if (n < 2) return `<p class="soft">${key === 'me' || key === 'who' ? key === 'who' ? L('The line starts tomorrow.', '聽日開始有條線。') : L('Your line starts tomorrow.', '聽日開始有你條線。') : L('The price chart starts tomorrow.', '聽日開始有股價圖。')}</p>`;
     const X = i => i / (n - 1) * 100, line = a => a.map((v, i) => X(i).toFixed(2) + ',' + level(all, v).toFixed(2)).join(' '), pts = line(h);
     // Green between the lines where you are ahead of the market, red where you are behind. The colour changes at the crossing.
     const between = side => { let d = ''; for (let i = 1; i < n; i++) { const a = side * (h[i - 1] - m[i - 1]), b = side * (h[i] - m[i]); if (a <= 0 && b <= 0) continue; const k = a * b < 0 ? a / (a - b) : null, c = k === null ? null : [X(i - 1 + k), level(all, h[i - 1] + (h[i] - h[i - 1]) * k)], L0 = [[X(i - 1), level(all, h[i - 1])], [X(i - 1), level(all, m[i - 1])]], R0 = [[X(i), level(all, m[i])], [X(i), level(all, h[i])]];
@@ -2231,13 +2277,15 @@
     'copy-code': async () => { const el = $('code-out'); el.focus(); el.select(); try { await navigator.clipboard.writeText(myCode); toast(L('Copied', '複製咗')); } catch (e) { toast(document.execCommand('copy') ? L('Copied', '複製咗') : L('Hold the text to copy it', '撳住段字嚟複製')); } },
     'load-code': async () => askLoad(await fromCode($('code-in').value)),
     'open-me': askMe,
-    'board-ask': () => account.user ? s.me ? show({ html: `<p class="who">${L('RICHEST PLAYERS', '排行榜')}</p><h2>${L('Show yourself to everybody?', '俾所有人見到你？')}</h2><p>${L('Everybody can see: ', '人人都會見到：')}<b>${esc(s.me.name)}</b>${L(', your total worth and your day.', '、你嘅總身家，同玩到第幾日。')}</p><p>${L('Never your Google name or email. You can leave at any time.', '唔會見到你嘅 Google 名同電郵。你隨時可以退出。')}</p><button class="btn" data-act="board-join">${L('Put me on it', '上榜')}</button><button class="btn line2" data-act="close-pop">${L('No', '唔上')}</button>` }) : askMe() : openWith(acctSheet),
+    'board-ask': () => account.user ? s.me ? show({ html: `<p class="who">${L('RICHEST PLAYERS', '排行榜')}</p><h2>${L('Show yourself to everybody?', '俾所有人見到你？')}</h2><p>${L('Everybody can see: ', '人人都會見到：')}<b>${esc(s.me.name)}</b>${L(', your total worth and your day.', '、你嘅總身家，同玩到第幾日。')}${chartsOn ? L(' Also the last 30 days of your worth as a chart. You can hide the chart in Settings.', '仲有你過去 30 日嘅身家走勢圖。走勢圖可以喺「設定」收埋。') : ''}</p><p>${L('Never your Google name or email. You can leave at any time.', '唔會見到你嘅 Google 名同電郵。你隨時可以退出。')}</p><button class="btn" data-act="board-join">${L('Put me on it', '上榜')}</button><button class="btn line2" data-act="close-pop">${L('No', '唔上')}</button>` }) : askMe() : openWith(acctSheet),
     'board-join': async () => {
       pop.close(); boardSent = ''; await sync.push();
-      const r = await sendBoard(true); if (r === true) { s.me.show = true; save(); drawBoard(); return toast(L('You are on it.', '上咗榜喇。')); }
+      const r = await sendBoard(true); if (r === true) { s.me.show = true; if (chartsOn) { s.me.chart = true; sendChart().catch(() => {}); } save(); drawBoard(); return toast(L('You are on it.', '上咗榜喇。')); }
       toast(r.status === 422 ? L('Please pick another name first.', '呢個名用唔到，改過個名先。') : L('That did not work. Try again later.', '上唔到榜，遲啲再試。'));
     },
-    'board-leave': async () => { try { await cloud.leave(); } catch (e) { return toast(L('No connection. Try again later.', '連唔到線，遲啲再試。')); } s.me.show = false; boardSent = ''; save(); await loadBoard(true); toast(L('You are off it.', '退出咗。')); },
+    'rich-who': d => { richWho = d.k; openWith(whoSheet); if (d.k[0] === 'p') loadCharts(); },
+    'chart-show': () => setChart(!s.me.chart), 'chart-yes': () => { pop.close(); setChart(true); }, 'chart-no': () => { pop.close(); s.me.chart = false; save(); draw(); },
+    'board-leave': async () => { try { await cloud.leave(); } catch (e) { return toast(L('No connection. Try again later.', '連唔到線，遲啲再試。')); } s.me.show = false; delete s.me.chart; boardSent = ''; save(); await loadBoard(true); toast(L('You are off it.', '退出咗。')); },
     'pick-look': d => { look = d.k; for (const b of pop.querySelectorAll('.look')) b.setAttribute('aria-pressed', b.dataset.k === look); },
     'save-me': () => { const name = E.cleanName($('me-name').value); if (!name) { $('me-name').focus(); return toast(L('Type a name first.', '打個名先。')); } s.me = { ...s.me, name, look }; save(); draw(); pop.close(); },
     'take-code': () => { if (!arriving.me && s.me) arriving.me = s.me; s = arriving; save(); try { sessionStorage.removeItem(VIEW); } catch (e) { /* starts in the room */ } location.reload(); },
