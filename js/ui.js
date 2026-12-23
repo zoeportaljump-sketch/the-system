@@ -260,7 +260,7 @@
   }
   function nextMedal() {
     if (medalOn || !medals.length) return;
-    const [name, text] = medals.shift(), el = medalOn = document.createElement('div');
+    Sound.play('cup'); const [name, text] = medals.shift(), el = medalOn = document.createElement('div');
     el.className = 'medal'; el.setAttribute('role', 'status'); el.innerHTML = `${CUP}<div><small>${L('Achievement unlocked', '解鎖成就')}</small><b>${esc(name)}</b><span>${esc(text)}</span></div>`;
     document.body.append(el); if (el.showPopover) { el.popover = 'manual'; el.showPopover(); }
     setTimeout(() => { el.remove(); medalOn = null; nextMedal(); }, 4200);
@@ -304,9 +304,9 @@
   const dailyName = d => d.id === 'all' ? L('All three done', '三個全部做齊') : tr(C.daily.find(x => x.id === d.id).name).replace(/\$\{\d+\}/, '$' + int(d.target));
   function missionPops(list) {
     const day = (list || []).filter(m => m.daily);
-    if (day.length) toast(L('Daily mission done: ', '每日任務完成：') + day.map(m => `${dailyName(m)} +$${int(m.reward)}`).join(L(', ', '，')));
+    if (day.length) Sound.play('win'), toast(L('Daily mission done: ', '每日任務完成：') + day.map(m => `${dailyName(m)} +$${int(m.reward)}`).join(L(', ', '，')));
     const big = (list || []).filter(m => !m.daily && m.id !== 'debt'); // the win screen covers the debt. Many at once share one card
-    if (big.length) show({ html: `<p class="who">${L('MISSION COMPLETE', '任務完成')}</p>${big.length > 1 ? `<h2>${L(`${big.length} missions done`, `完成咗 ${big.length} 個任務`)}</h2>` + big.map(m => `<div class="mission"><span>${esc(tr(m.name))}</span><b class="num">+$${int(m.reward)}</b></div>`).join('') : `<h2>${esc(tr(big[0].name))}</h2>`}<p class="cash num">+$${int(big.reduce((n, m) => n + m.reward, 0))}</p><button class="btn" data-act="close-pop">${L('Take it', '收錢')}</button>` });
+    if (big.length) show({ html: `<p class="who">${L('MISSION COMPLETE', '任務完成')}</p>${big.length > 1 ? `<h2>${L(`${big.length} missions done`, `完成咗 ${big.length} 個任務`)}</h2>` + big.map(m => `<div class="mission"><span>${esc(tr(m.name))}</span><b class="num">+$${int(m.reward)}</b></div>`).join('') : `<h2>${esc(tr(big[0].name))}</h2>`}<p class="cash num">+$${int(big.reduce((n, m) => n + m.reward, 0))}</p><button class="btn" data-act="close-pop">${L('Take it', '收錢')}</button>`, run() { Sound.play('win'); } });
     if (s.phase === 'won') show({ html: summary(true) });
   }
 
@@ -348,6 +348,7 @@
     clothes: () => [L('Clothes', '買衫網'), L('fit-check / clothes', '買衫網 / 新裝'), L('The clothes shop is locked', '時裝店未開門'), L('This part is not built yet. For now you own one yellow hoodie.', '呢度未整好。暫時得件黃色衫著住先。'), '<path d="M50 34h220" stroke="#8f98a8" stroke-width="5" stroke-linecap="round"/>' + [['#ffc93b', 96], ['#c8303f', 160], ['#3a86c8', 224]].map(([c, x]) => `<path d="M${x} 34v10l-20 12h40l-20-12" fill="none" stroke="#c9ced8" stroke-width="3"/><path d="M${x - 14} 54h28l20 16-10 14-8-5v45h-32V79l-8 5-10-14z" fill="${c}"/>`).join('')]
   };
   function go(to) {
+    if (to !== view && /map|shop/.test(to + view)) Sound.play('door');
     Room.mark();
     view = to;
     try { sessionStorage.setItem(VIEW, to); } catch (e) { /* only lasts until reload */ }
@@ -448,7 +449,7 @@
   const favicon = k => `<svg class="fav" viewBox="0 0 18 18" aria-hidden="true"><path d="M0 0h18v18H0z" fill="${WEB[k][2]}"/><path d="${WEB[k][3]}" fill="none" stroke="#fff" stroke-width="1.700" stroke-linejoin="round"/></svg>`;
   const chrome = (k, sub = '') => {
     const free = s.phase === 'free', mark = (act, name, on, extra = '') => `<button type="button" data-act="${act}" ${on ? 'aria-current="page"' : ''} ${extra}</button>`.replace('</button>', `>${name}</button>`);
-    return `<div class="wtop"><div class="wtab">${favicon(k)}<b>${L(NAMES[k], WEB[k][1])}</b></div><span class="wclock num">${$('day').textContent}</span><button type="button" class="wout" data-act="web-out">${L('Leave', '離開電腦')} ✕</button></div>
+    return `<div class="wtop"><div class="wtab">${favicon(k)}<b>${L(NAMES[k], WEB[k][1])}</b></div><span class="wclock num">${$('day').textContent}</span>${sndBtn()}<button type="button" autofocus class="wout" data-act="web-out">${L('Leave', '離開電腦')} ✕</button></div>
       <div class="wurl"><button type="button" data-act="web-home" aria-label="${L('Back to the stock site', '返去股票網')}" ${k === 'stock' ? 'disabled' : ''}>‹</button><span>${LOCK}<b>www.${WEB[k][0]}.com</b>/${sub}</span></div>
       <nav class="wmarks" aria-label="${L('Bookmarks', '書籤')}">${mark('web-home', favicon('stock') + L(NAMES.stock, WEB.stock[1]), k === 'stock')}${free ? mark('browse-homes', favicon('nest') + L(NAMES.nest, WEB.nest[1]), k === 'nest') + mark('browse-bank', favicon('bank') + L(NAMES.bank, WEB.bank[1]), k === 'bank') + mark('browse-rides', favicon('cars') + L(NAMES.cars, WEB.cars[1]) + (s.rides.off ? '<i class="dotnew"></i>' : ''), k === 'cars') : ''}${mark('open-power', favicon('power') + L('Electricity', '電費'), k === 'power')}${E.taxBill(s) || k === 'tax' ? mark('open-tax', favicon('tax') + L('Wealth tax', '富豪稅'), k === 'tax') : ''}${free ? mark('bank-app', L('Bank app', '銀行軟件') + (E.canLogin(s) ? E.canHome(s) && s.today.inside && !s.today.inside.read ? `<i class="dotnew" title="${L('New tip', '有新消息')}"></i>` : '' : LOCK), false, `class="${E.canLogin(s) ? '' : 'shutweb'}"`) + mark('browse-soon', favicon('clothes') + L(NAMES.clothes, WEB.clothes[1]) + LOCK, k === 'clothes', 'class="shutweb" data-id="clothes"') : ''}</nav>`;
   };
@@ -687,6 +688,7 @@
 
   /* The moment you sell: the profit counts up and the cash runs to its new number. Never blocks a tap. */
   function cashIn(profit, from, to) {
+    if (profit) Sound.play(profit > 0 ? 'good' : 'bad');
     document.querySelectorAll('.cashin').forEach(x => x.remove());
     const el = document.createElement('div'), up = profit > 0;
     el.className = 'cashin num ' + (up ? 'win' : profit < 0 ? 'lose' : 'even');
@@ -898,6 +900,7 @@
     $('lang').innerHTML = '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M10 1.500a8.500 8.500 0 1 0 0 17a8.500 8.500 0 1 0 0-17zM1.500 10h17M10 1.500c-5 5-5 12 0 17c5-5 5-12 0-17z" fill="none" stroke="currentColor" stroke-width="1.700"/></svg>'; $('lang').title = L('Language', '語言'); $('lang').setAttribute('aria-label', L('Language', '語言'));
     $('dark').title = dark ? L('Light mode', '淺色模式') : L('Dark mode', '深色模式'); $('dark').setAttribute('aria-label', $('dark').title);
     $('dark').innerHTML = dark ? '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4" fill="currentColor"/><path d="M10 1v3M10 16v3M1 10h3M16 10h3M3.600 3.600l2.100 2.100M14.300 14.300l2.100 2.100M3.600 16.400l2.100-2.100M14.300 5.700l2.100-2.100" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' : '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 12.500A7.500 7.500 0 0 1 7.500 3 7.500 7.500 0 1 0 17 12.500z" fill="currentColor"/></svg>';
+    $('snd').title = sndWord(); $('snd').setAttribute('aria-label', sndWord()); $('snd').innerHTML = sndIcon();
     drawAccount(); drawBoard(); $('settings').textContent = L('Settings', '設定'); $('gear').title = L('Settings', '設定'); $('gear').setAttribute('aria-label', L('Settings', '設定')); $('gear').innerHTML = `<span class="wide">${L('Settings', '設定')}</span><svg class="slim" viewBox="0 0 48 48" aria-hidden="true">${ICON.gear}</svg>`;
     $('skills').textContent = L('Abilities', '能力');
     drawPhone();
@@ -939,7 +942,7 @@
   ];
   /* Settings. Whatever cannot be undone is folded away here, then asked, then you type the day you are on. A slip of the thumb cannot do all three. */
   const tongues = () => `<div class="langs">${TONGUES.map(([k, w, at]) => `<button type="button" class="btn line2" data-act="set-lang" data-k="${k}" lang="${at}" aria-pressed="${k === lang}">${w}</button>`).join('')}</div>`;
-  const settingsSheet = () => head(L('Settings', '設定')) + `${tongues()}<div class="sets"><button type="button" class="btn line2 wide" data-act="dark">${dark ? L('Light mode', '淺色模式') : L('Dark mode', '深色模式')}</button>
+  const settingsSheet = () => head(L('Settings', '設定')) + `${tongues()}<div class="sets"><button type="button" class="btn line2 wide" data-act="dark">${dark ? L('Light mode', '淺色模式') : L('Dark mode', '深色模式')}</button><button type="button" class="btn line2 wide" data-act="sound">${sndWord()}</button>
     ${canSign ? `<button type="button" class="btn line2 wide" data-act="open-acct">${account.user ? L('Your account', '你個帳戶') + `<small>${saveWords()}</small>` : L('Sign in with Google', '用 Google 登入')}</button>` : ''}${TEST ? '' : `<button type="button" class="btn line2 wide" id="lives" data-act="open-lives">${L(`Life ${SLOT}. Switch or start another`, `人生 ${SLOT}：轉或者開新人生`)}</button>`}<button type="button" class="btn line2 wide" id="move" data-act="open-move">${L('Play on another phone or computer', '搬進度去電話或者另一部機')}</button>
     ${onBoard ? `<button type="button" class="btn line2 wide" data-act="board-leave">${L('Take me off the rich list', '退出富豪榜')}</button>` : ''}${eyeBtn()}<a class="btn line2 wide" id="privacy" href="privacy.html" target="_blank" rel="noopener">${L('Privacy', '私隱說明')}</a></div>
     <details class="danger"><summary>${L('Delete my progress', '刪除進度')}</summary><p class="soft">${L('You are asked twice. It cannot be undone.', '會問你兩次。刪咗冇得還原。')}</p><button type="button" class="btn line2 wide" data-act="ask-wipe" data-k="run">${L('Delete this run, start from day 1', '刪除呢局，由第 1 日再玩')}</button>${account.user ? `<button type="button" class="btn line2 wide" data-act="ask-wipe" data-k="net">${L('Delete my online save and account', '刪除網上存檔同帳戶')}</button>` : ''}</details>`;
@@ -1018,7 +1021,11 @@
   sheet.addEventListener('close', () => { if (sheet.open) return; openSheet = null; onPhone = false; document.body.appendChild(toastEl); });
   sheet.addEventListener('click', e => { if (e.target === sheet) { const b = sheet.getBoundingClientRect(); if (e.clientY < b.top || e.clientX < b.left || e.clientX > b.right) sheet.close(); } });
   const cashLine = () => `<div class="hcash num">${L('Cash to trade', '可用現金')} <b>${usd(s.cash)}</b></div>`;
-  const head = (title, sub) => `<div class="head"><div><h2>${title}</h2>${sub ? `<div class="soft num">${sub}</div>` : ''}</div><button type="button" class="x" data-act="close-sheet">${L('Close', '關閉')}</button></div>`;
+  // The sound button: top right of the page, of the computer and of the trading desk
+  const sndWord = () => Sound.on ? L('Turn sound off', '熄咗聲效') : L('Turn sound on', '開返聲效');
+  const sndIcon = () => `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 7.500h3.500L10 3.500v13l-4.500-4H2z" fill="currentColor"/><path d="${Sound.on ? 'M12.800 7.200a4 4 0 0 1 0 5.600M15 4.800a7.400 7.400 0 0 1 0 10.400' : 'M13 7.500l5 5M18 7.500l-5 5'}" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></svg>`;
+  const sndBtn = () => `<button type="button" class="snd" data-act="sound" title="${sndWord()}" aria-label="${sndWord()}">${sndIcon()}</button>`;
+  const head = (title, sub, more = '') => `<div class="head"><div><h2>${title}</h2>${sub ? `<div class="soft num">${sub}</div>` : ''}</div>${more}<button type="button" autofocus class="x" data-act="close-sheet">${L('Close', '關閉')}</button></div>`;
 
   /* Line charts: the price of a stock (key = its ticker) or your own worth (key = 'me').
      Slide along the line, or use the arrow keys, to read any past day. */
@@ -1583,7 +1590,7 @@
   // The trading screen. The same frame before, during and after a shift. step: which hour is lit, -1 = not open yet.
   function shell({ step, pnl, top = null, rank = rankText(top), side, main, foot, trial = s.desk.trial, level = s.desk.rank, size = E.deskSize(s) }) { // level: the rank you had during this shift
     const kpi = (k, v) => `<div><small>${k}</small><b class="num">${v}</b></div>`;
-    return `<div class="desk term"><header class="tbar"><b>${trial ? L('Bank test', '銀行考試') : tr(C.desk.ranks[level])}</b><ol class="num">${HOURS.map((h, i) => `<li${i === step ? ' aria-current="step"' : i < step ? ' class="done"' : ''}>${h}</li>`).join('')}</ol><button type="button" class="x" data-act="close-sheet">${L('Close', '關閉')}</button></header>
+    return `<div class="desk term"><header class="tbar"><b>${trial ? L('Bank test', '銀行考試') : tr(C.desk.ranks[level])}</b><ol class="num">${HOURS.map((h, i) => `<li${i === step ? ' aria-current="step"' : i < step ? ' class="done"' : ''}>${h}</li>`).join('')}</ol>${sndBtn()}<button type="button" autofocus class="x" data-act="close-sheet">${L('Close', '關閉')}</button></header>
       <div class="tsum"><div class="pnl"><small>${L('P&amp;L today', '今日 P&amp;L')}</small><b class="num ${cls(pnl)}">${pnl ? brief(pnl, true) : '$0'}</b><i class="num ${cls(pnl)}">${pnl > 0 ? '+' : ''}${(pnl / size * 100).toFixed(2)}%</i></div>${kpi(L('Bank money', '本金'), brief(size))}${kpi(L('Rank today', '今日排名'), rank)}${trial ? kpi(L('Time', '時間'), s.desk.trial ? trialLeft() : '-') : kpi(L('Demoted below', '降級線'), !level ? L('None', '冇') : top && top.keep ? `<span class="down">${top.pct ? gain(top.keep.v, top.size) : top.keep.v ? brief(top.keep.v, true) : '$0'}</span>` : L(`No. ${Math.round(E.deskKeep(s, level))}`, `第 ${Math.round(E.deskKeep(s, level))} 名`))}</div>
       <div class="tgrid${side ? '' : ' one'}${step >= 0 ? ' live' : ''}">${side ? `<div class="tside">${side}</div>` : ''}<div class="tmain">${main}</div></div>
       <div class="tgo">${foot}</div></div>`;
@@ -1640,7 +1647,7 @@
   }
   const flashWas = (x, i) => { const f = x.flash; return f && f.done && f.t === i && f.at === x.step - 1 ? `<p class="heard ${f.went ? 'up' : 'down'}">${WIRE[f.kind]()}${L(': ', '：')}${f.went ? L('it went on the same way', '之後繼續走') : L('it turned back', '之後打回頭')}</p>` : ''; };
   function deskGo(r) {
-    if (r.done) { shiftEnd = r.done; }
+    if (r.done) { shiftEnd = r.done; Sound.play(r.done.promoted ? 'up' : r.done.demoted ? 'down' : r.done.pnl > 0 ? 'good' : r.done.pnl < 0 ? 'bad' : 'ok'); } else if (r.flash) Sound.play('news');
     deskNew = !r.done && !r.flash; after(r.done ? { ok: true, missions: r.done.missions } : r); deskNew = false; sheet.scrollTop = 0;
   }
   let deskTab = 0; // which stock you are looking at
@@ -1691,7 +1698,7 @@
   }
   const jobSheet = () => {
     if (s.desk.shift) return deskBoard();
-    const title = head(s.job || shiftEnd || s.desk.trial ? L('Trading desk', '交易枱') : L('Bank manager', '銀行經理'), L('Your cash ', '你現金 ') + usd(s.cash));
+    const title = head(s.job || shiftEnd || s.desk.trial ? L('Trading desk', '交易枱') : L('Bank manager', '銀行經理'), L('Your cash ', '你現金 ') + usd(s.cash), sndBtn());
     if (shiftEnd) return shell({ level: shiftEnd.rank === undefined ? s.desk.rank : shiftEnd.rank, size: shiftEnd.size || (shiftEnd.trial ? shiftEnd.trial.size : E.deskSize(s)), trial: !!shiftEnd.trial, step: E.T.deskSlots, pnl: shiftEnd.pnl, top: shiftEnd.top, rank: `${place(shiftEnd.places)} / 100`, side: '', main: shiftBox(shiftEnd), foot: `<button type="button" class="btn go" data-act="close-sheet">${L('Done for the day', '收工')}</button>` });
     if (s.desk.trial) return deskWait();
     if (!s.job) {
@@ -1996,7 +2003,7 @@
 
   function stamp(who = L('CITY BANK', '城市銀行'), word = L('APPROVED', '已批核')) {
     const paper = pop.querySelector('.contract'); if (!paper) return pop.close();
-    paper.classList.add('signed'); for (const b of paper.querySelectorAll('button')) b.disabled = true;
+    Sound.play('stamp'); paper.classList.add('signed'); for (const b of paper.querySelectorAll('button')) b.disabled = true;
     paper.insertAdjacentHTML('beforeend', `<div class="stamp" role="status"><small>${who}</small><b>${word}</b><small class="num">${L('Day ', '第 ')}${s.day}${L('', ' 日')}</small></div>`);
     setTimeout(() => { if (paper.isConnected && pop.open) pop.close(); }, 1500);
   }
@@ -2122,10 +2129,12 @@
 
     show({ html: h, run() {
       const steps = [...pop.querySelectorAll('.step')], timers = [];
-      let raf = 0, drawn = false;
+      let raf = 0, drawn = false, rung = false;
+      const ring = () => { if (rung) return; rung = true; const k = r.over || r.idle || r.shift && r.shift.demoted ? 'down' : r.pnl > 0 ? 'good' : r.pnl < 0 ? 'bad' : ''; if (k) Sound.play(k); }; // with the total, never before it
       const text = (el, v) => el.dataset.kind === 'int' ? int(Math.round(v)) : signed(Math.round(v));
-      const flash = () => pop.classList.add(r.pnl > 0 ? 'win-flash' : r.pnl < 0 ? 'loss-flash' : 'even');
+      const flash = () => { ring(); pop.classList.add(r.pnl > 0 ? 'win-flash' : r.pnl < 0 ? 'loss-flash' : 'even'); };
       const finish = () => {
+        ring();
         timers.forEach(clearTimeout); cancelAnimationFrame(raf);
         steps.forEach(x => x.classList.add('on', 'done'));
         pop.querySelectorAll('[data-count]').forEach(el => { el.textContent = text(el, +el.dataset.count); });
@@ -2181,6 +2190,7 @@
     }
     const x = E.nextDay(s);
     if (!x.ok) return toast(x.msg);
+    Sound.play('sleep');
     save(); // the screen behind is redrawn when the reveal ends, so it cannot spoil the result
     if (sheet.open) sheet.close();
     const from = view;
@@ -2219,9 +2229,10 @@
   }
 
   /* ---------- taps ---------- */
+  let hadCash = 0; // your cash when you tapped: more or less of it now decides the sound
   function after(r, okMsg) {
-    if (!r.ok) return toast(r.msg);
-    save(); draw();
+    if (!r.ok) { Sound.play('no'); return toast(r.msg); }
+    Sound.play(s.cash > hadCash ? 'coin' : s.cash < hadCash ? 'pay' : 'ok'); save(); draw();
     if (okMsg && !(r.missions && r.missions.length)) toast(okMsg);
     if (s.phase === 'won' && sheet.open) sheet.close();
     missionPops(r.missions);
@@ -2301,6 +2312,7 @@
     },
     'chart-sw': d => { if (!E.knows(s, d.k)) return toast(L(`Reach ${C.desk.ranks[E.TOOLAT[d.k]]} at the bank to learn this.`, `銀行升到「${tr(C.desk.ranks[E.TOOLAT[d.k]])}」就識用。`)); chartOn[d.k] = !chartOn[d.k]; try { localStorage.setItem('system-game-charts2', JSON.stringify(chartOn)); } catch (e) {} drew = chartOn[d.k] ? d.k : ''; draw(); drew = ''; },
     'browse-soon': d => openWith(() => { const [, url, title, text, art] = SOON[d.id](); return site(`<div class="soon"><svg viewBox="0 0 320 150" aria-hidden="true"><path d="M0 0h320v150H0z" fill="#2b2f3b"/><path d="M0 134h320v16H0z" fill="#1d2029"/>${art}<path d="M148 88v-9a12 12 0 0 1 24 0v9" fill="none" stroke="#fff" stroke-width="5"/><path d="M140 88h40v30h-40z" fill="#ffd93b"/><path d="M160 98v9" stroke="#15161c" stroke-width="5" stroke-linecap="round"/></svg><h2>${title}</h2><p class="soft">${text}</p></div>`, url); }),
+    'sound': () => { Sound.flip(); draw(); toast(Sound.on ? L('Sound is on', '聲效開咗') : L('Sound is off', '聲效熄咗')); },
     'dark': () => { // a white page turns black with the rest, and back. A colour you picked stays.
       dark = !dark; document.body.dataset.dark = +dark; try { localStorage.setItem('system-game-dark', +dark); } catch (e) { /* lasts until reload */ }
       E.tally(s, 'switch'); save();
@@ -2471,7 +2483,7 @@
       if (!back) return;
     }
     const b = e.target.closest('[data-act]');
-    if (b && !b.disabled && acts[b.dataset.act]) acts[b.dataset.act](b.dataset, b);
+    if (b && !b.disabled && acts[b.dataset.act]) { hadCash = s.cash; Sound.begin(); Sound.play('tap'); try { acts[b.dataset.act](b.dataset, b); } finally { Sound.end(); } }
   });
 
   document.addEventListener('input', e => { if (e.target.id === 'wipe-day') $('wipe-go').disabled = e.target.value.trim() !== String(s.day); if (e.target.id === 'chat-in') chat.draft = e.target.value; if (e.target.id === 'chat-add') chat.add = e.target.value; });
