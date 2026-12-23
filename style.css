@@ -617,3 +617,4 @@ body.pc .skins { padding: 0; background: none; } body.pc #sheet:has(> .web) { wi
 .side { margin: 10px 0; padding: 10px 12px; border: 1px solid currentColor; } .side p { margin: 4px 0 0; }
 :is(#town, #shop) .world .spot small svg.lock { display: inline-block; position: static; width: 10px; height: 12px; vertical-align: -1px; }
 .caller { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 2px 8px; margin: 10px 0; padding: 12px; border: 1px solid var(--line); text-align: left; } .caller > * { grid-column: 2; margin: 2px 0; } .caller > i { grid-column: 1; grid-row: 1; font-style: normal; font-size: 19px; line-height: 1.2; } .caller > b { grid-row: 1; } .caller .btn { width: 100%; margin-top: 6px; } .caller.off { opacity: .75; }
+.spot.new { left: 45%; width: 27%; top: 66%; height: 33%; align-items: flex-end; } .spot[hidden] { display: none; }
