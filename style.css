@@ -707,3 +707,8 @@ body:is(.home, .map, .shop) main { display: flex; flex-direction: column; } body
   .tgrid.live:not(.one), .tgrid.live:has(> .tside > .mb) { grid-template-columns: minmax(0, 1fr) 340px; } .tgrid.live:has(> .tside > .mb) > .tside { display: block; } .tgrid.live > .tside { max-height: calc(97vh - 200px); overflow-y: auto; } .tgrid.live:has(> .tside > .mb) > .tmain { grid-column: 1; }
   .live .hk.one { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-auto-flow: dense; align-items: start; } .live .hk.one > * { grid-column: 2; } .live .hk.one > .dc, .live .hk.one > .dt { grid-column: 1; } .live .hk.one > .dc { grid-row: 1 / span 4; max-width: 410px; } .live .hk.one > .dt { grid-row: 5 / span 4; }
 }
+/* The name, your cash and the close button stay in sight when a sheet scrolls */
+#sheet > .head { position: sticky; top: -18px; z-index: 7; margin: -16px -16px 4px; padding: 16px 16px 6px; background: var(--card); } #sheet { scroll-padding-top: 96px; }
+.ixg { display: flex; flex-direction: column; } .ixbet { order: 1; } .ixg.on .ixbet { order: -1; } .ixbet > h3:first-child { margin-top: 0; }
+@media (min-width: 980px) { #sheet:has(.ixg) { max-width: 960px; } .ixg { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 0 24px; align-items: start; } .ixg.on .ixbet { order: 1; } }
+#sheet .app .tin [data-act="idx-close"] { background: var(--ink); color: #10161c; } #sheet .app .tin [data-act="idx-close"]:disabled { opacity: .5; }
