@@ -2443,7 +2443,7 @@
     show({ html: `<p class="who">${L('WHO ARE YOU', '你是谁')}</p><h2>${s.me ? L('Change your name or look', '改名或改造型') : L('What should I call you?', '我该怎么称呼你？')}</h2>
       <div class="looks">${one('m', L('Man', '男'))}${one('f', L('Woman', '女'))}</div>
       <label for="me-name">${L(`Your name, ${E.NAME_MAX} letters at most`, `你的名字，最多 ${E.NAME_MAX} 个字`)}</label><input id="me-name" maxlength="24" autocomplete="off" enterkeyhint="done" value="${s.me ? esc(s.me.name) : ''}">
-      <button class="btn" data-act="save-me">${L('Done', '好了')}</button>${s.me ? `<button class="btn line2" data-act="close-pop">${L('Cancel', '取消')}</button>` : ''}` });
+      <p class="soft" style="font-size:14px">${L('The owner of the game can see this name. It does not have to be your real one.', '游戏主人会看到你的游戏名。不必用真名。')}</p><button class="btn" data-act="save-me">${L('Done', '好了')}</button>${s.me ? `<button class="btn line2" data-act="close-pop">${L('Cancel', '取消')}</button>` : ''}` });
   }
   function intro() {
     show({ html: `<p class="who">${L('SYSTEM AWAKE. 03:14.', '系统启动。03:14。')}</p><h2>${L('Hello. You owe $10,000.', '你好。你欠人 $10,000。')}</h2>
