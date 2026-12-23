@@ -7,12 +7,13 @@
   const $ = id => document.getElementById(id);
   const sheet = $('sheet'), pop = $('pop'), toastEl = $('toast');
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let s, openSheet = null, saveWarned = false, lang = 'yue';
-  try { lang = localStorage.getItem('system-game-lang') || lang; } catch (e) { /* keep Cantonese */ }
+  let s, openSheet = null, saveWarned = false;
+  const TONGUES = [['yue', '廣東話', 'zh-HK'], ['tw', '繁體中文', 'zh-TW'], ['cn', '简体中文', 'zh-CN'], ['en', 'English', 'en']]; // tw and cn have their own copy of this file, made by tools/words.js; index.html picks it
+  let lang = window.SG_LANG || 'yue';
 
   /* ---------- language ---------- */
-  const L = (en, yue) => lang === 'yue' ? yue : en;                 // words written in this file
-  const tr = x => lang === 'yue' && SG_YUE.map[x] || x;             // words from content.js and engine.js
+  const L = (en, yue) => lang === 'en' ? en : yue;                 // words written in this file
+  const tr = x => lang !== 'en' && SG_YUE.map[x] || x;             // words from content.js and engine.js
   const sayWhy = x => tr(x).replace(/^Needs Silver Tongue (\d)$/, (m, n) => L(m, '要口才 ' + n + ' 級'));
   const BUTTONS = { 'Buy 1': '買 1 股', 'Buy half': '買一半', 'Buy max': '買到盡', 'Sell half': '賣一半', 'Sell all': '全部賣', 'Short 1': '沽空 1 股', 'Short half': '沽空一半', 'Short max': '沽空到盡', 'Close half': '平一半', 'Close all': '全部平倉', 'Pay $100': '還 $100', 'Pay $1,000': '還 $1,000', 'Pay half': '還一半' };
 
@@ -891,9 +892,9 @@
 
   function draw() {
     const a = document.activeElement, back = a && a.dataset && a.dataset.act ? { ...a.dataset } : null;
-    document.documentElement.lang = L('en', 'zh-HK');
+    document.documentElement.lang = TONGUES.find(x => x[0] === lang)[2];
     document.title = L('The System', '系統');
-    $('lang').textContent = L('中', 'EN'); $('lang').setAttribute('aria-label', L('廣東話', 'English')); $('lang').title = L('廣東話', 'English');
+    $('lang').innerHTML = '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M10 1.500a8.500 8.500 0 1 0 0 17a8.500 8.500 0 1 0 0-17zM1.500 10h17M10 1.500c-5 5-5 12 0 17c5-5 5-12 0-17z" fill="none" stroke="currentColor" stroke-width="1.700"/></svg>'; $('lang').title = L('Language', '語言'); $('lang').setAttribute('aria-label', L('Language', '語言'));
     $('dark').title = dark ? L('Light mode', '淺色模式') : L('Dark mode', '深色模式'); $('dark').setAttribute('aria-label', $('dark').title);
     $('dark').innerHTML = dark ? '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4" fill="currentColor"/><path d="M10 1v3M10 16v3M1 10h3M16 10h3M3.600 3.600l2.100 2.100M14.300 14.300l2.100 2.100M3.600 16.400l2.100-2.100M14.300 5.700l2.100-2.100" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' : '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 12.500A7.500 7.500 0 0 1 7.500 3 7.500 7.500 0 1 0 17 12.500z" fill="currentColor"/></svg>';
     drawAccount(); drawBoard(); $('settings').textContent = L('Settings', '設定'); $('gear').title = L('Settings', '設定'); $('gear').setAttribute('aria-label', L('Settings', '設定')); $('gear').innerHTML = `<span class="wide">${L('Settings', '設定')}</span><svg class="slim" viewBox="0 0 48 48" aria-hidden="true">${ICON.gear}</svg>`;
@@ -936,7 +937,8 @@
     ['car', '#7a3cf0', L('Cars', '買車'), 'browse-rides', s.rides.off], ['cup', '#c8503a', L('Achievements', '成就'), 'open-ach'], ['shirt', '#5b6172', L('Clothes', '買衫'), 'browse-soon', false, 'clothes'], ['looks', '#c8506e', L('Beauty', '美容'), 'browse-soon', false, 'looks'], ['gear', '#8a909e', L('Settings', '設定'), 'open-settings']
   ];
   /* Settings. Whatever cannot be undone is folded away here, then asked, then you type the day you are on. A slip of the thumb cannot do all three. */
-  const settingsSheet = () => head(L('Settings', '設定')) + `<div class="sets"><button type="button" class="btn line2 wide" data-act="lang">${L('廣東話', 'English')}</button><button type="button" class="btn line2 wide" data-act="dark">${dark ? L('Light mode', '淺色模式') : L('Dark mode', '深色模式')}</button>
+  const tongues = () => `<div class="langs">${TONGUES.map(([k, w, at]) => `<button type="button" class="btn line2" data-act="set-lang" data-k="${k}" lang="${at}" aria-pressed="${k === lang}">${w}</button>`).join('')}</div>`;
+  const settingsSheet = () => head(L('Settings', '設定')) + `${tongues()}<div class="sets"><button type="button" class="btn line2 wide" data-act="dark">${dark ? L('Light mode', '淺色模式') : L('Dark mode', '深色模式')}</button>
     ${canSign ? `<button type="button" class="btn line2 wide" data-act="open-acct">${account.user ? L('Your account', '你個帳戶') + `<small>${saveWords()}</small>` : L('Sign in with Google', '用 Google 登入')}</button>` : ''}${TEST ? '' : `<button type="button" class="btn line2 wide" id="lives" data-act="open-lives">${L(`Life ${SLOT}. Switch or start another`, `人生 ${SLOT}：轉或者開新人生`)}</button>`}<button type="button" class="btn line2 wide" id="move" data-act="open-move">${L('Play on another phone or computer', '搬進度去電話或者另一部機')}</button>
     ${onBoard ? `<button type="button" class="btn line2 wide" data-act="board-leave">${L('Take me off the rich list', '退出富豪榜')}</button>` : ''}${eyeBtn()}<a class="btn line2 wide" id="privacy" href="privacy.html" target="_blank" rel="noopener">${L('Privacy', '私隱說明')}</a></div>
     <details class="danger"><summary>${L('Delete my progress', '刪除進度')}</summary><p class="soft">${L('You are asked twice. It cannot be undone.', '會問你兩次。刪咗冇得還原。')}</p><button type="button" class="btn line2 wide" data-act="ask-wipe" data-k="run">${L('Delete this run, start from day 1', '刪除呢局，由第 1 日再玩')}</button>${account.user ? `<button type="button" class="btn line2 wide" data-act="ask-wipe" data-k="net">${L('Delete my online save and account', '刪除網上存檔同帳戶')}</button>` : ''}</details>`;
@@ -2212,7 +2214,7 @@
       <p>${L("There is also THR. Its price follows how many people see one person's daily post. Do not ask me who.", '仲有 THR。佢個股價，睇一個人每日嘅帖有幾多人睇。唔好問我係邊個。')}</p>
       <button class="btn" data-act="close-pop">${L('Fine', '好啦')}</button>
       <button class="btn line2" data-act="open-move">${L('I have a progress code', '我有進度碼，接住玩')}</button>
-      <button class="btn line2" data-act="lang">${L('廣東話', 'English')}</button>` });
+      ${tongues()}` });
   }
 
   /* ---------- taps ---------- */
@@ -2447,11 +2449,12 @@
     'ask-wipe-2': d => { pop.close(); show({ html: wipePop(d.k, true) }); },
     'wipe-go': async d => { const box = $('wipe-day'); if (!box || box.value.trim() !== String(s.day)) return; pop.close(); if (d.k === 'run') return newRun(); toast(await sync.removeOnline() ? L('Deleted.', '刪除咗。') : L('Not deleted. Try again.', '刪除唔到，再試一次。')); if (sheet.open && openSheet === settingsSheet) draw(); },
     'new-run': newRun,
-    'lang': () => { // the save stays the same, only the words change
-      lang = L('yue', 'en');
-      try { localStorage.setItem('system-game-lang', lang); } catch (e) { /* lasts until reload */ }
-      draw();
-      if (pop.open) { dropQueue(); pop.close(); intro(); if (!s.me) askMe(); askPower(); }
+    'lang': () => show({ html: `<h2>${L('Language', '語言')}</h2>${tongues()}<button class="btn line2" data-act="close-pop">${L('Close', '關閉')}</button>` }),
+    'set-lang': d => { // the save stays the same, only the words change
+      const old = lang, hello = pop.open && pop.querySelector('[data-act=open-move]'); if (d.k === old) return hello ? 0 : pop.close();
+      try { localStorage.setItem('system-game-lang', d.k); } catch (e) { return; } // nowhere to remember it
+      if ([old, d.k].some(k => k === 'tw' || k === 'cn')) { save(); leaving = true; try { if (hello) sessionStorage.setItem('system-game-hello', '1'); } catch (e) { /* no greeting */ } return location.reload(); } // another copy of the words
+      lang = d.k; draw(); if (!pop.open) return; if (!hello) return pop.close(); dropQueue(); pop.close(); intro(); if (!s.me) askMe(); askPower();
     },
     'keep': () => { E.keepPlaying(s); save(); draw(); pop.close(); chapterTwo(); }
   };
@@ -2510,6 +2513,7 @@
     draw(); if (view === 'pc') Room.put('pc');
     if (!E.playing(s)) show({ html: summary(s.phase === 'won') });
     chapterTwo(); news();
+    try { if (sessionStorage.getItem('system-game-hello')) { sessionStorage.removeItem('system-game-hello'); intro(); } } catch (e) { /* no greeting */ } // the language was changed on the greeting
     if (!s.me && E.playing(s)) askMe(); // runs from before names
     askPower();
   } else {
