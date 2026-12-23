@@ -30,6 +30,7 @@ const Engine = (function () {
     thrBase: [70, 125, 220, 480, 1000, 7000], thrWide: 0.55, // viewers by kind of post, and how far a normal night strays from it
     thrLuck: 0.09, thrBoost: [4, 12], thrDrop: [4, 9], // chance that something odd lifts or sinks any post, and how much
     thrViral: 8, thrFans: 0.22, thrFade: 0.95, thrFansMax: 60, // a post this many times over the usual brings new people who stay: every later post is seen by more. They drift away slowly
+    thrGrow: 1.02, thrGrowMax: 30, // the account gets known: every post is seen by 2% more than the one before, up to 30 times the start
     thrPull: 0.3,          // how much of tonight's result counts in the account's usual number. The price follows that number
     eventChance: 0.6,
     eventGrowth: 0.03,     // event dollars grow 3% of base per day...
@@ -250,17 +251,17 @@ const Engine = (function () {
 
   function nextPost(s, first) {
     if (!s.thr.deck.length) {
-      s.thr.deck = shuffle(s, C.posts.length);
+      s.thr.deck = shuffle(s, C.posts.length); s.thr.know = C.posts.length;
       if (first) { // a viral first post would decide the run before it starts
         const i = s.thr.deck.findIndex(n => C.posts[n].lv < 5);
         s.thr.deck.unshift(s.thr.deck.splice(i, 1)[0]);
       }
     }
     const id = s.thr.deck.shift(), p = C.posts[id];
-    const near = (rnd(s) + rnd(s) + rnd(s) - 1.5) * 2, odd = rnd(s), kind = odd < T.thrLuck ? 'up' : odd < 2 * T.thrLuck ? 'down' : '', n = Math.floor(rnd(s) * 8), [a, b] = kind === 'up' ? T.thrBoost : T.thrDrop, by = a * Math.pow(b / a, rnd(s));
+    const near = (rnd(s) + rnd(s) + rnd(s) - 1.5) * 2, odd = rnd(s), kind = odd < T.thrLuck ? 'up' : odd < 2 * T.thrLuck ? 'down' : '', n = Math.floor(rnd(s) * C.luck.up.length), [a, b] = kind === 'up' ? T.thrBoost : T.thrDrop, by = a * Math.pow(b / a, rnd(s));
     s.thr.post = {
       id, lines: p.lines, custom: false, luck: kind ? { kind, n } : null,
-      viewers: Math.max(9, Math.round(T.thrBase[p.lv - 1] * (s.thr.fans || 1) * Math.exp(near * T.thrWide) * (kind === 'up' ? by : kind === 'down' ? 1 / by : 1))),
+      viewers: Math.max(9, Math.round(T.thrBase[p.lv - 1] * (s.thr.fans || 1) * (s.thr.grow || 1) * Math.exp(near * T.thrWide) * (kind === 'up' ? by : kind === 'down' ? 1 / by : 1))),
       scan: null, found: false, peek: false
     };
     s.thr.guess = null;
@@ -1491,6 +1492,7 @@ const Engine = (function () {
       s.price.THR = thrPrice(s.thr.usual);
       const dir = s.price.THR > old.THR ? 'up' : s.price.THR < old.THR ? 'down' : 'flat';
       const many = post.viewers / was, fans = s.thr.fans || 1, viral = many >= T.thrViral; s.thr.fans = Math.round(1e4 * clamp(Math.pow(fans, T.thrFade) * (viral ? Math.pow(many, T.thrFans) : 1), 1, T.thrFansMax)) / 1e4;
+      s.thr.grow = Math.min(T.thrGrowMax, Math.round(1e4 * (s.thr.grow || 1) * T.thrGrow) / 1e4);
       let right = null;
       if (s.thr.guess) {
         right = s.thr.guess === dir;
@@ -1603,6 +1605,9 @@ const Engine = (function () {
     let s;
     try { s = JSON.parse(text); } catch (e) { return null; }
     if (s && s.thr && s.thr.usual === undefined && s.price) { s.thr.usual = Math.max(1, Math.round((s.price.THR / 500) ** 2)); s.thr.deck = []; } // the price used to follow the last post alone. New posts from tomorrow
+    if (s && s.thr && Array.isArray(s.thr.deck) && (s.thr.know || 90) < C.posts.length) { // new stories come first, also in a run that began before they were written
+      const from = s.thr.know || 90; s.thr.deck = shuffle(s, C.posts.length - from).map(i => i + from).concat(s.thr.deck); s.thr.know = C.posts.length;
+    }
     if (s && s.thr && s.thr.count > T.thrEvery) s.thr.count = T.thrEvery; // saves from when THR moved every 5 days
     if (s && Array.isArray(s.done)) s.done = s.done.map(x => x === 'shift' ? 'plan' : x); // the cafe mission was replaced
     if (s && s.me !== undefined && !(s.me && ['m', 'f'].includes(s.me.look) && s.me.name && cleanName(s.me.name) === s.me.name)) delete s.me; // asked again
@@ -1646,7 +1651,7 @@ const Engine = (function () {
           (!s.pos[t] || (int(Math.abs(s.pos[t].qty), 1) && int(s.pos[t].cost, 0)))) &&
         ['bull', 'bear'].includes(s.mkt.mood) && s.mkt.wild >= 0.5 && s.mkt.wild <= 2 && COMPANIES.every(t => s.mkt.fair[t] > 0 && Number.isFinite(s.mkt.fair[t]) && Math.abs(s.mkt.flow[t]) <= 1) &&
         [...COMPANIES, 'IDX'].every(t => Array.isArray(s.k[t]) && s.k[t].length <= T.candles && s.k[t].length < s.hist.BRD.length && s.k[t].every(c => Array.isArray(c) && c.length === 4 && c.every(x => int(x, 1)) && c[1] >= c[2])) &&
-        int(s.thr.viewers, 1) && int(s.thr.usual, 1) && (s.thr.fans === undefined || (typeof s.thr.fans === 'number' && s.thr.fans >= 1 && s.thr.fans <= T.thrFansMax)) && (!s.thr.post.luck || (C.luck[s.thr.post.luck.kind] && int(s.thr.post.luck.n, 0, 7))) && int(s.thr.count, 1, T.thrEvery) && Array.isArray(s.thr.deck) &&
+        int(s.thr.viewers, 1) && int(s.thr.usual, 1) && (s.thr.know === undefined || int(s.thr.know, 1, C.posts.length)) && (s.thr.grow === undefined || (typeof s.thr.grow === 'number' && s.thr.grow >= 1 && s.thr.grow <= T.thrGrowMax)) && (s.thr.fans === undefined || (typeof s.thr.fans === 'number' && s.thr.fans >= 1 && s.thr.fans <= T.thrFansMax)) && (!s.thr.post.luck || (C.luck[s.thr.post.luck.kind] && int(s.thr.post.luck.n, 0, C.luck.up.length - 1))) && int(s.thr.count, 1, T.thrEvery) && Array.isArray(s.thr.deck) &&
         s.thr.deck.every(i => int(i, 0, C.posts.length - 1)) &&
         int(s.thr.post.viewers, 1) && Array.isArray(s.thr.post.lines) && s.thr.post.lines.every(x => typeof x === 'string') &&
         (s.thr.post.custom === true || int(s.thr.post.id, 0, C.posts.length - 1)) &&

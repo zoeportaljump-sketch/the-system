@@ -586,7 +586,7 @@
     else find = p.found ? `<p><b>${L('Clue found: ', '搵到線索：')}</b>${esc(tr(E.clueText(s)))}</p>`
       : `<p>${L('You checked line ' + (p.scan + 1) + '. No clue there.', '你檢查咗第 ' + (p.scan + 1) + ' 行。呢行冇線索。')}</p>`;
     if (p.peek) { // the hint is about tonight's viewers. Say what that means next to the last post.
-      const neat = n => { const m = Math.pow(10, Math.max(0, Math.floor(Math.log10(n)) - 1)); return Math.round(n / m) * m; }, A = neat(200 * (s.thr.fans || 1)), B = neat(500 * (s.thr.fans || 1)), [lo, hi] = p.viewers < A ? [0, A - 1] : p.viewers <= B ? [A, B] : [B + 1, Infinity]; // the steps grow with the account
+      const neat = n => { const m = Math.pow(10, Math.max(0, Math.floor(Math.log10(n)) - 1)); return Math.round(n / m) * m; }, A = neat(200 * (s.thr.fans || 1) * (s.thr.grow || 1)), B = neat(500 * (s.thr.fans || 1) * (s.thr.grow || 1)), [lo, hi] = p.viewers < A ? [0, A - 1] : p.viewers <= B ? [A, B] : [B + 1, Infinity]; // the steps grow with the account
       const range = hi < A ? L(`Under ${int(A)} people will look at this post tonight.`, `今晚睇呢個帖嘅人會少過 ${int(A)}。`) : lo > B ? L(`Over ${int(B)} people will look at this post tonight.`, `今晚睇呢個帖嘅人會多過 ${int(B)}。`) : L(`${int(A)} to ${int(B)} people will look at this post tonight.`, `今晚會有 ${int(A)} 至 ${int(B)} 人睇呢個帖。`);
       const so = hi < v ? L(`Usually it is ${int(v)}, so it is fewer.`, `平時有 ${int(v)}，即係少過。`) : lo > v ? L(`Usually it is ${int(v)}, so it is more.`, `平時有 ${int(v)}，即係多過。`) : L(`Usually it is ${int(v)}, so it can still go both ways.`, `平時有 ${int(v)}，所以多過定少過都仲有可能。`);
       hint = `<p><b>${L('System hint:', '系統提示：')}</b> ${range} ${so}</p>`;
@@ -602,7 +602,7 @@
       <div>${step(1, L('Look for a clue (optional)', '搵線索（可以跳過）'))}${find}</div>
       <div>${step(2, L('Guess tonight', '估今晚人數'))}<p>${L(`Will this post beat the usual ${int(v)} viewers? Trust your feel for Threads. Luck can still surprise you. It is only a guess and buys nothing.`, `呢個帖會唔會多過平時嘅 ${int(v)} 人睇？用你平時碌 Threads 嘅感覺去估，不過有時會有意外。只係估，唔會買賣。`)}</p>${hint}
       <div class="two">${guess('up', '▲', L('More', '多過'))}${guess('down', '▼', L('Fewer', '少過'))}</div></div>
-      <div>${step(3, L('Use your guess', '用錢落注'))}<p>${L('More than usual: the price rises. The bigger the hit, the bigger the jump. Fewer than usual: it falls. A viral post brings people who stay, so later posts are seen by more.', '多過平時，股價升，越爆升得越多。少過平時，股價跌。爆紅會留低新粉絲，之後啲帖都多啲人睇。')}</p>
+      <div>${step(3, L('Use your guess', '用錢落注'))}<p>${L('More than usual: the price rises. The bigger the hit, the bigger the jump. Fewer than usual: it falls. The account also gets known, so the usual number slowly climbs. A viral post makes it jump.', '多過平時，股價升，越爆升得越多。少過平時，股價跌。個帳號會越嚟越多人識，平時人數會慢慢升，爆紅就升得更快。')}</p>
       <button type="button" class="btn" style="width:100%" data-act="open-trade" data-t="THR">${L('Trade THR', '買賣 THR')}</button></div></div></div>`;
   }
 
