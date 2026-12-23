@@ -642,7 +642,7 @@ body:is(.home, .map, .shop) main { display: flex; flex-direction: column; } body
 /* On a computer everything stands on one page and the page never scrolls: picture on the left, money and news beside it, chart and rich list below or on the far right. */
 #sync, #gear, .fold { display: none; }
 @media (min-width: 980px) {
-  body:not(.pc) #app { max-width: 1880px; height: max(100dvh, 600px); padding: 0 20px 86px; display: flex; flex-direction: column; } body:not(.pc) header { flex: none; }
+  body:not(.pc) #app { max-width: none; height: max(100dvh, 600px); padding: 0 20px 86px; display: flex; flex-direction: column; } body:not(.pc) header { flex: none; }
   body:is(.home, .map, .shop) main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 0 20px; }
   body:not(.pc) #left { grid-column: 1; grid-row: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 14px; } body:not(.pc) #left > :is(#acct, #settings) { display: none; }
   body:not(.pc) #right { grid-column: 2; grid-row: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden auto; scrollbar-width: thin; }
@@ -660,7 +660,7 @@ body:is(.home, .map, .shop) main { display: flex; flex-direction: column; } body
   .t1 .mission { padding: 7px 10px; font-size: 14px; } .t1 .mission :is(br, small) { display: none; } body:not(.pc) #right.t1 h2 { margin: 9px 0 4px; font-size: 15px; } .t1 .sys { padding: 10px 12px; margin-top: 0; } .t1 .sys .big { font-size: 16px; } .t1 .sys .part + .part { margin-top: 8px; padding-top: 8px; }
   .t2 .choices { gap: 5px; margin-top: 8px; } .t2 .choices button { min-height: 38px; padding: 5px 10px; font-size: 15px; } .t2 .choices small { font-size: 12px; } .t2 .sys .stakes { font-size: 13px; margin-top: 4px; } .t2 #stats .worth { font-size: 32px; } .t2 #missions:not(:has(.mission b)) { display: none; }
   .t3 .choices, .t3 .stakes { display: none; } .t3 .fold { display: block; background: var(--glow); color: var(--sys); width: 100%; margin-top: 10px; min-height: 42px; } .t4 #missions, body:not(.pc) .t5 #daily { display: none; }
-  body:not(.pc) #bar { left: 0; right: 0; transform: none; width: auto; max-width: none; padding-left: max(20px, 50vw - 920px); padding-right: max(20px, 50vw - 920px); }
+  body:not(.pc) #bar { left: 0; right: 0; transform: none; width: auto; max-width: none; padding-left: 20px; padding-right: 20px; }
   body:not(.pc) :is(#sync, #gear) { display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 12px; font-size: 14px; font-weight: 600; color: var(--ink); white-space: nowrap; } body:not(.pc) #sync[hidden] { display: none; } #sync i { width: 9px; height: 9px; border-radius: 50%; background: #2ea866; } #sync.bad i { background: #e0a020; } body:not(.pc) #sync.join { background: var(--sys); color: #fff; }
   #sheet { max-width: 760px; margin: auto; } #pop { max-width: 500px; }
   #sheet:has(.lcols, .homes .listing, .rides) { max-width: 1100px; } .lcols { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; gap: 0 28px; } .lcols > div { grid-column: 1; min-width: 0; } .lcols > .for-good { grid-column: 2; grid-row: 1 / span 2; }
@@ -732,3 +732,8 @@ body:is(.home, .map, .shop) main { display: flex; flex-direction: column; } body
   body.pc main { grid-template-columns: var(--edge) minmax(0, 1fr) minmax(0, 1fr) minmax(0, .9fr) 400px var(--edge); } body.pc #thr { grid-column: 3; grid-row: 5 / span 5; } body.pc #right { grid-column: 4; } body.pc #side { grid-column: 5; }
 }
 @media (min-width: 1800px) { body.pc .rides { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); } body.pc #side h2 { margin: 12px 0 6px; } body.pc #side .plot ~ .soft { display: none; } }
+@media (min-width: 980px) {
+  #sheet:has(.achs) { max-width: 1400px; } #sheet .achs { margin-bottom: 8px; } .achs { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0 28px; }
+  #sheet[open]:has(> .skill) { max-width: 1400px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 28px; align-items: start; align-content: start; } #sheet:has(> .skill) > :not(.skill) { grid-column: 1 / -1; }
+}
+@media (min-width: 1900px) { body:is(.home, .map, .shop) main { grid-template-columns: minmax(0, 1fr) 400px 380px; } body.pc #side h2 { margin: 8px 0 4px; } }
