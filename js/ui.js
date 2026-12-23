@@ -317,7 +317,7 @@
     return `<div class="skill life"><div><b>${L('Life ' + n, '人生 ' + n)}</b>${lockTag('life' + n)}<div class="soft num" style="font-size:14px">${g ? `${g.me ? esc(g.me.name) + L(', ', '，') : ''}${L('day ' + g.day, '第 ' + g.day + ' 日')}${L(', ', '，')}${usd(E.worth(g))}` : L('Empty. Starts on day 1.', '空嘅，由第 1 日開始。')}</div></div>${now ? `<b style="text-align:center">${L('Playing', '玩緊')}</b>` : `<button type="button" class="btn${g ? '' : ' line2'}" data-act="to-life" data-n="${n}" ${ok || g ? '' : 'disabled'}>${g ? L('Switch', '轉去') : L('Start', '開始')}</button>`}</div>`; }).join('')
     + `<p class="soft" style="font-size:14px">${L('Google sign-in and the top ten follow life 1. The others are saved on this device only.', 'Google 同步同排行榜只跟人生 1。其他人生只存喺呢部機。')}</p>`;
 
-  const homeSpot = () => s.home || 'rent', inside = () => shopAt === 'bank' ? Bank : Shop;
+  const homeSpot = () => s.home || 'rent', inside = () => shopAt === 'bank' ? Bank : shopAt === 'glm' ? Lab : Shop;
   const seatOf = () => s.job ? s.desk.rank : 0; // where you sit in the bank, by rank
   const SEAT = [() => L('the small table by the copier', '影印機隔籬張細路枱'), () => L('the back row of the trading floor', '交易大堂後排'), () => L('the front row of the trading floor', '交易大堂前排'), () => L('Research, a room for two', '研究部，兩個人一間房'), () => L('your own office', '自己間房'), () => L('your own office', '自己間房'), () => L("the chairman's own desk", '主席個位')];
   const newSeat = k => k === 5 ? `<p><b>${L('You keep your own office.', '你繼續坐自己間房。')}</b>${L(' The chairman has started to pack boxes, just in case.', '主席已經開始執定紙箱，以防萬一。')}</p>` : `<p><b>${L('New seat: ', '新位：')}</b>${SEAT[k]()}${L('.', '。')}${k === 6 ? L(' The chairman moves to the small table by the copier.', '主席要搬去影印機隔籬張細路枱。') : ''}</p>`;
@@ -351,10 +351,10 @@
   function drawRoom() {
     document.body.className = view + (s.today.odd ? ' odd-' + s.today.odd : '');
     $('web').innerHTML = view === 'pc' ? chrome('stock') + stockHead() : '';
-    if (view === 'shop') shopAt === 'bank' ? Bank.draw(SHOPS.bank.words(), bankLocks(), E.hiding(s), seatOf()) : Shop.draw(shopAt, SHOPS[shopAt].words(), shopAt === 'cafe' ? palHere() : '');
+    if (view === 'shop') shopAt === 'bank' ? Bank.draw(SHOPS.bank.words(), bankLocks(), E.hiding(s), seatOf()) : shopAt === 'glm' ? Lab.draw(SHOPS.glm.words()) : Shop.draw(shopAt, SHOPS[shopAt].words(), shopAt === 'cafe' ? palHere() : '');
     const here = homeSpot(), deed = L('Owners only', '業主專用');
-    Town.draw({ words: { rent: L('Old block', '舊樓'), walkup: homeName('walkup'), sea: homeName('sea'), peak: homeName('peak'), [here]: L('Home', '屋企'), bank: L('Bank', '銀行'), cafe: L('BRD Cafe', 'BRD 茶餐廳'), agent: L('Flats', '地產舖'), zap: L('ZAP Cars', 'ZAP 車舖'), exch: L('Exchange', '交易所') },
-      locked: Object.fromEntries(['walkup', 'sea', 'peak'].filter(x => x !== here).map(x => [x, deed]).concat(E.coOpen(s) ? [] : [['exch', LOCK + ' ' + L('Locked', '鎖住')]], E.night(s) ? ['bank', 'agent', 'zap', ...(E.coOpen(s) ? ['exch'] : [])].map(x => [x, L('Closed', '閂咗門')]) : [])), home: here, ride: E.riding(s), bankOpen: s.phase === 'free', night: E.night(s) });
+    Town.draw({ words: { rent: L('Old block', '舊樓'), walkup: homeName('walkup'), sea: homeName('sea'), peak: homeName('peak'), [here]: L('Home', '屋企'), bank: L('Bank', '銀行'), cafe: L('BRD Cafe', 'BRD 茶餐廳'), agent: L('Flats', '地產舖'), zap: L('ZAP Cars', 'ZAP 車舖'), exch: L('Exchange', '交易所'), glm: L('GLM Lab', 'GLM 實驗室') },
+      locked: Object.fromEntries(['walkup', 'sea', 'peak'].filter(x => x !== here).map(x => [x, deed]).concat(E.coOpen(s) ? [] : [['exch', LOCK + ' ' + L('Locked', '鎖住')]], E.night(s) ? ['bank', 'agent', 'zap', 'glm', ...(E.coOpen(s) ? ['exch'] : [])].map(x => [x, L('Closed', '閂咗門')]) : [])), home: here, ride: E.riding(s), bankOpen: s.phase === 'free', night: E.night(s) });
     Room.draw({ words: { ...Object.fromEntries(Object.keys(THINGS).map(x => [x, THINGS[x]()[0]])), ...(s.power.on ? {} : { tv: L('TV: no power', '電視：冇電') }), pc: s.power.on ? L('Computer', '電腦') : L('Computer: no power', '電腦：冇電'), bed: L('Sleep', '瞓覺'), door: L('Go out', '出街'), out: L('← Leave', '← 離開電腦') },
       using: view === 'pc', nopower: !s.power.on, shut: E.shut(s), night: E.night(s), look: s.home ? lookOf(s.home) : s.phase === 'free' || s.phase === 'won' ? 1 : 0, alert: !!s.today.event && !s.today.event.done && E.playing(s), trend: s.eve ? E.made(s) - s.eve : 0 });
     drawBox();
@@ -393,6 +393,10 @@
         L('"I put it all in one stock once. Now I order the small tea."', '「我試過一次過晒冷一隻股票。而家飲細杯奶茶。」'),
         L('"Rent day comes every week. Funny how it surprises me."', '「個個禮拜都交租，但係我次次都嚇親。」'),
         L('"Some people shout news all day. Listen to who is right, not who is loud."', '「有啲人成日大聲爆料。要聽邊個準，唔係聽邊個大聲。」')], more) },
+    glm: { words: () => ({ door: L('Leave', '出街'), a: L('Counter', '櫃面'), t: L('Time room', '時間房'), b: L('Ball room', '水晶球房'), m: L('Memory room', '記憶房') }), a: () => { gearAt = ''; openWith(gearSheet); },
+      t: () => labTalk('clock', L('TIME ROOM', '時間房'), [L('"I started this test tomorrow."', '「呢個測試我聽日開始做嘅。」'), L('"Do not press the red one. I pressed it. It is Tuesday again."', '「唔好撳紅色嗰粒。我撳過，跟住又係星期二。」')]),
+      b: () => labTalk('ball', L('BALL ROOM', '水晶球房'), [L('"It is always right. It just hates drama."', '「佢次次都啱。不過佢好憎大場面。」'), L('"I asked it about lunch. It said noodles. It was noodles."', '「我問佢晏晝食咩，佢話麵。真係麵。」')]),
+      m: () => labTalk('spray', L('MEMORY ROOM', '記憶房'), [L('"Hello! Who are you? Hello! Who are you?"', '「你好！你係邊位？你好！你係邊位？」'), L('"We tested it on the boss. He thinks he works here."', '「我哋喺老細度試過。佢以為自己喺度打工。」')]) },
     zap: { words: () => ({ a: L('Motorcycles', '電單車'), b: L('Cars', '汽車'), door: L('Leave', '出街') }), a: () => { sure = ''; openWith(() => rideSheet('two')); }, b: () => { sure = ''; openWith(() => rideSheet('car')); } },
     agent: { words: () => ({ a: L('Model flat', '示範單位'), b: L('Agent', '經紀'), door: L('Leave', '出街') }), a: () => { viewing = null; openWith(agentSheet); },
       b: () => say(L('THE AGENT', '經紀'), s.home ? [L('"Best customer I ever had. The only one, too."', '「你係我最好嘅客。亦都係唯一一個。」')] : [
@@ -602,7 +606,7 @@
         h += `<p class="stakes">${stakes(ev)}</p><div class="choices">` + ev.choices.map((c, i) => {
           const st = E.choiceState(s, c);
           return `<button type="button" data-act="choose" data-i="${i}" ${st.ok ? '' : 'disabled'}>${esc(E.fill(s, tr(c.label)))}${st.ok ? (st.borrow ? `<small>${L('Not enough cash. Borrow ' + usd(st.borrow) + ': debt +' + usd(st.owe), '現金唔夠。借 ' + usd(st.borrow) + '，債務 +' + usd(st.owe))}</small>` : '') : `<small>${esc(sayWhy(st.why))}</small>`}</button>`;
-        }).join('') + '</div>';
+        }).join('') + (E.canSpray(s) && s.gear.spray ? `<button type="button" class="mist" data-act="spray">${L('Use the memory spray', '用失憶噴霧噴佢')}<small>${L(`They forget why they came. You have ${s.gear.spray}.`, `佢會唔記得嚟做咩。你有 ${s.gear.spray} 支。`)}</small></button>` : '') + '</div>';
       } else if (te.result) {
         const r = te.result;
         const got = [r.cash ? (r.cash > 0 ? '+' : '-') + usd(Math.abs(r.cash)) : '', r.debt ? L('debt ', '債務 ') + (r.debt > 0 ? '+' : '-') + usd(Math.abs(r.debt)) : '', r.credit ? L('credit ', '信貸分 ') + (r.credit > 0 ? '+' : '-') + Math.abs(r.credit) : ''].filter(Boolean).join(', ');
@@ -973,6 +977,7 @@
   function gutLine(t, pro) { // the number is only the gut. What the chart adds is said in words, and only next to the lines
     const odds = E.instinct(s, t); if (odds === null) return rateLine(t);
     if (s.today.sense && s.today.sense.t === t && (odds === 0 || odds === 100)) return `<p class="gut sixth"><b>${odds ? L(`Sixth sense: ${t} goes up tomorrow, 100% sure`, `第六感：${t} 聽日一定升，100% 準`) : L(`Sixth sense: ${t} goes down tomorrow, 100% sure`, `第六感：${t} 聽日一定跌，100% 準`)}</b><small>${L('Sure about the way, not about how far.', '方向一定啱，但係升跌幾多就唔知。')}</small></p>`;
+    if (s.today.ball && s.today.ball.t === t) return ballLine();
     if (E.aideOn(s)) return `<p class="gut"><b>${L('Your assistant: ', '助手計過：')}${likely(odds)}</b><small>${L('All news and charts are in this number.', '已經計埋晒所有新聞同圖表。')}</small></p>`;
     const way = pro ? E.sway(s, t) : 0, more = E.known(s, t) || (s.today.wire && s.today.wire.t === t && s.today.wire.read) ? L('The news is already in this number.', '已經計埋今日嘅消息。') : !pro ? L('This is only your gut. The chart is not in it.', '呢個淨係你嘅直覺，未計圖表。') : way > 0 ? L('This is only your gut. The chart looks strong, so a rise is likelier than that.', '呢個淨係你嘅直覺。圖表偏強，即係升嘅機會再高啲。') : way < 0 ? L('This is only your gut. The chart looks weak, so a fall is likelier than that.', '呢個淨係你嘅直覺。圖表偏弱，即係跌嘅機會再高啲。') : L('This is only your gut. The chart gives no clear answer.', '呢個淨係你嘅直覺。圖表就睇唔出。');
     return `<p class="gut"><b>${L('Your gut: ', '你直覺：')}${likely(odds)}</b><small>${more}</small></p>`;
@@ -1685,6 +1690,20 @@
     return `<table class="num"><tr><th>${L('Part of your money', '身家邊一截')}</th><th>${L('Rate', '稅率')}</th><th>${L('You pay', '你要交')}</th></tr>${row(L('First ', '首 ') + usd(B[0][0]), '0%', 0)}${B.map(([from, rate], i) => row(L('Above ', '超過 ') + usd(from), rate * 100 + '%', Math.floor(part(i) * rate / 100) * 100, part(i))).join('')}</table>`; };
   const soldLine = a => a && a.length ? ' ' + L('Not enough cash, so this was sold for you: ', '現金唔夠，自動幫你賣咗：') + a.map(k => k === 'fund' ? L('portfolio', '投資組合') : k === 'IDX' ? L('index bet', '大市指數') : k).join(L(', ', '、')) + L('.', '。') : '';
   /* The failed experiment: nine squares, a light runs over them and stops. What it did is decided and saved before the light starts. */
+  // The counter at the lab. What stands in the window is the same drawing as in the rooms
+  const GEAR = { clock: '<circle cx="24" cy="26" r="17" fill="#fff" stroke="#ffc93b" stroke-width="4"/><path d="M24 15v11l8 5" fill="none" stroke="#2a2360" stroke-width="3.500" stroke-linecap="round"/><path d="M19 4h10v5H19z" fill="#6a5bd0"/>', ball: '<circle cx="24" cy="21" r="16" fill="#8d73f0"/><circle cx="19" cy="15" r="5" fill="#fff" opacity=".8"/><path d="M14 27l6-6 4 3 9-9" fill="none" stroke="#fff" stroke-width="3"/><path d="M12 36h24l4 8H8z" fill="#ffd66b"/>', spray: '<path d="M15 18h18v26H15z" fill="#ff6f91"/><path d="M19 8h10v10H19z" fill="#2a2360"/><path d="M15 26h18v9H15z" fill="#fff"/><path d="M33 9h5M34 4l5-2M34 14l5 2" stroke="#59f0ff" stroke-width="3" stroke-linecap="round"/>', box: '<path d="M6 16l18-9 18 9v20l-18 9-18-9z" fill="#6a5bd0"/><path d="M6 16l18 9 18-9M24 25v20" fill="none" stroke="#2a2360" stroke-width="2.500"/><path d="M15 11l18 9v7" fill="none" stroke="#59f0ff" stroke-width="3"/>' };
+  const labTalk = (id, who, lines) => say(who, lines, `<button type="button" class="btn" data-act="gear-one" data-k="${id}">${L('What is it?', '係咩嚟㗎？')}</button>`);
+  let gearAt = '';
+  const gearSheet = () => {
+    const G = E.T.gear, x = s.today.ball, buy = (id, word) => { const why = E.gearNo(s, id); return `<button type="button" class="btn" data-act="gear-buy" data-k="${id}" ${why ? 'disabled' : ''}>${why && why !== 'Not enough cash.' ? tr(why) : `${word}<small class="num">${usd(E.gearFee(s, id))}</small>`}</button>${why === 'Not enough cash.' ? `<p class="down">${tr(why)}</p>` : ''}`; };
+    const card = (id, name, text, body) => `<div class="gear" data-k="${id}"><svg viewBox="0 0 48 48" aria-hidden="true">${GEAR[id]}</svg><div><b>${name}</b><p>${text}</p></div><div class="do">${body}</div></div>`, rest = (s.gear.ball || 0) - s.day;
+    const all = { clock: () => card('clock', L('Time capsule', '時間膠囊'), L(`Today gets ${G.clock.hours} hours longer: more swimming, piano or baths.`, `今日長咗 ${G.clock.hours} 個鐘，可以游多啲水、彈多啲琴。`), s.today.clock ? `<p class="up num"><b>✓ ${L(`Working. ${E.hoursLeft(s)} hours left today`, `已經生效。今日仲有 ${E.hoursLeft(s)} 個鐘`)}</b></p>` : buy('clock', L('Buy and swallow', '買嚟即刻食'))),
+      ball: () => card('ball', L('Crystal ball', '水晶球'), L(`Shows if one company goes up or down tomorrow. 100% right. It only sees quiet nights: the price moves 1% to 3%.`, `話你知一間公司聽日升定跌，100% 準。佢淨係睇到平靜嘅晚上，所以升跌得 1% 至 3%。`), x ? ballLine() : rest > 0 ? `<p class="soft num">${L(`The ball rests until day ${s.gear.ball}.`, `水晶球要抖，第 ${s.gear.ball} 日先用得返。`)}</p>` : `<p class="num">${L('Pick a company: ', '揀一間公司：')}<b>${usd(E.gearFee(s, 'ball'))}</b></p><div class="three">${E.COMPANIES.map(t => { const why = E.gearNo(s, 'ball', t); return `<button type="button" class="btn line2" data-act="gear-buy" data-k="ball" data-t="${t}" ${why ? 'disabled' : ''}>${t}${why && why !== 'Not enough cash.' ? `<small>${tr(why)}</small>` : ''}</button>`; }).join('')}</div>${s.cash < E.gearFee(s, 'ball') ? `<p class="down">${tr('Not enough cash.')}</p>` : ''}`),
+      spray: () => card('spray', L('Memory spray', '失憶噴霧'), L('Somebody at your door wants something? One spray and they forget what, even the people from Compliance.', '有人上門煩你？噴一下，佢即刻唔記得嚟做咩，連合規部查你都得。'), `<p class="num">${L(`In your bag: ${s.gear.spray} of ${G.spray.most}`, `你袋入面：${s.gear.spray} / ${G.spray.most} 支`)}</p>${buy('spray', L('Buy one', '買一支'))}`),
+      box: () => card('box', L('Failed experiment', '實驗失敗品'), L('A mystery box. Nine things can happen.', '盲盒嚟㗎，有九種結果。'), `<button type="button" class="btn line2" data-act="phone-lab">${s.today.lab ? L('Today: opened', '今日已經開咗') : L('Have a look', '睇下')}<small class="num">${s.today.lab ? '' : usd(E.labFee(s))}</small></button>`) };
+    return head(L('Glimmer Labs', '微光實驗室'), L('Cash ', '現金 ') + usd(s.cash)) + (gearAt ? all[gearAt]() + `<button type="button" class="btn line2" style="width:100%" data-act="gear-one" data-k="">${L('See everything', '睇晒所有嘢')}</button>` : Object.values(all).map(f => f()).join(''));
+  };
+  const ballLine = () => { const x = s.today.ball; return `<p class="gut sixth"><b>${x.up ? L(`Crystal ball: ${x.t} goes up tomorrow, 100% sure`, `水晶球：${x.t} 聽日一定升，100% 準`) : L(`Crystal ball: ${x.t} goes down tomorrow, 100% sure`, `水晶球：${x.t} 聽日一定跌，100% 準`)}</b><small>${L('A quiet night: between 1% and 3%.', '平靜嘅一晚：升跌 1% 至 3%。')}</small></p>`; };
   let labGot = null, labRun = 0;
   const LABS = { zap: '<path d="M27 5 11 27h11l-3 16 18-24H26z" fill="#ffd23f"/>', joy: '<circle cx="24" cy="24" r="17" fill="#ff8fb3"/><path d="M15 27q9 11 18 0" fill="none" stroke="#5a1433" stroke-width="3"/><circle cx="18" cy="19" r="2.500" fill="#5a1433"/><circle cx="30" cy="19" r="2.500" fill="#5a1433"/>', full: '<path d="M7 23h34c0 10-6 17-17 17S7 33 7 23z" fill="#fff"/><path d="M10 23q14-14 28 0z" fill="#ffe3a0"/>', odds: '<path d="M4 24q20-24 40 0-20 24-40 0z" fill="#fff"/><circle cx="24" cy="24" r="8" fill="#2b5fd0"/><circle cx="24" cy="24" r="3.500" fill="#0c0c14"/>', back: '<circle cx="18" cy="30" r="11" fill="#e0a21c"/><circle cx="29" cy="18" r="12" fill="#ffd23f"/><path d="M29 11v14M33 14q-8-3-8 1t8 4-8 4" fill="none" stroke="#7a5600" stroke-width="2.500"/>', fit: '<path d="M4 19h6v10H4zM10 14h7v20h-7zM17 21h14v6H17zM31 14h7v20h-7zM38 19h6v10h-6z" fill="#8fe6ff"/>', sick: '<circle cx="24" cy="24" r="17" fill="#8fbf5a"/><path d="M15 34q9-9 18 0M15 17l6 5M21 17l-6 5M27 17l6 5M33 17l-6 5" fill="none" stroke="#25380f" stroke-width="3"/>', bill: '<path d="M11 5h26v38l-5-4-4 4-4-4-4 4-4-4-5 4z" fill="#fff"/><path d="M17 14h14M17 21h14M17 28h8" stroke="#c8303f" stroke-width="3"/>' };
   const labSheet = () => {
@@ -2096,6 +2115,7 @@
       const flat = C.homes.find(x => x.id === d.to);
       if (flat) return toast(L(`${flat.name}: ${usd(flat.price * 100)}. Buy it at the flats shop to get in.`, `${homeName(flat.id)}：${usd(flat.price * 100)}。去地產舖買咗先入得。`));
       if (E.night(s) && d.to !== 'cafe') return toast(L('Closed for the night. Come back in the daytime.', '夜晚閂咗門。聽日日頭再嚟。'));
+      if (d.to === 'glm' && s.phase !== 'free') return toast(L('Glimmer Labs sells only to people without debt. Clear it first.', '實驗室唔賣嘢俾爭緊錢嘅人。還清債務先。'));
       if (d.to === 'bank' && s.phase !== 'free') return toast(L('The bank does not serve people in debt. Clear it first.', '銀行唔招呼爭緊錢嘅人。還清債務先。'));
       shopAt = d.to; go('shop'); drawRoom(); inside().put('door');
     }),
@@ -2124,6 +2144,8 @@
     'buy-home': d => { const r = E.buyHome(s, d.id, +d.n, keepOld && !!s.home && !s.mort); if (!r.ok) return toast(r.msg); viewing = null; part1 = 'least'; keepOld = false; sheet.close(); after(r); goHome(); if (s.mort) show({ html: movedIn() }); else paidOff(true); },
     'pay-loan': d => { const r = E.payLoan(s, +d.n); after(r, L('Paid ', '還咗 ') + usd(+d.n)); if (r.ok) paidOff(true); },
     'answer': () => show({ html: answerPop() }),
+    'gear-one': d => { gearAt = d.k; pop.close(); sheet.open ? draw() : openWith(gearSheet); }, 'gear-buy': d => { const r = E.buyGear(s, d.k, d.t); after(r, r.ok && (d.k === 'clock' ? L(`Today is ${E.T.gear.clock.hours} hours longer`, `今日長咗 ${E.T.gear.clock.hours} 個鐘`) : d.k === 'spray' ? L('In your bag', '放咗入袋') : L('The ball has spoken', '水晶球開咗口'))); },
+    'spray': () => { const r = E.useSpray(s); if (r.ok && pop.open && pop.querySelector('.answer')) { pop.innerHTML = answerPop(); pop.scrollTop = 0; } after(r, r.ok && L('Psst.', '噓——')); },
     'choose': d => { const r = E.choose(s, +d.i); if (r.ok && pop.open && pop.querySelector('.answer')) { pop.innerHTML = answerPop(); pop.scrollTop = 0; } after(r); },
     'scan': d => after(E.scan(s, +d.i)),
     'guess': d => after(E.guess(s, d.d)),

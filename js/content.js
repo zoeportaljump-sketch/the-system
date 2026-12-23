@@ -375,6 +375,12 @@ const SG_CONTENT = {
   ],
   /* "Failed experiment": Glimmer Labs sells what went wrong. Eight things are on the box with their real chances, the ninth is a question mark.
      p adds up to 100. odd = what can hide behind the question mark. */
+  // Who the memory spray works on, and what happens then
+  forget: {
+    probe: 'They look at their own badges. "Compliance? What is that?" They go for lunch.', guru: 'He looks at his jacket. "Why is it so shiny?" He leaves, confused.', loan: 'Your friend forgets the question. You talk about the weather instead.',
+    couch: 'They pick up their bag. "Is this not the airport?" Off they go.', slip: 'He forgets which leg hurts. The lawyer forgets who he is.', private: 'The banker shakes your hand, says "happy birthday" and leaves.', surety: 'Your cousin looks at the paper, folds a boat and goes home.',
+    mule: 'The stranger looks at the envelope. "Is this mine?" You close the door.', teashop: 'Your cousin forgets the shop, drinks your tea and leaves.', startup: 'The students forget the app. The plants stay thirsty.', sofa: 'The seller sits down on the sofa and forgets that it is for sale.'
+  },
   lab: [
     { id: 'zap', p: 16, name: 'Energy +40' }, { id: 'joy', p: 13, name: 'Spirit +40' }, { id: 'full', p: 13, name: 'Full stomach' }, { id: 'odds', p: 12, name: 'See the real odds today' },
     { id: 'odd', p: 12, name: '???' }, { id: 'back', p: 10, name: 'Three times your money back' }, { id: 'fit', p: 10, name: 'Fitness +3' }, { id: 'sick', p: 8, name: 'Sick: energy -40' }, { id: 'bill', p: 6, name: 'Pay again: you broke it' }
