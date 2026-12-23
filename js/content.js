@@ -956,19 +956,40 @@ const SG_CONTENT = {
     { id: 'debt', name: 'Clear the whole debt', reward: 0 }
   ],
   // Chapter 2. Three are open at a time, in this order.
+  // ch = opens in that chapter, and the money grows with what you have built.
   missions2: [
     { id: 'plan', name: 'Make your first investment at the bank', reward: 60 },
     { id: 'pass', name: 'Pass the bank test', reward: 150 },
     { id: 'w5', name: 'Be worth $5,000', reward: 200 },
+    { id: 'meal', name: 'Have food brought to your door', reward: 10, ch: 2 },
     { id: 'desk', name: 'Win 2% in one day at the bank', reward: 150 },
     { id: 'lab', name: 'Get into the research room', reward: 150 },
+    { id: 'ride', name: 'Buy your first vehicle', reward: 30, ch: 2 },
     { id: 'run5', name: 'Make a profit 5 days in a row', reward: 250 },
     { id: 'key', name: 'Get the keys to your first home', reward: 300 },
+    { id: 'idx', name: 'Win a bet on the whole market', reward: 30, ch: 2 },
     { id: 'chair', name: 'Meet the chairman of the bank', reward: 300 },
     { id: 'rank', name: 'Be promoted at the bank', reward: 400 },
+    { id: 'box', name: 'Open a mystery box at Glimmer Labs', reward: 20, ch: 3 },
+    { id: 'pal', name: 'Get the phone number of a professional', reward: 30, ch: 3 },
     { id: 'w50', name: 'Be worth $50,000', reward: 600 },
+    { id: 'let', name: 'Rent out a home', reward: 40, ch: 3 },
+    { id: 'eye', name: 'Hire the detective', reward: 30, ch: 4 },
     { id: 'free', name: 'Own a home with no loan left', reward: 800 },
-    { id: 'peak', name: 'Live on the Peak', reward: 2000 }
+    { id: 'fund', name: 'Put money in your own portfolio', reward: 40, ch: 3 },
+    { id: 'aaa', name: 'Reach a credit grade of AAA', reward: 40, ch: 4 },
+    { id: 'top1', name: 'Finish a bank day in 1st place', reward: 50, ch: 5 },
+    { id: 'ten', name: 'Guess THR right 10 times', reward: 40, ch: 5 },
+    { id: 'ball', name: 'Ask the crystal ball at Glimmer Labs', reward: 30, ch: 5 },
+    { id: 'peak', name: 'Live on the Peak', reward: 2000 },
+    { id: 'cars', name: 'Own 3 vehicles at once', reward: 40, ch: 6 },
+    { id: 'night', name: 'Make $1,000,000 in one night', reward: 50, ch: 7 },
+    { id: 'co1', name: 'Start your own company', reward: 40, ch: 8 },
+    { id: 'hag', name: 'Talk a buyer into a higher price', reward: 30, ch: 8 },
+    { id: 'gain', name: 'Get more out of a company than you put in', reward: 50, ch: 8 },
+    { id: 'lets2', name: 'Rent out 2 homes at the same time', reward: 40, ch: 9 },
+    { id: 'ach', name: 'Have 20 achievements', reward: 50, ch: 9 },
+    { id: 'w500', name: 'Be worth $500,000,000', reward: 60, ch: 10 }
   ],
 
   /* Daily missions fill the list once the missions above run low. New ones every morning.
@@ -1096,7 +1117,16 @@ const SG_CONTENT = {
     { id: 'short', name: 'Earn money on a short tonight', reward: 35, night: true },
     // Only while you are in debt: small steps that teach the game
     { id: 'guess', name: 'Guess THR, right or wrong', reward: 15, debt: true },
-    { id: 'news', name: 'Read the news and buy or short that stock', reward: 20, debt: true }
+    { id: 'news', name: 'Read the news and buy or short that stock', reward: 20, debt: true },
+    // free = only after the debt
+    { id: 'clue', name: 'Find the clue in the THR post today', reward: 20 },
+    { id: 'glm', name: 'Earn money on GLM tonight', reward: 30, night: true },
+    { id: 'brd', name: 'Earn money on BRD tonight', reward: 30, night: true },
+    { id: 'two', name: 'Earn money on 2 different stocks tonight', reward: 30, night: true },
+    { id: 'shift', name: 'End a bank shift with a profit today', reward: 25, free: true },
+    { id: 'meal', name: 'Eat something you picked yourself today', reward: 10, night: true, free: true },
+    { id: 'body', name: 'Relax at home today: pool, piano or bath', reward: 15, night: true, free: true },
+    { id: 'bet', name: 'Earn money on a market bet tonight', reward: 30, night: true, free: true }
   ]
 };
 
