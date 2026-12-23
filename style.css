@@ -7,6 +7,7 @@
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, "PingFang HK", "Microsoft JhengHei", sans-serif; }
+:root:lang(zh-CN) { --mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, "PingFang SC", "Microsoft YaHei", monospace; } :lang(zh-CN) body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif; } :lang(zh-TW) body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "PingFang TC", "Microsoft JhengHei", sans-serif; }
 button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; padding: 0; touch-action: manipulation; text-align: left; }
 button:disabled { cursor: default; }
@@ -20,8 +21,8 @@ h2 { font-size: 15px; margin: 22px 0 8px; }
 header { display: flex; align-items: center; gap: 10px; min-height: 52px; }
 #logo { font: 700 14px var(--mono); letter-spacing: .04em; background: var(--sys); color: var(--glow); padding: 0 10px; min-height: 44px; user-select: none; -webkit-user-select: none; }
 #day { font-weight: 700; flex: 1; white-space: nowrap; }
-#lang { color: var(--soft); padding: 12px 0 12px 6px; font-size: 14px; white-space: nowrap; }
-#lang { color: var(--ink); font-weight: 600; }
+#lang { color: var(--ink); padding: 12px 0 12px 6px; } #lang svg { display: block; margin: auto; }
+.langs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; } .langs .btn { margin: 0; }
 
 #stats .worth { font-size: 40px; font-weight: 750; line-height: 1.05; letter-spacing: -.02em; }
 #stats .worth small { font-size: 20px; font-weight: 700; letter-spacing: 0; white-space: nowrap; }

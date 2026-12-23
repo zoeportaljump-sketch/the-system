@@ -11,13 +11,13 @@
   dd { overflow-wrap: anywhere; }
   dl { margin: 22px 0; } dt { margin-top: 18px; font-weight: 700; } dd { margin: 2px 0 0; }
   .nostats { margin-top: 8px; min-height: 44px; padding: 0 14px; border: 1.5px solid #14151a; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
-  a { color: inherit; } .back { display: block; margin-top: 26px; padding: 14px; background: #14151a; color: #fff; font-weight: 600; text-align: center; text-decoration: none; }
-  section + section { margin-top: 44px; padding-top: 28px; border-top: 1px solid #c4c6d0; }
+  [lang=zh-CN] { font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; } a { color: inherit; } .back { display: block; margin-top: 26px; padding: 14px; background: #14151a; color: #fff; font-weight: 600; text-align: center; text-decoration: none; }
+  section:not([hidden]) ~ section { margin-top: 44px; padding-top: 28px; border-top: 1px solid #c4c6d0; }
 </style>
 </head>
 <body>
 <main>
-  <section>
+  <section lang="zh-HK">
     <h1>私隱說明</h1>
     <p>唔登入都玩得。進度淨係留喺你部機。</p>
     <dl>
@@ -32,6 +32,38 @@
       <dt>有問題？</dt><dd>喺 Google 登入頁，撳「繼續前往」後面嗰個名，會見到聯絡電郵。</dd>
     </dl>
     <a class="back" href="./">返去遊戲</a>
+  </section>
+  <section lang="zh-TW" hidden>
+    <h1>隱私說明</h1>
+    <p>不登入也能玩。進度只留在你的裝置裡。</p>
+    <dl>
+      <dt>用 Google 登入，會存什麼？</dt><dd>你的名字、電子郵件、大頭貼網址，和遊戲進度。我們看不到你的 Google 密碼。</dd>
+      <dt>排行榜會讓別人看到什麼？</dt><dd>你自己按了「上榜」才會有。人人都看得到你在遊戲裡取的名字、總身家和第幾天，還可以按名字看你的個人頁：最近 30 天身家走勢圖、家、車、職位、公司名稱和成就數目。看不到你的 Google 名字、電子郵件和朋友號碼。個人頁預設是公開的，你可以在「設定」關掉，網路上那份會馬上刪除。如果你有用「訊息」，在榜上看到你的人可以問你要不要做朋友，要你答應才能傳訊息。隨時可以退出排行榜。</dd>
+      <dt>在遊戲裡傳訊息，會存什麼？</dt><dd>你按了「知道了，開始用」才會有。會存：你的遊戲名字、朋友號碼、朋友名單，和你們的訊息。在遊戲裡，只有你和那個朋友看得到。訊息存在遊戲的伺服器，沒有另外加密，所以管理伺服器的人（就是遊戲主人）技術上可以打開。跟平常上網一樣，不要傳密碼、地址和電話號碼。訊息 30 天後會自動刪除。刪除朋友或刪除帳戶，兩邊的訊息都會馬上刪除。</dd>
+      <dt>會不會數有多少人玩？</dt><dd>會，訪客也算。會記：一個隨機號碼（讓同一個瀏覽器不會算兩次）、玩了多久、到第幾天、身家、用什麼語言、手機還是電腦，和按過哪些按鈕。不會記你的名字和電子郵件，也不會跟你的帳戶連在一起。只用來改善遊戲，半年後刪除。<br><button type="button" class="nostats"></button></dd>
+      <dt>用來做什麼？</dt><dd>只用來登入，和讓你換一台裝置也能繼續玩。不賣資料，沒有廣告。</dd>
+      <dt>存在哪裡？</dt><dd>Supabase 在愛爾蘭的伺服器。Supabase 和放網頁的 GitHub 會留下一般連線紀錄，例如 IP 位址。</dd>
+      <dt>登入時看到一串亂碼網址？</dt><dd>如果是 wggtcnpugaugfafspisd.supabase.co 就正常，就是存進度的地方。</dd>
+      <dt>想刪除？</dt><dd>在遊戲第一頁最下面按「設定」，打開「刪除進度」，再按「刪除網路存檔和帳戶」。</dd>
+      <dt>有問題？</dt><dd>在 Google 登入頁，按「繼續前往」後面那個名字，會看到聯絡用的電子郵件。</dd>
+    </dl>
+    <a class="back" href="./">回到遊戲</a>
+  </section>
+  <section lang="zh-CN" hidden>
+    <h1>隐私说明</h1>
+    <p>不登录也能玩。进度只留在你的设备里。</p>
+    <dl>
+      <dt>用 Google 登录，会存什么？</dt><dd>你的名字、电子邮件、头像网址，和游戏进度。我们看不到你的 Google 密码。</dd>
+      <dt>排行榜会让别人看到什么？</dt><dd>你自己按了“上榜”才会有。人人都看得到你在游戏里取的名字、总身家和第几天，还可以按名字看你的个人页：最近 30 天身家走势图、家、车、职位、公司名称和成就数目。看不到你的 Google 名字、电子邮件和朋友号码。个人页预设是公开的，你可以在“设置”关掉，网上那份会马上删除。如果你有用“消息”，在榜上看到你的人可以问你要不要做朋友，要你答应才能发消息。随时可以退出排行榜。</dd>
+      <dt>在游戏里发消息，会存什么？</dt><dd>你按了“知道了，开始用”才会有。会存：你的游戏名字、朋友号码、朋友名单，和你们的消息。在游戏里，只有你和那个朋友看得到。消息存在游戏的服务器，没有另外加密，所以管理服务器的人（就是游戏主人）技术上可以打开。跟平常上网一样，不要传密码、地址和电话号码。消息 30 天后会自动删除。删除朋友或删除账户，两边的消息都会马上删除。</dd>
+      <dt>会不会数有多少人玩？</dt><dd>会，访客也算。会记：一个随机号码（让同一个浏览器不会算两次）、玩了多久、到第几天、身家、用什么语言、手机还是电脑，和按过哪些按钮。不会记你的名字和电子邮件，也不会跟你的账户连在一起。只用来改善游戏，半年后删除。<br><button type="button" class="nostats"></button></dd>
+      <dt>用来做什么？</dt><dd>只用来登录，和让你换一台设备也能继续玩。不卖资料，没有广告。</dd>
+      <dt>存在哪里？</dt><dd>Supabase 在爱尔兰的服务器。Supabase 和放网页的 GitHub 会留下一般连接记录，例如 IP 地址。</dd>
+      <dt>登录时看到一串乱码网址？</dt><dd>如果是 wggtcnpugaugfafspisd.supabase.co 就正常，就是存进度的地方。</dd>
+      <dt>想删除？</dt><dd>在游戏第一页最下面按“设置”，打开“删除进度”，再按“删除网上存档和账户”。</dd>
+      <dt>有问题？</dt><dd>在 Google 登录页，按“继续前往”后面那个名字，会看到联络用的电子邮件。</dd>
+    </dl>
+    <a class="back" href="./">回到游戏</a>
   </section>
   <section lang="en">
     <h1>Privacy</h1>
@@ -54,9 +86,12 @@
   // The player count can be turned off here, for this browser
   (function () {
     const K = 'system-game-nostats', all = document.querySelectorAll('.nostats');
-    const draw = () => { let off = false; try { off = localStorage.getItem(K) === '1'; } catch (e) { /* on */ } all.forEach(b => { b.textContent = b.closest('[lang=en]') ? (off ? 'Off. Turn it back on' : 'Do not count me') : (off ? '已經熄咗。撳呢度開返' : '唔好計我'); }); return off; };
+    const draw = () => { let off = false; try { off = localStorage.getItem(K) === '1'; } catch (e) { /* on */ } all.forEach(b => { b.textContent = b.closest('[lang]').lang === 'en' ? (off ? 'Off. Turn it back on' : 'Do not count me') : { 'zh-HK': ['唔好計我', '已經熄咗。撳呢度開返'], 'zh-TW': ['不要算我', '已經關掉。按這裡重新打開'], 'zh-CN': ['不要算我', '已经关闭。按这里重新打开'] }[b.closest('[lang]').lang][+off]; }); return off; };
     all.forEach(b => b.addEventListener('click', () => { try { draw() ? localStorage.removeItem(K) : (localStorage.setItem(K, '1'), localStorage.removeItem('system-game-stats')); } catch (e) { /* blocked */ } draw(); }));
     draw();
+    // Taiwan and mainland Chinese are shown when the game is in that language
+    let at = ''; try { at = { tw: 'zh-TW', cn: 'zh-CN' }[localStorage.getItem('system-game-lang')] || ''; } catch (e) { /* Cantonese */ }
+    if (at) document.querySelectorAll('section').forEach(x => { x.hidden = x.lang !== at && x.lang !== 'en'; });
   })();
 </script>
 </body>
