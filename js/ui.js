@@ -1378,10 +1378,26 @@
   const HOURS = ['9:30', '11:00', '13:30', '15:00', '16:00'];
   const GROWS = () => L(`Your bank money grows now: what you win stays in for the next shift, what you lose comes off. Up to ${usd(E.T.deskTop)}. Drop a rank and it starts from ${usd(E.deskFlat(s, E.topRank))} again.`, `由而家起，本金會滾大：每更賺到嘅錢會加入本金，蝕咗就扣返。最多去到 ${usd(E.T.deskTop)}。一降級就由 ${usd(E.deskFlat(s, E.topRank))} 重新開始。`);
   let shiftEnd = null; // the result of the shift that just ended
+  // The red box when you drop a rank: why, what is gone, what stays, and the way back. The yellow one is for moving up
+  function dropBox(r) { // r: size = the bank money you had, top = the closing list, none when you stayed away too long
+    const to = s.desk.rank, from = to + 1, T = E.T, gone = [], wage = k => usd(E.deskBase(s, k));
+    if (PLAYS[from]) gone.push(`<b>${PLAYS[from].n()}</b>${L(' at the trading desk', '（交易枱玩法）')}`);
+    if (from === 1 && !E.access(s, 'r')) gone.push(L('<b>Research</b>: the door is locked for you', '<b>研究部</b>：入唔到'));
+    if (from === 2 && !E.access(s, 'c')) gone.push(L("<b>The chairman's office</b>: the door is locked for you", '<b>主席房</b>：入唔到'));
+    if (from === T.insideRank) gone.push(L('<b>Inside tips</b>: nobody tells you things any more', '<b>內幕消息</b>：冇人再話你知'));
+    if (from === T.ownRoom) gone.push(L('<b>Your own office</b>, and the phone in it', '<b>自己間房</b>，同入面部電話'));
+    if (from === T.homeRank) gone.push(L('<b>Working from home</b>: you have to go to the bank again', '<b>喺屋企返工</b>：要親身返銀行'));
+    if (from === E.topRank) gone.push(L(`<b>The money you built up</b>: back at the top you start from ${usd(E.deskFlat(s, from))}`, `<b>滾大咗嘅本金</b>：升返嚟由 ${usd(E.deskFlat(s, from))} 重新開始`));
+    for (const id of s.pals) if (E.PALS[id] === from) gone.push(L(`<b>${PAL[id]()[1]}</b>: does not answer your calls until you are back up`, `<b>${PAL[id]()[1]}</b>：升返職之前，唔再聽你電話`));
+    return `<div class="promo drop" role="alert"><b>${L('Demoted!', '降職！')}</b><p>${r.top ? L(`Why: you ended in place ${r.top.me.n} of 100. Below place ${r.top.keep.n} you drop a rank.`, `點解：你收市排第 ${r.top.me.n}，低過第 ${r.top.keep.n} 名就會降職。`) : L(`Why: you did not come to work for ${T.deskRest} days in a row.`, `點解：你連續 ${T.deskRest} 日冇返工。`)}</p>
+      <p>${tr(C.desk.ranks[from])} → <b>${tr(C.desk.ranks[to])}</b></p><p class="num">${L('Bank money', '本金')} ${usd(r.size)} → <b>${usd(E.deskSize(s))}</b><br>${L('Pay for a day', '每更底薪')} ${wage(from)} → <b>${wage(to)}</b></p>
+      ${gone.length ? `<p><b>${L('You lose:', '你失去咗：')}</b></p><ul>${gone.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}${from === 5 || from === T.ownRoom ? '' : `<p>${L('Your seat now: ', '而家坐：')}${SEAT[to]()}${L('.', '。')}</p>`}
+      <p>${L('You keep every chart skill you learned.', '學識咗嘅睇圖技能，全部保留。')}</p><p><b>${L(`The way back: end one full day in the top ${T.fieldTop[to]} of 100, with a profit.`, `點升返：做足一日，收市排到頭 ${T.fieldTop[to]} 名，又有錢賺。`)}</b></p></div>`;
+  }
   function shiftBox(r) {
     if (r.trial) return trialBox(r.trial) + `<div class="desk" style="margin-top:10px">${tradeLog(r.duel, true)}${scoreBox(r.score)}</div>`;
     return `<div class="desk"><p class="who">${L('CLOSED 16:00', '16:00 收市')}</p><div class="total num ${cls(r.pnl)}">${signed(r.pnl)}</div>
-      ${r.demoted ? `<p class="bad"><b>${L('Demoted!', '降級！')}</b> ${L(`You ended in place ${r.top.me.n}, below the line at ${r.top.keep.n}. You are now ${tr(C.desk.ranks[s.desk.rank])}. Bank money ${usd(r.size)} → ${usd(E.deskSize(s))}.${r.rank === E.topRank ? ` What you built up is gone. Back at the top you start from ${usd(E.deskFlat(s, E.topRank))} again.` : ''}`, `你收市排第 ${r.top.me.n}，低過第 ${r.top.keep.n} 名條線。你而家係${tr(C.desk.ranks[s.desk.rank])}，本金 ${usd(r.size)} → ${usd(E.deskSize(s))}。${r.rank === E.topRank ? `之前滾大咗嗰筆冇晒，升返嚟由 ${usd(E.deskFlat(s, E.topRank))} 重新開始。` : ''}`)}</p>` : ''}
+      ${r.demoted ? dropBox(r) : ''}
       <p>${r.pnl > 0 ? L('Made for the bank.', '幫銀行賺咗。') : r.pnl < 0 ? L('Lost for the bank. It is not your money.', '幫銀行蝕咗。唔使你賠。') : L('Nothing won, nothing lost.', '冇賺冇蝕。')}</p>
       <p class="num">${L('Your pay ', '你收 ')}<b>+${usd(r.base + r.bonus)}</b>${r.bonus ? L(` (${usd(r.base)} and a ${usd(r.bonus)} bonus)`, `（底薪 ${usd(r.base)}，分紅 ${usd(r.bonus)}）`) : ''}${r.weak ? ` <b class="down">${L('You were tired: 20% less.', '你好攰，少咗兩成。')}</b>` : ''}</p>
       ${r.rank === E.topRank && !r.demoted ? `<p class="num grown">${L('Bank money next time', '下次開工本金')} ${usd(r.size)} → <b class="${cls(E.deskSize(s) - r.size)}">${usd(E.deskSize(s))}</b></p>` : ''}
@@ -2016,7 +2032,7 @@
   /* ---------- the nightly reveal ---------- */
   function reveal(r) {
     const flat = r.moves.every(m => !m.qty) && !r.idx;
-    let h = `<p class="who">${L('NIGHT ' + r.day, '第 ' + r.day + ' 晚')}</p>`;
+    let h = `<p class="who">${L('NIGHT ' + r.day, '第 ' + r.day + ' 晚')}</p>`; if (r.idle) h += dropBox({ size: r.idle.size }); // first, so nobody misses it
     for (const m of r.moves) {
       if (m.t === 'THR') continue; // THR has its own box, so the count-up is not spoiled
       h += `<div class="move step num"><b>${m.t}</b><span class="${cls(m.to - m.from)}">${price(m.to)} ${pct(m.from, m.to)}</span><span class="${cls(m.pnl)}">${m.qty ? signed(m.pnl) : ''}</span></div>`;
@@ -2041,7 +2057,7 @@
     for (const d of r.daily) h += `<p class="step">${L('Daily mission: ', '每日任務：')}${esc(dailyName(d))} <b class="up">+$${int(d.reward)}</b></p>`;
     const quit = r.trial || (r.shift && r.shift.trial);
     if (quit && quit.state !== 'on') h += `<p class="step ${quit.state === 'pass' ? 'up' : 'down'}"><b>${L('Bank test: ', '銀行考試：')}${quit.state === 'pass' ? L('passed. You are hired.', '合格，請咗你。') : L('failed.', '唔合格。')}</b> ${quit.state === 'late' ? L('The week is over.', '一個禮拜夠鐘。') : ''}</p>`;
-    if (r.shift && !r.shift.trial) h += `<p class="step num">${L('You left the bank early. Your pay: ', '銀行份工你早走咗。收到：')}<b class="up">+${usd(r.shift.base + r.shift.bonus)}</b>${r.shift.demoted ? ` <b class="down">${L('And you dropped a rank.', '仲降咗一級。')}</b>` : ''}</p>`;
+    if (r.shift && !r.shift.trial) h += `<p class="step num">${L('You left the bank early. Your pay: ', '銀行份工你早走咗。收到：')}<b class="up">+${usd(r.shift.base + r.shift.bonus)}</b></p>${r.shift.demoted ? dropBox(r.shift) : ''}`;
     if (r.auto && (r.auto.ate.length || Object.keys(r.auto.did).length || r.auto.skip)) h += `<p class="step num">${L('Daily routine: ', '每日日常：')}${[...r.auto.ate.map(id => tr(foodOf(id).name)), ...Object.keys(r.auto.did).map(k => ({ pool: L('swim', '游水'), piano: L('piano', '彈琴'), bath: L('bath', '浸浴') })[k] + ' ×' + r.auto.did[k])].join(L(', ', '、')) || L('nothing', '冇做嘢')}${r.auto.cost ? ` <b class="down">-${usd(r.auto.cost)}</b>` : ''}${r.auto.skip ? `<br><small>${r.auto.skip === 'full' ? L('You were still full, so no meal.', '仲好飽，冇食飯。') : L('Not enough cash for everything.', '現金唔夠，有啲冇做。')}</small>` : ''}</p>`;
     if (s.today.sense) h += senseLine();
     if (r.hungry) h += `<p class="step down">${foodWord()}${L('. Eat something.', '。食返啲嘢啦。')}</p>`;
@@ -2051,7 +2067,6 @@
       : `<p class="step down"><b>${L(`Home loan missed: ${usd(r.mort.due)}.`, `冇供樓：${usd(r.mort.due)}。`)}</b> ${L('A 10% fee was added.', '加咗一成罰款。')}${missLine()}</p>`;
     if (r.rent) h += r.rent.paid ? `<p class="step">${L('Rent paid: ' + usd(r.rent.due) + '. You keep the roof.', '交咗租：' + usd(r.rent.due) + '。保住個竇。')}</p>`
       : `<p class="step down"><b>${L('Rent missed: ' + usd(r.rent.due) + '.', '冇交租：' + usd(r.rent.due) + '。')}</b> ${r.over ? L('That was the second time.', '已經係第二次。') : L('It goes on your debt with a $25 fee. This is your only warning.', '租金加 $25 罰款入咗條債度。只會警告你呢一次。')}</p>`;
-    if (r.idle) h += `<p class="step down"><b>${L(`You stayed away from the bank for ${E.T.deskRest} days: one rank down.`, `你連續 ${E.T.deskRest} 日冇返銀行：降一級。`)}</b> ${L(`You are now ${C.desk.ranks[r.idle.rank]}.`, `你而家係${tr(C.desk.ranks[r.idle.rank])}。`)}</p>`;
     if (E.workLeft(s)) h += `<p class="step down"><b>${workWarn()}</b></p>`;
     if (r.grade) h += `<p class="step num ${worse(r.grade.from, r.grade.to) ? 'down' : 'up'}"><b>${L(`Credit rating: ${r.grade.from} → ${r.grade.to}.`, `信貸評級：${r.grade.from} → ${r.grade.to}。`)}</b> ${r.grade.why.map(x => `${crWhy(x)} ${crPts(x)}`).join(L(', ', '、'))}</p>`;
     if (r.power) h += `<p class="step">${L('Your electricity contract ended. A new one is waiting for you.', '供電合約到期。有份新合約等緊你。')}</p>`;

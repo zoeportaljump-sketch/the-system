@@ -1773,7 +1773,7 @@ const Engine = (function () {
     const d = s.desk; if (!s.job || d.trial || !d.rank || s.day <= (s.ban || 0)) { d.seen = s.day; return null; }
     if (d.seen === undefined) d.seen = s.day;
     if (s.day - d.seen < T.deskRest) return null;
-    d.rank--; d.pot = 0; d.places = []; d.seen = s.day; return { rank: d.rank };
+    const size = deskSize(s); d.rank--; d.pot = 0; d.places = []; d.seen = s.day; return { rank: d.rank, size };
   }
   // Days left to show up at the bank before you drop a rank, today included. 0 = nothing to say: you were there yesterday or today
   const workLeft = s => { const away = s.phase === 'free' && !!s.job && !s.desk.trial && !s.desk.shift && s.desk.rank > 0 && s.desk.seen !== undefined ? s.day - s.desk.seen : 0; return away < 2 ? 0 : Math.max(1, T.deskRest + 1 - away); };
