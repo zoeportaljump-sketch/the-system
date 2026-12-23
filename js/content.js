@@ -1074,7 +1074,7 @@ const SG_CONTENT = {
   ],
   // The bank desk. start in cents. right = how often that person's tip is true.
   desk: {
-    sources: [{ name: 'Research desk', right: 0.74 }, { name: 'The printer guy', right: 0.58 }, { name: "The boss's nephew", right: 0.36 }],
+    sources: [{ name: 'Research desk', right: 0.74 }, { name: 'Toby, the printer guy', right: 0.58 }, { name: "Jasper, the boss's nephew", right: 0.36 }],
     ranks: ['Trainee trader', 'Junior trader', 'Trader', 'Senior trader', 'Team lead', 'Deputy head trader', 'Head trader'],
     stocks: [
       { t: 'TEA', name: 'Iced Lemon Tea Group', start: 1880,
@@ -1178,8 +1178,8 @@ const SG_CONTENT = {
     { id: 'talk-street', life: 'talk', name: 'Chat with a regular at the cafe', reward: 10, free: true },
     { id: 'talk-agent', life: 'talk', name: 'Chat with the agent at the flats shop', reward: 10, free: true },
     { id: 'talk-boss', life: 'talk', name: 'Chat with the bank manager', reward: 10, free: true },
-    { id: 'talk-mate', life: 'talk', name: 'Find the printer guy or the nephew at the bank', reward: 15, free: true },
-    { id: 'talk-chair', life: 'talk', name: 'Say hello to the chairman', reward: 15, free: true },
+    { id: 'talk-mate', life: 'talk', name: 'Find Toby or Jasper at the bank', reward: 15, free: true },
+    { id: 'talk-chair', life: 'talk', name: 'Say hello to Mr Kwok, the chairman', reward: 15, free: true },
     { id: 'talk-glm', life: 'talk', name: 'Chat with a scientist at Glimmer Labs', reward: 10, free: true }
   ]
 };
