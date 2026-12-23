@@ -1,5 +1,5 @@
 /* Counts how the game is played, so it can be made better. Guests count too. See account/stats.sql.
-   Sent: a random number for this browser, minutes, day, worth, chapter, home, and how often each button was used.
+   Sent: a random number for this browser, minutes, day, worth, chapter, home, how often each button was used, and which answer was picked.
    Never sent: your name, your email, your account. Turn it off on the privacy page. */
 (function () {
   const ID = 'system-game-stats', OFF = 'system-game-nostats', KEY = 'system-game-v1' + (() => { try { const n = +localStorage.getItem('system-game-slot'); return n > 1 && n <= 5 ? '-' + n : ''; } catch (e) { return ''; } })(); // the life being played
@@ -8,6 +8,7 @@
   if (!server || window.top !== window || !crypto.randomUUID) return;
   const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
   const PLACED = ['visit', 'use-thing'], SKIP = /^(close|creator|plan-amount|span|nudge|pick|desk-(set|next)|home-part)/;
+  const PICKS = { choose: d => d.ev + ':' + d.i, guess: d => d.d, upgrade: d => d.k, buy: d => d.t, short: d => d.t }; // which one was picked, next to the plain count
   let sent = '', last = Date.now(), ticks = 0;
   function mine() { // today's line, kept in the browser so a refresh does not start over
     let x = null; try { x = JSON.parse(localStorage.getItem(ID)); } catch (e) { /* new */ }
@@ -29,8 +30,11 @@
     last = Date.now(); if (off()) return;
     const b = e.target.closest('[data-act]'); if (!b || b.disabled || SKIP.test(b.dataset.act)) return;
     const x = mine(), k = b.dataset.act + (PLACED.includes(b.dataset.act) && b.dataset.to ? ':' + b.dataset.to : '');
-    if (k.length > 30 || (!x.acts[k] && Object.keys(x.acts).length >= 70)) return;
-    x.acts[k] = (x.acts[k] || 0) + 1; keep(x);
+    if (k.length > 30 || (!x.acts[k] && Object.keys(x.acts).length >= 110)) return;
+    x.acts[k] = (x.acts[k] || 0) + 1;
+    const p = PICKS[k] ? k + ':' + PICKS[k](b.dataset) : '';
+    if (p && p.length <= 30 && (x.acts[p] || Object.keys(x.acts).length < 100)) x.acts[p] = (x.acts[p] || 0) + 1;
+    keep(x);
   }, true);
   setInterval(() => {
     if (document.visibilityState !== 'visible' || Date.now() - last > 60000 || off()) return;
