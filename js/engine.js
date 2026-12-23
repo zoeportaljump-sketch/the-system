@@ -941,7 +941,7 @@ const Engine = (function () {
   const hallOf = s => s.hall || (s.hall = { heat: 0, fav: C.hall.map(() => 0) }), hallSee = s => s.hall || { heat: 0, fav: C.hall.map(() => 0) };
   const coLive = s => !!s.co && s.co.st === 'live', coStopped = s => !!s.hall && s.hall.stop > s.day;
   const hallMet = s => !!s.did.chair || hallSee(s).fav.some(n => n > 0) || !!hallSee(s).dine;
-  const floorOpen = (s, n) => n === 1 ? coOpen(s) : n === 2 ? coOpen(s) && coLive(s) : playing(s) && s.phase === 'free' && worth(s) >= T.hall.from && hallMet(s);
+  const floorOpen = (s, n) => n === 1 || n === 0 ? coOpen(s) : n === 2 ? coOpen(s) && coLive(s) : playing(s) && s.phase === 'free' && worth(s) >= T.hall.from && hallMet(s);
   const heatUp = (h, n) => { h.heat = Math.max(0, Math.min(100, h.heat + n)); }, favUp = (h, i, n) => { h.fav[i] = Math.max(0, Math.min(T.hall.most, h.fav[i] + n)); };
   const hallRisk = s => { const h = hallSee(s).heat; return h > T.hall.safe ? (h - T.hall.safe) / 100 * T.hall.risk : 0; }; // the chance of being caught, each night
   const hallCost = (s, k) => !s.co ? 0 : k === 'push' ? Math.ceil(coValue(s) * T.hall.fee) : k === 'back' ? Math.ceil(s.co.v * T.hall.part) : 0;

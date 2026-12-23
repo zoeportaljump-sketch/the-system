@@ -187,6 +187,7 @@ function OnlineCloud({ url, key }, store, home) {
     async share(page) { await (page ? rest('rpc/share_page', { method: 'POST', body: page }) : rest('rpc/hide_page', { method: 'POST', body: {} })); },
     async look(line) { await rest('rpc/share_look', { method: 'POST', body: { p_look: line } }); }, // the picture on that page, see account/looks.sql
     async looks() { return (await call('/rest/v1/rpc/top_looks', { method: 'POST', body: {} })) || []; },
+    async people() { return +await call('/rest/v1/rpc/registered_players', { method: 'POST', body: {} }) || 0; }, // how many signed up with Google, only the number. See account/people.sql
     async chat(fn, body) { return rest('rpc/chat_' + fn, { method: 'POST', body }); }, // friends and messages, see account/chat.sql
     async stock(fn, body) { return rest('rpc/stock_' + fn, { method: 'POST', body }); }, // shares of friends, see account/stock.sql
     async admin(fn, body = {}) { return rest('rpc/admin_' + fn, { method: 'POST', body }); }, // the owner's page, see account/admin.sql

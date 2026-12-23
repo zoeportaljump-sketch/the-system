@@ -386,6 +386,11 @@ const Shop = (function () {
   // Two steel doors. own: a lift that does not open with the street door
   const lift = (w, h, n, own) => { const p = w / 2, leaf = (k, x) => `<g class="leaf ${k}${own ? ' lf' : ''}" style="--go:${k === 'l' ? -p + 2 : p - 2}px"><rect x="${x}" width="${p}" height="${h}" fill="${k === 'l' ? '#c3cbd6' : '#b3bcc9'}"/><path d="M${x + p * .35} 0v${h}M${x + p * .65} 0v${h}" stroke="#d8dee6" stroke-width="1.500"/></g>`;
     return `<rect x="-4" y="-16" width="${w + 8}" height="${h + 16}" fill="#3a4152"/><rect x="${p - 13}" y="-14" width="26" height="12" fill="#0a0d18"/><text x="${p}" y="-4" ${FONT} font-size="11" fill="#ffb84d">${n}</text><svg width="${w}" height="${h}" overflow="hidden"><rect width="${w}" height="${h}" fill="#7a5c3c"/><path d="M0 ${h * .55}h${w}" stroke="#d9b56a" stroke-width="3"/>${leaf('l', 0)}${leaf('r', p)}</svg><circle cx="${w + 9}" cy="${h * .5}" r="3" fill="#ffb84d"/>`; };
+  // Uncle Croc: a crocodile in a dark suit, from the desk up. 0,0 is the middle of the desk edge
+  const CROC = `<path d="M-52 22q-2-46 20-56l32-9 32 9q22 10 20 56z" fill="#20222c"/><path d="M-17-42L0-10l17-32z" fill="#f4f1ea"/><path d="M-6-34h12l3 8-9 30-9-30z" fill="#c9a24a"/><path d="M-32-34l15-10L-3 0l-11 8zM32-34l-15-10L3 0l11 8z" fill="#2c2f3c"/>
+    <path d="M-22-48q-8-34 4-54l10-9 8 5 8-5 10 9q12 20 4 54-22 14-44 0z" fill="#3f8f4e"/><path d="M8-106l10 9q12 20 4 54-7 5-16 6 12-30 2-69z" fill="#33773f"/><g fill="#2c6a38"><circle cx="-9" cy="-92" r="2.400"/><circle cx="0" cy="-96" r="2.400"/><circle cx="9" cy="-92" r="2.400"/></g>
+    <ellipse cx="-15" cy="-107" rx="10" ry="9" fill="#4ea55f"/><ellipse cx="15" cy="-107" rx="10" ry="9" fill="#3f8f4e"/><ellipse cx="-15" cy="-107" rx="6" ry="6.500" fill="#ffe27a"/><ellipse cx="15" cy="-107" rx="6" ry="6.500" fill="#ffe27a"/><path d="M-15-113v12M15-113v12" stroke="#15161c" stroke-width="3"/><path d="M-26-112l21 3M26-112l-21 3" stroke="#2c6a38" stroke-width="4" stroke-linecap="round"/>
+    <path d="M-27-62q-4-22 14-26 13-4 26 0 18 4 14 26-3 20-27 21t-27-21z" fill="#58b36a"/><path d="M13-88q18 4 14 26-3 20-27 21 18-16 13-47z" fill="#469a57"/><ellipse cx="-9" cy="-80" rx="3" ry="2.200" fill="#22512c"/><ellipse cx="9" cy="-80" rx="3" ry="2.200" fill="#22512c"/><path d="M-25-60q25 14 50 0" fill="none" stroke="#22512c" stroke-width="2.600" stroke-linecap="round"/><path d="M-20-57.500l3 7 4-5 3 7 4-6 3 7 3-7 3 7 4-6 3 7 4-7 3 5 3-9" fill="#fff" stroke="#e5e0d2" stroke-width=".8"/><path d="M11-55l3 7 4-8z" fill="#f0b93a"/>`;
   function shell({ bg, left, right, floor, line, tiles, trim, door, up }) {
     const H = 100;
     let o = `<svg viewBox="0 0 400 312" aria-hidden="true"><defs><radialGradient id="s-lamp"><stop stop-color="#ffe2a8" stop-opacity=".5"/><stop offset="1" stop-color="#ffe2a8" stop-opacity="0"/></radialGradient></defs><rect x="-700" width="1800" height="314" fill="${bg}"/>`;
@@ -429,6 +434,26 @@ const Shop = (function () {
       o += man(6.5, 1, '#23263a', '#8a8178', { size: .78 }) + shadow(4.7, 1.6, 3.2, 1.4) + box(4.7, 1.4, 0, 2.9, 1, 26, '#7a4a2c') + box(4.6, 1.3, 26, 3.1, 1.2, 3, '#c9a24a') + flat(5, 1.5, .9, .7, '#fff', '', 29) + flat(6.1, 1.6, .9, .7, '#efe6d2', '', 29);
       o += flat(.4, 2.2, 3.3, 4.8, '#7a2f3a') + flat(.6, 2.4, 2.9, 4.4, 'none', 'stroke="#c9a24a" stroke-width="2"') + man(1.1, 2.9, '#4a3a6a', '#33231f', { size: .78 }) + shadow(1.1, 3.8, 2, 2) + box(1.9, 4.6, 0, .4, .4, 18, '#3a2418') + box(1.2, 3.9, 18, 1.9, 1.9, 4, '#8a5a30') + flat(1.4, 4.1, 1.5, 1.5, '#0f1a26', '', 22) + flat(1.6, 4.7, 1.1, .12, '#2fe08f', '', 22) + flat(1.6, 5, .7, .12, '#e0524a', '', 22) + man(1.2, 6.5, '#2f6f5a', '#d8d4cc', { size: .78 });
       return o + plant(7.3, 6.9) + close();
+    },
+    // The basement nobody talks about: bricks, a green light, a crocodile in a suit and a steel door that stays shut
+    exch0() {
+      let o = shell({ bg: '#07100d', left: '#3b2524', right: '#4a2f2b', floor: '#3a3230', line: '#2c2625', trim: '#26201f', up: 'B' });
+      const brick = (w, h) => Array.from({ length: Math.ceil(h / 9) }, (_, r) => `<path d="M0 ${r * 9}h${w}" stroke="#2a1918" stroke-width="1.300"/>` + Array.from({ length: Math.ceil(w / 22) }, (_, c) => `<path d="M${c * 22 + (r % 2 ? 11 : 0)} ${r * 9}v9" stroke="#2a1918" stroke-width="1.300"/>`).join('')).join('');
+      o += faceX(0, 8, 99, `<svg width="190" height="66">${brick(190, 66)}</svg>`) + faceY(2.9, 0, 99, `<svg width="122" height="66">${brick(122, 66)}</svg>`);
+      // the sign: a crocodile in green light
+      const sign = 'M4 25q14-3 22-10 4-7 11-6 6 1 7 6 24-1 44 7 5 2 4 6H60l-5-4-5 4-5-4-5 4-5-4-5 4q-12 1-22 5z';
+      o += faceY(3.5, 0, 95, `<g fill="none" stroke-linejoin="round"><path d="${sign}" stroke="#3dff9a" stroke-width="7" opacity=".22"/><path d="${sign}" stroke="#3dff9a" stroke-width="3"/><path d="${sign}" stroke="#e9fff3" stroke-width="1"/></g><circle cx="37" cy="14" r="2" fill="#e9fff3"/>`);
+      // the war room: a steel door with a wheel
+      o += faceX(0, 4.4, 80, '<rect width="62" height="80" fill="#59616e"/><rect x="4" y="4" width="54" height="76" fill="#87909e"/><path d="M4 4h54v76" fill="none" stroke="#aeb7c4" stroke-width="2"/><circle cx="31" cy="40" r="16" fill="#6c7583" stroke="#3b424e" stroke-width="3"/><path d="M31 22v36M13 40h36M18 27l26 26M44 27L18 53" stroke="#d3dae4" stroke-width="3.400" stroke-linecap="round"/><circle cx="31" cy="40" r="5" fill="#d3dae4"/><circle cx="50" cy="13" r="3.500" fill="#ff4a4a"/>');
+      o += faceX(0, 7.4, 90, '<rect width="60" height="42" fill="#c9b48a"/><path d="M5 10l12-3 9 7 10-6 8 14 11 12" fill="none" stroke="#b3242f" stroke-width="3"/><path d="M49 26l7 9-10 1" fill="none" stroke="#b3242f" stroke-width="3"/><circle cx="26" cy="14" r="6" fill="none" stroke="#2a1918" stroke-width="2"/><path d="M8 34h22" stroke="#2a1918" stroke-width="2"/>');
+      // the desk, and the one who sits behind it
+      const [cx, cy] = at(6.3, 1.05); o += `<g transform="translate(${cx} ${cy - 24}) scale(.5)">${CROC}</g>`;
+      o += shadow(4.7, 1.6, 3.2, 1.4) + box(4.7, 1.4, 0, 2.9, 1, 26, '#4a2c1c') + box(4.6, 1.3, 26, 3.1, 1.2, 3, '#7a4a2c') + flat(4.9, 1.5, 1.2, .8, '#1f6b4a', '', 29) + box(6.9, 1.6, 29, .3, .3, 5, '#ffd27a') + box(5.1, 1.7, 29, .5, .3, 5, '#f0b93a') + box(5.2, 1.7, 34, .5, .3, 3, '#f0b93a');
+      // a card table with three empty chairs: nobody has come yet
+      const chair = (x, y) => shadow(x, y, .7, .7) + box(x, y, 0, .6, .6, 13, '#2a1c18') + flat(x, y, .6, .6, '#5a3a2c', '', 13);
+      o += flat(2.3, 3.1, 4.6, 4.2, '#1c3a2e') + flat(2.5, 3.3, 4.2, 3.8, 'none', 'stroke="#c9a24a" stroke-width="1.600"') + chair(3.4, 5.9) + chair(6.2, 4.4) + chair(5.8, 6.2);
+      const [tx, ty] = at(4.8, 5.1, 22); o += shadow(4, 4.3, 1.7, 1.7) + box(4.7, 5, 0, .3, .3, 20, '#2a1c18') + `<ellipse cx="${tx}" cy="${ty + 4}" rx="35" ry="18" fill="#4a2c1c"/><ellipse cx="${tx}" cy="${ty}" rx="35" ry="18" fill="#7a4a2c"/><ellipse cx="${tx}" cy="${ty}" rx="30" ry="15" fill="#1f7a52"/><g stroke="#fff" stroke-width=".8"><ellipse cx="${tx - 10}" cy="${ty}" rx="5" ry="2.600" fill="#c8303f"/><ellipse cx="${tx - 10}" cy="${ty - 3}" rx="5" ry="2.600" fill="#c8303f"/><ellipse cx="${tx + 6}" cy="${ty + 4}" rx="5" ry="2.600" fill="#2f6fd8"/><ellipse cx="${tx + 10}" cy="${ty - 4}" rx="5" ry="2.600" fill="#f0b93a"/></g><circle cx="${tx}" cy="${ty - 14}" r="78" fill="#3dff9a" opacity=".07"/>`;
+      return o + close(4, 3);
     },
     // Top floor: a long table over the whole city
     exch3() {
@@ -485,6 +510,7 @@ const Shop = (function () {
     for (const x of ['a', 'door', 'b', 'c', 'l']) { const k = el.querySelector(`[data-to="${x}"]`); k.hidden = !words[x]; k.firstElementChild.textContent = words[x] || ''; }
     scene.guest(guest);
   };
+  scene.croc = CROC;
   return scene;
 })();
 
