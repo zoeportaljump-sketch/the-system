@@ -581,10 +581,10 @@
     const step = (k, title) => `<h3>${L('Step ' + k + '. ', '第 ' + k + ' 步：')}${title}</h3>`;
     let find, hint = '';
     if (p.custom) find = `<p>${L('Set in the Creator panel. No clue in this one.', '喺創作者面板設定。呢個冇線索。')}</p>`;
-    else if (p.scan === null) find = `<p>${L('Some posts hide a clue in one line. Which line looks odd? You can check only one.', '有啲帖喺其中一行藏咗線索。邊行最古怪？每個帖只可以檢查一行。')}</p>
+    else if (p.scan === null) find = `<p>${L('Every post hides one clue. Which line would make people reply, or scroll away? You can check only one.', '每個帖都藏咗一條線索。邊一行最令人想留言，或者最想碌走？每個帖只可以檢查一行。')}</p>
       <div class="three">${p.lines.map((l, i) => `<button type="button" class="btn line2" data-act="scan" data-i="${i}">${L('Line ' + (i + 1), '第 ' + (i + 1) + ' 行')}</button>`).join('')}</div>`;
-    else find = p.found ? `<p><b>${L('Clue found: ', '搵到線索：')}</b>${esc(tr(E.clueText(s)))}</p>`
-      : `<p>${L('You checked line ' + (p.scan + 1) + '. No clue there.', '你檢查咗第 ' + (p.scan + 1) + ' 行。呢行冇線索。')}</p>`;
+    else find = p.found ? `<p><b>${L('Clue found: ', '搵到線索：')}</b>${esc(tr(E.clueText(s)))}</p><p>${(k => k < 1 ? L('Posts like this one almost never beat the usual number.', '呢類帖幾乎冇試過多過平時。') : k > 9 ? L('Posts like this one almost always beat the usual number.', '呢類帖幾乎次次都多過平時。') : L(`About ${k} in 10 posts like this one beat the usual number.`, `呢類帖，10 次大約有 ${k} 次多過平時。`))(Math.round(E.thrChance(s) * 10))}</p>`
+      : `<p>${L(`You checked line ${p.scan + 1}. The clue was in line ${E.clueLine(s) + 1}. A new post comes tomorrow.`, `你檢查咗第 ${p.scan + 1} 行，線索其實喺第 ${E.clueLine(s) + 1} 行。聽日有新帖再試。`)}</p>`;
     if (p.peek) { // the hint is about tonight's viewers. Say what that means next to the last post.
       const neat = n => { const m = Math.pow(10, Math.max(0, Math.floor(Math.log10(n)) - 1)); return Math.round(n / m) * m; }, A = neat(200 * (s.thr.fans || 1) * (s.thr.grow || 1)), B = neat(500 * (s.thr.fans || 1) * (s.thr.grow || 1)), [lo, hi] = p.viewers < A ? [0, A - 1] : p.viewers <= B ? [A, B] : [B + 1, Infinity]; // the steps grow with the account
       const range = hi < A ? L(`Under ${int(A)} people will look at this post tonight.`, `今晚睇呢個帖嘅人會少過 ${int(A)}。`) : lo > B ? L(`Over ${int(B)} people will look at this post tonight.`, `今晚睇呢個帖嘅人會多過 ${int(B)}。`) : L(`${int(A)} to ${int(B)} people will look at this post tonight.`, `今晚會有 ${int(A)} 至 ${int(B)} 人睇呢個帖。`);
@@ -600,7 +600,7 @@
       <p>${p.lines.map(l => esc(tr(l))).join('<br>')}</p></div>
       <div class="act">
       <div>${step(1, L('Look for a clue (optional)', '搵線索（可以跳過）'))}${find}</div>
-      <div>${step(2, L('Guess tonight', '估今晚人數'))}<p>${L(`Will this post beat the usual ${int(v)} viewers? Trust your feel for Threads. Luck can still surprise you. It is only a guess and buys nothing.`, `呢個帖會唔會多過平時嘅 ${int(v)} 人睇？用你平時碌 Threads 嘅感覺去估，不過有時會有意外。只係估，唔會買賣。`)}</p>${hint}
+      <div>${step(2, L('Guess tonight', '估今晚人數'))}<p>${L(`Will this post beat the usual ${int(v)} viewers? Use the clue and your feeling. Luck can still surprise you. It is only a guess and buys nothing.`, `呢個帖會唔會多過平時嘅 ${int(v)} 人睇？用條線索同你嘅感覺去估，不過有時會有意外。只係估，唔會買賣。`)}</p>${hint}
       <div class="two">${guess('up', '▲', L('More', '多過'))}${guess('down', '▼', L('Fewer', '少過'))}</div></div>
       <div>${step(3, L('Use your guess', '用錢落注'))}<p>${L('More than usual: the price rises. The bigger the hit, the bigger the jump. Fewer than usual: it falls. The account also gets known, so the usual number slowly climbs. A viral post makes it jump.', '多過平時，股價升，越爆升得越多。少過平時，股價跌。個帳號會越嚟越多人識，平時人數會慢慢升，爆紅就升得更快。')}</p>
       <button type="button" class="btn" style="width:100%" data-act="open-trade" data-t="THR">${L('Trade THR', '買賣 THR')}</button></div></div></div>`;

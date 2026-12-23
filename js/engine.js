@@ -27,7 +27,7 @@ const Engine = (function () {
     rideEvery: 7, rideBack: 0.5, // maintenance every 7 days; sold again for half
     riderLeast: 300, riderPart: 0.2, // the delivery fee: a fifth of the dish, at least $3
     thrFirstViewers: 260,   // what the account usually gets on day 1
-    thrBase: [70, 125, 220, 480, 1000, 7000], thrWide: 0.55, // viewers by kind of post, and how far a normal night strays from it
+    thrBase: [70, 105, 160, 430, 850, 7000], thrWide: 0.45, // viewers by kind of post, and how far a normal night strays from it
     thrLuck: 0.09, thrBoost: [4, 12], thrDrop: [4, 9], // chance that something odd lifts or sinks any post, and how much
     thrViral: 8, thrFans: 0.22, thrFade: 0.95, thrFansMax: 60, // a post this many times over the usual brings new people who stay: every later post is seen by more. They drift away slowly
     thrGrow: 1.012, thrStep: 1.18, thrGrowMax: 60, // the account gets known: every post is seen by a little more than the one before, and a hit lifts all later ones a step for good. Up to 60 times the start
@@ -253,9 +253,25 @@ const Engine = (function () {
     return s;
   }
 
+  // Every kind of post is spread evenly over the pile: no long run of only good or only bad ones, and a big one about once a month.
+  function deal(s, ids) {
+    const by = {}; for (const i of ids) (by[C.posts[i].lv] = by[C.posts[i].lv] || []).push(i);
+    return Object.values(by).flatMap(a => a.map((id, k) => [id, (k + rnd(s)) / a.length])).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+  }
+  const thrCrowd = s => (s.thr.fans || 1) * (s.thr.grow || 1);
+  // The true chance that tonight's post beats the usual number, worked out from the same dice nextPost throws. The clue shows it.
+  function thrChance(s) {
+    const p = C.posts[s.thr.post.id], u = s.thr.usual; if (!p) return null;
+    const part = (x, a, b) => clamp(Math.log(x / a) / Math.log(b / a), 0, 1), N = 12, loyal = clamp((u / (T.thrLoyal * (s.thr.grow || 1)) - 0.7) / 0.6, 0, 1); let win = 0; // loyal: how often the loyal people alone are not enough
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) for (let k = 0; k < N; k++) {
+      const v = T.thrBase[p.lv - 1] * thrCrowd(s) * Math.exp(((i + j + k + 1.5) / N - 1.5) * 2 * T.thrWide);
+      win += (1 - 2 * T.thrLuck) * (v > u ? 1 : 0) + T.thrLuck * (1 - part(u / v, T.thrBoost[0], T.thrBoost[1])) + T.thrLuck * part(v / u, T.thrDrop[0], T.thrDrop[1]);
+    }
+    return 1 - loyal * (1 - win / N ** 3);
+  }
   function nextPost(s, first) {
     if (!s.thr.deck.length) {
-      s.thr.deck = shuffle(s, C.posts.length); s.thr.know = C.posts.length;
+      s.thr.deck = deal(s, shuffle(s, C.posts.length)); s.thr.know = C.posts.length; s.thr.fair = 1;
       if (first) { // a viral first post would decide the run before it starts
         const i = s.thr.deck.findIndex(n => C.posts[n].lv < 5);
         s.thr.deck.unshift(s.thr.deck.splice(i, 1)[0]);
@@ -1655,9 +1671,11 @@ const Engine = (function () {
     let s;
     try { s = JSON.parse(text); } catch (e) { return null; }
     if (s && s.thr && s.thr.usual === undefined && s.price) { s.thr.usual = Math.max(1, Math.round((s.price.THR / 500) ** 2)); s.thr.deck = []; } // the price used to follow the last post alone. New posts from tomorrow
+    if (s && s.thr && !s.thr.fair && Array.isArray(s.thr.deck) && s.thr.deck.every(i => C.posts[i])) { s.thr.deck = deal(s, s.thr.deck); s.thr.fair = 1; } // piles from before the kinds were spread evenly
     if (s && s.thr && Array.isArray(s.thr.deck) && (s.thr.know || 90) < C.posts.length) { // new stories come first, also in a run that began before they were written
-      const from = s.thr.know || 90; s.thr.deck = shuffle(s, C.posts.length - from).map(i => i + from).concat(s.thr.deck); s.thr.know = C.posts.length;
+      const from = s.thr.know || 90; s.thr.deck = deal(s, shuffle(s, C.posts.length - from).map(i => i + from)).concat(s.thr.deck); s.thr.know = C.posts.length;
     }
+    if (s && s.thr && s.thr.post && C.posts[s.thr.post.id] && s.thr.post.scan === C.posts[s.thr.post.id].clueLine) s.thr.post.found = true; // every post has a clue now
     if (s && s.thr && s.thr.count > T.thrEvery) s.thr.count = T.thrEvery; // saves from when THR moved every 5 days
     if (s && Array.isArray(s.done)) s.done = s.done.map(x => x === 'shift' ? 'plan' : x); // the cafe mission was replaced
     if (s && s.me !== undefined && !(s.me && ['m', 'f'].includes(s.me.look) && s.me.name && cleanName(s.me.name) === s.me.name)) delete s.me; // asked again
@@ -1737,7 +1755,7 @@ const Engine = (function () {
     hunger, level, traitLevel, foodNight, deskKeep, topRank, deskShare, things, menu, feastOk, dishGains, HABITS, BODY, tired, dull, canDo, TOOLS, TOOLAT, knows, macd, rsi, vwap, deskRead, deskSigns, deskSum, deskChance, deskBoth, mustWork, workLeft, rideTimes, rideCost, deskShown, lineAt, known, canHome, hears, canLogin, readInside, comeBack, stillHere, statement, weekOf, readWire, learned, signs, sway, analyst, taxBill, taxOn, taxed, powerBill, powerList, powerDue, powerTry, signPower, workPay, dayWage, traitNeed, hoursLeft, takesHour, eat: booked('food', eat), order: booked('food', order), awards, mark, tally, rideOf, ownRide, riding, rideFee, rideDue, rideOwe, rideTerms, rideRate, gift, saveHalf, clearRide: booked('ride', clearRide), returnGift, rideBack, buyRide: booked('ride', buyRide), sellRide: booked('ride', sellRide), fixRides: booked('ride', fixRides), useRide, deliveryMenu, deliveryFee, train, setAuto, chapter, allDone, fundOpen, fundWeek, fundPays, fundValue, fundPut: booked('fund', fundPut), fundTake: booked('fund', fundTake), fundMix, meet, hiding, index, busy, planRoom, deskPlace, deskOf, deskPct, deskTop, KINDS, letsValue, letRent, letPay, saveCut, mortRate, refinance, dayPay, dayInterest, dueIn, short: booked('trade', short), shortOf: short0, collect: booked('let', collect), sellLet: booked('home', sellLet), canLet, buyLet: booked('home', buyLet),
     newGame, nextDay: booked('event', nextDay), choose: booked('event', choose), choiceState, eventOf, fill, scaleCash, eventCash, idxValue, idxMax, idxOpen: booked('trade', idxOpen), idxClose: booked('trade', idxClose),
     buy: booked('trade', buy), close: booked('trade', close), closeAll: booked('trade', closeAll), rentPlan, sellForRent: booked('trade', sellForRent), maxAdd, thrTop, canTrade, repay: booked('debt', repay), invest: booked('plan', invest), work: booked('cafe', work), shiftPay, broke, night, shut, toEvening, noShift, access, meetChair, seeLab, missionList, startTrial: booked('test', startTrial), trialPnl, startShift, setDesk, setSize, setStop, flashPick: booked('desk', flashPick), canPlay, chipsOf, chipsLeft, deskStake, deskNext: booked('desk', deskNext), deskOdds, deskSize, deskPart, deskBase, deskShare, buyHome: booked('home', buyHome), homeTerms, payLoan: booked('loan', payLoan), homeCost, homeValue, upgrade: booked('skill', upgrade), skillCost, instinct,
-    guess, scan, clueText, peekText, setCreatorPost, activeMissions, keepPlaying,
+    guess, scan, clueText, thrChance, clueLine: s => C.posts[s.thr.post.id] ? C.posts[s.thr.post.id].clueLine : null, peekText, setCreatorPost, activeMissions, keepPlaying,
     worth, locked, tied, made, posValue, capShare, rentNow, interestNow, thrPrice, thrNext, playing, serialize, parse
   };
 })();
