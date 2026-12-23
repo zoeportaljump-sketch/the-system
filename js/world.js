@@ -217,12 +217,14 @@ const Bank = (function () {
   const smallDesk = (x, y) => shadow(x, y, 1.9, 1.1) + box(x, y, 0, 1.6, .9, 12, '#e8a33d') + box(x - .08, y - .08, 12, 1.76, 1.06, 2.5, '#ffd23f') + box(x + .2, y + .25, 14.5, .6, .4, 2, '#5fb0d8') + box(x + .2, y + .2, 16.5, .6, .08, 9, '#ff8a96') + ['#c8303f', '#3d9a68', '#5a78b8'].map((c, i) => box(x + 1 + i * .16, y + .5, 14.5, .08, .3, 1.6, c)).join('') + box(x + 1.15, y + .1, 14.5, .3, .25, 7, '#b5835a');
   // A phone on its own little table
   const phone = (x, y) => shadow(x, y, 1, 1) + box(x, y, 0, .8, .9, 22, '#6b4a30') + box(x - .05, y - .05, 22, .9, 1, 3, '#c9a24a') + box(x + .12, y + .2, 25, .55, .5, 5, '#c8303f') + box(x + .02, y + .32, 31, .75, .22, 4, '#e2474f');
-  /* A wooden door in a gap of a wall that runs along x. Shut in front of people who may not come in, open for everybody else:
+  /* A glass door in a gap of a wall that runs along x. Shut in front of people who may not come in, open for everybody else:
      then it stands along y, into the room (dir -1) or out of it (dir 1). */
   const door = (a, b, k, dir = 1, h = 58) => {
-    const w = b[0] - a[0], leaf = (p, q, c) => poly([at(...p), at(...q), at(...q, h), at(...p, h)], c, 'stroke="#3e2a20" stroke-width="1.600"') + poly([[.18, .12], [.82, .12], [.82, .46], [.18, .46]].map(([u, v]) => at(p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, h * (1 - v))), '#bfe0f2', 'opacity=".75"');
-    const knob = (x, y) => { const [X, Y] = at(x, y, h * .42); return `<circle cx="${X}" cy="${Y}" r="2.600" fill="#ffd66b"/>`; }, end = [a[0], a[1] + dir * w * .9];
-    return `<g class="shut ${k}">${leaf(a, b, '#8a6544')}${knob(b[0] - .18, b[1])}</g><g class="ajar ${k}">${leaf(...(dir > 0 ? [end, a] : [a, end]), '#a57a52')}${knob(end[0], end[1] - dir * .2)}</g>`;
+    const leaf = (p, q, side) => { const on = (u, v) => at(p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, h * v), part = (l, col, more = '') => poly(l.map(c => on(...c)), col, more), bar = side ? .16 : .84;
+      return part([[0, 0], [1, 0], [1, 1], [0, 1]], '#9fdcf0', 'opacity=".42"') + part([[.2, .06], [.42, .06], [.8, .94], [.58, .94]], '#fff', 'opacity=".4"') // the pane and the light on it
+        + part([[0, 0], [1, 0], [1, 1], [0, 1]], 'none', 'stroke="#e9f7fc" stroke-width="2.400" stroke-linejoin="round"') + part([[0, 0], [1, 0], [1, .07], [0, .07]], '#c9d6de') + part([[bar, .34], [bar, .66]], 'none', 'stroke="#ffd66b" stroke-width="3.200" stroke-linecap="round"'); }; // steel frame, long handle
+    const end = [a[0], a[1] + dir * (b[0] - a[0]) * .9];
+    return `<g class="shut ${k}">${leaf(a, b)}</g><g class="ajar ${k}">${dir > 0 ? leaf(end, a, true) : leaf(a, end)}</g>`;
   };
   function art(places, rank) {
     const seat = n => { const i = places.indexOf(n) + 1; return i ? folk(...HIDE[n][0], ...World.TIPSTER[i].slice(0, 2), { flip: ![3, 4].includes(n), extra: TIE[i] }) : ''; }; // whoever is there today
