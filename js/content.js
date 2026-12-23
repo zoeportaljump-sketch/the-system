@@ -1148,7 +1148,15 @@ const SG_CONTENT = {
     { id: 'ice', slot: 'frame', name: 'Ice crystal', price: 5000000, text: 'The most expensive cold thing you own.' },
     { id: 'first', slot: 'frame', name: 'Number one', place: 1, text: 'For the richest player in the game.' },
     { id: 'second', slot: 'frame', name: 'Number two', place: 2, text: 'For the second richest player.' },
-    { id: 'third', slot: 'frame', name: 'Number three', place: 3, text: 'For the third richest player.' }
+    { id: 'third', slot: 'frame', name: 'Number three', place: 3, text: 'For the third richest player.' },
+    { id: 'dusk', slot: 'page', name: 'Beach at dusk', price: 6000, text: 'The sun goes down. Your prices do not have to.' },
+    { id: 'hills', slot: 'page', name: 'Misty mountains', price: 20000, text: 'No signal up there. That is the good part.' },
+    { id: 'sakura', slot: 'page', name: 'Cherry blossom night', price: 45000, text: 'It falls slowly and beautifully. Unlike your stocks.' },
+    { id: 'rain', slot: 'page', name: 'Neon rain', price: 90000, text: 'You forgot your umbrella. It still looks good.' },
+    { id: 'harbour', slot: 'page', name: 'Harbour at night', price: 250000, text: 'The boat is not included. Neither are the buildings.' },
+    { id: 'deep', slot: 'page', name: 'Under the sea', price: 600000, text: 'The whale has seen worse markets.' },
+    { id: 'vault', slot: 'page', name: 'Black marble and gold', price: 2500000, text: 'Every crack is filled with gold. So are you.' },
+    { id: 'orbit', slot: 'page', name: 'Above the Earth', price: 8000000, text: 'From up here nobody can see your debt.' }
   ],
   rides: [
     { id: 'zapp', kind: 'scooter', name: 'Zapp scooter', price: 800, fee: 20, faster: 10 / 8, text: 'By Zapp Scooters, the ZAP on your screen. The battery "gets warm".' },

@@ -1116,7 +1116,7 @@ const Engine = (function () {
     return { due, cleared };
   }
   /* Clothes: only how you look. Paid once, never sold back, not part of your worth. Colours are free. */
-  const bare = () => ({ own: [], on: { top: 'hoodie', hat: '', ext: '', bg: '', edge: '', frame: '' }, hue: {} });
+  const bare = () => ({ own: [], on: { top: 'hoodie', hat: '', ext: '', bg: '', edge: '', frame: '', page: '' }, hue: {} });
   const wearOf = id => C.wear.find(x => x.id === id), hasWear = (s, id) => id === 'hoodie' || s.wear.own.includes(id);
   const canWear = s => !playing(s) ? 'This run is over.' : s.phase !== 'free' ? 'Pay back the debt first.' : '';
   const wearHue = (s, id) => { const x = wearOf(id); return s.wear.hue[id] === undefined ? x.hue : s.wear.hue[id]; };
