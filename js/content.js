@@ -390,6 +390,21 @@ const SG_CONTENT = {
   /* TEST DATA. Fictional posts, simulated viewers.
      lv = how well this kind of post usually does: 1 = people scroll on, 5 = everybody has an opinion, 6 = a big page picks it up.
      Luck decides the rest, see T.thrBase and nextPost. Every post has a clue; clueLine = the line that hides it. */
+  /* Your own company on the exchange. up: how much it grows on a normal day. wild: how much a day can differ. */
+  firms: [
+    { id: 'tea', name: 'Milk tea chain', up: 0.008, wild: 0.02, text: 'Slow and steady. People are always thirsty.' },
+    { id: 'robot', name: 'Delivery robots', up: 0.012, wild: 0.045, text: 'They fall down the stairs a lot. Investors like stairs.' },
+    { id: 'game', name: 'Phone game studio', up: 0.016, wild: 0.08, text: 'One hit and you are rich. Until then, nothing.' }
+  ],
+  // Who comes to buy your shares. from and to: what they offer against the price on the screen
+  buyers: [
+    { id: 'auntie', name: 'Auntie with a red bag', n: [1, 2], from: -0.04, to: 0.12 },
+    { id: 'fund', name: 'Big fund from overseas', n: [5, 8], from: -0.12, to: 0.05 },
+    { id: 'kid', name: 'Rich kid', n: [2, 5], from: -0.05, to: 0.15 },
+    { id: 'pension', name: 'Teachers\' pension fund', n: [3, 6], from: -0.08, to: 0.06 },
+    { id: 'rival', name: 'Your competitor', n: [4, 8], from: -0.15, to: 0.1 },
+    { id: 'fan', name: 'Your first customer', n: [1, 1], from: 0, to: 0.18 }
+  ],
   // What can happen to any post at night. up: far more people than it earned. down: far fewer.
   luck: {
     up: ['A singer shared it.', 'Two strangers started a fight in the replies. Everybody came to watch.', 'A teacher showed it to the whole school.', 'Somebody made a sticker of it.', 'It was translated into nine languages.', 'The app went down everywhere else tonight.', 'A cat walked over a famous keyboard and reposted it.', 'A brand replied. Badly.', 'A bus driver read it out loud at every stop.', 'It became a dance. Nobody knows how.', 'A politician quoted it by mistake.', 'A football fan held it up on a sign, on live TV.', 'Two bakeries are fighting over it.', 'Somebody printed it on a T-shirt.', 'A sleepy editor put it on the front page.', 'A whole office stopped working to answer it.'],

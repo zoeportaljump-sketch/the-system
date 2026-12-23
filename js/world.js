@@ -30,8 +30,8 @@ const Town = (function () {
   // The dearer the home, the shorter the trip to work. The Peak comes with a car.
   // On foot you keep to the pavement and cross at the stripes. By car you take the road.
   const UP = 8.7, DOWN = 11.15, CROSS = [7.45, 10.35, 16.45, 19.35];
-  const FOOT = { peak: [7.6, 8.6], bank: [21.2, UP], cafe: [14.6, UP], sea: [24.4, UP], walkup: [5.9, DOWN], rent: [2.2, DOWN], agent: [21.4, DOWN] };
-  const NODE = { peak: [5.35, 6.5, 20], bank: [21.2, 9.3], cafe: [14.6, 9.3], sea: [24.4, 9.3], walkup: [5.9, 10.5], rent: [2.2, 10.5], agent: [21.4, 10.5] };
+  const FOOT = { peak: [7.6, 8.6], bank: [21.2, UP], cafe: [14.6, UP], sea: [24.4, UP], walkup: [5.9, DOWN], rent: [2.2, DOWN], agent: [21.4, DOWN], exch: [16.45, 4.3] };
+  const NODE = { peak: [5.35, 6.5, 20], bank: [21.2, 9.3], cafe: [14.6, 9.3], sea: [24.4, 9.3], walkup: [5.9, 10.5], rent: [2.2, 10.5], agent: [21.4, 10.5], exch: [17.5, 4.6] };
   let car = false; const PLACE = {}, place = () => { for (const k in NODE) PLACE[k] = at(...(car ? NODE : FOOT)[k]); }; place();
   const roadX = k => k === 'peak' ? 8.9 : NODE[k][0];
   // The road up is a U: one arm up the side of the hill, a round bend at the back, the other arm to the front of the house.
@@ -39,8 +39,9 @@ const Town = (function () {
   const HILL = [[8.8, 8.9], [8.3, 8.5], [7.7, 8.2], [7.45, 7.7], ...bend(1.05), [5.35, 6.2, 20]], climb = HILL.map(p => at(...p));
   const drive = (a, b) => a === b || a !== 'peak' && b !== 'peak' && NODE[a][1] === NODE[b][1] ? [] : [...(a === 'peak' ? climb.slice().reverse() : []), at(roadX(a), 9.9), at(roadX(b), 9.9), ...(b === 'peak' ? climb : [])];
   function stroll(a, b) {
-    const corner = k => FOOT[k], [p, q] = [corner(a), corner(b)], mid = [];
+    const corner = k => k === 'exch' ? [16.45, UP] : FOOT[k], [p, q] = [corner(a), corner(b)], mid = [];
     if (p[1] !== q[1]) { const x = CROSS.reduce((m, c) => Math.abs(c - p[0]) + Math.abs(c - q[0]) < Math.abs(m - p[0]) + Math.abs(m - q[0]) ? c : m); mid.push([x, p[1]], [x, q[1]]); }
+    if (a === 'exch') mid.unshift(p); if (b === 'exch') mid.push(q); // up the side street, between the cafe and the bank
     return mid.map(z => at(...z));
   }
   const route = (a, b) => a === b ? [] : car ? drive(a, b) : stroll(a, b);

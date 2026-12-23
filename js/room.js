@@ -358,6 +358,16 @@ const Shop = (function () {
       o += box(.3, 6.5, 0, 2.5, .8, 14, '#2f8a63') + box(.3, 7.2, 14, 2.5, .25, 18, '#267552');
       return o + close();
     },
+    exch() {
+      let o = shell({ bg: '#0c1226', left: '#1c2a4a', right: '#24365e', floor: '#dfe6f2', line: '#c3cee2', tiles: true, trim: '#2f6fa8', door: '#59c8ff' });
+      // the wall of prices, the bell for a new company, and the desk
+      o += faceX(0, 7.2, 94, '<rect width="142" height="52" fill="#080c1a"/><rect x="1.500" y="1.500" width="139" height="49" fill="none" stroke="#59f0ff" stroke-width="1.500"/><path d="M8 38l14-8 12 5 16-16 12 7 16-12 14 6 14-10 14 5 12-8" fill="none" stroke="#2fe08f" stroke-width="2.600"/><path d="M8 46h126" stroke="#33406a" stroke-width="1.500"/><path d="M8 9h22M8 14h15" stroke="#7fd8ff" stroke-width="2.400"/>');
+      o += faceY(3.7, 0, 92, `<rect width="94" height="24" fill="#080c1a"/><path d="M8 17l6-8 5 5 6-9" fill="none" stroke="#2fe08f" stroke-width="2.600"/><text x="60" y="17.500" ${FONT} font-size="15" fill="#59f0ff">IPO</text>`);
+      o += World.folk(I)(6.4, .95, '#2b2f45', '#33231f', { size: .78 }) + shadow(4.6, 1.6, 3.4, 1.4) + box(4.6, 1.4, 0, 3, 1, 27, '#f4f7fc') + box(4.5, 1.3, 27, 3.2, 1.2, 4, '#2f6fa8') + box(4.8, 1.5, 31, 1.1, .15, 16, '#0d1428') + box(6.9, 1.6, 31, .5, .5, 3, '#ffd27a');
+      const [bx, by] = at(5.2, 6.7); const bell = shadow(4.7, 6.3, 1.1, 1.1) + `<g transform="translate(${bx} ${by})"><path d="M-15 0v-46h30v46" fill="none" stroke="#8a5a30" stroke-width="4"/><path d="M-10-20q0-18 10-18t10 18l3 5h-26z" fill="#ffc93b"/><path d="M-10-20q0-18 10-18-4 6-4 23h-9z" fill="#ffe08a"/><circle cy="-12" r="3" fill="#c98a1a"/></g>`;
+      o += World.folk(I)(1.3, 4.6, '#c8303f', '#5a3420', { size: .78 }) + World.folk(I)(1.5, 6, '#3d9a68', '#8a8178', { size: .78 }) + bell;
+      return o + close();
+    },
     agent() {
       let o = shell({ bg: '#1f3a5c', left: '#b9d4ea', right: '#dcebf6', floor: '#c9b08c', line: '#b59a74', tiles: false, trim: '#4b86c9', door: '#22314f' });
       const card = (x, y, c) => `<rect x="${x}" y="${y}" width="22" height="19" fill="#fff"/><rect x="${x + 2}" y="${y + 2}" width="18" height="9" fill="${c}"/><path d="M${x + 3} ${y + 15}h12" stroke="#c8303f" stroke-width="2.400"/>`;
