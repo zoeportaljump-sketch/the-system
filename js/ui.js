@@ -922,8 +922,8 @@
   const points = v => v.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const indexSheet = () => { // the three companies together
     const h = E.index(s), n = h.length;
-    return head(L('Market index', '大市指數'), points(h[n - 1]) + (n > 1 ? ' ' + pct(h[n - 2], h[n - 1]) : '') + cashLine()) + (s.idx ? idxBox() : '') + chart('IDX') + `<ul class="running num">${E.COMPANIES.map(t => { const k = s.hist[t]; return `<li><span><b>${t}</b> ${tr(C.stocks[t].name)}</span><b class="${k.length > 1 ? cls(k[k.length - 1] - k[k.length - 2]) : ''}">${k.length > 1 ? pct(k[k.length - 2], k[k.length - 1]) : L('New', '新')}</b></li>`; }).join('')}</ul>${s.idx ? '' : idxBox()}
-      <p class="soft" style="margin-top:12px">${L('BRD counts for 80%, ZAP and GLM for 10% each, because big calm companies weigh more. It started at 1,000 on day 1. Over a long time it slowly rises, but bad weeks happen. THR is left out.', 'BRD 佔 80%，ZAP 同 GLM 各佔 10%，因為大間又穩陣嘅公司計得重啲。第 1 日係 1,000 點。長期會慢慢升，但中間會有跌市。THR 唔計。')}</p>`;
+    return head(L('Market index', '大市指數'), points(h[n - 1]) + (n > 1 ? ' ' + pct(h[n - 2], h[n - 1]) : '') + cashLine()) + `<div class="ixg${s.idx ? ' on' : ''}"><div class="ixbet">${idxBox()}</div><div class="ixsee">` + chart('IDX') + `<ul class="running num">${E.COMPANIES.map(t => { const k = s.hist[t]; return `<li><span><b>${t}</b> ${tr(C.stocks[t].name)}</span><b class="${k.length > 1 ? cls(k[k.length - 1] - k[k.length - 2]) : ''}">${k.length > 1 ? pct(k[k.length - 2], k[k.length - 1]) : L('New', '新')}</b></li>`; }).join('')}</ul>
+      <p class="soft" style="margin-top:12px">${L('BRD counts for 80%, ZAP and GLM for 10% each, because big calm companies weigh more. It started at 1,000 on day 1. Over a long time it slowly rises, but bad weeks happen. THR is left out.', 'BRD 佔 80%，ZAP 同 GLM 各佔 10%，因為大間又穩陣嘅公司計得重啲。第 1 日係 1,000 點。長期會慢慢升，但中間會有跌市。THR 唔計。')}</p></div></div>`;
   };
   // The bet on the index: up or down, how many times, how much
   let iDir = 1, iLev = 2;
@@ -2179,7 +2179,7 @@
     'browse-homes': () => { viewing = null; dealing = false; openWith(agentSheet); },
     'open-lives': () => openWith(livesSheet),
     'to-life': d => { const n = +d.n; if (n === SLOT || !(n >= 1 && n <= LIVES) || !(open('life' + n) || peekLife(n))) return; save(); leaving = true; try { localStorage.setItem('system-game-slot', n); sessionStorage.removeItem(VIEW); } catch (e) { leaving = false; return; } location.reload(); },
-    'open-routine': () => { auto = null; openWith(lifeSheet); const x = $('routine'); if (x) sheet.scrollTop += x.getBoundingClientRect().top - sheet.getBoundingClientRect().top - 12; },
+    'open-routine': () => { auto = null; openWith(lifeSheet); const x = $('routine'); if (x) sheet.scrollTop += x.getBoundingClientRect().top - sheet.getBoundingClientRect().top - 12 - (sheet.querySelector('.head') || { offsetHeight: 0 }).offsetHeight; },
     'open-life': () => { auto = null; openWith(lifeSheet); },
     'auto-step': d => { auto[d.k] = Math.max(0, Math.min(E.T.traitDay, auto[d.k] + +d.d)); draw(); },
     'auto-save': () => after(E.setAuto(s, auto), L('Saved. Starts tonight.', '儲存咗，今晚開始。')),
