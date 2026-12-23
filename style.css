@@ -83,7 +83,7 @@ header { display: flex; align-items: center; gap: 10px; min-height: 52px; }
 .split span:last-child { white-space: nowrap; }
 
 /* The room and the town */
-body.home #hold, body.home #market, body.home #thr, body.home #town, body.pc #town,
+body.home #hold.none, body.home #market, body.home #thr, body.home #town, body.pc #town,
 body.map #room, body.shop #room, body.shop #town, body:not(.shop) #shop, body:not(.pc) #shut,
 body:is(.map, .shop) :is(#side, #market, #thr, #feed, #daily, #missions) { display: none; }
 #room, #town, #shop { position: relative; margin-top: 14px; overflow: hidden; line-height: 0; }
@@ -778,3 +778,7 @@ body:is(.home, .map, .shop) main { display: flex; flex-direction: column; } body
 #pop .mission { background: none; color: inherit; border-color: #3a3c48; padding-left: 0; padding-right: 0; }
 /* Away from the computer your shares can only be looked at */
 body.pc .homeonly, body:not(.pc) #hold [data-act=close-all], body:not(.pc) #hold [data-act=idx-close] { display: none; } #hold .homeonly { padding: 10px 12px; margin: 0; font-size: 14px; } body:not(.pc) #hold .own { cursor: default; }
+body.home .away, body:not(.home) .here { display: none; } body.home #hold .own { cursor: pointer; }
+/* In the room and in the street, on a computer: one short line for each holding, so nothing is cut */
+@media (min-width: 980px) { body:not(.pc) #hold .own { min-height: 0; padding: 5px 12px; font-size: 15px; } body:not(.pc) #hold .own span:first-child small, body:not(.pc) #hold .sum, body:not(.pc) #hold [data-act=open-fund] { display: none; } body:not(.pc) #hold .own .r { display: flex; gap: 8px; align-items: baseline; } body:not(.pc) #hold .homeonly { padding: 6px 12px; font-size: 13px; } }
+@media (min-width: 980px) and (max-height: 800px) { body.home #hold:not(.none) ~ #perf :is(.spans, .list > p), body.home #hold .homeonly { display: none; } }
