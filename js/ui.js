@@ -93,34 +93,50 @@
     if (sheet.open && sheet.querySelector('.richapp')) sheet.innerHTML = openSheet();
   }
   /* ---------- tap a name on the list: who it is, and their last 30 days ---------- */
-  const chartsOn = !!(window.ONLINE_TEST || ONLINE).charts; let richWho = null, charts = null, chartsAt = 0; // charts: what other players chose to show, see account/charts.sql
+  const pagesOn = !!(window.ONLINE_TEST || ONLINE).pages; let richWho = null, pages = null, pagesAt = 0; // pages: what other players show, see account/pages.sql
+  const CASTLIFE = [['peak', 'hyper'], ['sea', 'sports'], ['sea', 'hatch'], ['sea', 'racer'], ['sea', 'hatch'], ['walkup', 'bike'], ['walkup', 'moped'], ['', 'zapp']]; // home and ride of the eight characters
   const myTrack = () => { const h = s.track.w.slice(-30); h[h.length - 1] = E.made(s); return h.map(v => Math.max(0, Math.min(100000000000, Math.round(v)))); };
+  const myPage = () => { const h = myTrack(), ride = E.riding(s); return { p_from: s.day - h.length + 1, p_points: h, p_home: s.home || '', p_ride: ride ? ride.id : '', p_job: s.job ? s.desk.rank : -1, p_firm: s.co ? s.co.name : '', p_cups: Object.keys(s.ach || {}).length }; };
   const whoData = () => {
     if (!richWho) return null;
-    if (richWho[0] === 'c') { const i = +richWho.slice(1), h = castTrack(i); return { ...castNow()[i], h, from: s.day - h.length + 1, sub: L('Character', '遊戲角色'), line: L(CAST[i][5], CAST[i][6]) }; }
-    if (richWho === 'me') { const h = myTrack(); return { name: s.me ? s.me.name : L('You', '你'), worth: E.worth(s), h, from: s.day - h.length + 1, me: true, sub: L('This is you', '呢個係你') }; }
-    const r = (board || []).find(x => 'p' + x.place === richWho), c = r && (charts || []).find(x => +x.place === +r.place), h = c && c.points.map(Number);
-    return r ? { name: r.name, worth: +r.worth, h: h || null, from: c ? +c.first_day : 1, real: true, sub: L('Player, day ', '玩家，第 ') + int(r.day) + L('', ' 日') } : null;
+    if (richWho[0] === 'c') { const i = +richWho.slice(1), h = castTrack(i); return { ...castNow()[i], h, from: s.day - h.length + 1, sub: L('Character', '遊戲角色'), line: L(CAST[i][5], CAST[i][6]), home: CASTLIFE[i][0], ride: CASTLIFE[i][1], job: -1 }; }
+    if (richWho === 'me') { const m = myPage(); return { name: s.me ? s.me.name : L('You', '你'), worth: E.worth(s), h: m.p_points, from: m.p_from, me: true, sub: L('This is you', '呢個係你'), home: m.p_home, ride: m.p_ride, job: m.p_job, firm: m.p_firm, cups: m.p_cups }; }
+    const r = (board || []).find(x => 'p' + x.place === richWho), c = r && (pages || []).find(x => +x.place === +r.place), open = c && Array.isArray(c.points);
+    return r ? { name: r.name, worth: +r.worth, h: open ? c.points.map(Number) : null, from: open ? +c.first_day : 1, real: true, place: +r.place, bond: c ? c.bond : null, sub: L('Player, day ', '玩家，第 ') + int(r.day) + L('', ' 日'), ...(open ? { home: c.home, ride: c.ride, job: +c.job, firm: c.firm, cups: +c.cups } : {}) } : null;
   };
-  const eyeBtn = () => !chartsOn || !account.user || !s.me || !s.me.show ? '' : `<button type="button" class="btn line2 wide eye" data-act="chart-show" aria-pressed="${!!s.me.chart}">${L('Others can see my chart: ', '人哋睇到我嘅走勢圖：')}${s.me.chart ? L('yes', '開') : L('no', '熄')}<small>${s.me.chart ? L('Tap to hide it', '撳一下就收埋') : L('Tap to show it', '撳一下就公開')}</small></button>`;
+  const eyeBtn = () => !pagesOn || !account.user || !s.me || !s.me.show ? '' : `<button type="button" class="btn line2 wide eye" data-act="page-show" aria-pressed="${!!s.me.page}">${L('Others can see my page: ', '人哋睇到我嘅個人頁：')}${s.me.page ? L('yes', '開') : L('no', '熄')}<small>${L('Chart, home, ride, job, company, achievements', '走勢圖、屋企、車、職位、公司、成就')}</small></button>`;
+  // Add a friend from the list. What they see is the same request as with a code
+  const bondBtn = w => !w.real || !pagesOn || !chatOn || !pages ? '' : !account.user ? `<button type="button" class="btn bond" data-act="open-acct">${L('Sign in to add', '登入加朋友')}</button>` : w.bond === 'friend' ? `<span class="bond soft">${L('Your friend', '你朋友')} ✓</span>` : w.bond === 'asked' ? `<span class="bond soft">${L('Asked', '已經問咗')}</span>` : w.bond === 'open' || w.bond === 'asks' ? `<button type="button" class="btn bond" data-act="bond-add">${w.bond === 'asks' ? L('Say yes', '應承做朋友') : L('+ Add friend', '+ 加朋友')}</button>` : `<span class="bond soft">${L('Does not use messages', '未開「訊息」')}</span>`;
+  const lifeRows = w => { const home = C.homes.find(x => x.id === w.home), ride = C.rides.find(x => x.id === w.ride), rank = C.desk.ranks[w.job], row = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
+    return `<div class="wholife"><span class="pic">${Room.picture(lookOf(home ? home.id : ''))}<em>${home ? tr(home.name) : L('Rented room', '租屋')}</em></span>${ride ? `<span class="wride"><svg viewBox="-76 134 152 84" aria-hidden="true">${Town.rideArt(ride.id)}</svg><em>${tr(ride.name)}</em></span>` : ''}</div>
+      ${w.cast ? '' : `<dl class="whodl">${row(L('Job', '職位'), rank ? tr(rank) : L('No bank job', '冇喺銀行做'))}${w.firm ? row(L('Company', '公司'), esc(String(w.firm).slice(0, 12))) : ''}${row(L('Achievements', '成就'), `<span class="num">${Math.max(0, Math.min(C.achievements.length, w.cups || 0))}/${C.achievements.length}</span>`)}</dl>`}`; };
   const whoSheet = () => { const w = whoData(); if (!w) return richSheet();
     const h = w.h, first = h && h.length > 1 ? h[0] : 0, grown = first ? h[h.length - 1] / first - 1 : 0;
-    return head(esc(w.name), w.sub) + `<div class="whobox">${w.line ? `<p>${w.line}</p>` : ''}<p class="num whonum"><span>${L('Total worth', '總身家')}<b>${usd(w.worth)}</b></span>${first ? `<span>${L(`Last ${h.length - 1} days`, `過去 ${h.length - 1} 日`)}<b class="${cls(grown)}">${pct(first, h[h.length - 1])}</b></span>` : ''}</p>
-      ${h ? chart('who') : `<p class="soft">${!chartsOn ? L('Charts of real players are coming soon.', '真人玩家嘅走勢圖就快開放。') : charts ? L('This player does not show a chart.', '呢位玩家冇公開走勢圖。') : L('Loading...', '載入緊…')}</p>`}${h && w.real && h[h.length - 1] > w.worth ? `<p class="soft">${L('The chart also counts debt already paid back.', '走勢圖已計埋還咗嘅債。')}</p>` : ''}${w.me ? eyeBtn() : ''}
+    return head(esc(w.name), w.sub) + `<div class="whobox">${w.line ? `<p>${w.line}</p>` : ''}<div class="num whonum"><span>${L('Total worth', '總身家')}<b>${usd(w.worth)}</b></span>${first ? `<span>${L(`Last ${h.length - 1} days`, `過去 ${h.length - 1} 日`)}<b class="${cls(grown)}">${pct(first, h[h.length - 1])}</b></span>` : ''}${bondBtn(w)}</div>
+      ${h ? chart('who') + lifeRows(w) : `<p class="soft">${!pagesOn ? L('Pages of real players are coming soon.', '真人玩家嘅個人頁就快開放。') : pages ? L('This player keeps the rest private.', '呢位玩家冇公開個人頁。') : L('Loading...', '載入緊…')}</p>`}${h && w.real && h[h.length - 1] > w.worth ? `<p class="soft">${L('The chart also counts debt already paid back.', '走勢圖已計埋還咗嘅債。')}</p>` : ''}${w.me ? eyeBtn() : ''}
       <button type="button" class="btn line2 wide" data-act="phone-rich">${L('Back to the rich list', '返去富豪榜')}</button></div>`; };
-  async function loadCharts() {
-    if (!chartsOn || !(cloud || reader) || Date.now() - chartsAt < 60000) return; chartsAt = Date.now();
-    try { await loadBoard(true); charts = await (cloud || reader).charts(); } catch (e) { chartsAt = 0; charts = charts || []; }
-    if (sheet.open && openSheet && openSheet.of === whoSheet) draw();
+  const whoOpen = () => sheet.open && openSheet && openSheet.of === whoSheet;
+  async function loadPages(now) {
+    if (!pagesOn || !(cloud || reader) || (!now && Date.now() - pagesAt < 60000)) return; pagesAt = Date.now();
+    try { await loadBoard(true); pages = await (cloud || reader).pages(); } catch (e) { pagesAt = 0; pages = pages || []; }
+    if (whoOpen()) draw();
   }
-  // Your chart goes online only after you said yes. Players who were on the list before are asked once.
-  async function sendChart() { if (chartsOn && cloud && account.user && s.me && s.me.show && s.me.chart) await cloud.share(s.day - myTrack().length + 1, myTrack()); }
-  function askChart() { if (!chartsOn || !account.user || !s.me || !s.me.show || s.me.chart !== undefined || askedChart) return; askedChart = true;
-    show({ html: `<p class="who">${L('RICH LIST', '富豪榜')}</p><h2>${L('Show your chart too?', '公開埋你嘅走勢圖？')}</h2><p>${L('New: people can tap a name and see the last 30 days of their worth. Everybody would see yours.', '新功能：撳個名就睇到嗰個人過去 30 日嘅身家走勢。公開咗，人人都睇到你嗰條。')}</p><p>${L('You can change it in Settings at any time.', '隨時可以喺「設定」改。')}</p><button class="btn" data-act="chart-yes">${L('Show it', '公開')}</button><button class="btn line2" data-act="chart-no">${L('Keep it hidden', '唔公開')}</button>` }); }
-  let askedChart = false;
-  async function setChart(on) { const was = s.me.chart; s.me.chart = on; save();
-    try { on ? await sendChart() : await cloud.share(1, null); chartsAt = 0; } catch (e) { s.me.chart = was; save(); draw(); return toast(L('No connection. Try again later.', '連唔到線，遲啲再試。')); }
-    draw(); toast(on ? L('Others can see your chart.', '人哋睇到你嘅走勢圖喇。') : L('Your chart is hidden.', '收埋咗你嘅走勢圖。')); }
+  async function bondAdd() {
+    const w = whoData(); if (!w || !w.real || chat.acting) return; if (!s.me) return askMe();
+    if (!chatYes()) { chatGo(); return toast(L('Start messages first, then add friends.', '開咗訊息先，就加得朋友。')); }
+    chat.acting = true;
+    try { chat.code = await cloud.chat('open', { p_name: s.me.name }); chat.name = s.me.name; const r = await cloud.chat('add_top', { p_place: w.place, p_name: w.name }); toast(r === 'friends' ? L('You are friends now.', '你哋係朋友喇。') : L('Asked. Wait for a yes.', '已經問咗，等佢應承。')); }
+    catch (e) { e.code === 'PT404' ? toast(L('The list just changed. Try again.', '個榜啱啱變咗，再撳多次。')) : chatErr(e); }
+    chat.acting = false; await loadPages(true); chatLoad(true);
+  }
+  // Everybody on the list shows their page unless they hide it. Players who were on the list before are told first, and nothing is sent until they have seen that.
+  async function sendPage() { if (pagesOn && cloud && account.user && s.me && s.me.show && s.me.page) await cloud.share(myPage()); }
+  function askPage() { if (!pagesOn || !account.user || !s.me || !s.me.show || s.me.page !== undefined || askedPage) return; askedPage = true;
+    show({ html: `<p class="who">${L('RICH LIST', '富豪榜')}</p><h2>${L('You now have a page on the list', '你喺富豪榜有個人頁喇')}</h2><p>${L('New: tap a name to see their last 30 days, home, ride, job, company and achievements. Others can see yours as well.', '新功能：撳個名就睇到嗰個人最近 30 日走勢圖、屋企、車、職位、公司同成就。人哋都會睇到你嘅。')}</p><p>${L('You can change it in Settings at any time.', '隨時可以喺「設定」改。')}</p><button class="btn" data-act="page-yes">${L('Got it', '明白')}</button><button class="btn line2" data-act="page-no">${L('Hide mine', '收埋我嗰頁')}</button>`, closed: () => { if (s.me && s.me.show && s.me.page === undefined) setPage(true); } }); }
+  let askedPage = false;
+  async function setPage(on) { const was = s.me.page; s.me.page = on; save();
+    try { on ? await sendPage() : await cloud.share(null); pagesAt = 0; } catch (e) { s.me.page = was; save(); draw(); return toast(L('No connection. Try again later.', '連唔到線，遲啲再試。')); }
+    draw(); toast(on ? L('Others can see your page.', '人哋睇到你嘅個人頁喇。') : L('Your page is hidden.', '收埋咗你嘅個人頁。')); }
   // On a computer the page never scrolls: the list shows as many people as there is room for, and always you
   const roomy = matchMedia('(min-width: 980px)');
   function fitBoard() {
@@ -147,7 +163,7 @@
     if (!cloud || !account.user || !s.me || !(joining || s.me.show)) return true;
     const key = s.day + s.me.name; if (key === boardSent) return true;
     const before = boardSent; boardSent = key;
-    try { await cloud.join(s.me.name, Math.max(0, E.worth(s)), s.day); if (!joining) { await sendChart().catch(() => {}); askChart(); } await loadBoard(true); return true; } catch (e) { boardSent = before; return e; }
+    try { await cloud.join(s.me.name, Math.max(0, E.worth(s)), s.day); if (!joining) { await sendPage().catch(() => {}); askPage(); } await loadBoard(true); return true; } catch (e) { boardSent = before; return e; }
   }
   const pickRun = (mine, online) => new Promise(done => { askDone = done; const row = (w, x, k) => `<button class="btn${k === 'online' ? '' : ' line2'}" data-act="pick-run" data-k="${k}">${w}<small class="num">${L('Day ', '第 ')}${x.day}${L(', ', ' 日，')}${usd(x.worth)}</small></button>`;
     show({ html: `<p class="who">${L('TWO RUNS', '有兩局')}</p><h2>${L('Which one do you keep?', '留邊一局？')}</h2><p>${L('The other one will be gone.', '另一局會冇咗。')}</p>${row(L('The online one', '網上嗰局'), online, 'online')}${row(L('The one on this device', '呢部機嗰局'), mine, 'mine')}<button class="btn line2" data-act="close-pop">${L('Decide later', '遲啲先揀')}</button>`, closed: () => { askDone = null; done(null); } }); });
@@ -2277,15 +2293,15 @@
     'copy-code': async () => { const el = $('code-out'); el.focus(); el.select(); try { await navigator.clipboard.writeText(myCode); toast(L('Copied', '複製咗')); } catch (e) { toast(document.execCommand('copy') ? L('Copied', '複製咗') : L('Hold the text to copy it', '撳住段字嚟複製')); } },
     'load-code': async () => askLoad(await fromCode($('code-in').value)),
     'open-me': askMe,
-    'board-ask': () => account.user ? s.me ? show({ html: `<p class="who">${L('RICHEST PLAYERS', '排行榜')}</p><h2>${L('Show yourself to everybody?', '俾所有人見到你？')}</h2><p>${L('Everybody can see: ', '人人都會見到：')}<b>${esc(s.me.name)}</b>${L(', your total worth and your day.', '、你嘅總身家，同玩到第幾日。')}${chartsOn ? L(' Also the last 30 days of your worth as a chart. You can hide the chart in Settings.', '仲有你過去 30 日嘅身家走勢圖。走勢圖可以喺「設定」收埋。') : ''}</p><p>${L('Never your Google name or email. You can leave at any time.', '唔會見到你嘅 Google 名同電郵。你隨時可以退出。')}</p><button class="btn" data-act="board-join">${L('Put me on it', '上榜')}</button><button class="btn line2" data-act="close-pop">${L('No', '唔上')}</button>` }) : askMe() : openWith(acctSheet),
+    'board-ask': () => account.user ? s.me ? show({ html: `<p class="who">${L('RICHEST PLAYERS', '排行榜')}</p><h2>${L('Show yourself to everybody?', '俾所有人見到你？')}</h2><p>${L('Everybody can see: ', '人人都會見到：')}<b>${esc(s.me.name)}</b>${L(', your total worth and your day.', '、你嘅總身家，同玩到第幾日。')}${pagesOn ? L(' Also your page: the last 30 days as a chart, home, ride, job, company and achievements. You can hide the page in Settings.', '仲有你嘅個人頁：最近 30 日走勢圖、屋企、車、職位、公司同成就。個人頁可以喺「設定」收埋。') : ''}</p><p>${L('Never your Google name or email. You can leave at any time.', '唔會見到你嘅 Google 名同電郵。你隨時可以退出。')}</p><button class="btn" data-act="board-join">${L('Put me on it', '上榜')}</button><button class="btn line2" data-act="close-pop">${L('No', '唔上')}</button>` }) : askMe() : openWith(acctSheet),
     'board-join': async () => {
       pop.close(); boardSent = ''; await sync.push();
-      const r = await sendBoard(true); if (r === true) { s.me.show = true; if (chartsOn) { s.me.chart = true; sendChart().catch(() => {}); } save(); drawBoard(); return toast(L('You are on it.', '上咗榜喇。')); }
+      const r = await sendBoard(true); if (r === true) { s.me.show = true; if (pagesOn) { s.me.page = true; sendPage().catch(() => {}); } save(); drawBoard(); return toast(L('You are on it.', '上咗榜喇。')); }
       toast(r.status === 422 ? L('Please pick another name first.', '呢個名用唔到，改過個名先。') : L('That did not work. Try again later.', '上唔到榜，遲啲再試。'));
     },
-    'rich-who': d => { richWho = d.k; openWith(whoSheet); if (d.k[0] === 'p') loadCharts(); },
-    'chart-show': () => setChart(!s.me.chart), 'chart-yes': () => { pop.close(); setChart(true); }, 'chart-no': () => { pop.close(); s.me.chart = false; save(); draw(); },
-    'board-leave': async () => { try { await cloud.leave(); } catch (e) { return toast(L('No connection. Try again later.', '連唔到線，遲啲再試。')); } s.me.show = false; delete s.me.chart; boardSent = ''; save(); await loadBoard(true); toast(L('You are off it.', '退出咗。')); },
+    'rich-who': d => { richWho = d.k; openWith(whoSheet); if (d.k[0] === 'p') loadPages(); }, 'bond-add': bondAdd,
+    'page-show': () => setPage(!s.me.page), 'page-yes': () => pop.close(), 'page-no': () => { s.me.page = false; save(); pop.close(); draw(); },
+    'board-leave': async () => { try { await cloud.leave(); } catch (e) { return toast(L('No connection. Try again later.', '連唔到線，遲啲再試。')); } s.me.show = false; delete s.me.page; boardSent = ''; save(); await loadBoard(true); toast(L('You are off it.', '退出咗。')); },
     'pick-look': d => { look = d.k; for (const b of pop.querySelectorAll('.look')) b.setAttribute('aria-pressed', b.dataset.k === look); },
     'save-me': () => { const name = E.cleanName($('me-name').value); if (!name) { $('me-name').focus(); return toast(L('Type a name first.', '打個名先。')); } s.me = { ...s.me, name, look }; save(); draw(); pop.close(); },
     'take-code': () => { if (!arriving.me && s.me) arriving.me = s.me; s = arriving; save(); try { sessionStorage.removeItem(VIEW); } catch (e) { /* starts in the room */ } location.reload(); },
