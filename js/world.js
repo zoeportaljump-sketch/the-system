@@ -30,8 +30,8 @@ const Town = (function () {
   // The dearer the home, the shorter the trip to work. The Peak comes with a car.
   // On foot you keep to the pavement and cross at the stripes. By car you take the road.
   const UP = 8.7, DOWN = 11.15, CROSS = [7.45, 10.35, 16.45, 19.35];
-  const FOOT = { peak: [7.6, 8.6], bank: [21.2, UP], cafe: [14.6, UP], sea: [24.4, UP], walkup: [5.9, DOWN], rent: [2.2, DOWN], agent: [21.4, DOWN], exch: [16.45, 4.3] };
-  const NODE = { peak: [5.35, 6.5, 20], bank: [21.2, 9.3], cafe: [14.6, 9.3], sea: [24.4, 9.3], walkup: [5.9, 10.5], rent: [2.2, 10.5], agent: [21.4, 10.5], exch: [17.5, 4.6] };
+  const FOOT = { peak: [7.6, 8.6], bank: [21.2, UP], cafe: [14.6, UP], sea: [24.4, UP], walkup: [5.9, DOWN], rent: [2.2, DOWN], agent: [21.4, DOWN], zap: [24.6, DOWN], exch: [16.45, 4.3] };
+  const NODE = { peak: [5.35, 6.5, 20], bank: [21.2, 9.3], cafe: [14.6, 9.3], sea: [24.4, 9.3], walkup: [5.9, 10.5], rent: [2.2, 10.5], agent: [21.4, 10.5], zap: [24.6, 10.5], exch: [17.5, 4.6] };
   let car = false; const PLACE = {}, place = () => { for (const k in NODE) PLACE[k] = at(...(car ? NODE : FOOT)[k]); }; place();
   const roadX = k => k === 'peak' ? 8.9 : NODE[k][0];
   // The road up is a U: one arm up the side of the hill, a round bend at the back, the other arm to the front of the house.
@@ -56,7 +56,7 @@ const Town = (function () {
   };
   scene.faster = WALK / DRIVE;
   const area = (x, y, w, d, h, low = 0) => { const l = at(x, y + d)[0], r = at(x + w, y)[0], t = at(x, y, h)[1], b = at(x + w, y + d, low)[1]; return [l, t, r - l, b - t]; };
-  const RECT = { peak: area(.7, .6, 4.4, 3.8, 52, 20), bank: area(19.2, 5, 3.4, 3, 50), cafe: area(13.3, 5.6, 2.6, 2.4, 34), sea: area(23, 5.3, 2.7, 2.6, 122, 20), walkup: area(4.6, 12.4, 2.5, 2.6, 38), rent: area(.9, 12.4, 2.6, 2.6, 48), agent: area(19.9, 12, 2.8, 2.6, 25), exch: area(13.7, .8, 2.6, 2.6, 194, 40) };
+  const RECT = { peak: area(.7, .6, 4.4, 3.8, 52, 20), bank: area(19.2, 5, 3.4, 3, 50), cafe: area(13.3, 5.6, 2.6, 2.4, 34), sea: area(23, 5.3, 2.7, 2.6, 122, 20), walkup: area(4.6, 12.4, 2.5, 2.6, 38), rent: area(.9, 12.4, 2.6, 2.6, 48), agent: area(19.9, 12, 2.8, 2.6, 25), zap: area(23.3, 12, 2.5, 2.6, 25), exch: area(13.7, .8, 2.6, 2.6, 194, 40) };
   // Drawn over the legs of the driver. leg = the rider's own leg, left out in the shop pictures
   const wheel = (x, r, hub = '#c9ccd6') => `<circle cx="${x}" cy="${205 - r}" r="${r}" fill="#15161c"/><circle cx="${x}" cy="${205 - r}" r="${r * .42}" fill="${hub}"/>`;
   const under = rx => `<ellipse cx="0" cy="205" rx="${rx}" ry="8" fill="#120c1c" opacity=".35"/>`;
@@ -71,6 +71,7 @@ const Town = (function () {
     hyper: under(68) + '<path d="M-68 158h20v5h-7l3 12h-6l-3-12h-7z" fill="#15161c"/><path d="M-66 198q-2-20 12-26l32-4h34l16-14 6 2-8 14q38 6 46 20 2 4 1 8z" fill="#e8b92e"/><path d="M-62 178q6-6 40-8l-2 6q-22 2-40 8z" fill="#fff0a8"/><path d="M-20 184h34l-6 12h-22z" fill="#8a6b1e"/><path d="M52 180l14 5-12 1z" fill="#fff"/><path d="M-66 194h138v5h-138z" fill="#15161c"/>' + wheel(-40, 13, '#e8b92e') + wheel(44, 13, '#e8b92e')
   };
   RIDES.sports = '<ellipse cx="0" cy="205" rx="62" ry="9" fill="#120c1c" opacity=".35"/><path d="M-60 180q4-12 24-14h40l16-20 5 2-10 19q32 1 42 9 6 6 5 20h-122z" fill="#d3273e"/><path d="M-60 180q4-12 24-14h40l-2 5h-38q-16 2-24 9z" fill="#f0596c"/><path d="M50 176h10v6H50z" fill="#fff1b8"/><circle cx="-34" cy="197" r="11" fill="#15161c"/><circle cx="36" cy="197" r="11" fill="#15161c"/><circle cx="-34" cy="197" r="4.500" fill="#c9ccd6"/><circle cx="36" cy="197" r="4.500" fill="#c9ccd6"/>';
+  scene.rideArt = id => RIDES[id].replace(/<path[^>]*class="rleg"[^>]*>/g, ''); // without the rider's legs, for the shop floor
   scene.picture = id => `<svg class="ridepic" viewBox="-80 128 160 90" aria-hidden="true">${RIDES[id]}</svg>`;
   const tree = (x, y, s = 1) => { const [X, Y] = at(x, y); return shadow(x - .35, y - .3, 1, .9) + `<g transform="translate(${X} ${Y}) scale(${s})"><path d="M0 1v-13" stroke="#6b4a35" stroke-width="4"/><circle cy="-21" r="12" fill="#3d9a68"/><path d="M4-32a12 12 0 0 1 0 22q7-11 0-22z" fill="#2c7a51"/><circle cx="-4" cy="-25" r="4.500" fill="#69c993"/></g>`; };
   function art(night) {
@@ -146,13 +147,14 @@ const Town = (function () {
     o += shadow(19.9, 12, 3.2, 3) + box(19.9, 12, 0, 2.8, 2.6, 21, '#4b86c9') + box(19.8, 11.9, 21, 3, 2.8, 4, '#f6efdc') + faceY(19.9, 14.6, 21, '<rect x="5" y="5" width="28" height="12" fill="#e7f3ff"/><path d="M8 8h5v6H8zM17 8h5v6h-5zM26 8h5v6h-5z" fill="#ffc93b"/><rect x="40" y="4" width="10" height="17" fill="#22314f"/>') + faceX(22.7, 14.6, 21, '<rect x="6" y="5" width="38" height="12" fill="#cfe2f5"/>');
     const [hx, hy] = at(21.3, 13.3, 25);
     o += `<g transform="translate(${hx} ${hy})"><path d="M-11-9L0-19 11-9v11h-22z" fill="#ffc93b"/><path d="M-3-7h6v9h-6z" fill="#8a5a00"/></g>`;
-    // an empty lot beside the property shop, for later
-    o += flat(23.3, 11.9, 2.4, 2.7, '#cdbf9f', 'stroke="#f6efdc" stroke-width="2"') + flat(23.8, 12.4, 1.4, 1.6, '#7dbb74') + tree(24.5, 13.3, .75);
+    // the ZAP shop beside it: a glass front with a car behind it, and scooters outside
+    o += shadow(23.3, 12, 2.9, 3) + box(23.3, 12, 0, 2.5, 2.6, 21, '#7a3cf0') + box(23.2, 11.9, 21, 2.7, 2.8, 4, '#2a2360') + faceY(23.3, 14.6, 21, '<rect x="3" y="4" width="31" height="15" fill="#dff6ff"/><path d="M7 17q0-5 6-5l4-4h7l3 4q5 0 5 5z" fill="#d3273e"/><circle cx="13" cy="17" r="2.200" fill="#15161c"/><circle cx="26" cy="17" r="2.200" fill="#15161c"/><rect x="37" y="4" width="10" height="17" fill="#1c1440"/>') + faceX(25.8, 14.6, 21, '<rect x="5" y="5" width="40" height="12" fill="#cfe9f5"/><path d="M8 15l10-9M14 15l10-9" stroke="#fff" stroke-width="1.500"/>');
+    o += sign(23.75, 14, 39, 32, '#7a3cf0', '#d9ff3f', 'ZAP') + zapp(23.7, 15.2, 1) + zapp(24.4, 15.2, 1);
     // pier and ferry
     o += box(8.1, 16, -10, 1.6, 2.8, 8, '#9c7350') + `<g class="ferry">${box(10.5, 17.2, -8, 3, 1.1, 9, '#2f8a63') + box(10.9, 17.35, 1, 2.1, .8, 8, '#f6efdc') + box(11.6, 17.5, 9, .4, .4, 8, '#c8303f')}</g>`;
     if (night) { // darken everything, then light the lamps and the shop fronts
       o += '<rect width="920" height="600" fill="#0b0f2e" opacity=".42"/>';
-      for (const [x, y, r] of [[24.4, 8.4, 46], [21.4, 15, 44], [21, 8.4, 36], [5.9, 15.2, 34], [14.6, 8.6, 50], [2.6, 3.6, 60]]) { const [X, Y] = at(x, y, y < 4 ? 30 : 14); o += `<ellipse cx="${X}" cy="${Y}" rx="${r}" ry="${r * .7}" fill="url(#t-glow)"/>`; }
+      for (const [x, y, r] of [[24.4, 8.4, 46], [21.4, 15, 44], [24.6, 15, 44], [21, 8.4, 36], [5.9, 15.2, 34], [14.6, 8.6, 50], [2.6, 3.6, 60]]) { const [X, Y] = at(x, y, y < 4 ? 30 : 14); o += `<ellipse cx="${X}" cy="${Y}" rx="${r}" ry="${r * .7}" fill="url(#t-glow)"/>`; }
       for (const x of [1.2, 4.4, 7.4, 10.4, 13.4, 16.4, 19.4, 22.6, 25.4]) for (const y of [8.7, 11.1]) { const [X, Y] = at(x, y); o += `<ellipse cx="${X}" cy="${Y}" rx="24" ry="13" fill="url(#t-glow)"/><path d="M${X} ${Y}v-22" stroke="#1c1f3a" stroke-width="2.500"/><circle cx="${X}" cy="${Y - 23}" r="3" fill="#ffe9b0"/>`; }
     }
     return o + `<g class="who"><g transform="scale(.36) translate(0 -204)">${HERO}<g class="ride"><g class="flip"></g></g></g></g></svg>`;
@@ -166,7 +168,7 @@ const Town = (function () {
       el.innerHTML = World.html(art(night), CAM, RECT, 'visit'); scene.look();
       scene.put(first ? home : scene.at);
     }
-    World.label(el, words, locked, 'visit', [home, 'bank', 'cafe', 'agent', 'exch']);
+    World.label(el, words, locked, 'visit', [home, 'bank', 'cafe', 'agent', 'zap', 'exch']);
     el.classList.toggle('closed', !bankOpen); el.classList.toggle('driving', rides);
     if (ride) { fast = ride.faster; const g = el.querySelector('.ride .flip'); if (g.dataset.id !== ride.id) { g.dataset.id = ride.id; g.innerHTML = RIDES[ride.id]; } }
   };

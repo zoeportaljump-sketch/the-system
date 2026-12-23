@@ -368,6 +368,17 @@ const Shop = (function () {
       o += World.folk(I)(1.3, 4.6, '#c8303f', '#5a3420', { size: .78 }) + World.folk(I)(1.5, 6, '#3d9a68', '#8a8178', { size: .78 }) + bell;
       return o + close();
     },
+    zap() {
+      let o = shell({ bg: '#1c1440', left: '#cfc4f2', right: '#e6defb', floor: '#e9ebf2', line: '#cdd2e0', tiles: true, trim: '#7a3cf0', door: '#22314f' });
+      const put = (id, x, y, k) => { const [X, Y] = at(x, y); return `<g transform="translate(${X} ${Y}) scale(${k}) translate(0 -205)">${Town.rideArt(id)}</g>`; };
+      const stand = (x, y, w, d) => shadow(x, y, w + .3, d + .3) + box(x, y, 0, w, d, 5, '#7a3cf0') + flat(x + .1, y + .1, w - .2, d - .2, '#f6f4ff', '', 5);
+      o += faceX(0, 7.2, 92, `<rect width="142" height="42" fill="#2a2360"/><path d="M6 36h130" stroke="#d9ff3f" stroke-width="2.500"/><text x="71" y="29" ${FONT} font-size="26" text-anchor="middle" fill="#d9ff3f">ZAP</text>`);
+      o += faceY(3.8, 0, 90, '<rect width="90" height="36" fill="#fff"/><path d="M8 28q0-8 10-8l6-7h12l5 7q9 0 9 8z" fill="#d3273e"/><circle cx="18" cy="28" r="4" fill="#15161c"/><circle cx="40" cy="28" r="4" fill="#15161c"/><path d="M58 11h24M58 19h24M58 27h14" stroke="#2a2360" stroke-width="3"/>');
+      o += World.folk(I)(6.6, 1.1, '#7a3cf0', '#2a1c18', { size: .78 });
+      o += stand(.9, 2.6, 1.9, 1.9) + `<g transform="translate(0 -5)">${put('zapp', 1.95, 3.75, .74)}</g>` + stand(.9, 5.4, 1.9, 1.9) + `<g transform="translate(0 -5)">${put('bike', 2, 6.55, .74)}</g>`;
+      o += stand(4.6, 3.2, 2.9, 2.3) + `<g transform="translate(0 -5)">${put('sports', 6.25, 4.7, .86)}</g>`;
+      return o + close();
+    },
     agent() {
       let o = shell({ bg: '#1f3a5c', left: '#b9d4ea', right: '#dcebf6', floor: '#c9b08c', line: '#b59a74', tiles: false, trim: '#4b86c9', door: '#22314f' });
       const card = (x, y, c) => `<rect x="${x}" y="${y}" width="22" height="19" fill="#fff"/><rect x="${x + 2}" y="${y + 2}" width="18" height="9" fill="${c}"/><path d="M${x + 3} ${y + 15}h12" stroke="#c8303f" stroke-width="2.400"/>`;
