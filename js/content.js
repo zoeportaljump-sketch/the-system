@@ -1036,7 +1036,7 @@ const SG_CONTENT = {
     { id: 'ride', name: 'Buy your first vehicle', reward: 30, ch: 2 },
     { id: 'run5', name: 'Make a profit 5 days in a row', reward: 250 },
     { id: 'key', name: 'Get the keys to your first home', reward: 300 },
-    { id: 'idx', name: 'Win a bet on the whole market', reward: 30, ch: 2 },
+    { id: 'idx', name: 'Win a bet on the whole market', reward: 30, ch: 8 },
     { id: 'chair', name: 'Meet the chairman of the bank', reward: 300 },
     { id: 'rank', name: 'Be promoted at the bank', reward: 400 },
     { id: 'box', name: 'Open a mystery box at Glimmer Labs', reward: 20, ch: 3 },

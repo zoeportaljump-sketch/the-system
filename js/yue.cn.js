@@ -810,7 +810,7 @@ const SG_YUE = (function () {
     'Instant noodles, two eggs': '方便面加两颗蛋', 'Steak and red wine': '煎牛排配红酒', 'Lobster dinner for one': '一人龙虾大餐', 'A private chef cooks tonight': '私人大厨到府煮', 'A three-star kitchen moves in': '米其林三星整个厨房搬来',
     'Pineapple bun and milk tea': '菠萝油配奶茶', 'Luncheon meat and egg noodles': '午餐肉蛋面', 'Roast pork rice': '叉烧饭', 'The dish that is not on the menu': '菜单上没有的那道菜', 'Whole abalone set': '原只鲍鱼套餐', 'Book the whole cafe for your colleagues': '包下整间茶餐厅，请全银行同事吃饭',
     'Iced lemon tea and peanuts': '冻柠茶配花生', 'Cocktail and a small burger': '鸡尾酒配迷你汉堡', 'Old whisky and wagyu': '陈年威士忌配和牛', 'Wine from the year you were born': '你出生那年的红酒', 'The best bottle in the city': '全城最好的那瓶酒',
-    'Fitness': '体能', 'Elegance': '气质', 'Calm': '定力', 'You are full.': '你很饱，吃不下了。', 'Not enough hours left for a shift today.': '今天剩下的时间不够再上一班。',
+    'Fitness': '体能', 'Elegance': '气质', 'Calm': '定力', 'Become Head trader first.': '要先升到首席交易员。', 'You are full.': '你很饱，吃不下了。', 'Not enough hours left for a shift today.': '今天剩下的时间不够再上一班。',
     'Cautious': '稳健', 'Balanced': '平衡', 'Aggressive': '积极',
     'Your Nerve is too low.': '胆量不够。',
     'The tea shop has a queue. Your share just came in.': '奶茶店天天大排长龙。你的那份钱到了。',
