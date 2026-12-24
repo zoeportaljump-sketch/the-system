@@ -1748,6 +1748,25 @@
   }
   sheet.addEventListener('input', e => { if (e.target.className === 'range') (e.target.closest('.cash') ? setCash : setAmount)(e.target.closest('.amount'), +e.target.value); });
 
+  // Sell any number of shares: type it, or step by one. Opens on what the next bill still needs
+  let sellN = { t: '', n: 0 };
+  const partBack = (t, n) => { const have = Math.abs(s.pos[t].qty), v = E.posValue(s, t); return n >= have ? v : Math.floor(v * n / have); };
+  const partNeed = t => { const gap = E.rentNow(s) - s.cash, have = Math.abs(s.pos[t].qty), v = E.posValue(s, t); if (gap <= 0 || v < gap) return 0; let n = Math.min(have, Math.ceil(gap * have / v)); while (n < have && partBack(t, n) < gap) n++; return n; };
+  function partText(t, n) {
+    const p = s.pos[t];
+    return n < 1 ? L('Type a number', '輸入股數') : `${p.qty > 0 ? L('Sell ', '賣 ') : L('Close ', '平倉 ')}${shares(n)}<small class="num">${L('Get ', '拿回 ')}${price(partBack(t, n))}</small>`;
+  }
+  function partBar(t) {
+    const have = Math.abs(s.pos[t].qty), need = partNeed(t); if (sellN.t !== t) sellN = { t, n: need || 1 }; const n = sellN.n = Math.max(1, Math.min(have, sellN.n)), step = (d, w, x) => `<button type="button" class="btn line2" data-act="part-step" data-n="${d}" aria-label="${w}">${x}</button>`;
+    return `<div class="sellbar" data-t="${t}"><div class="sellstep">${step(-1, L('One share less', '少一股'), '−')}<input class="many num" inputmode="numeric" autocomplete="off" maxlength="12" value="${int(n)}" aria-label="${L('How many shares to sell', '賣幾股')}">${step(1, L('One share more', '多一股'), '+')}</div><button type="button" class="btn go" data-act="sell" data-t="${t}" data-n="${n}">${partText(t, n)}</button>${need ? `<button type="button" class="needs num" data-act="part-need" data-n="${need}">${L(`${bill()} ${usd(E.rentNow(s))}, ${days(E.dueIn(s))}. You need to sell <b>${shares(need)}</b>`, `${days(E.dueIn(s))}要繳${bill()} ${usd(E.rentNow(s))}，賣 <b>${shares(need)}</b> 就夠`)}</button>` : ''}</div>`;
+  }
+  function setPart(box, n, typed) {
+    const t = box.dataset.t, have = Math.abs(s.pos[t].qty), go = box.querySelector('.go'), el = box.querySelector('.many'); n = Math.max(typed ? 0 : 1, Math.min(have, n || 0)); sellN = { t, n };
+    if (!typed || el.value.replace(/\D/g, '') !== String(n)) el.value = n ? int(n) : ''; go.dataset.n = n; go.disabled = n < 1; go.innerHTML = partText(t, n);
+  }
+  sheet.addEventListener('input', e => { if (e.target.classList.contains('many')) setPart(e.target.closest('.sellbar'), +e.target.value.replace(/\D/g, ''), true); });
+  sheet.addEventListener('focusin', e => { if (e.target.classList.contains('many')) e.target.select(); });
+
   // The order ticket: what you hold, buy, sell, short. The stock page and the bank's own trading page use the same one.
   function ticket(t, brief) { // brief: the narrow box on the bank's page, one bar and short words
     const p = s.pos[t], why = E.canTrade(s), up = E.maxAdd(s, t, 1), dn = E.maxAdd(s, t, -1), have = p ? Math.abs(p.qty) : 0;
@@ -1760,12 +1779,12 @@
     if (E.shut(s)) return h + shutBox();
     if (brief) {
       const can = E.level(s, 'nerve') >= E.T.shortLevel, ways = [...(!p || p.qty > 0 ? [['buy', up]] : []), ...(can && (!p || p.qty < 0) ? [['short', dn]] : [])], half = Math.floor(have / 2), long = p && p.qty > 0;
-      return h + duoBar(t, ways) + (p ? `<div class="two">${b('sell', half, long ? 'Sell half' : 'Close half', shares(half), 1)}${b('sell', have, long ? 'Sell all' : 'Close all', shares(have), 1)}</div>` : !can ? `<p class="soft">${L(`Shorting needs Nerve ${E.T.shortLevel}.`, `放空要膽量 ${E.T.shortLevel} 級。`)}</p>` : '');
+      return h + duoBar(t, ways) + (p ? `${partBar(t)}<div class="two">${b('sell', half, long ? 'Sell half' : 'Close half', shares(half), 1)}${b('sell', have, long ? 'Sell all' : 'Close all', shares(have), 1)}</div>` : !can ? `<p class="soft">${L(`Shorting needs Nerve ${E.T.shortLevel}.`, `放空要膽量 ${E.T.shortLevel} 級。`)}</p>` : '');
     }
     if (!p || p.qty > 0) h += slide('buy', up);
-    if (p && p.qty > 0) h += `<div class="two" style="margin-bottom:8px">${b('sell', Math.floor(have / 2), 'Sell half', shares(Math.floor(have / 2)), 1)}${b('sell', have, 'Sell all', gainNow, 1)}</div>`;
+    if (p && p.qty > 0) h += `<div class="exits">${partBar(t)}<div class="two" style="margin-bottom:8px">${b('sell', Math.floor(have / 2), 'Sell half', shares(Math.floor(have / 2)), 1)}${b('sell', have, 'Sell all', gainNow, 1)}</div></div>`;
     if (E.level(s, 'nerve') >= E.T.shortLevel && (!p || p.qty < 0)) h += slide('short', dn);
-    if (p && p.qty < 0) h += `<div class="two" style="margin-bottom:8px">${b('sell', Math.floor(have / 2), 'Close half', shares(Math.floor(have / 2)), 1)}${b('sell', have, 'Close all', gainNow, 1)}</div>`;
+    if (p && p.qty < 0) h += `<div class="exits">${partBar(t)}<div class="two" style="margin-bottom:8px">${b('sell', Math.floor(have / 2), 'Close half', shares(Math.floor(have / 2)), 1)}${b('sell', have, 'Close all', gainNow, 1)}</div></div>`;
     const side = E.level(s, 'nerve') < E.T.shortLevel ? L(`Shorting (winning when ${t} falls) is locked. It needs Nerve ${E.T.shortLevel}, you have ${E.level(s, 'nerve')}.`, `放空（跌就賺）未開放。要膽量 ${E.T.shortLevel} 級，你現在 ${E.level(s, 'nerve')} 級。`)
       : !p ? '' : p.qty > 0 ? L(`Want to short ${t}? Sell all of it first. Owning and shorting the same stock cancel each other out.`, `想放空 ${t}？先全部賣掉。同一檔股票又買又放空，損益會互相抵銷。`) : L(`Want to buy ${t}? Close your short first.`, `想買 ${t}？先全部平倉。`);
     if (side) h += `<p class="soft" style="margin:6px 0 0;font-size:14px">${side}</p>`;
@@ -2915,6 +2934,8 @@
       show({ html: `<p class="who">${L('CLOSE ALL', '全部平倉')}</p><h2>${L(own.length === 1 ? 'Close 1 position?' : `Close all ${own.length} positions?`, `平掉 ${own.length} 個倉位？`)}</h2><p class="num">${own.map(t => t === 'IDX' ? L('Market index', '大盤指數') : t).join(L(', ', '、'))}<br>${L('Cash back: ', '收回現金：')}<b>${usd(own.reduce((a, t) => a + (t === 'IDX' ? E.idxValue(s) : E.posValue(s, t)), 0))}</b><br>${L('Profit or loss: ', '損益：')}<b>${signed(gain)}</b></p><button class="btn" data-act="close-all-sure">${L('Close all', '全部平倉')}</button><button class="btn line2" data-act="close-pop">${L('Keep them', '先不平倉')}</button>` }); },
     'close-all-sure': () => { pop.close(); if (!atPc()) return; const from = s.cash, r = E.closeAll(s), to = s.cash; after(r); if (r.ok) cashIn(r.profit, from, to); },
     'sell': d => { if (!atPc()) return; const from = s.cash, r = E.close(s, d.t, +d.n), to = s.cash; after(r); if (r.ok) cashIn(r.profit, from, to); },
+    'part-step': (d, b) => { const x = b.closest('.sellbar'); setPart(x, sellN.n + +d.n); },
+    'part-need': (d, b) => setPart(b.closest('.sellbar'), +d.n),
     'nudge': (d, b) => { const box = b.closest('.amount'); (box.matches('.cash') ? setCash : setAmount)(box, +box.querySelector('.range').value + +d.n); },
     'repay': d => after(E.repay(s, +d.n), L('Paid ', '還了 ') + usd(+d.n)),
     'repay-own': () => {
