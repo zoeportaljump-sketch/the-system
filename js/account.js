@@ -109,6 +109,7 @@ const AccountSync = (function () {
       try { await cloud.signOut(); } catch (e) { return fail(); }
       user = null; setMeta(null);
       try { store.removeItem(game.key); } catch (e) { /* nothing to clear */ }
+      for (const k of game.others || []) { try { const m = JSON.parse(store.getItem(k + '-account')) || {}; if (m.sent && m.sent === store.getItem(k)) store.removeItem(k); store.removeItem(k + '-account'); } catch (e) { /* stays */ } } // the other life too, if all of it is online
       onReplace(null); set('guest');
       return true;
     }
@@ -128,7 +129,8 @@ const AccountSync = (function () {
 
 
 /* The real online storage (Supabase), with plain web requests. The game never sees a Google password. */
-function OnlineCloud({ url, key }, store, home) {
+function OnlineCloud({ url, key }, store, home, life = 1) {
+  const TABLE = life === 2 ? 'saves2' : 'saves'; // life 2 has a table of its own, see account/life2.sql
   const SESSION = 'system-game-session', PROOF = 'system-game-proof';
   const b64 = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const get = () => { try { return JSON.parse(store.getItem(SESSION)); } catch (e) { return null; } };
@@ -171,13 +173,13 @@ function OnlineCloud({ url, key }, store, home) {
       try { put(await call('/auth/v1/token?grant_type=pkce', { method: 'POST', body: { auth_code: q.get('code'), code_verifier: proof } })); return true; } catch (e) { return false; }
     },
     async signOut() { try { await call('/auth/v1/logout?scope=local', { method: 'POST', token: await token() }); } catch (e) { if (!e.status) throw e; } store.removeItem(SESSION); },
-    async peek() { const r = await rest('saves?select=rev&' + mine()); return r.length ? r[0].rev : 0; },
-    async load() { const r = await rest('saves?select=data,rev&' + mine()); return r[0] || null; },
+    async peek() { const r = await rest(TABLE + '?select=rev&' + mine()); return r.length ? r[0].rev : 0; },
+    async load() { const r = await rest(TABLE + '?select=data,rev&' + mine()); return r[0] || null; },
     // Only succeeds if nobody saved since baseRev. Otherwise the caller compares the two copies.
     async save(text, baseRev, info) {
       const row = { data: text, day: info.day, rev: baseRev + 1 };
-      if (!baseRev) { try { await rest('saves', { method: 'POST', body: row, prefer: 'return=minimal' }); return { rev: 1 }; } catch (e) { if (e.code === '23505') return { conflict: true }; throw e; } }
-      const r = await rest(`saves?select=rev&${mine()}&rev=eq.${baseRev}`, { method: 'PATCH', body: row, prefer: 'return=representation' });
+      if (!baseRev) { try { await rest(TABLE, { method: 'POST', body: row, prefer: 'return=minimal' }); return { rev: 1 }; } catch (e) { if (e.code === '23505') return { conflict: true }; throw e; } }
+      const r = await rest(`${TABLE}?select=rev&${mine()}&rev=eq.${baseRev}`, { method: 'PATCH', body: row, prefer: 'return=representation' });
       return r.length ? { rev: row.rev } : { conflict: true };
     },
     // The top ten, see account/board.sql. Everybody may look, also without an account.
@@ -193,6 +195,6 @@ function OnlineCloud({ url, key }, store, home) {
     async market(fn, body) { return rest('rpc/pm_' + fn, { method: 'POST', body }); }, // the funds of real players, see account/market.sql
     async admin(fn, body = {}) { return rest('rpc/admin_' + fn, { method: 'POST', body }); }, // the owner's page, see account/admin.sql
     async leave() { await rest('rpc/leave_board', { method: 'POST', body: {} }); },
-    async remove() { await rest('rpc/delete_me', { method: 'POST', body: {} }); store.removeItem(SESSION); }
+    async remove() { try { await rest('saves2?' + mine(), { method: 'DELETE', prefer: 'return=minimal' }); } catch (e) { if (e.status !== 404) throw e; } await rest('rpc/delete_me', { method: 'POST', body: {} }); store.removeItem(SESSION); }
   };
 }

@@ -845,7 +845,7 @@ const Engine = (function () {
   function fundEnd(s, pot, hi, lo) { // the bell: the price moves for everybody who owns a share
     const c = s.co; if (!c || c.run === undefined || c.st !== 'live') return no('Not now.'); fundMark(s, pot); const me = c.run - 1, a = fundPx(c), was = c.v, own = coValue(s), move = fundMove(fundN(c), a, me); delete c.run;
     c.v = Math.max(1e6, Math.round(c.v * (1 + move))); const z = fundPx(c), R = x => Math.max(1, Math.round(x * 100)); c.h = [...(c.h || []), [R(a), R(Math.max(a, z, hi || 0)), R(Math.min(a, z, lo || z)), R(z)]].slice(-T.fund.keep);
-    c.r = [...(c.r || []), Math.round(move * 1e4) / 1e4].slice(-T.fund.last); c.n = (c.n || 0) + 1; c.k[c.k.length - 1] = c.v; return yes({ me, move: c.v / was - 1, px: z, mine: coValue(s) - own });
+    c.r = [...(c.r || []), Math.round(move * 1e4) / 1e4].slice(-T.fund.last); c.n = (c.n || 0) + 1; c.k[c.k.length - 1] = c.v; { const x = xchOf(s); x.r = [...x.r, { d: s.day, n: fundN(c), me: Math.round(me * 1e4) / 1e4, mv: Math.round((c.v / was - 1) * 1e4) / 1e4, px: R(z) }].slice(-60); } return yes({ me, move: c.v / was - 1, px: z, mine: coValue(s) - own });
   }
   const fundSettle = s => s.co && s.co.run !== undefined ? fundEnd(s, s.co.run) : null; // the page was closed in the middle: what the fund had then counts
   const fundDeputy = c => c.r && c.r.length ? Math.max(-.02, Math.min(.02, c.r.reduce((a, b) => a + b, 0) / c.r.length * T.fund.deputy)) : 0;
@@ -854,7 +854,7 @@ const Engine = (function () {
   const fundOwn = (s, cash) => Math.min(100, Math.floor((s.co.own * s.co.v + 100 * cash) / (s.co.v + cash) * 10 + 1e-6) / 10);
   function fundAdd(s, part) { // your own cash for new shares at today's price. It moves your part, never the price
     fundSettle(s); const why = fundAddCan(s, part); if (why) return no(why); const c = s.co, cash = coPut(s, part), x = (c.v + cash) / c.v, own = fundOwn(s, cash);
-    if (!c.base) c.base = c.v; s.cash -= cash; note(s, 'co', -cash); c.put += cash; c.own = own; c.base = Math.max(1, Math.round(c.base * x)); c.k = c.k.map(v => Math.round(v * x)); c.v += cash; c.k[c.k.length - 1] = c.v; c.lock = s.day + T.fund.lock; s.today.fundIn = true; return yes({ cash, own });
+    if (!c.base) c.base = c.v; s.cash -= cash; note(s, 'co', -cash); c.put += cash; c.own = own; c.base = Math.max(1, Math.round(c.base * x)); c.k = c.k.map(v => Math.round(v * x)); c.v += cash; c.k[c.k.length - 1] = c.v; c.lock = s.day + T.fund.lock; s.today.fundIn = true; xNote(s, 'add', cash); return yes({ cash, own });
   }
   function fundTest(s, x) { s.sectors = [...(s.sectors || []), Math.round(Math.max(-100, Math.min(100, x)) * 10) / 10].slice(-T.fund.tests); } // the free test before you choose: how well you caught the moves
   function coNews(s) {
@@ -880,7 +880,7 @@ const Engine = (function () {
   function coStart(s, kind, part, name) {
     if (!coOpen(s) || s.co || s.day < (s.coRest || 0) || !C.firms.some(f => f.id === kind) || !T.co.parts.includes(part)) return no('Not now.');
     const put = coPut(s, part); if (put < T.co.least) return no('Not enough cash.');
-    s.cash -= put; note(s, 'co', -put); s.co = { kind, name: cleanName(name) || cleanName(C.firms.find(f => f.id === kind).name), put, v: put, own: 100, st: 'new', k: [put], took: 0 }; viv(s, 'hello', put);
+    s.cash -= put; note(s, 'co', -put); s.co = { kind, name: cleanName(name) || cleanName(C.firms.find(f => f.id === kind).name), put, v: put, own: 100, st: 'new', k: [put], took: 0 }; xNote(s, 'start', put); viv(s, 'hello', put);
     return yes({ put });
   }
   function coList(s, part, price) { // open the order book. No way back until it closes
@@ -895,11 +895,16 @@ const Engine = (function () {
   }
   const coBid = (s, x) => Math.floor(s.co.v * Math.min(x.n, s.co.own) / 100 * (1 + x.bid / 100));
   const coTalk = s => Math.min(.75, .35 + .02 * s.skills.tongue); // the chance that a haggle works
+  /* The exchange notebook, for the owner's page: s.xch = { r: rounds, m: money moves }. Only notes: they change nothing in the run.
+     r: { d: day, n: sectors, me: the owner's result, mv: what the price did, px: the price after it in cents }. m: { d, k: what, c: cash, w: won, f: whose fund } */
+  const xchOf = s => s.xch || (s.xch = { r: [], m: [] }), XK = ['start', 'list', 'add', 'offer', 'pay', 'end', 'buy', 'sell'];
+  const xNote = (s, k, c, w, f) => { const x = xchOf(s); x.m = [...x.m, { d: s.day, k, c: Math.round(c), ...(w === undefined ? {} : { w: Math.round(w) }), ...(f ? { f } : {}) }].slice(-40); };
+  const xchOk = x => { const num = v => v === undefined || Number.isFinite(v), row = v => !!v && Number.isSafeInteger(v.d) && num(v.at); return !!x && Array.isArray(x.r) && Array.isArray(x.m) && x.r.length <= 60 && x.m.length <= 40 && x.r.every(v => row(v) && [v.n, v.me, v.mv, v.px].every(Number.isFinite)) && x.m.every(v => row(v) && XK.includes(v.k) && Number.isFinite(v.c) && num(v.w) && (v.f === undefined || (typeof v.f === 'string' && v.f.length <= 40))); };
   function coEnd(s) { const c = s.co; s.co = null; s.coRest = s.day + T.co.rest; viv(s, 'bye', c.put, c.took, T.co.rest); return c; }
   const coGood = s => { if (s.co.took > s.co.put) s.did.cogain = true; };
   function coSell(s, i) {
     const c = s.co, x = c && c.st === 'live' && c.come[i]; if (!playing(s) || !x || x.st > 1) return no('Not now.'); if (fundLocked(s)) return no('Your new money is locked.');
-    const cash = coBid(s, x), n = Math.min(x.n, c.own); s.cash += cash; note(s, 'co', cash); c.took += cash; c.own = Math.round((c.own - n) * 10) / 10; x.st = 2; coGood(s);
+    const cash = coBid(s, x), n = Math.min(x.n, c.own); s.cash += cash; note(s, 'co', cash); c.took += cash; c.own = Math.round((c.own - n) * 10) / 10; x.st = 2; xNote(s, 'offer', cash); coGood(s);
     return yes({ cash, n, end: c.own ? null : coEnd(s) });
   }
   function coHaggle(s, i) { // once with each buyer: a better price, or they walk out
@@ -909,7 +914,7 @@ const Engine = (function () {
   }
   function coQuit(s) { // everything at once, for less
     const c = s.co; if (!playing(s) || !c || c.st === 'book' || coStopped(s)) return no('Not now.'); if (fundLocked(s)) return no('Your new money is locked.'); fundSettle(s);
-    const cash = Math.floor(coValue(s) * T.co.quit); s.cash += cash; note(s, 'co', cash); c.took += cash; coGood(s); return yes({ cash, end: coEnd(s) });
+    const cash = Math.floor(coValue(s) * T.co.quit); s.cash += cash; note(s, 'co', cash); c.took += cash; xNote(s, 'end', cash, c.took - c.put); coGood(s); return yes({ cash, end: coEnd(s) });
   }
   function coNight(s) {
     fundSettle(s); const c = s.co; if (!c) { hallNight(s, 0); return null; } const f = C.firms.find(x => x.id === c.kind), was = c.v, r = { name: c.name, st: c.st };
@@ -922,7 +927,7 @@ const Engine = (function () {
         const sold = Math.floor(c.part * Math.min(100, c.orders) / 100);
         if (c.orders < T.co.enough) { grow(T.co.flop); r.done = 'flop'; c.st = 'new'; viv(s, 'flop', c.orders); }
         else { // sold at your price, then the first day of trading: many orders and a small part push it up
-          const cash = Math.floor(c.v * sold / 100 * (1 + (c.price + deal) / 100) * (1 - T.co.cut)); s.cash += cash; note(s, 'co', cash); c.took += cash; c.own -= sold;
+          const cash = Math.floor(c.v * sold / 100 * (1 + (c.price + deal) / 100) * (1 - T.co.cut)); s.cash += cash; note(s, 'co', cash); c.took += cash; c.own -= sold; xNote(s, 'list', cash);
           const pop = Math.max(-.08, Math.min(T.co.pop, (c.orders - 100) / 400)) * Math.min(1.2, Math.sqrt(c.part / 25)) - (c.dump ? T.co.dump : 0); grow(1 + pop); c.st = 'live'; c.base = c.v; c.h = []; c.r = []; c.n = 0; s.did.listed = true; coGood(s); Object.assign(r, { done: 'live', cash, sold, pop }); viv(s, 'live', sold, cash, Math.round(pop * 1000) / 10, c.own);
         }
         for (const k of ['part', 'price', 'left', 'orders', 'in', 'deal', 'dump']) delete c[k];
@@ -969,8 +974,9 @@ const Engine = (function () {
   const mkOf = s => s.mk || (s.mk = { buys: [] }), mkIn = s => s.mk ? s.mk.buys.reduce((n, b) => n + b.cost, 0) : 0, mkBet = (s, id) => (s.mk ? s.mk.buys : []).find(b => b.id === id);
   const mkCapped = s => worth(s) < T.mk.free, mkMost = s => Math.max(0, Math.floor((mkCapped(s) ? Math.min(s.cash, worth(s) * T.mk.part / 100 - mkIn(s)) : s.cash) / 100) * 100);
   const mkCan = (s, part) => !playing(s) || s.phase !== 'free' ? 'Clear the debt first.' : (s.mk ? s.mk.buys.length : 0) >= T.mk.most ? 'Too many plans at once.' : Math.floor(mkMost(s) * part / 10000) * 100 < T.mk.least ? 'Not enough cash.' : '';
-  function mkBuy(s, id, x, part) { const why = mkCan(s, part); if (why) return no(why); const cost = Math.floor(mkMost(s) * part / 10000) * 100; s.cash -= cost; note(s, 'peer', -cost); mkOf(s).buys.push({ id, shop: x.id, name: cleanName(x.who) || '?', firm: cleanName(x.firm) || '?', cost, entry: +x.price, now: +x.price, day: s.day, ok: false }); return yes({ cost }); }
-  function mkDone(s, id, cash) { const b = mkBet(s, id); if (!b) return no('Not now.'); s.cash += cash; note(s, 'peer', cash); s.mk.buys.splice(s.mk.buys.indexOf(b), 1); return yes({ cash, won: cash - b.cost, firm: b.firm }); }
+  function mkBuy(s, id, x, part) { const why = mkCan(s, part); if (why) return no(why); const cost = Math.floor(mkMost(s) * part / 10000) * 100; s.cash -= cost; note(s, 'peer', -cost); mkOf(s).buys.push({ id, shop: x.id, name: cleanName(x.who) || '?', firm: cleanName(x.firm) || '?', cost, entry: +x.price, now: +x.price, day: s.day, ok: false }); xNote(s, 'buy', cost, undefined, cleanName(x.firm) || '?'); return yes({ cost }); }
+  function mkDone(s, id, cash) { const b = mkBet(s, id); if (!b) return no('Not now.'); s.cash += cash; note(s, 'peer', cash); if (b.ok) xNote(s, 'sell', cash, cash - b.cost, b.firm); else if (s.xch) { const i = s.xch.m.map(m => m.k === 'buy' && m.f === b.firm && m.c === b.cost).lastIndexOf(true); if (i >= 0) s.xch.m.splice(i, 1); } // never went through: as if it was not there
+    s.mk.buys.splice(s.mk.buys.indexOf(b), 1); return yes({ cash, won: cash - b.cost, firm: b.firm }); }
   const goodMk = (s, int) => { const x = s.mk, id = v => typeof v === 'string' && /^[0-9a-f-]{36}$/.test(v), name = v => typeof v === 'string' && v.length > 0 && v.length <= 24; return x === undefined || !!x && (x.id === undefined || id(x.id)) && Array.isArray(x.buys) && x.buys.length <= 60 && x.buys.every(b => b && id(b.id) && id(b.shop) && name(b.name) && name(b.firm) && int(b.cost, 1) && int(b.entry, 1, 1e9) && int(b.now, 1, 1e9) && int(b.day, 1, s.day) && typeof b.ok === 'boolean' && (b.ask === undefined || int(b.ask, 0, 60))); };
   /* Upstairs at the exchange. Second floor: moves on the price of your own company, one a day. They make the watchdog look at you (heat).
      Third floor: people who owe you a favour. s.hall = { heat, fav: one count for each of C.hall, push: nights the price still falls back, ... }. Not there until used. */
@@ -994,7 +1000,7 @@ const Engine = (function () {
     if (fee) { s.cash -= fee; note(s, 'co', -fee); c.put += fee; cash = -fee; }
     if (k === 'push') { grow(1 + T.hall.push); h.push = T.hall.nights; heatUp(h, T.hall.heat); }
     else if (k === 'back') { c.own += 2; grow(1.01); }
-    else if (k === 'pay') { cash = Math.floor(coValue(s) * T.hall.part); grow(1 - T.hall.part); s.cash += cash; note(s, 'co', cash); c.took += cash; h.nice = true; heatUp(h, -10); coGood(s); }
+    else if (k === 'pay') { cash = Math.floor(coValue(s) * T.hall.part); grow(1 - T.hall.part); s.cash += cash; note(s, 'co', cash); c.took += cash; xNote(s, 'pay', cash); h.nice = true; heatUp(h, -10); coGood(s); }
     else { h.news = s.day; if (who === 'all') { grow(1.01); heatUp(h, -10); } else if (who === 'fund') { grow(1.025); heatUp(h, 30); favUp(h, 1, 1); } else { grow(rnd(s) < .6 ? 1.06 : .95); heatUp(h, 5); } }
     c.k[c.k.length - 1] = c.v; return yes({ cash, move: c.v / was - 1 });
   }
@@ -1734,7 +1740,7 @@ const Engine = (function () {
   /* Away in real life. The page tells the time (ms), the rules never look at a clock. left = the last moment played.
      A clock that was turned back pays nothing until it has caught up. */
   const offFor = (s, now) => s.left ? Math.max(0, now - s.left) / 36e5 : 0;
-  const stillHere = (s, now) => { for (const l of [s.desk.shifts, s.desk.moves]) for (const x of l || []) if (!x.at) x.at = now; if (!s.left || (now > s.left && offFor(s, now) < T.offMin)) s.left = now; }; // longer than that is paid first, by comeBack
+  const stillHere = (s, now) => { for (const l of [s.desk.shifts, s.desk.moves, s.xch && s.xch.r, s.xch && s.xch.m]) for (const x of l || []) if (!x.at) x.at = now; if (!s.left || (now > s.left && offFor(s, now) < T.offMin)) s.left = now; }; // longer than that is paid first, by comeBack
   function comeBack(s, now) {
     const hours = offFor(s, now); if (!s.left) { s.left = now; return null; }
     if (!playing(s) || hours < T.offMin) return null;
@@ -2186,6 +2192,7 @@ const Engine = (function () {
       const own = { rng: s.rng }; x.k = x.hist.map(h => pastBars(own, h.length > 1 ? h : [h[0], h[0]])); delete x.stop; delete x.hit; } }
     if (s && s.desk && s.desk.trial === undefined) s.desk.trial = null;
     if (s) { if (s.credit === undefined) s.credit = T.creditStart; if (s.cr === undefined && Array.isArray(s.plans)) s.cr = creditPast(s); if (s.co === undefined) s.co = null; if (s.sectors !== undefined && !(Array.isArray(s.sectors) && s.sectors.length <= T.fund.tests && s.sectors.every(Number.isFinite))) delete s.sectors; if (s.co && s.co.st === 'live' && !s.co.base) s.co.base = s.co.v; if (s.viv !== undefined && !goodViv(s.viv)) delete s.viv; if (s.co && !s.viv) viv(s, 'here'); { const w = s.today && s.today.wire; if (w && w.right === undefined && s.today.p && !s.today.eye && COMPANIES.includes(w.t)) { w.right = Math.round(100 * T.wireRight); s.today.p[w.t] = w.up ? T.wireRight : 1 - T.wireRight; } } /* reports from before had a number that could fight with the chance */ if (s.lab === undefined) s.lab = []; if (s.gear === undefined) s.gear = { spray: 0 }; if (s.pals === undefined) s.pals = [['aide', s.aide], ['books', s.tax && s.tax.book], ['law', s.law], ['sleuth', s.sleuth], ['nobody', s.tax && s.tax.dodge]].filter(x => x[1]).map(x => x[0]); } // from when the office phone had every number: keep the ones you used
+    if (s && s.xch !== undefined && !xchOk(s.xch)) delete s.xch;
     if (s && s.desk) for (const k of ['shifts', 'moves']) if (!notesOk(s.desk[k])) delete s.desk[k]; // only notes: never a reason to lose a save
     if (s && s.desk && s.desk.pot === undefined) s.desk.pot = 0; // from before the head trader's money grew
     if (s && s.desk && Array.isArray(s.desk.last)) delete s.desk.last; // the first top 10 was a plain list

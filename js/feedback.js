@@ -88,8 +88,9 @@
     list.replaceChildren(el('p', { textContent: W.wait }));
     try {
       const all = await owner().admin('feedback');
-      list.replaceChildren(...(all.length ? all.map(f => { const i = f.info || {}, safe = typeof f.photo === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(f.photo);
-        return el('article', {}, el('b', { textContent: (W.kinds[f.kind] || f.kind) + ' · ' + (f.who || W.nobody) }), el('p', { textContent: f.body }), el('small', { textContent: [new Date(f.at).toLocaleString(), i.day ? W.day(i.day) : '', i.on, i.lang, i.screen].filter(Boolean).join(' · ') }), safe ? el('img', { src: f.photo, alt: W.pic }) : f.had ? el('p', { className: 'soft', textContent: W.old }) : null, tickRow(f)); }) : [el('p', { textContent: W.none })]));
+      const more = all.length - 10, next = button(({ yue: `睇多啲（仲有 ${more} 個）`, tw: `顯示更多（還有 ${more} 個）`, cn: `显示更多（还有 ${more} 个）` })[window.SG_LANG] || `Show more (${more})`, ' line2 tenmore', () => {}); next.dataset.act = 'more-ten';
+      list.replaceChildren(...(all.length ? [el('div', { className: 'ten' }, ...all.map(f => { const i = f.info || {}, safe = typeof f.photo === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(f.photo);
+        return el('article', {}, el('b', { textContent: (W.kinds[f.kind] || f.kind) + ' · ' + (f.who || W.nobody) }), el('p', { textContent: f.body }), el('small', { textContent: [new Date(f.at).toLocaleString(), i.day ? W.day(i.day) : '', i.on, i.lang, i.screen].filter(Boolean).join(' · ') }), safe ? el('img', { src: f.photo, alt: W.pic }) : f.had ? el('p', { className: 'soft', textContent: W.old }) : null, tickRow(f)); })), more > 0 ? next : ''] : [el('p', { textContent: W.none })]));
     } catch (e) { list.replaceChildren(el('p', { textContent: W.off })); }
   }
   async function open() {

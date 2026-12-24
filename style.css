@@ -991,3 +991,9 @@ body #board li:is(.top1, .top2, .top3) { padding-left: 10px; padding-right: 6px;
 /* Google's own mark, untouched, from its FirebaseUI package. On every button that goes to the Google sign-in */
 .btn[data-act="acct-in"] { position: relative; padding-left: 56px; padding-right: 56px; } .btn[data-act="acct-in"]::before { content: ''; position: absolute; left: 12px; top: 50%; width: 32px; height: 32px; margin-top: -16px; border-radius: 4px; background: #fff url(icons/google.svg) center / 20px 20px no-repeat; }
 @media (max-width: 359px) { .btn[data-act="acct-in"] { padding-left: 50px; padding-right: 8px; } }
+/* Ten at a time */
+.ten > :nth-child(n+11):not(.shown) { display: none !important; } #sheet .tenmore { width: 100%; margin: 10px 0 4px; } .bossfund { margin: 0 0 14px; } .bosstab .rkchip { display: inline-block; vertical-align: middle; }
+.bossrow small { font-size: 13px; font-weight: 400; } .bossrow b small { font-weight: 600; }
+@media (max-width: 460px) { .bosstile { padding: 12px; } .bosstile b { font-size: clamp(16px, 4.7vw, 19px); } }
+#sheet .bosscard.on { border-color: var(--up); box-shadow: inset 0 0 0 1px var(--up); } .bosson { color: var(--up); font-weight: 700; white-space: nowrap; } .bosson::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; background: currentColor; } .bosssum { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 10px; } .bosssum b { font-size: 19px; }
+#sheet .life .btn[data-act="acct-in"] { padding: 0 10px; } #sheet .life .btn[data-act="acct-in"]::before { display: none; }
