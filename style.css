@@ -1090,7 +1090,7 @@ button.mkowner { display: flex; align-items: center; gap: 12px; width: 100%; fon
 @media (max-width: 460px) { .mkrow { grid-template-columns: 18px 48px minmax(0, 1fr) 42px minmax(76px, auto); } }
 .mkrow .mkwho .tag { margin: 0 6px 0 0; }
 /* The sign of a radio studio: this owner is trading right now */
-.onair { display: inline-block; vertical-align: middle; padding: 2px 8px 2px 9px; border: 1.5px solid #ff8d86; border-radius: 5px; font-size: 11px; font-weight: 800; line-height: 15px; letter-spacing: .12em; white-space: nowrap; color: #fff; background: linear-gradient(#f2352b, #c4120c); text-shadow: 0 0 5px rgba(255, 220, 210, .95); box-shadow: 0 0 0 1.5px #5c0905, 0 0 10px 1px rgba(255, 50, 38, .6); animation: onair 2.2s ease-in-out infinite; }
-@keyframes onair { 0%, 100% { filter: brightness(1.06); } 50% { filter: brightness(.86); box-shadow: 0 0 0 1.5px #5c0905, 0 0 4px 0 rgba(255, 50, 38, .3); } }
-.mkwho .onair { margin: 3px 0 3px 2px; } #sheet .mklive { display: flex; align-items: center; gap: 14px; margin: 14px 0 10px; } .mklive .onair { flex: none; margin-left: 3px; padding: 6px 13px 6px 14px; font-size: 15px; border-radius: 7px; }
+.onair { display: inline-block; vertical-align: middle; padding: .4em .8em .4em .92em; border: 1.5px solid #ff5145; border-radius: .6em; font-size: 11px; font-weight: 800; line-height: 1.15; letter-spacing: .13em; white-space: nowrap; color: #ffb3ab; background: #1c0a0c; text-shadow: 0 0 .3em #ff4a3d, 0 0 .8em #ff3b2f; box-shadow: 0 0 .7em rgba(255, 60, 48, .75), inset 0 0 .6em rgba(255, 60, 48, .5); animation: onair 4.6s linear infinite; }
+@keyframes onair { 0%, 38%, 44%, 47%, 100% { opacity: 1; filter: none; } 41% { opacity: .72; filter: brightness(.7); } 45.5% { opacity: .82; filter: brightness(.8); } 72% { filter: brightness(1.15); } }
+.mkwho .onair { margin: 3px 0 3px 2px; } #sheet .mklive { display: flex; align-items: center; gap: 14px; margin: 14px 0 10px; } .mklive .onair { flex: none; margin-left: 3px; border-width: 2px; font-size: 16px; }
 @media (prefers-reduced-motion: reduce) { .onair { animation: none; } }
