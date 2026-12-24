@@ -794,7 +794,7 @@
   async function mkDayOf(id) { try { const b = E.mkBet(s, id), k = b && await cloud.market('days', { p_fund: b.shop }), x = E.mkBet(s, id); if (x && k && k.length) { x.gd = +k[k.length - 1][0]; save(); if (mkOpen()) reopen(); } } catch (e) { /* no mark on those charts */ } }
   // Two looks for the marks of your trades, kept on this device: green and red, or black and white
   const MARKS = 'system-game-marks', markLook = () => { try { return localStorage.getItem(MARKS) === 'bw' ? 'bw' : 'gr'; } catch (e) { return 'gr'; } };
-  const markPick = c => c.buys.length || c.sells.length ? `<div class="kpick" role="group" aria-label="${L('Colour of your trades', '买卖点颜色')}">${[['gr', L('Green, red', '绿买红卖')], ['bw', L('Black, white', '黑买白卖')]].map(([k, n]) => `<button type="button" class="mk-${k} kdeal" data-act="mk-look" data-k="${k}" aria-pressed="${markLook() === k}"><b class="kB" aria-hidden="true">B</b><b class="kS" aria-hidden="true">S</b>${n}</button>`).join('')}</div>` : '';
+  const markPick = c => c.buys.length || c.sells.length ? `<button type="button" class="kpick kdeal mk-${markLook()}" data-act="mk-look" data-k="${markLook() === 'bw' ? 'gr' : 'bw'}" aria-label="${L('Colour of your trades', '买卖点颜色')}"><b class="kB" aria-hidden="true">B</b><b class="kS" aria-hidden="true">S</b>${L('Change colour', '换色')}</button>` : '';
   function mkChart(f, k) {
     const cost = mkCost(f, k);
     const tabs = `<div class="ktabs" role="group" aria-label="${L('Time of the chart', '图表时段')}">${TFS().map(([v, n]) => `<button type="button" data-act="mk-tf" data-v="${v}" aria-pressed="${mk.tf === v}">${n}</button>`).join('')}</div>`, got = mk.bars[f.id], live = mk.tf === 'live', bars = live ? Kline.steps(k) : got && got.k ? Kline.merge(got.k, mk.tf) : [];
