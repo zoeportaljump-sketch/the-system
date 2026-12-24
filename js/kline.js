@@ -10,7 +10,18 @@ const Kline = (() => {
     return out;
   }
   const steps = k => k.slice(1).map((c, i) => ({ d: 0, o: +k[i], h: Math.max(+k[i], +c), l: Math.min(+k[i], +c), c: +c })); // every change of price, without a time
-  const when = (b, tf, i, n, long) => !b.d ? long ? now.words.step(now.from + i + 1, now.all.length) : `${now.from + i + 1}` : long ? now.words.days(b.d, b.to) : `${b.d}`;
+  /* The hour chart: which day in the owner's game every candle belongs to, and its hour between 9:00 and 16:00. The day candles know the closing price of each day, so this goes back from today:
+     a day begins after the last candle that closed at yesterday's price. At most one move in the night (9:00) and three rounds a day. A day that cannot be found keeps no time. */
+  function hours(all, days) {
+    const rows = (days || []).map(r => r.map(Number)), out = all.map(b => ({ ...b })); let e = out.length - 1;
+    for (let q = rows.length - 1; q >= 0 && e >= 0; q--) {
+      const was = q ? rows[q - 1][4] : null; let j = e; if (was === null) j = -1; else while (j >= 0 && j > e - 12 && Math.abs(out[j].c - was) > 2) j--;
+      if (was !== null && (j < 0 && Math.abs(out[0].o - was) > 2 || j === e - 12)) break;
+      const l = out.slice(j + 1, e + 1), at = l.length > 4 ? l.map((_, i) => 9 + Math.floor(i * 6 / (l.length - 1))) : [9, 11, 13, 15]; l.forEach((b, i) => { b.d = rows[q][0]; b.t = at[i]; b.first = !i; }); e = j;
+    }
+    return out;
+  }
+  const when = (b, tf, i, n, long) => b.t ? long ? `${now.words.days(b.d, b.d)} ${b.t}:00` : `${b.t}:00` : !b.d ? long ? now.words.step(now.from + i + 1, now.all.length) : `${now.from + i + 1}` : long ? now.words.days(b.d, b.to) : `${b.d}`;
   function read(i) {
     const { bars, words, tf } = now, b = bars[i], up = b.c >= b.o, ch = b.c / b.o - 1;
     return `<b>${when(b, tf, i, bars.length, true)}</b><span class="${up ? 'up' : 'down'}">${ch >= 0 ? '+' : '−'}${Math.abs(ch * 100).toFixed(1)}%</span><i>${words.o} ${px(b.o)}</i><i>${words.h} ${px(b.h)}</i><i>${words.l} ${px(b.l)}</i><i>${words.c} ${px(b.c)}</i>`;
@@ -51,18 +62,27 @@ if (touched && (b.buy.length || b.sell.length)) return `<p class="klines num">${
   // The frame. draw() fills it, and fills it again while you drag
   function html(all, tf, words, wide, mine = {}) {
     if (!all.length) { now = null; return ''; } const key = (mine.key || '') + tf; if (at.key !== key) at = { key, off: 0, sel: undefined };
-    now = { all: lines(mark(all, tf, mine.buys || [], mine.sells || []), tf), words, tf, avg: mine.avg || 0, wide, most: wide ? 64 : 40 };
+    now = { all: lines(mark(all, tf, mine.buys || [], mine.sells || []), tf), words, tf, avg: mine.avg || 0, wide, most: tf === 'live' && all.some(b => b.t) ? wide ? 32 : 20 : wide ? 64 : 40 };
     const inner = draw(), k = at.sel === undefined ? -1 : at.sel - now.from, held = k >= 0 && k < now.bars.length, i = held ? k : now.bars.length - 1; // the page was drawn again: the candle you were reading stays
     return `<div class="kline"><div class="kinfo"><p class="kread num">${read(i)}</p>${legend(now.bars[i], held)}</div><svg viewBox="0 0 ${now.W} ${now.H}" role="img" tabindex="0" aria-label="${words.label}">${held ? inner.replace('class="kx" d="M-9', `class="kx" d="M${((i + .5) * now.slot + 2).toFixed(1)}`) : inner}</svg></div>`;
   }
+  // Under the hour chart: a line where each day begins, the hours, and the day below them
+  function dayLine(bars, X, slot, W, H, T, f) {
+    const l = []; bars.forEach((b, i) => { const g = l[l.length - 1]; if (g && g.d === (b.d || 0)) g.z = i; else l.push({ d: b.d || 0, a: i, z: i, first: b.first }); }); let end = -9, dayEnd = -9;
+    return l.map(g => { if (!g.d) return ''; const x = X(g.a) - slot / 2, x1 = Math.min(W, X(g.z) + slot / 2), w = x1 - x, one = bars[g.a].t + ':00', two = bars[g.z].t + ':00', name = now.words.day(g.d), nw = [...name].reduce((n, c) => n + (c.charCodeAt(0) > 255 ? 11.5 : 6.6), 0); let out = g.a && g.first ? `<path class="kday" d="M${f(x)} ${T - 6}V${H - 12}"/>` : '';
+      if (x + 3 > end + 3) { out += `<text class="kt" x="${f(x + 3)}" y="${H - 25}">${one}</text>`; end = x + 3 + one.length * 6.4; }
+      if (g.z > g.a && x1 - two.length * 6.4 - 2 > end + 5) { out += `<text class="kt" x="${f(x1 - 3)}" y="${H - 25}" text-anchor="end">${two}</text>`; end = x1 - 3; }
+      if (x + 3 > dayEnd + 4 && x + 3 + nw < W + 40) { out += `<text class="kt kd" x="${f(x + 3)}" y="${H - 10}">${name}</text>`; dayEnd = x + 3 + nw; }
+      return out; }).join('');
+  }
   function draw() {
-    const { all, tf, words, wide, most } = now, W = wide ? 640 : 360, H = wide ? 314 : 254, R = wide ? 62 : 56, B = 26, T = 12; at.off = Math.max(0, Math.min(all.length - most, at.off)); if (all.length <= most) at.off = 0;
+    const { all, tf, words, wide, most } = now, W = wide ? 640 : 360, H = (wide ? 314 : 254) + (tf === 'live' && all.some(b => b.t) ? 14 : 0), R = wide ? 62 : 56, timed = tf === 'live' && all.some(b => b.t), B = timed ? 40 : 26, T = 12; at.off = Math.max(0, Math.min(all.length - most, at.off)); if (all.length <= most) at.off = 0;
     const from = Math.max(0, all.length - most - at.off), bars = all.slice(from, from + most), n = bars.length; Object.assign(now, { bars, from, H });
     const mid = bars.flatMap(b => [b.a, b.z, b.v]).filter(x => x !== null); let lo = Math.min(...bars.map(b => b.l), ...mid), hi = Math.max(...bars.map(b => b.h), ...mid); const avg = now.avg, span = hi - lo || hi * .04, near = avg && avg > lo - span && avg < hi + span; if (near) { lo = Math.min(lo, avg); hi = Math.max(hi, avg); } // a cost far away would flatten the candles
     const pad = (hi - lo) * .07 || hi * .02; lo = Math.max(0, lo - pad - (bars.some(b => b.buy.length) ? (hi - lo) * .1 : 0)); hi += pad + (bars.some(b => b.sell.length) ? (hi - lo) * .08 : 0);
     const Y = p => T + (1 - (p - lo) / (hi - lo)) * (H - T - B), slot = Math.min(wide ? 26 : 20, (W - R) / Math.max(n, 1)), X = i => (i + .5) * slot + 2, w = Math.max(2.5, slot * .64), last = all[all.length - 1], ly = Math.max(T, Math.min(H - B, Y(last.c))), f = x => x.toFixed(1); Object.assign(now, { slot, W, R });
     const grid = nice(lo, hi).map(v => `<path class="kg" d="M0 ${f(Y(v))}H${W - R}"/>${Math.abs(Y(v) - ly) > 13 && Y(v) > 9 && Y(v) < H - B - 2 ? `<text class="kt" x="${W - R + 6}" y="${f(Y(v) + 4)}">${px(v)}</text>` : ''}`).join('');
-    const gap = Math.max(1, Math.ceil((wide ? 62 : 54) / slot)), labels = bars.map((b, i) => { if (i % gap || X(i) + 24 > W - R && i) return ''; return `<text class="kt" x="${f(Math.max(i ? 0 : 2, X(i) - (i ? 9 : 5)))}" y="${H - 10}">${when(b, tf, i, n)}</text>`; }).join('');
+    const gap = Math.max(1, Math.ceil((wide ? 62 : 54) / slot)), labels = timed ? dayLine(bars, X, slot, W - R, H, T, f) : bars.map((b, i) => { if (i % gap || X(i) + 24 > W - R && i) return ''; return `<text class="kt" x="${f(Math.max(i ? 0 : 2, X(i) - (i ? 9 : 5)))}" y="${H - 10}">${when(b, tf, i, n)}</text>`; }).join('');
     const c = bars.map((b, i) => { const k = b.c >= b.o ? 'up' : 'dn', a = Y(Math.max(b.o, b.c)), z = Y(Math.min(b.o, b.c)); return `<path class="${k}" d="M${f(X(i))} ${f(Y(b.h))}V${f(Y(b.l))}"/><rect class="${k}" x="${f(X(i) - w / 2)}" y="${f(z - a < 2 ? a - 1 : a)}" width="${f(w)}" height="${f(Math.max(2, z - a))}" rx=".6"/>`; }).join('');
     const dots = bars.map((b, i) => { const x = X(i), dot = (y, k, tip) => `<path class="k${k}" d="${tip}"/><circle class="k${k}" cx="${f(x)}" cy="${f(y)}" r="7.5"/><text class="k${k}t" x="${f(x)}" y="${f(y + 3.6)}">${k}</text>`, low = Math.min(H - B - 9, Y(b.l) + 13), high = Math.max(9, Y(b.h) - 13);
       return (b.buy.length ? dot(low, 'B', `M${f(x)} ${f(low - 11)}l4 5h-8z`) : '') + (b.sell.length ? dot(high, 'S', `M${f(x)} ${f(high + 11)}l4 -5h-8z`) : ''); }).join(''); // bought under the candle, sold above it
@@ -102,5 +122,5 @@ if (touched && (b.buy.length || b.sell.length)) return `<p class="klines num">${
   document.addEventListener('pointerout', e => { const svg = on(e); if (svg && !g && e.pointerType === 'mouse' && !(e.relatedTarget && svg.contains(e.relatedTarget))) clear(svg); });
   let roll = 0; document.addEventListener('wheel', e => { const svg = on(e), d = e.shiftKey ? e.deltaY : e.deltaX; if (!svg || !d || !e.shiftKey && Math.abs(e.deltaX) <= Math.abs(e.deltaY) || now.all.length <= now.most) return; e.preventDefault(); roll += d; const n = Math.trunc(roll / 12); if (n) { roll -= n * 12; at.off -= n; redraw(svg); } }, { passive: false });
   document.addEventListener('keydown', e => { const svg = on(e), by = { ArrowLeft: 5, ArrowRight: -5 }[e.key]; if (!svg || !by || now.all.length <= now.most) return; e.preventDefault(); e.stopPropagation(); at.off += by; redraw(svg); }, true);
-  return { html, update, merge, steps, get held() { return !!g; } };
+  return { html, update, merge, steps, hours, get held() { return !!g; } };
 })();
