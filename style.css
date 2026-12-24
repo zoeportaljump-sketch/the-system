@@ -1069,3 +1069,4 @@ button.mkowner { display: flex; align-items: center; gap: 12px; width: 100%; fon
 .mkrow .tag.got { background: var(--up); color: #fff; } .mknone { padding: 14px 0; } .mkone { container-type: inline-size; min-width: 0; }
 .rktabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .rktabs::-webkit-scrollbar { display: none; } .rktabs button { flex: 1 0 auto; }
 @media (min-width: 461px) { .rktabs { flex-wrap: wrap; } .rktabs button { flex: 0 1 auto; } }
+#sheet .ktabs button { text-align: center; }
