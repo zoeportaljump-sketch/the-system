@@ -1974,6 +1974,7 @@ const Engine = (function () {
     const x = plOf(s), k = (...l) => s.weeks.reduce((n, w) => n + l.reduce((a, z) => a + (w.k[z] || 0), 0), 0), v = { d: s.day };
     for (const t of TICKERS) v[t] = (x[t] || 0) + (s.pos[t] ? posValue(s, t) - s.pos[t].cost : 0);
     v.IDX = (x.IDX || 0) + (s.idx ? idxValue(s) - s.idx.stake : 0); v.fund = k('fund') + fundValue(s); v.plan = k('plan', 'back') + locked(s); v.peer = k('peer') + mkValue(s) + peerValue(s); v.co = coValue(s);
+    for (const z in v) if (!v[z]) delete v[z]; // nothing to write down
     return v;
   }
   /* One week's paper: income, spending, and what the investments did. Together they are exactly how much richer or poorer the week made you.
@@ -1991,8 +1992,8 @@ const Engine = (function () {
   /* Where the money came from, from the first week that was kept until now: what every kind brought in, plus what is still in it. Here the debt counts as money gone, so all parts together are exactly how much richer the player became. */
   function sources(s) {
     const k = {}; for (const w of s.weeks) for (const z in w.k) k[z] = (k[z] || 0) + w.k[z]; const of = (...l) => l.reduce((n, z) => n + (k[z] || 0), 0), first = s.weeks[0], start = first.w !== undefined ? first.w : first.open;
-    const v = marks(s), pl = [...TICKERS, 'IDX'].map(t => [t, v[t]]), all = of('trade') + TICKERS.reduce((n, t) => n + posValue(s, t), 0) + idxValue(s);
-    const list = [...pl, ['old', all - pl.reduce((n, z) => n + z[1], 0)], ['desk', of('desk')], ['co', of('co') + coValue(s)], ['peer', of('peer') + mkValue(s) + peerValue(s)], ['fund', v.fund], ['plan', v.plan], ...['mission', 'event', 'gig', 'cafe', 'food', 'rent', 'power', 'fee', 'tax', 'wear', 'tip', 'skill', 'test', 'lab', 'debt'].map(z => [z, of(z)]), ['let', of('let') + s.box], ['ride', of('ride') - rideOwe(s)], ['home', first.from > 1 ? 0 : of('home', 'loan') + homeValue(s) + letsValue(s) - (s.mort ? s.mort.loan : 0)]].map(([z, n]) => ({ k: z, n })).filter(z => z.n);
+    const v = marks(s), pl = [...TICKERS, 'IDX'].map(t => [t, v[t] || 0]), all = of('trade') + TICKERS.reduce((n, t) => n + posValue(s, t), 0) + idxValue(s);
+    const list = [...pl, ['old', all - pl.reduce((n, z) => n + z[1], 0)], ['desk', of('desk')], ['co', of('co') + coValue(s)], ['peer', of('peer') + mkValue(s) + peerValue(s)], ['fund', v.fund || 0], ['plan', v.plan || 0], ...['mission', 'event', 'gig', 'cafe', 'food', 'rent', 'power', 'fee', 'tax', 'wear', 'tip', 'skill', 'test', 'lab', 'debt'].map(z => [z, of(z)]), ['let', of('let') + s.box], ['ride', of('ride') - rideOwe(s)], ['home', first.from > 1 ? 0 : of('home', 'loan') + homeValue(s) + letsValue(s) - (s.mort ? s.mort.loan : 0)]].map(([z, n]) => ({ k: z, n })).filter(z => z.n);
     const total = made(s) - start + of('debt'), rest = total - list.reduce((n, x) => n + x.n, 0); if (rest) list.push({ k: 'other', n: rest }); return { from: first.from, start, total, list, since: plOf(s).d };
   }
   function note(s, k, n, x) {
@@ -2001,7 +2002,7 @@ const Engine = (function () {
     { const k0 = s.weeks[s.weeks.length - 1].k; k0[k] = (k0[k] || 0) + n; } // the week's own sum, kept for good
     const last = s.book.find(b => b.d === s.day && b.k === k && !b.x && !x);
     if (last && ['trade', 'mission', 'other', 'desk', 'food'].includes(k)) last.n += n; else s.book.push(x ? { d: s.day, k, n, x } : { d: s.day, k, n });
-    if (s.book.length > 600) s.book.shift();
+    while (s.book.length > 400) s.book.shift(); // the save must stay under 60,000 letters. The weeks keep their own sums
   }
   // Wraps an action: whatever it did to the cash, and nobody noted yet, goes on the statement.
   const booked = (k, f) => (s, ...a) => {

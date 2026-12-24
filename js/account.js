@@ -57,7 +57,8 @@ const AccountSync = (function () {
       if (!row) return my ? send(0) : (set('saved'), true);
       const their = game.info(row.data);
       if (!their) return fail(); // never overwrite an online save we cannot read
-      if (mine === row.data || !my) return keepOnline(row);
+      if (mine === row.data) { setMeta({ user: user.id, rev: row.rev, sent: mine, checked: now(), savedAt: now() }); set('saved'); return true; } // the same: nothing to load again
+      if (!my) return keepOnline(row);
       const known = m.user === user.id;
       if (known && m.sent === mine) return keepOnline(row);          // nothing new here
       if (known && m.rev === row.rev) return send(row.rev);          // nothing new online
@@ -138,7 +139,10 @@ function OnlineCloud({ url, key }, store, home, life = 1) {
   const put = d => { const s = { access: d.access_token, refresh: d.refresh_token, until: Date.now() + d.expires_in * 1000, id: d.user.id, name: (d.user.user_metadata && d.user.user_metadata.name) || d.user.email || '' }; store.setItem(SESSION, JSON.stringify(s)); return s; };
   async function call(path, { method = 'GET', body, token, prefer } = {}) {
     const text = body === undefined ? undefined : JSON.stringify(body);
-    const r = await fetch(url + path, { method, body: text, keepalive: !!text && text.length < 60000, headers: { apikey: key, ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(text ? { 'Content-Type': 'application/json' } : {}), ...(prefer ? { Prefer: prefer } : {}) } });
+    // Browsers let a page that is being closed send 64 KB in all, and refuse the rest at once. So only then, and only what surely fits. A long game is about 50 KB
+    const last = !!text && typeof document !== 'undefined' && document.visibilityState === 'hidden' && new Blob([text]).size < 56000;
+    const go = keepalive => { const stop = new AbortController(), t = setTimeout(() => stop.abort(), 20000); return fetch(url + path, { method, body: text, keepalive, signal: stop.signal, headers: { apikey: key, ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(text ? { 'Content-Type': 'application/json' } : {}), ...(prefer ? { Prefer: prefer } : {}) } }).finally(() => clearTimeout(t)); }; // a line that hangs is given up after 20 seconds
+    let r; try { r = await go(last); } catch (e) { if (!last && method !== 'GET') throw e; await new Promise(f => setTimeout(f, last ? 0 : 700)); r = await go(false); }
     const raw = await r.text(); let data = null; try { data = raw ? JSON.parse(raw) : null; } catch (e) { /* not JSON */ }
     if (!r.ok) throw Object.assign(new Error('online ' + r.status), { status: r.status, code: data && data.code, why: String(data && (data.error_code || data.error || data.code) || '') });
     return data;
