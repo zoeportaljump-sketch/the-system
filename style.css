@@ -1070,3 +1070,7 @@ button.mkowner { display: flex; align-items: center; gap: 12px; width: 100%; fon
 .rktabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .rktabs::-webkit-scrollbar { display: none; } .rktabs button { flex: 1 0 auto; }
 @media (min-width: 461px) { .rktabs { flex-wrap: wrap; } .rktabs button { flex: 0 1 auto; } }
 #sheet .ktabs button { text-align: center; }
+.mkrow { grid-template-columns: 20px 58px minmax(0, 1fr) 62px auto; } .mkrow .seat { font-size: 18px; font-weight: 800; text-align: center; overflow: visible; color: var(--soft); } .mkrow .tag { left: 0; } #sheet .mknote { margin: 10px 0 0; font-size: 13px; }
+@media (max-width: 460px) { .mkrow { grid-template-columns: 18px 48px minmax(0, 1fr) 42px auto; gap: 8px; } .mkrow .rkchip { width: 48px; } }
+.mkrow .tag { position: static; display: inline-block; margin-right: 6px; border: 0; border-radius: 3px; padding: 0 5px; font-family: inherit; }
+@media (min-width: 760px) { .mklist { container: mklist / inline-size; } } @container mklist (max-width: 430px) { .mkrow { grid-template-columns: 18px 48px minmax(0, 1fr) auto; gap: 10px; } .mkrow .rkchip { width: 48px; height: auto; } .mkrow .mkspark { display: none; } }
