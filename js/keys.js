@@ -66,7 +66,7 @@ const Keys = (() => {
   }
   function paint() {
     const good = new Set(), show = on && tags && board;
-    if (show) for (const root of [document.getElementById('app'), ...document.querySelectorAll('dialog[open]')]) for (const [k, x] of map(root)) for (const el of x.els) if (!el.matches('.snd, .food')) { tag(el, k); good.add(el); }
+    if (show) for (const root of [document.getElementById('app'), ...document.querySelectorAll('dialog[open]')]) for (const [k, x] of map(root)) for (const el of x.els) if (!el.matches('.snd, .food') && !good.has(el)) { tag(el, k); good.add(el); }
     document.querySelectorAll('.kyh').forEach(i => { const el = i.closest('button'); if (!good.has(el)) { i.remove(); if (el) el.removeAttribute('aria-keyshortcuts'); } });
   }
   let soon = 0; const later = () => { if (!soon) soon = setTimeout(() => { soon = 0; paint(); }, 90); };
