@@ -44,7 +44,7 @@ const Keys = (() => {
   function picks(root) {
     const all = q => [...root.querySelectorAll(q)].filter(seen);
     if (root.id === 'pop') { const b = all('.gateto, .btn'); return root.querySelector('input, textarea') || b.length < 2 ? [] : b.map(x => [x]); }
-    if (root.id === 'sheet') return all('.apps > button, [data-act="desk-tab"]').map(x => [x]);
+    if (root.id === 'sheet') return all('.apps:not(.editing) > button, [data-act="desk-tab"]').map(x => [x]);
     if (root.id !== 'app') return [];
     if (document.body.classList.contains('pc')) return all('#market .row[data-act]').map(x => [x]);
     const spots = all('#room .spot, #town .spot, #shop .spot'), chips = all('.chip'), out = one('out').sel + ', ' + one('bed').sel + ', ' + one('pc').sel;
