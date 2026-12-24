@@ -48,7 +48,7 @@ const Engine = (function () {
     thrCap: [0.05, 0.1, 0.2, 0.3, 0.4, 0.5], // THR can move several times over in one night, so its limit is lower...
     thrMost: 20000000, thrPart: 0.05, // ...and nobody can have more in it than $200,000 or 5% of their worth, whichever is bigger
     // Wealth tax. [from this much, this part of what is above it], every 7 days. The homes you own do not count.
-    tax: [[100000000, 0.1], [1000000000, 0.2], [10000000000, 0.3]], taxEvery: 7,
+    tax: [[100000000, 0.1], [1000000000, 0.15], [10000000000, 0.2]], taxEvery: 7,
     thrMin: 10000,         // ...but $100 of it is always allowed, or a new player could not buy one share
     shortLevel: 3,
     shortStop: 0.1,        // short closes itself when 10% of the money behind it is left
@@ -1119,13 +1119,19 @@ const Engine = (function () {
     s.cash -= fee; note(s, 'tip', -fee, undefined, 'nobody'); s.tax.dodge = true;
     return yes({ fee });
   }
+  // What cash, portfolio, index and stocks cannot cover comes out of your own company. Your part gets smaller, never the price of one share, so other owners lose nothing
+  function taxCo(s, need) {
+    const c = s.co, cash = c ? Math.min(need, Math.floor(coValue(s) * .95)) : 0; if (cash < 1 || c.v - cash < 1e4) return 0;
+    const x = (c.v - cash) / c.v, own = c.own === 100 ? 100 : Math.max(.1, Math.floor((c.own * c.v - 100 * cash) / (c.v - cash) * 10 + 1e-6) / 10), cut = v => Math.max(1, Math.round(v * x));
+    if (c.base) c.base = cut(c.base); c.k = c.k.map(cut); c.v -= cash; c.k[c.k.length - 1] = c.v; c.own = own; c.took += cash; s.cash += cash; note(s, 'co', cash); return cash;
+  }
   function taxNight(s) {
     if (!taxBill(s)) { s.tax.in = T.taxEvery; return null; } // the clock only runs for the rich
     if (s.tax.in === T.taxEvery && !s.did.tax) { s.did.tax = true; s.tax.in--; return { first: true, due: taxBill(s) }; }
     if (--s.tax.in > 0) return s.tax.in === 1 ? { soon: true, due: taxBill(s) } : null;
-    const full = taxBill(s), trick = s.tax.book ? 'book' : !s.tax.dodge ? '' : rnd(s) < T.dodge.caught ? 'caught' : 'ok', due = trick ? Math.floor(full * (trick === 'book' ? 1 - T.book.cut : trick === 'ok' ? 1 - T.dodge.cut : 1 + T.dodge.fine) / 100) * 100 : full, sold = sellFor(s, due); delete s.tax.dodge; delete s.tax.book;
+    const full = taxBill(s), trick = s.tax.book ? 'book' : !s.tax.dodge ? '' : rnd(s) < T.dodge.caught ? 'caught' : 'ok', due = trick ? Math.floor(full * (trick === 'book' ? 1 - T.book.cut : trick === 'ok' ? 1 - T.dodge.cut : 1 + T.dodge.fine) / 100) * 100 : full, sold = sellFor(s, due); if (s.cash < due && taxCo(s, due - s.cash)) sold.push('co'); delete s.tax.dodge; delete s.tax.book;
     s.tax.in = T.taxEvery;
-    const paid = Math.min(due, s.cash); // money locked in a plan cannot be taken, the office lets that part go
+    const paid = Math.min(due, s.cash); // money locked in a plan cannot be taken, the office lets that part go. Your own company is not a plan: it pays
     s.cash -= paid; note(s, 'tax', -paid); addCredit(s, trick === 'caught' ? -T.creditMiss : 2, T.creditPays, trick === 'caught' ? 'taxbad' : 'tax');
     return { due: paid, paid: true, sold, trick, full };
   }
