@@ -1337,7 +1337,7 @@
         + `<div class="bossodd${odd.length ? ' bad' : ''}"><b>${odd.length ? L('Worth a look', '值得看一下') : L('No sign of cheating found', '没有发现作弊跡象')}</b>${ten(odd.map(x => `<p>${x}</p>`))}${tenMore(odd.length)}</div>${srcBox(g)}<h3>${L('Where the money is', '钱在哪里')}</h3>${bossBars(bossHas(g))}`;
     },
     // Exactly the page the player reads in their own bank: the same function draws it, with their save in place of yours.
-    paper(p, g) { const own = s; s = g; try { return paperPage(boss.week, 'boss-week'); } finally { s = own; } },
+    paper(p, g) { const own = s; s = g; try { return `<div class="ktabs banktabs" role="group">${[['paper', L('Weekly statement', '每周账单')], ['ring', L('Earned and lost', '赚和亏')]].map(([k, n]) => `<button type="button" data-act="boss-paper" data-v="${k}" aria-pressed="${(boss.page || 'ring') === k}">${n}</button>`).join('')}</div>` + ((boss.page || 'ring') === 'ring' ? srcBox(g) : paperPage(boss.week, 'boss-week')); } finally { s = own; } },
     bank(p, g) {
       const runs = bossShifts(g), moves = [...(g.desk.moves || [])].reverse(), ups = moves.filter(m => m.up).length, won = runs.filter(r => r.p !== undefined);
       const x = E.statement(g, E.weekOf(g.day)), pay = [...(x.got || []), ...(x.spent || [])].filter(z => z.k === 'desk').reduce((n, z) => n + z.n, 0), best = bossBest(g), of = C.desk.ranks.length, at = g.job ? g.desk.rank + 1 : 0;
@@ -3166,6 +3166,7 @@
     'save-me': () => { const name = E.cleanName($('me-name').value); if (!name) { $('me-name').focus(); return toast(L('Type a name first.', '先输入名字。')); } s.me = { ...s.me, name, look }; save(); draw(); pop.close(); sendLook(); },
     'take-code': () => { if (!arriving.me && s.me) arriving.me = s.me; s = arriving; save(); try { sessionStorage.removeItem(VIEW); } catch (e) { /* starts in the room */ } location.reload(); },
     'boss-phone': () => { boss.who = null; openWith(bossSheet); bossLoad(); },
+    'boss-paper': d => { boss.page = d.v; openWith(bossSheet); },
     'open-boss': () => { const f = () => { boss.who = null; openWith(bossSheet); bossLoad(); }; if (!s.power.on) return f(); if (sheet.open && view !== 'pc') sheet.close(); toPc(f); }, 'boss-who': d => { boss.who = d.k; boss.part = 'sum'; boss.week = null; openWith(bossSheet); }, 'boss-back': () => { boss.who = null; openWith(bossSheet); }, 'boss-load': () => bossLoad(), 'boss-tab': d => { boss.tab = d.v; openWith(bossSheet); }, 'boss-week': d => { boss.week = +d.m; openWith(bossSheet); }, 'boss-part': d => { boss.part = d.v; openWith(bossSheet); },
     'open-settings': () => openWith(settingsSheet), 'open-keys': () => Keys.open(), 'ask-wipe': d => show({ html: wipePop(d.k, false) }),
     'ask-wipe-2': d => { pop.close(); show({ html: wipePop(d.k, true) }); },
