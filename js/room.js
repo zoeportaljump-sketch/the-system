@@ -381,7 +381,7 @@ const Room = (function () {
     pose('cooking', 2800, () => { const eat = () => { say(0); pose('eating', 3600, () => {}); }; PLACE.eat ? scene.walk('eat', eat) : eat(); });
   });
   scene.draw = draw; scene.zoom = zoom; scene.mark = mark; scene.sleep = sleep;
-  scene.picture = look => art(look, 'p' + look + '-');
+  scene.picture = look => art(look, 'p' + look + '-'); scene.lent = (look, night) => art(look, 's-', night); scene.frame = view;
   return scene;
 })();
 
@@ -537,6 +537,19 @@ const Shop = (function () {
     const el = scene.box(), old = el.querySelector('.guest'); if ((old ? old.dataset.id : '') === (id || '')) return; if (old) old.remove(); if (!id || !LOOK[id]) return;
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'guest'); g.dataset.id = id; g.innerHTML = shadow(5.7, 6.1, 1.1, 1.1) + World.folk(I)(6.3, 6.6, LOOK[id][0], LOOK[id][1], { size: .78, extra: LOOK[id][2] }); el.querySelector('.who').before(g);
   };
+  // A home you rent out: the same rooms, with the tenant and the things he brought
+  const LENT = {
+    walkup: () => { const paper = (x, y) => flat(x, y, .62, .46, '#fff', 'stroke="#b9c2cf"') + flat(x + .1, y + .12, .4, .05, '#9aa5b5') + flat(x + .1, y + .26, .3, .05, '#9aa5b5');
+      return paper(4.5, 3.9) + paper(6.7, 3.5) + paper(5.2, 7.2) + paper(7.3, 5.1) + shadow(3.7, 6.6, 1.9, 1.5) + box(3.7, 6.5, 0, 1.6, 1.2, 30, '#dfe5ec') + box(3.64, 6.44, 30, 1.72, 1.32, 5, '#4a5468') + faceY(3.7, 7.7, 25, '<rect x="4" y="2" width="16" height="7" fill="#223"/><circle cx="26" cy="5" r="2.400" fill="#4fe39a"/><circle cx="32" cy="5" r="2.400" fill="#ff8a96"/><rect x="4" y="13" width="30" height="8" fill="#b9c2cf"/>') + box(3.85, 6.7, 35, .8, .7, 5, '#fff'); },
+    sea: () => faceX(0, 3.3, 97, '<path d="M14 92Q-4 40 14 0 32 40 14 92z" fill="#ff7a59"/><path d="M14 90V4M7 30h14M5 48h18" stroke="#fff" stroke-width="3" fill="none"/>') + [0, 1, 2, 3].map(i => box(6.8, 5.9, i * 4, 1.1, 1.1, 4, i % 2 ? '#d9b27a' : '#e8c896')).join('') + flat(7, 6.1, .7, .7, '#d3273e', '', 16) };
+  const lent = (id, words, look, night) => {
+    const el = scene.box(), key = 'lent-' + id + (night ? '-n' : ''); if (el.dataset.shown !== key) {
+      el.dataset.shown = key; const V = Room.frame(look), t = World.TIPSTER[id === 'sea' ? 2 : 1], [X, Y] = at(6.3, 4.6), [dx, dy] = at(1.9, .5), box100 = (l, u, w, h) => `left:${(l - V[0]) / V[2] * 100}%;top:${(u - V[1]) / V[3] * 100}%;width:${w / V[2] * 100}%;height:${h / V[3] * 100}%`;
+      el.innerHTML = Room.lent(look, night).replace('<g class="who', LENT[id]() + shadow(5.8, 4.2, 1.1, 1.1) + World.folk(I)(6.3, 4.6, t[0], t[1], { size: .78, extra: t[2], flip: true }) + '<g class="who') + `<button type="button" class="spot lentdoor" data-act="shop-use" data-to="door" style="${box100(dx - 30, dy - 84, 60, 96)}"><span></span></button><button type="button" class="spot lentman" data-act="shop-use" data-to="c" style="${box100(X - 44, Y - 118, 88, 130)}"><span></span></button>`;
+      scene.put('door'); }
+    for (const x of ['c', 'door']) el.querySelector(`[data-to="${x}"]`).firstElementChild.innerHTML = words[x];
+  };
+  scene.lent = lent;
   scene.ride = done => { const b = scene.box(); b.classList.add('lifting'); scene.wait(700, () => { b.classList.remove('lifting'); done(); }); };
   scene.draw = (which, words, guest) => {
     const el = scene.box();

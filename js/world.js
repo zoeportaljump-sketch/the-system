@@ -188,7 +188,7 @@ const Town = (function () {
     return `background-image:url("${url}");background-size:${(CAM.w / W * 100).toFixed(1)}% auto;background-position:${(X / (CAM.w - W) * 100).toFixed(2)}% ${(Y / (CAM.h - H) * 100).toFixed(2)}%`;
   };
   let shown = null;
-  scene.draw = ({ words, locked, bankOpen, night, home, ride }) => { // ride: what you go around on, or null on foot
+  scene.draw = ({ words, locked, bankOpen, night, home, ride, lets = [] }) => { // ride: what you go around on, or null on foot
     const el = scene.box(), rides = !!ride, moved = rides !== car;
     if (moved) { car = rides; place(); if (shown !== null) scene.put(scene.at); }
     if (night !== shown) {
@@ -196,7 +196,7 @@ const Town = (function () {
       el.innerHTML = World.html(art(night), CAM, RECT, 'visit'); scene.look();
       scene.put(first ? home : scene.at);
     }
-    World.label(el, words, locked, 'visit', [home, 'bank', 'cafe', 'agent', 'zap', 'glm', 'exch']);
+    World.label(el, words, locked, 'visit', [home, 'bank', 'cafe', 'agent', 'zap', 'glm', 'exch', ...lets]);
     el.classList.toggle('closed', !bankOpen); el.classList.toggle('driving', rides);
     if (ride) { fast = ride.faster; const g = el.querySelector('.ride .flip'); if (g.dataset.id !== ride.id) { g.dataset.id = ride.id; g.innerHTML = RIDES[ride.id]; } }
   };

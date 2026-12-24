@@ -19,7 +19,7 @@ const Keys = (() => {
     ['place', T('Home and town', '屋企同街', '家裡和街上', '家里和街上'), '#5fc4ff', [
       ['bed', 'B', 'M', T('Bed', '瞓覺', '睡覺', '睡觉'), '#room .spot.bed[data-act="use-bed"]'],
       ['pc', 'C', 'M', T('Computer', '電腦', '電腦', '电脑'), '#room .spot.pc[data-act="use-pc"]'],
-      ['out', 'O', 'MC', T('Go out, leave', '出街、離開', '出門、離開', '出门、离开'), '#room .spot.door, #shop .spot.door, #shop .spot.at-door, #shop .chip[data-to="door"], .wout[data-act]'],
+      ['out', 'O', 'MC', T('Go out, leave', '出街、離開', '出門、離開', '出门、离开'), '#room .spot.door, #shop .spot.door, #shop .spot.at-door, #shop .chip[data-to="door"], #shop .lentdoor, .wout[data-act]'],
       ['work', 'W', 'MC', T('Work', '開工', '上班', '上班'), '#shop[data-shown="cafe"] .spot.pc, #shop[data-shown^="bank"] .spot.at-d, #shop[data-shown^="bank"] .chip[data-to="d"], [data-act="work"], .wapp[data-act]']]],
     ['trade', T('Computer and trading', '電腦同買賣', '電腦和買賣', '电脑和买卖'), '#3ddc8f', [
       ['thr', 'T', 'C', T('Trade THR', '買賣 THR', '買賣 THR', '买卖 THR'), '#thr .btn[data-act="open-trade"]'],
