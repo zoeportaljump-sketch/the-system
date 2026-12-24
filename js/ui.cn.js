@@ -2383,6 +2383,28 @@
   }
   let paper = null; // the week being read. Nothing chosen: this week
   const bracket = n => n < 0 ? `(${signed(-n).slice(1)})` : signed(n); // the way a bank writes a loss
+  // One day of the statement. Buying is money spent, not lost, so cash is plain and only a result has a colour
+  const DEAL = { b: () => L('Bought', '买入'), s: () => L('Sold', '卖出'), x: () => L('Short', '做空'), c: () => L('Closed short', '平空仓'), f: () => L('Short closed itself', '空仓被自动平仓'), i: () => L('Bet', '下注'), e: () => L('Closed', '平仓'), z: () => L('Closed itself', '自动平仓'), n: () => L('Held overnight', '持有过夜') };
+  const cashWord = n => `<span class="cashw"><small>${n < 0 ? L('Paid', '付出') : L('Got', '收回')}</small> ${usd(Math.abs(n))}</span>`;
+  const wonWord = n => `<b class="${cls(n)}">${n ? (n > 0 ? L('Won ', '赚 ') : L('Lost ', '亏 ')) + usd(Math.abs(n)) : L('Even', '打平')}</b>`;
+  function dealRow([t, how, q, n, won], friend) {
+    const idx = t === 'IDX' && !friend, name = idx ? L('Market index', '大盘指数') : esc(t), done = 'scfez'.includes(how), night = how === 'n';
+    const what = friend ? '' : idx ? `${q > 0 ? L('up', '买涨') : L('down', '买跌')} ×${Math.abs(q)}` : `${Math.abs(q).toLocaleString('en-US')} ${L('shares', '股')}` + (night || how === 'f' || !q ? '' : how === 'b' || how === 's' ? ` @ ${price(Math.round(Math.abs(n / q)))}` : '');
+    return `<li class="deal ${night ? 'night' : ''}"><span><b>${DEAL[how]()} ${name}</b>${what ? `<small>${what}${night ? L(', not sold yet', '，还没卖，账面') : how === 'z' ? L(', the whole bet is gone', '，整注赔光') : ''}</small>` : ''}</span><span class="r">${night ? wonWord(won) : (n ? cashWord(n) : '') + (done ? wonWord(won) : '')}</span></li>`;
+  }
+  const SIDE = { co: n => n < 0 ? L('Put into your company', '把钱放进自己的公司') : L('Taken from your company', '从自己的公司拿钱'), fund: n => n < 0 ? L('Put into the portfolio', '把钱放进投资组合') : L('Back from the portfolio', '从投资组合收回'), peer: n => n < 0 ? L('Bought shares of friends', '买朋友的股票') : L('Sold shares of friends', '卖朋友的股票') };
+  function dayList(list) {
+    const good = b => Array.isArray(b.a) ? b.a.filter(a => Array.isArray(a) && DEAL[a[1]] && a.slice(2).every(Number.isFinite)) : [];
+    const rows = list.map(b => {
+      const a = good(b); if (b.k === 'trade') {
+        if (!a.length) return b.n ? `<li class="deal"><span><b>${b.n < 0 ? L('Stocks: bought more than sold', '买卖股票：买入多过卖出') : L('Stocks: sold more than bought', '买卖股票：卖出多过买入')}</b><small>${L('No single deals were kept that day.', '那天还没有逐笔记录。')}</small></span><span class="r">${cashWord(b.n)}</span></li>` : '';
+        const rest = b.n - a.reduce((n, z) => n + z[3], 0); return a.filter(z => z[1] !== 'n').map(z => dealRow(z)).join('') + a.filter(z => z[1] === 'n').map(z => dealRow(z)).join('') + (rest ? `<li class="deal"><span><b>${L('Other deals', '其他买卖')}</b></span><span class="r">${cashWord(rest)}</span></li>` : '');
+      }
+      if (b.k === 'peer' && a.length) return dealRow(a[0], true);
+      return SIDE[b.k] ? `<li class="deal"><span>${SIDE[b.k](b.n)}</span><span class="r">${cashWord(b.n)}</span></li>` : `<li><span>${bookName(b)}</span><b class="${cls(b.n)}">${bracket(b.n)}</b></li>`;
+    });
+    return `<ul class="running num">${rows.join('')}</ul>`;
+  }
   const paperPage = (week, act) => { // one page a week, all the way back to day 1. The result first, then where it came from. The owner's page draws other players with it too
     const now = E.weekOf(s.day), m = week === null ? now : Math.min(now, week), x = E.statement(s, m), amount = n => `<b class="${cls(n)}">${bracket(n)}</b>`;
     const part = (name, list, sum) => `<h3><span>${name}</span>${amount(sum)}</h3><ul>${list.map(b => `<li><span>${bookName({ k: b.k })}</span>${amount(b.n)}</li>`).join('')}</ul>`;
@@ -2396,7 +2418,7 @@
         <p class="line end"><span>${m === now ? L('Cash now', '现在现金') : L(`Cash after day ${x.last}`, `第 ${x.last} 天结束时有现金`)}</span><b>${usd(x.close)}</b></p></div>`}
       ${m === now && s.plans.length ? `<h3>${L('Locked now', '现在锁住中')}</h3><ul class="running num">${s.plans.slice().sort((a, b) => a.day - b.day).map(k => `<li><span><b>${planName(k.id)}</b> ${usd(k.amount)}</span><span>${L(`back day ${k.day}`, `第 ${k.day} 天回来`)}</span></li>`).join('')}</ul>` : ''}
       ${m === now && s.phase === 'free' ? creditCard() : ''}
-      ${dates.length ? `<details class="daily"><summary>${L('Cash in and out, day by day', '逐日看现金进出')}</summary>${dates.map(d => `<h3>${L('Day ' + d, '第 ' + d + ' 天')}</h3><ul class="running num">${list.filter(b => b.d === d).map(b => `<li><span>${bookName(b)}</span>${amount(b.n)}</li>`).join('')}</ul>`).join('')}</details>` : ''}`;
+      ${dates.length ? `<details class="daily"><summary>${L('Cash in and out, day by day', '逐日看现金进出')}</summary><p class="soft">${L('"Paid" is money you used to buy something. It is not a loss. The real result is written below it: green won, red lost.', '「付出」是买东西用掉的钱，不是亏钱。真正赚亏写在下面，绿色赚，红色亏。')}</p>${dates.map(d => `<h3>${L('Day ' + d, '第 ' + d + ' 天')}</h3>${dayList(list.filter(b => b.d === d))}`).join('')}</details>` : ''}`;
   };
   let bankPart = 'ring';
   const bankSheet = () => site(`<div class="ktabs banktabs" role="group">${[['ring', L('Profit and loss', '盈亏')], ['paper', L('Weekly statement', '每周账单')]].map(([k, n]) => `<button type="button" data-act="bank-part" data-v="${k}" aria-pressed="${bankPart === k}">${n}</button>`).join('')}</div>` + (bankPart === 'ring' ? `<div class="mysrc">${srcBox(s)}</div>` : paperPage(paper, 'paper')), L('my-bank / statement', '我的银行 / 账单'));

@@ -613,7 +613,7 @@ const Engine = (function () {
     s.log.trades++; if (dir > 0) s.log.bought = true; if (t === s.today.news.t) s.log.news = true;
     const p = s.pos[t] || (s.pos[t] = { qty: 0, cost: 0 });
     p.qty += dir * n;
-    p.cost += cost;
+    p.cost += cost; dealt(s, t, dir > 0 ? 'b' : 'x', n, -cost, 0);
     if (dir > 0) s.did.first = true;
     if (TICKERS.filter(x => s.pos[x] && s.pos[x].qty > 0).length >= 3) s.did.three = true;
     return yes({ missions: checkMissions(s) });
@@ -628,12 +628,12 @@ const Engine = (function () {
     if (level(s, 'nerve') < T.idxNerve[k]) return no('Your Nerve is too low.');
     if (!Number.isSafeInteger(cents) || cents < 1000) return no('Pick at least $10.');
     if (cents > idxMax(s)) return no('Over your cash or your Nerve limit.');
-    s.cash -= cents; s.idx = { dir, lev, stake: cents, from: idxNow(s), day: s.day, v: 4 }; s.log.trades++;
+    s.cash -= cents; s.idx = { dir, lev, stake: cents, from: idxNow(s), day: s.day, v: 4 }; s.log.trades++; dealt(s, 'IDX', 'i', dir * lev, -cents, 0);
     return yes({ missions: checkMissions(s) });
   }
   // What each stock and the index brought in, once sold. Only for the statement and the owner's page, it changes nothing. d: the day it began
   const plOf = s => s.did.pl || (s.did.pl = { d: s.day }), plNote = (s, t, n) => { const x = plOf(s); x[t] = (x[t] || 0) + n; };
-  function idxEnd(s) { const back = idxValue(s), profit = back - s.idx.stake; plNote(s, 'IDX', profit); s.cash += back; s.idx = null; if (profit > 0) s.log.gain = s.did.idxwin = true; return profit; }
+  function idxEnd(s) { const back = idxValue(s), profit = back - s.idx.stake; plNote(s, 'IDX', profit); dealt(s, 'IDX', 'e', s.idx.dir * s.idx.lev, back, profit); s.cash += back; s.idx = null; if (profit > 0) s.log.gain = s.did.idxwin = true; return profit; }
   function idxClose(s) {
     const why = canTrade(s);
     if (why) return no(why);
@@ -667,7 +667,7 @@ const Engine = (function () {
     const p = s.pos[t], have = Math.abs(p.qty), back = backFor(s, t, n);
     const cost = n === have ? p.cost : Math.round(p.cost * n / have);
     const raw = back - cost, saved = raw < 0 ? Math.floor(-raw * fitSave(s)) : 0, profit = raw + saved; // fit people jump out quicker: they lose less when they sell at a loss
-    s.cash += back + saved; plNote(s, t, profit);
+    s.cash += back + saved; plNote(s, t, profit); dealt(s, t, p.qty < 0 ? 'c' : 's', n, back + saved, profit);
     if (p.qty < 0 && profit > 0) s.did.short = true;
     s.log.trades++; if (profit > 0) s.log.gain = true;
     if (n === have) delete s.pos[t];
@@ -773,7 +773,7 @@ const Engine = (function () {
   function sellFor(s, due) { // turns things into cash until there is enough. Returns what was sold
     const sold = [], log = { ...s.log }, had = s.did.short, sell = (k, back) => { s.cash += back; note(s, k === 'fund' ? 'fund' : 'trade', back); sold.push(k); };
     if (s.cash < due && s.fund) sell('fund', fundOut(s, Math.min(s.fund.v, due - s.cash)));
-    if (s.cash < due && s.idx) { const back = idxValue(s); plNote(s, 'IDX', back - s.idx.stake); s.idx = null; sell('IDX', back); }
+    if (s.cash < due && s.idx) { const back = idxValue(s); plNote(s, 'IDX', back - s.idx.stake); dealt(s, 'IDX', 'e', s.idx.dir * s.idx.lev, back, back - s.idx.stake); s.idx = null; sell('IDX', back); }
     for (const t of TICKERS.filter(x => posValue(s, x) > 0).sort((a, b) => posValue(s, b) - posValue(s, a))) {
       if (s.cash >= due) break;
       const have = Math.abs(s.pos[t].qty); let n = Math.min(have, Math.ceil((due - s.cash) * have / posValue(s, t)));
@@ -972,11 +972,11 @@ const Engine = (function () {
   function peerBuy(s, id, x, part) {
     if (!playing(s) || s.phase !== 'free' || !T.peer.parts.includes(part) || (s.peer ? s.peer.buys : []).some(b => b.shop === x.id)) return no('Not now.');
     const cost = Math.floor(peerMost(s, x.room) * part / 10000) * 100, now = x.k[x.k.length - 1]; if (cost < T.peer.buy) return no('Not enough cash.');
-    s.cash -= cost; note(s, 'peer', -cost); peerOf(s).buys.push({ id, shop: x.id, name: cleanName(x.who) || '?', firm: cleanName(x.firm) || '?', cost, entry: now, now, day: s.day, ok: false }); return yes({ cost });
+    s.cash -= cost; note(s, 'peer', -cost); friendDeal(s, cleanName(x.firm), 'b', -cost, 0); peerOf(s).buys.push({ id, shop: x.id, name: cleanName(x.who) || '?', firm: cleanName(x.firm) || '?', cost, entry: now, now, day: s.day, ok: false }); return yes({ cost });
   }
   const peerBet = (s, id) => (s.peer ? s.peer.buys : []).find(b => b.id === id), peerFree = (s, b) => b.ok && s.day >= b.day + T.peer.hold;
   function peerDone(s, id, cash) { // sold, closed by the owner, or it never went through
-    const b = peerBet(s, id); if (!b) return no('Not now.'); s.cash += cash; note(s, 'peer', cash); s.peer.buys.splice(s.peer.buys.indexOf(b), 1); return yes({ cash, won: cash - b.cost, firm: b.firm });
+    const b = peerBet(s, id); if (!b) return no('Not now.'); s.cash += cash; note(s, 'peer', cash); if (cash) friendDeal(s, b.firm, 's', cash, cash - b.cost); s.peer.buys.splice(s.peer.buys.indexOf(b), 1); return yes({ cash, won: cash - b.cost, firm: b.firm });
   }
   const goodPeer = (s, int) => { const x = s.peer, id = v => typeof v === 'string' && /^[0-9a-f-]{36}$/.test(v), name = v => typeof v === 'string' && v.length > 0 && cleanName(v) === v || v === '?'; if (x === undefined) return true; const o = x && x.own;
     return !!x && (o === null || !!o && id(o.id) && int(o.put, 1) && int(o.v, 0) && int(o.day, 1, s.day) && typeof o.ok === 'boolean' && Array.isArray(o.k) && o.k.length > 0 && o.k.length <= T.peer.keep && o.k.every(v => int(v, 1, 1e8)))
@@ -987,8 +987,8 @@ const Engine = (function () {
   const mkOf = s => s.mk || (s.mk = { buys: [] }), mkIn = s => s.mk ? s.mk.buys.reduce((n, b) => n + b.cost, 0) : 0, mkBet = (s, id) => (s.mk ? s.mk.buys : []).find(b => b.id === id);
   const mkCapped = s => worth(s) < T.mk.free, mkMost = s => Math.max(0, Math.floor((mkCapped(s) ? Math.min(s.cash, worth(s) * T.mk.part / 100 - mkIn(s)) : s.cash) / 100) * 100);
   const mkCan = (s, part) => !playing(s) || s.phase !== 'free' ? 'Clear the debt first.' : (s.mk ? s.mk.buys.length : 0) >= T.mk.most ? 'Too many plans at once.' : Math.floor(mkMost(s) * part / 10000) * 100 < T.mk.least ? 'Not enough cash.' : '';
-  function mkBuy(s, id, x, part) { const why = mkCan(s, part); if (why) return no(why); const cost = Math.floor(mkMost(s) * part / 10000) * 100; s.cash -= cost; note(s, 'peer', -cost); mkOf(s).buys.push({ id, shop: x.id, name: cleanName(x.who) || '?', firm: cleanName(x.firm) || '?', cost, entry: +x.price, now: +x.price, day: s.day, ok: false }); xNote(s, 'buy', cost, undefined, cleanName(x.firm) || '?'); return yes({ cost }); }
-  function mkDone(s, id, cash) { const b = mkBet(s, id); if (!b) return no('Not now.'); s.cash += cash; note(s, 'peer', cash); if (b.ok) xNote(s, 'sell', cash, cash - b.cost, b.firm); else if (s.xch) { const i = s.xch.m.map(m => m.k === 'buy' && m.f === b.firm && m.c === b.cost).lastIndexOf(true); if (i >= 0) s.xch.m.splice(i, 1); } // never went through: as if it was not there
+  function mkBuy(s, id, x, part) { const why = mkCan(s, part); if (why) return no(why); const cost = Math.floor(mkMost(s) * part / 10000) * 100; s.cash -= cost; note(s, 'peer', -cost); friendDeal(s, cleanName(x.firm), 'b', -cost, 0); mkOf(s).buys.push({ id, shop: x.id, name: cleanName(x.who) || '?', firm: cleanName(x.firm) || '?', cost, entry: +x.price, now: +x.price, day: s.day, ok: false }); xNote(s, 'buy', cost, undefined, cleanName(x.firm) || '?'); return yes({ cost }); }
+  function mkDone(s, id, cash) { const b = mkBet(s, id); if (!b) return no('Not now.'); s.cash += cash; note(s, 'peer', cash); if (cash) friendDeal(s, b.firm, 's', cash, cash - b.cost); if (b.ok) xNote(s, 'sell', cash, cash - b.cost, b.firm); else if (s.xch) { const i = s.xch.m.map(m => m.k === 'buy' && m.f === b.firm && m.c === b.cost).lastIndexOf(true); if (i >= 0) s.xch.m.splice(i, 1); } // never went through: as if it was not there
     s.mk.buys.splice(s.mk.buys.indexOf(b), 1); return yes({ cash, won: cash - b.cost, firm: b.firm }); }
   // Sell a part: the part gets a number of its own (b.from = where it was cut off). Not sold after all: it goes back
   function mkSplit(s, id, fresh, cost) { const b = mkBet(s, id); if (!b || !b.ok || b.ask !== undefined || b.from || !(Number.isSafeInteger(cost) && cost > 0 && cost < b.cost) || s.mk.buys.length >= 60) return null; b.cost -= cost; const x = { ...b, id: fresh, cost, from: id }; s.mk.buys.push(x); return x; }
@@ -2023,6 +2023,15 @@ const Engine = (function () {
     if (last && ['trade', 'mission', 'other', 'desk', 'food'].includes(k)) last.n += n; else s.book.push(x ? { d: s.day, k, n, x } : { d: s.day, k, n });
     while (s.book.length > 400) s.book.shift(); // the save must stay under 60,000 letters. The weeks keep their own sums
   }
+  /* The single deals behind the money of one day: [what, how, how many, cash, profit]. Only a record.
+     b = bought, s = sold, x = short, c = short closed, f = short closed itself, i = index bet, e = index closed, z = index closed itself, n = moved overnight while you held it */
+  function dealt(s, t, how, q, n, won) {
+    let b = s.book.find(x => x.d === s.day && x.k === 'trade' && !x.x);
+    if (!b) { b = { d: s.day, k: 'trade', n: 0 }; s.book.push(b); for (const x of s.book) if (x.a && x.d < s.day - DEAL_DAYS) delete x.a; }
+    const a = b.a || (b.a = []), old = 'bsxc'.includes(how) && a.find(x => x[0] === t && x[1] === how);
+    if (old) { old[2] += q; old[3] += n; old[4] += won; } else if (a.length < 24) a.push([t, how, q, n, won]);
+  }
+  const DEAL_DAYS = 28, friendDeal = (s, name, how, n, won) => { const b = s.book[s.book.length - 1]; if (b && b.k === 'peer') b.a = [[String(name || '?').slice(0, 24), how, 0, n, won]]; };
   // Wraps an action: whatever it did to the cash, and nobody noted yet, goes on the statement.
   const booked = (k, f) => (s, ...a) => {
     const cash = s.cash; noted = 0;
@@ -2125,8 +2134,9 @@ const Engine = (function () {
       const p = s.pos[t], after = posValue(s, t), pnl = after - before[t];
       r.pnl += pnl;
       r.moves.push({ t, from: old[t], to: s.price[t], qty: p ? p.qty : 0, pnl });
-      if (p && p.qty < 0 && after <= p.cost * T.shortStop) {
-        plNote(s, t, after - p.cost); s.cash += after; note(s, 'trade', after); // never below zero, so a short can only lose the money behind it
+      const shut = p && p.qty < 0 && after <= p.cost * T.shortStop; if (p && pnl && !shut) dealt(s, t, 'n', p.qty, 0, pnl);
+      if (shut) {
+        plNote(s, t, after - p.cost); dealt(s, t, 'f', -p.qty, after, after - p.cost); s.cash += after; note(s, 'trade', after); // never below zero, so a short can only lose the money behind it
         delete s.pos[t];
         r.closed.push(t); mark(s, 'blown');
       }
@@ -2135,7 +2145,8 @@ const Engine = (function () {
     if (s.idx) {
       const x = s.idx, bar = s.k.IDX[s.k.IDX.length - 1], line = idxLine(x), hit = !!x.v && !!bar && (x.dir > 0 ? bar[2] / 100 <= line : bar[1] / 100 >= line), now = hit ? 0 : idxValue(s);
       r.idx = { dir: x.dir, lev: x.lev, pnl: now - idxWas, out: hit || now <= x.stake * T.idxStop }; if (hit) Object.assign(r.idx, { line, lost: x.stake }); r.pnl += r.idx.pnl;
-      if (r.idx.out) { plNote(s, 'IDX', now - s.idx.stake); s.cash += now; note(s, 'trade', now); s.idx = null; }
+      if (!r.idx.out && r.idx.pnl) dealt(s, 'IDX', 'n', x.dir * x.lev, 0, r.idx.pnl);
+      if (r.idx.out) { plNote(s, 'IDX', now - s.idx.stake); dealt(s, 'IDX', 'z', x.dir * x.lev, now, now - x.stake); s.cash += now; note(s, 'trade', now); s.idx = null; }
     }
     r.fund = fundNight(s, old, idxOld);
     const st = s.stats;
@@ -2247,7 +2258,7 @@ const Engine = (function () {
     if (s && !(Number.isFinite(s.base) && s.base > 0)) s.base = 1000;
     if (s) { if (s.job === undefined) s.job = false; if (s.home === undefined || s.home === false) s.home = ''; if (s.mort === undefined) s.mort = null; if (s.lets === undefined) s.lets = []; if (s.box === undefined) s.box = 0; for (const k of ['ach', 'tally']) if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {}; for (const k in s.ach) if (!C.achievements.some(a => a.id === k) || !(s.ach[k] >= 0)) delete s.ach[k]; if (s.rides === undefined) s.rides = { own: [], use: '', in: T.rideEvery, off: false }; if (s.rides && s.rides.loans === undefined) { s.rides.loans = {}; s.rides.gone = false; } if (s.power && [4, 5, 6, 7].includes(s.power.in)) s.power.in = T.powerEvery; /* bills used to come every 7 days */ if (s.idx === undefined) s.idx = null;
       if (s.mort && s.mort.from === undefined && s.mort.loan > 0 && s.mort.rate > 0 && C.homes.some(x => x.id === s.home)) { s.mort.pay = dayPay(s.mort.loan, s.mort.rate, s.home); s.mort.missed = 0; s.mort.from = s.day + 1; } // from when it was paid by the week
-      const ok = x => x && Number.isSafeInteger(x.d) && Number.isSafeInteger(x.n) && KINDS.includes(x.k); if (!Array.isArray(s.book) || !s.book.every(ok)) s.book = []; } // the statement is only a record, it never costs the run
+      const okA = a => a === undefined || (Array.isArray(a) && a.length <= 24 && a.every(z => Array.isArray(z) && z.length === 5 && typeof z[0] === 'string' && z[0].length <= 24 && typeof z[1] === 'string' && 'bsxcfiezn'.includes(z[1]) && z[1].length === 1 && z.slice(2).every(Number.isSafeInteger))); if (Array.isArray(s.book)) for (const x of s.book) if (x && !okA(x.a)) delete x.a; const ok = x => x && Number.isSafeInteger(x.d) && Number.isSafeInteger(x.n) && KINDS.includes(x.k); if (!Array.isArray(s.book) || !s.book.every(ok)) s.book = []; } // the statement is only a record, it never costs the run
     if (s) for (const k of ['left', 'gigs']) if (!Number.isSafeInteger(s[k]) || s[k] < 0) s[k] = 0;
     if (s && Number.isSafeInteger(s.day) && s.day > 0 && Number.isSafeInteger(s.cash) && !goodWeeks(s)) s.weeks = oldWeeks(s);
     if (s && s.desk === undefined) s.desk = { rank: 0, profit: 0, warn: 0, back: 0, shift: null, trial: null, places: [] }; // saves from before the bank desk
