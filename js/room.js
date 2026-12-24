@@ -402,7 +402,7 @@ const Shop = (function () {
     o += poly([at(0, 8, H), at(0, 0, H), at(8, 0, H), at(8, -.25, H), at(-.25, -.25, H), at(-.25, 8, H)], shade(right, 1.15));
     return o + faceY(1.1, 0, 76, up ? lift(38, 76, up) : front(38, 76, door));
   }
-  const close = (x = 4, y = 3) => { const [X, Y] = at(x, y, 60); return `<circle cx="${X}" cy="${Y}" r="120" fill="url(#s-lamp)"/><g class="who"><g transform="scale(.78) translate(0 -204)">${HERO}</g></g></svg>`; };
+  const close = (x = 4, y = 3, size = .78) => { const [X, Y] = at(x, y, 60); return `<circle cx="${X}" cy="${Y}" r="120" fill="url(#s-lamp)"/><g class="who"><g transform="scale(${size}) translate(0 -204)">${HERO}</g></g></svg>`; };
   const ART = {
     cafe() {
       let o = shell({ bg: '#3b2a30', left: '#dcebdc', right: '#eef5e6', floor: '#f1e8d4', line: '#7fb39a', tiles: true, trim: '#2f8a63', door: '#a8433a' });
@@ -416,24 +416,50 @@ const Shop = (function () {
       o += box(.3, 6.5, 0, 2.5, .8, 14, '#2f8a63') + box(.3, 7.2, 14, 2.5, .25, 18, '#267552');
       return o + close();
     },
+    // Ground floor: the listing hall. A ring of prices under the ceiling, the bell on its stage, Vivian at the desk
     exch() {
-      let o = shell({ bg: '#0c1226', left: '#1c2a4a', right: '#24365e', floor: '#dfe6f2', line: '#c3cee2', tiles: true, trim: '#2f6fa8', door: '#59c8ff' });
-      // the wall of prices, the bell for a new company, and the desk
-      o += faceX(0, 5.4, 94, '<rect width="122" height="52" fill="#080c1a"/><rect x="1.500" y="1.500" width="119" height="49" fill="none" stroke="#59f0ff" stroke-width="1.500"/><path d="M7 38l12-8 10 5 14-16 10 7 14-12 12 6 12-10 12 5 10-8" fill="none" stroke="#2fe08f" stroke-width="2.600"/><path d="M7 46h108" stroke="#33406a" stroke-width="1.500"/><path d="M7 9h20M7 14h14" stroke="#7fd8ff" stroke-width="2.400"/>') + faceX(0, 7.6, 74, lift(40, 74, 1, true));
-      o += faceY(3.7, 0, 92, `<rect width="94" height="24" fill="#080c1a"/><path d="M8 17l6-8 5 5 6-9" fill="none" stroke="#2fe08f" stroke-width="2.600"/><text x="60" y="17.500" ${FONT} font-size="15" fill="#59f0ff">IPO</text>`);
-      o += World.folk(I)(6.4, .95, '#2b2f45', '#33231f', { size: .78 }) + shadow(4.6, 1.6, 3.4, 1.4) + box(4.6, 1.4, 0, 3, 1, 27, '#f4f7fc') + box(4.5, 1.3, 27, 3.2, 1.2, 4, '#2f6fa8') + box(4.8, 1.5, 31, 1.1, .15, 16, '#0d1428') + box(6.9, 1.6, 31, .5, .5, 3, '#ffd27a');
-      const [bx, by] = at(5.2, 6.7); const bell = shadow(4.7, 6.3, 1.1, 1.1) + `<g transform="translate(${bx} ${by})"><path d="M-15 0v-46h30v46" fill="none" stroke="#8a5a30" stroke-width="4"/><path d="M-10-20q0-18 10-18t10 18l3 5h-26z" fill="#ffc93b"/><path d="M-10-20q0-18 10-18-4 6-4 23h-9z" fill="#ffe08a"/><circle cy="-12" r="3" fill="#c98a1a"/></g>`;
-      o += World.folk(I)(1.2, 2.9, '#c8303f', '#5a3420', { size: .78 }) + World.folk(I)(1.9, 4.2, '#3d9a68', '#8a8178', { size: .78 }) + bell;
+      const man = World.folk(I), tick = ['#2fe08f', '#2fe08f', '#ff5a63', '#2fe08f', '#ff5a63', '#2fe08f'];
+      let o = shell({ bg: '#070b18', left: '#141d38', right: '#1a2546', floor: '#e6e9f0', line: '#d3d8e4', tiles: true, trim: '#0f1730', door: '#59c8ff' });
+      const row = (x, y, w, k) => `<path d="M${x} ${y}h${w * .3}" stroke="#aebbe0" stroke-width="2.600"/><path d="M${x + w * .42} ${y}l3-3 3 2 4-5 3 3 4-4" transform="translate(0 2)" fill="none" stroke="${tick[k % 6]}" stroke-width="1.600"/><path d="M${x + w * .76} ${y}h${w * .22}" stroke="${tick[k % 6]}" stroke-width="2.600"/>`;
+      // the wall of listed funds, and the lift
+      o += faceX(0, 5.5, 96, `<rect width="126" height="66" fill="#050812"/><rect x="1.200" y="1.200" width="123.600" height="63.600" fill="none" stroke="#c9a24a" stroke-width="2.400"/>${Array.from({ length: 6 }, (_, r) => row(7, 11 + r * 9.200, 50, r) + row(68, 11 + r * 9.200, 50, r + 2)).join('')}<path d="M62.500 6v54" stroke="#26315a" stroke-width="1.400"/>`) + faceX(0, 7.6, 74, lift(40, 74, 1, true));
+      o += faceY(3.5, 0, 96, `<rect width="104" height="30" fill="#c9a24a"/><rect x="2" y="2" width="100" height="26" fill="#0a1024"/><path d="M9 21l7-9 6 5 8-11" fill="none" stroke="#2fe08f" stroke-width="3"/><text x="66" y="21" ${FONT} font-size="18" fill="#ffe3a0">IPO</text>`);
+      [2.95, 7.55].forEach(x => { o += faceY(x, 0, 99, '<rect width="9" height="99" fill="#c9a24a"/><rect x="2.500" width="4" height="99" fill="#e6c878"/>'); });
+      // Vivian behind the marble desk
+      const [vx, vy] = at(6.2, .95), viv = ['#8a4fd0', '#7a46b9', '#7342ae', '#965edb'];
+      o += `<g class="is-f" transform="translate(${vx} ${vy}) scale(.78) translate(0 -204)" style="--wa:${viv[0]};--wb:${viv[1]};--wc:${viv[2]};--wd:${viv[3]};--wk:#2a2140;--wl:#33284d">${dressed(['suit', 'specs']).replace(/class="(leg|arm) [ab]"/g, '')}</g>`;
+      o += shadow(4.6, 1.5, 3.4, 1.4) + box(4.6, 1.35, 0, 3.1, 1.05, 24, '#f3f1ec') + faceY(4.75, 2.4, 20, '<path d="M0 3h70M0 12h70" stroke="#c9a24a" stroke-width="2"/>') + box(4.5, 1.25, 24, 3.3, 1.25, 3, '#c9a24a') + box(4.85, 1.45, 27, .9, .12, 15, '#0a1024') + flat(6.2, 1.6, .8, .6, '#fff', '', 27) + box(7.25, 1.55, 27, .3, .3, 9, '#ff9ac0');
+      // red carpet from the door to the stage
+      o += poly([at(1.35, .3), at(2.5, .3), at(3.1, 3.5), at(1.95, 3.9)], '#a81f34') + poly([at(1.95, 3.9), at(3.1, 3.5), at(5.3, 4.9), at(4.5, 5.9)], '#a81f34');
+      const [bx, by] = at(6.35, 6.05), disc = (z, rx, c, e) => `<ellipse cx="${bx}" cy="${by - z + 5}" rx="${rx}" ry="${rx / 2}" fill="${e}"/><ellipse cx="${bx}" cy="${by - z}" rx="${rx}" ry="${rx / 2}" fill="${c}"/>`;
+      o += `<ellipse cx="${bx}" cy="${by + 8}" rx="62" ry="31" fill="#120c1c" opacity=".22"/>` + disc(2, 56, '#26325c', '#141b36') + disc(8, 44, '#2f3d70', '#c9a24a') + `<g transform="translate(${bx} ${by - 9})"><path d="M-26 0v-66M26 0v-66" stroke="#8a6420" stroke-width="5"/><path d="M-31-66h62" stroke="#c9a24a" stroke-width="6" stroke-linecap="round"/><path d="M-19-18q3-9 4-22 2-18 15-18t15 18q1 13 4 22z" fill="#f0b93a"/><path d="M-19-18q3-9 4-22 2-18 15-18-9 5-10 20-1 12-2 20z" fill="#ffe08a"/><path d="M-23-18h46v5h-46z" fill="#c98a1a"/><circle cy="-10" r="4.500" fill="#8a5a10"/></g>`;
+      // people of the press
+      o += man(1.1, 3.4, '#2b2f45', '#5a3420', { size: .72, extra: '<path d="M8 150h16v11H8z" fill="#15161c"/><circle cx="20" cy="155.500" r="4" fill="#59f0ff"/>' }) + man(1.2, 5, '#c8303f', '#1c1826', { size: .72 }) + man(3.4, 7.1, '#3d6a58', '#8a8178', { size: .72, extra: '<path d="M8 150h16v11H8z" fill="#15161c"/><circle cx="20" cy="155.500" r="4" fill="#59f0ff"/>' });
       return o + close();
     },
-    // Second floor: the members' room. Dark wood, a round table with prices, a board of news
+    // Second floor: the round table. Your partners sit around the light, the city lies behind them, and the last chair is yours
     exch2() {
-      const man = World.folk(I); let o = shell({ bg: '#120e1c', left: '#3a2438', right: '#4a2f45', floor: '#6b4a3a', line: '#5c3e30', trim: '#8a5a30', up: 2 });
-      o += faceX(0, 7, 92, '<rect width="60" height="44" fill="#c9a24a"/><rect x="3" y="3" width="54" height="38" fill="#0f1a26"/><path d="M8 32l10-6 8 3 10-14 8 4 8-10" fill="none" stroke="#2fe08f" stroke-width="3"/>') + faceX(0, 3.7, 92, '<rect width="72" height="44" fill="#c9a24a"/><rect x="3" y="3" width="66" height="38" fill="#26352b"/><circle cx="36" cy="22" r="13" fill="none" stroke="#c9a24a" stroke-width="2.500"/><path d="M29 27l6-9 4 5 5-8" fill="none" stroke="#c9a24a" stroke-width="2.500"/>');
-      o += faceY(3.7, 0, 92, '<rect width="94" height="40" fill="#efe6d2"/><rect x="5" y="5" width="38" height="5" fill="#2a1c18"/><path d="M5 15h38M5 20h38M5 25h30M50 27h38M50 32h30M5 32h34" stroke="#8a8178" stroke-width="1.800"/><rect x="50" y="6" width="38" height="16" fill="#9aa6b5"/><path d="M52 20l9-8 7 5 8-8 10 11z" fill="#4c5a6c"/>');
-      o += man(6.5, 1, '#23263a', '#8a8178', { size: .78 }) + shadow(4.7, 1.6, 3.2, 1.4) + box(4.7, 1.4, 0, 2.9, 1, 26, '#7a4a2c') + box(4.6, 1.3, 26, 3.1, 1.2, 3, '#c9a24a') + flat(5, 1.5, .9, .7, '#fff', '', 29) + flat(6.1, 1.6, .9, .7, '#efe6d2', '', 29);
-      o += flat(.4, 2.2, 3.3, 4.8, '#7a2f3a') + flat(.6, 2.4, 2.9, 4.4, 'none', 'stroke="#c9a24a" stroke-width="2"') + man(1.1, 2.9, '#4a3a6a', '#33231f', { size: .78 }) + shadow(1.1, 3.8, 2, 2) + box(1.9, 4.6, 0, .4, .4, 18, '#3a2418') + box(1.2, 3.9, 18, 1.9, 1.9, 4, '#8a5a30') + flat(1.4, 4.1, 1.5, 1.5, '#0f1a26', '', 22) + flat(1.6, 4.7, 1.1, .12, '#2fe08f', '', 22) + flat(1.6, 5, .7, .12, '#e0524a', '', 22) + man(1.2, 6.5, '#2f6f5a', '#d8d4cc', { size: .78 });
-      return o + plant(7.3, 6.9) + close();
+      const man = World.folk(I), g1 = '#1fae6b', r1 = '#e5484d', ink = '#1d2433';
+      let o = shell({ bg: '#1b2230', left: '#e9edf2', right: '#f4f6f9', floor: '#8d97a6', line: '#828c9c', tiles: true, trim: '#c3cad4', up: 2 });
+      // the whole left side is glass: the city in the morning
+      const tower = (x, w, h, c) => `<rect x="${x}" y="${84 - h}" width="${w}" height="${h}" fill="${c}"/>` + Array.from({ length: Math.floor(h / 8) }, (_, i) => `<path d="M${x + 3} ${84 - h + 6 + i * 8}h${w - 6}" stroke="#fff" stroke-width="1.600" opacity=".5"/>`).join('');
+      o += faceX(0, 7.95, 97, `<svg width="188" height="84"><defs><linearGradient id="s-day" x2="0" y2="1"><stop stop-color="#7db9e8"/><stop offset="1" stop-color="#e4f2fb"/></linearGradient></defs><rect width="188" height="84" fill="url(#s-day)"/>${[[0, 20, 30, '#a9c3d9'], [16, 14, 52, '#86a8c6'], [34, 24, 26, '#b5cbdd'], [60, 15, 62, '#7499bb'], [79, 22, 36, '#a9c3d9'], [104, 13, 50, '#86a8c6'], [120, 24, 28, '#b5cbdd'], [146, 16, 64, '#7499bb'], [166, 24, 36, '#a9c3d9']].map(t => tower(...t)).join('')}<path d="M0 84L46 0h20L20 84zM98 84L144 0h9l-46 84z" fill="#fff" opacity=".2"/></svg>${[0, 62, 124, 186].map(x => `<rect x="${x}" width="2.400" height="86" fill="#4b5566"/>`).join('')}<rect width="189" height="2.400" fill="#4b5566"/><rect y="83" width="189" height="4" fill="#4b5566"/>`);
+      // your desk: one long top against the wall, four live screens over it and the big one above
+      const scr = (x, w, d, c) => faceY(x, .75, 60, `<rect width="${w}" height="26" rx="1.500" fill="#10151f"/><rect x="2" y="2" width="${w - 4}" height="22" fill="#1a2231"/><path d="M4 9h${w - 8}M4 16h${w - 8}" stroke="#2f3a4e" stroke-width=".8"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2.200" stroke-linejoin="round" stroke-linecap="round"/>`);
+      o += faceY(3.3, 0, 100, `<rect width="110" height="31" rx="2" fill="#10151f"/><path d="M6 24L16 17 23 20 34 9 42 14 52 5 60 8" fill="none" stroke="#ffd93b" stroke-width="2.800" stroke-linejoin="round" stroke-linecap="round"/>${[[68, 5, 14, 10, g1, 1], [83, 5, 9, 10, r1, .9], [93, 5, 12, 10, g1, .55], [68, 16, 9, 10, r1, .55], [78, 16, 16, 10, g1, .8], [95, 16, 10, 10, r1, 1]].map(([x, y, w, h, c, a]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" opacity="${a}"/>`).join('')}`);
+      o += flat(2.9, 2.2, 4.7, 3.4, '#5f6b7d') + flat(3.05, 2.35, 4.4, 3.1, 'none', 'stroke="#76839a" stroke-width="1.400"');
+      o += shadow(3.2, .5, 4.6, 1.5) + box(3.5, .6, 0, .25, 1, 25, ink) + box(7.1, .6, 0, .25, 1, 25, ink) + box(3.2, .35, 25, 4.4, 1.35, 3, '#fbfcfd');
+      o += [3.9, 5, 6.1].map(x => box(x, .7, 28, .4, .12, 8, '#59657a')).join('') + scr(3.35, 25, 'M4 20l5-6 4 2 7-10', g1) + scr(4.45, 25, 'M4 8l5 4 4-2 7 10', r1) + scr(5.55, 25, 'M4 18l4-3 5 3 8-12', g1) + scr(6.65, 20, 'M4 16l4-6 3 4 5-8', '#ffd93b');
+      o += flat(4.5, 1.05, 1, .32, '#2b3240', '', 28) + flat(5.7, 1.1, .25, .22, '#2b3240', '', 28) + flat(3.5, 1, .6, .4, '#fff', 'stroke="#d3dae3" stroke-width=".8"', 28) + box(6.6, 1.1, 28, .2, .2, 6, '#ffd93b');
+      // the soft corner by the glass: a sofa, a low table, two colleagues in the middle of their own talk
+      const sofa = '#3d4a60'; o += shadow(.5, 3.5, 1.5, 3.4) + box(.35, 3.4, 0, .45, 3.3, 24, '#33405a') + box(.35, 3.4, 0, 1.4, .35, 17, sofa) + box(.8, 3.75, 0, 1, 2.6, 11, '#4b5a74') + flat(.85, 3.8, .9, 1.2, '#5a6a87', '', 11) + flat(.85, 5.1, .9, 1.2, '#5a6a87', '', 11) + box(.35, 6.35, 0, 1.4, .35, 17, sofa) + box(.85, 4.1, 11, .3, .75, 9, '#ffd93b');
+      o += shadow(2.3, 4.5, 1, 1.4) + box(2.4, 5.6, 0, .1, .1, 9, ink) + box(3, 5.6, 0, .1, .1, 9, ink) + box(3, 4.5, 0, .1, .1, 9, ink) + box(2.3, 4.4, 9, .9, 1.4, 2, '#fbfcfd') + flat(2.45, 4.6, .5, .5, '#ffd93b', '', 11) + box(2.75, 5.35, 11, .16, .16, 4, ink);
+      const vest = '<path d="M-8 146l8 17 8-17z" fill="#dce8f5"/><path d="M0 163v24" stroke="#0004" stroke-width="2"/>', pass = '<path d="M-8 146l8 22 8-22" fill="none" stroke="#ffd93b" stroke-width="2.200"/><rect x="-5" y="167" width="10" height="12" rx="1.500" fill="#fff"/>';
+      const mug = '<path d="M10 158h9l-1 9h-7z" fill="#fff"/>', tab = '<rect x="4" y="154" width="17" height="13" rx="1.500" fill="#10151f"/><path d="M7 163l4-4 3 2 4-4" fill="none" stroke="#3fe08f" stroke-width="1.600"/>';
+      o += shadow(2.05, 6.75, .8, .8) + man(2.2, 6.9, '#33415c', '#6b4a2c', { size: .68, extra: vest + mug }) + shadow(3.75, 6.55, .8, .8) + man(3.9, 6.7, '#f2f4f7', '#2a2320', { size: .68, flip: true, extra: pass });
+      // your assistant with the numbers of the morning
+      o += man(7.1, 2.9, '#8fb8dc', '#4a2f22', { size: .68, flip: true, extra: tab }) + plant(.8, 1.1);
+      return o + close(4, 3).replace('fill="url(#s-lamp)"', 'fill="none"');
     },
     // The basement nobody talks about: bricks, a green light, a crocodile in a suit and a steel door that stays shut
     exch0() {
@@ -510,6 +536,7 @@ const Shop = (function () {
     for (const x of ['a', 'door', 'b', 'c', 'l']) { const k = el.querySelector(`[data-to="${x}"]`); k.hidden = !words[x]; k.firstElementChild.textContent = words[x] || ''; }
     scene.guest(guest);
   };
+  scene.art = k => ART[k]();
   scene.croc = CROC;
   return scene;
 })();
