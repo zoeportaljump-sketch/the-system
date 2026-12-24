@@ -270,7 +270,7 @@ const Engine = (function () {
       phase: 'play', day: 1,
       cash: T.startCash, debt: T.startDebt, loan: T.startDebt,
       rent: T.rent, rentIn: T.rentEvery, rentMod: 1, strikes: 0,
-      price: { THR: thrPrice(T.thrFirstViewers) }, hist: {}, base: 1000, even: 1, k: { BRD: [], ZAP: [], GLM: [], IDX: [] }, mkt: { mood: 'bull', wild: 1, fair: {}, flow: { BRD: 0, ZAP: 0, GLM: 0 } }, pos: {}, plans: [], lets: [], box: 0, credit: T.creditStart, cr: [], lab: [], gear: { spray: 0 }, pals: [], co: null, rentUp: 0, wear: bare(), rides: { own: [], use: '', in: T.rideEvery, off: false, loans: {}, gone: false }, left: 0, gigs: 0, book: [], weeks: [{ m: 0, from: 1, open: 0, k: {} }], job: false, home: '', mort: null,
+      price: { THR: thrPrice(T.thrFirstViewers) }, hist: {}, base: 1000, even: 1, k: { BRD: [], ZAP: [], GLM: [], IDX: [] }, mkt: { mood: 'bull', wild: 1, fair: {}, flow: { BRD: 0, ZAP: 0, GLM: 0 } }, pos: {}, plans: [], lets: [], box: 0, credit: T.creditStart, cr: [], lab: [], gear: { spray: 0 }, pals: [], co: null, rentUp: 0, wear: bare(), rides: { own: [], use: '', in: T.rideEvery, off: false, loans: {}, gone: false }, left: 0, gigs: 0, book: [], weeks: [{ m: 0, from: 1, open: 0, v: { d: 1 }, k: {} }], job: false, home: '', mort: null,
       desk: { rank: 0, profit: 0, warn: 0, back: 0, shift: null, trial: null, places: [], best: 0, pot: 0 }, idx: null, fund: null, food: 100, traits: { fit: 0, charm: 0, calm: 0 }, body: { e: 100, m: 100 }, auto: null, power: { on: false, in: 0, owe: 0, asked: false }, tax: { in: T.taxEvery },
       skills: { instinct: 0, nerve: 0, tongue: 0 },
       thr: { viewers: T.thrFirstViewers, usual: T.thrFirstViewers, count: T.thrEvery, deck: [], post: null, guess: null },
@@ -628,8 +628,9 @@ const Engine = (function () {
     s.cash -= cents; s.idx = { dir, lev, stake: cents, from: idxNow(s), day: s.day }; s.log.trades++;
     return yes({ missions: checkMissions(s) });
   }
-  const ixNote = (s, n) => { if (s.did.ixd === undefined) { s.did.ixd = s.day; s.did.ix = 0; } s.did.ix += n; }; // what the index bets brought in all together. Only for the owner's page, it changes nothing
-  function idxEnd(s) { const back = idxValue(s), profit = back - s.idx.stake; ixNote(s, profit); s.cash += back; s.idx = null; if (profit > 0) s.log.gain = s.did.idxwin = true; return profit; }
+  // What each stock and the index brought in, once sold. Only for the statement and the owner's page, it changes nothing. d: the day it began
+  const plOf = s => s.did.pl || (s.did.pl = { d: s.day }), plNote = (s, t, n) => { const x = plOf(s); x[t] = (x[t] || 0) + n; };
+  function idxEnd(s) { const back = idxValue(s), profit = back - s.idx.stake; plNote(s, 'IDX', profit); s.cash += back; s.idx = null; if (profit > 0) s.log.gain = s.did.idxwin = true; return profit; }
   function idxClose(s) {
     const why = canTrade(s);
     if (why) return no(why);
@@ -663,7 +664,7 @@ const Engine = (function () {
     const p = s.pos[t], have = Math.abs(p.qty), back = backFor(s, t, n);
     const cost = n === have ? p.cost : Math.round(p.cost * n / have);
     const raw = back - cost, saved = raw < 0 ? Math.floor(-raw * fitSave(s)) : 0, profit = raw + saved; // fit people jump out quicker: they lose less when they sell at a loss
-    s.cash += back + saved;
+    s.cash += back + saved; plNote(s, t, profit);
     if (p.qty < 0 && profit > 0) s.did.short = true;
     s.log.trades++; if (profit > 0) s.log.gain = true;
     if (n === have) delete s.pos[t];
@@ -769,7 +770,7 @@ const Engine = (function () {
   function sellFor(s, due) { // turns things into cash until there is enough. Returns what was sold
     const sold = [], log = { ...s.log }, had = s.did.short, sell = (k, back) => { s.cash += back; note(s, k === 'fund' ? 'fund' : 'trade', back); sold.push(k); };
     if (s.cash < due && s.fund) sell('fund', fundOut(s, Math.min(s.fund.v, due - s.cash)));
-    if (s.cash < due && s.idx) { const back = idxValue(s); ixNote(s, back - s.idx.stake); s.idx = null; sell('IDX', back); }
+    if (s.cash < due && s.idx) { const back = idxValue(s); plNote(s, 'IDX', back - s.idx.stake); s.idx = null; sell('IDX', back); }
     for (const t of TICKERS.filter(x => posValue(s, x) > 0).sort((a, b) => posValue(s, b) - posValue(s, a))) {
       if (s.cash >= due) break;
       const have = Math.abs(s.pos[t].qty); let n = Math.min(have, Math.ceil((due - s.cash) * have / posValue(s, t)));
@@ -1966,7 +1967,15 @@ const Engine = (function () {
     for (let m = weekOf(s.day); m >= weekOf(first); m--) { const k = {}; for (const b of s.book) if (b.d >= first && weekOf(b.d) === m) { k[b.k] = (k[b.k] || 0) + b.n; cash -= b.n; } list.unshift({ m, from: Math.max(first, m * T.weekDays + 1), open: cash, k }); }
     return list;
   }
-  const goodWeeks = s => Array.isArray(s.weeks) && s.weeks.length > 0 && s.weeks.every((x, i) => x && Number.isSafeInteger(x.m) && Number.isSafeInteger(x.from) && Number.isSafeInteger(x.open) && (x.w === undefined || Number.isSafeInteger(x.w)) && weekOf(x.from) === x.m && (!i || x.m === s.weeks[i - 1].m + 1) && x.k && typeof x.k === 'object' && Object.keys(x.k).every(k => KINDS.includes(k) && Number.isSafeInteger(x.k[k]))) && s.weeks[s.weeks.length - 1].m === weekOf(s.day);
+  const goodWeeks = s => Array.isArray(s.weeks) && s.weeks.length > 0 && s.weeks.every((x, i) => x && Number.isSafeInteger(x.m) && Number.isSafeInteger(x.from) && Number.isSafeInteger(x.open) && (x.w === undefined || Number.isSafeInteger(x.w)) && (x.v === undefined || (x.v && typeof x.v === 'object' && Object.values(x.v).every(Number.isSafeInteger))) && weekOf(x.from) === x.m && (!i || x.m === s.weeks[i - 1].m + 1) && x.k && typeof x.k === 'object' && Object.keys(x.k).every(k => KINDS.includes(k) && Number.isSafeInteger(x.k[k]))) && s.weeks[s.weeks.length - 1].m === weekOf(s.day);
+  // How much every investment has made until now, still held or already sold. Two of these taken from each other: what it made in between
+  const PARTS = [...TICKERS, 'IDX', 'fund', 'plan', 'peer', 'co'];
+  function marks(s) {
+    const x = plOf(s), k = (...l) => s.weeks.reduce((n, w) => n + l.reduce((a, z) => a + (w.k[z] || 0), 0), 0), v = { d: s.day };
+    for (const t of TICKERS) v[t] = (x[t] || 0) + (s.pos[t] ? posValue(s, t) - s.pos[t].cost : 0);
+    v.IDX = (x.IDX || 0) + (s.idx ? idxValue(s) - s.idx.stake : 0); v.fund = k('fund') + fundValue(s); v.plan = k('plan', 'back') + locked(s); v.peer = k('peer') + mkValue(s) + peerValue(s); v.co = coValue(s);
+    return v;
+  }
   /* One week's paper: income, spending, and what the investments did. Together they are exactly how much richer or poorer the week made you.
      The last one is what is left over: shares, funds, deposits and homes that moved, less what was still owed on them. */
   function statement(s, m) {
@@ -1976,13 +1985,15 @@ const Engine = (function () {
     const close = s.weeks[i + 1] ? s.weeks[i + 1].open : s.cash, k = { ...x.k }, gap = close - x.open - Object.values(k).reduce((p, n) => p + n, 0); if (gap) k.other = (k.other || 0) + gap;
     const all = Object.keys(k).filter(z => k[z] && !T.putAside.includes(z)).map(z => ({ k: z, n: k[z] })).sort((p, q) => Math.abs(q.n) - Math.abs(p.n)), sum = l => l.reduce((p, z) => p + z.n, 0);
     const got = all.filter(z => z.n > 0), spent = all.filter(z => z.n < 0);
-    return { ...out, open: x.open, close, got, spent, sums: { got: sum(got), spent: sum(spent), inv: total === null ? null : total - sum(all) } };
+    const inv = total === null ? null : total - sum(all), end = s.weeks[i + 1] ? s.weeks[i + 1].v : marks(s), parts = x.v && end ? PARTS.map(z => ({ k: z, n: (end[z] || 0) - (x.v[z] || 0) })) : null;
+    return { ...out, open: x.open, close, got, spent, parts: parts && parts.filter(z => z.n).sort((p, q) => q.n - p.n), since: x.v ? x.v.d : 0, rest: parts && inv !== null ? inv - sum(parts) : 0, sums: { got: sum(got), spent: sum(spent), inv } };
   }
   /* Where the money came from, from the first week that was kept until now: what every kind brought in, plus what is still in it. All parts and the rest are together exactly what the player made. */
   function sources(s) {
     const k = {}; for (const w of s.weeks) for (const z in w.k) k[z] = (k[z] || 0) + w.k[z]; const of = (...l) => l.reduce((n, z) => n + (k[z] || 0), 0), first = s.weeks[0], start = first.w !== undefined ? first.w : first.open;
-    const list = [['trade', of('trade') + TICKERS.reduce((n, t) => n + posValue(s, t), 0) + idxValue(s)], ['desk', of('desk')], ['co', of('co') + coValue(s)], ['peer', of('peer') + mkValue(s) + peerValue(s)], ['plan', of('fund', 'plan', 'back') + fundValue(s) + locked(s)], ['let', of('let')], ['job', of('mission', 'event', 'gig', 'tip', 'test', 'cafe')]].map(([z, n]) => ({ k: z, n }));
-    const total = made(s) - start; return { from: first.from, start, total, list, rest: total - list.reduce((n, x) => n + x.n, 0), ix: s.did.ixd === undefined ? null : { n: s.did.ix + (s.idx ? idxValue(s) - s.idx.stake : 0), d: s.did.ixd } };
+    const v = marks(s), pl = [...TICKERS, 'IDX'].map(t => [t, v[t]]), all = of('trade') + TICKERS.reduce((n, t) => n + posValue(s, t), 0) + idxValue(s);
+    const list = [...pl, ['old', all - pl.reduce((n, z) => n + z[1], 0)], ['desk', of('desk')], ['co', of('co') + coValue(s)], ['peer', of('peer') + mkValue(s) + peerValue(s)], ['fund', v.fund], ['plan', v.plan], ...['let', 'mission', 'event', 'gig', 'cafe', 'test', 'lab', 'other'].map(z => [z, of(z)])].map(([z, n]) => ({ k: z, n })).filter(z => z.n && (z.n > 0 || !['test', 'lab', 'other'].includes(z.k)));
+    const total = made(s) - start; return { from: first.from, start, total, list, rest: total - list.reduce((n, x) => n + x.n, 0), since: plOf(s).d };
   }
   function note(s, k, n, x) {
     if (!n) return;
@@ -2094,7 +2105,7 @@ const Engine = (function () {
       r.pnl += pnl;
       r.moves.push({ t, from: old[t], to: s.price[t], qty: p ? p.qty : 0, pnl });
       if (p && p.qty < 0 && after <= p.cost * T.shortStop) {
-        s.cash += after; // never below zero, so a short can only lose the money behind it
+        plNote(s, t, after - p.cost); s.cash += after; note(s, 'trade', after); // never below zero, so a short can only lose the money behind it
         delete s.pos[t];
         r.closed.push(t); mark(s, 'blown');
       }
@@ -2102,7 +2113,7 @@ const Engine = (function () {
 
     if (s.idx) {
       const now = idxValue(s); r.idx = { dir: s.idx.dir, lev: s.idx.lev, pnl: now - idxWas, out: now <= s.idx.stake * T.idxStop }; r.pnl += r.idx.pnl;
-      if (r.idx.out) { ixNote(s, now - s.idx.stake); s.cash += now; note(s, 'trade', now); s.idx = null; }
+      if (r.idx.out) { plNote(s, 'IDX', now - s.idx.stake); s.cash += now; note(s, 'trade', now); s.idx = null; }
     }
     r.fund = fundNight(s, old, idxOld);
     const st = s.stats;
@@ -2124,7 +2135,7 @@ const Engine = (function () {
     if (s.desk.trial && s.day >= s.desk.trial.end) r.trial = endTrial(s, 'late'); // the week ran out without a last shift
     if (s.phase === 'free') { const was = hunger(s); s.food = Math.max(0, s.food - foodNight(s) - (s.today.worked ? 5 : 0)); if (hunger(s) > was) r.hungry = hunger(s); for (const k of ['e', 'm']) s.body[k] = Math.min(100, s.body[k] + T.sleepBack); }
     s.day++;
-    if (weekOf(s.day) > s.weeks[s.weeks.length - 1].m) s.weeks.push({ m: weekOf(s.day), from: s.day, open: s.cash, w: made(s), k: {} }); // w: all you own at the same moment, so tonight's rent counts in the new week on both sides
+    if (weekOf(s.day) > s.weeks[s.weeks.length - 1].m) s.weeks.push({ m: weekOf(s.day), from: s.day, open: s.cash, w: made(s), v: marks(s), k: {} }); // w: all you own at the same moment, so tonight's rent counts in the new week on both sides
 
     s.pending = s.pending.filter(x => {
       if (x.day > s.day) return true;
@@ -2277,6 +2288,8 @@ const Engine = (function () {
         ['peak', 'trading', 'streak', 'best', 'worst', 'bestDay', 'worstDay', 'rentPaid', 'repaid', 'guesses', 'guessesRight'].every(k => Number.isSafeInteger(s.stats[k])) &&
         (playing(s) || (s.end && int(s.end.day, 1) && int(s.end.worth, 0)));
       if (!good) return null;
+      if (s.did.pl && !(typeof s.did.pl === 'object' && Object.values(s.did.pl).every(Number.isSafeInteger) && int(s.did.pl.d, 1, s.day))) delete s.did.pl;
+      { const w = s.weeks[s.weeks.length - 1]; if (!w.v) w.v = marks(s); } // from before each investment was kept apart: start now
       if (!s.daily) setDaily(s); // saves from before daily missions
       // The performance line is only a picture. If it is missing or wrong, start it again today and keep the run.
       const k = s.track;
