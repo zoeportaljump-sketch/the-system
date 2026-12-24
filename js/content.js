@@ -8,7 +8,7 @@
      lock   no trading today
      blind  Market Instinct is off today
      odds   Market Instinct is perfect today
-     peek   the System hints how loud the current THR post will be
+     peek   the Night Owl hints how loud the current THR post will be
      tip    { TICKER: real chance to rise tomorrow }
      rent   changes the next rent, 0.75 = 25% off
      later  { days, cash, text } money that arrives later
@@ -177,11 +177,11 @@ const SG_CONTENT = {
         { w: 5, text: 'The professor forgot about it. Legend.' },
         { w: 5, text: 'You buy a finished one online.', cash: -35 }] }] },
 
-    { id: 'coin', text: 'SYSTEM: Character test. I flip a coin. You may bet.', choices: [
+    { id: 'coin', text: 'NIGHT OWL: Character test. I flip a coin. You may bet.', choices: [
       { label: 'Bet: win ${75} or lose ${40}', need: 40, out: [
-        { w: 5, text: 'SYSTEM: Heads. You called it. Lucky.', cash: 75 },
-        { w: 5, text: 'SYSTEM: Tails. There was no coin.', cash: -40 }] },
-      { label: 'Refuse: +${10}', out: [{ w: 1, text: 'SYSTEM: Boring. Correct. Boring.', cash: 10 }] }] },
+        { w: 5, text: 'NIGHT OWL: Heads. You called it. Lucky.', cash: 75 },
+        { w: 5, text: 'NIGHT OWL: Tails. There was no coin.', cash: -40 }] },
+      { label: 'Refuse: +${10}', out: [{ w: 1, text: 'NIGHT OWL: Boring. Correct. Boring.', cash: 10 }] }] },
 
     { id: 'gym', text: 'The gym has been charging you since March. You have been once.', choices: [
       { label: 'Pay the exit fee: -${30}', need: 30, out: [{ w: 1, text: 'Freedom. Your muscles feel nothing.', cash: -30 }] },
@@ -208,7 +208,7 @@ const SG_CONTENT = {
         { w: 4, text: 'They snore like a truck. The landlord heard. Next rent +30%.', cash: 70, rent: 1.3 }] },
       { label: 'No strangers', out: [{ w: 1, text: 'The couch remains yours and lumpy.' }] }] },
 
-    { id: 'jeans', text: 'You find ${20} in old jeans. SYSTEM: Dividend received.', auto: { cash: 20 } },
+    { id: 'jeans', text: 'You find ${20} in old jeans. NIGHT OWL: Dividend received.', auto: { cash: 20 } },
 
     { id: 'parcel', text: 'Text message: "Your parcel is held. Pay ${10}."', choices: [
       { label: 'Pay ${10}', need: 10, out: [
@@ -226,11 +226,11 @@ const SG_CONTENT = {
         { w: 5, text: 'They add a "rudeness fee" to the debt.', debt: 50 }] },
       { label: 'Negotiate: debt -${200}', tongue: 3, out: [{ w: 1, text: 'By the end, the voice is telling you its own problems.', debt: -200 }] }] },
 
-    { id: 'update', text: 'SYSTEM: Update 2.0 is ready. Install into your brain?', choices: [
+    { id: 'update', text: 'NIGHT OWL: Update 2.0 is ready. Install into your brain?', choices: [
       { label: 'Install', out: [
         { w: 6, text: 'You can taste numbers. Perfect odds today.', odds: true },
         { w: 4, text: 'Installing... 99%... No trading today.', lock: true }] },
-      { label: 'Remind me later', out: [{ w: 1, text: 'SYSTEM: That is what the last one said.' }] }] },
+      { label: 'Remind me later', out: [{ w: 1, text: 'NIGHT OWL: That is what the last one said.' }] }] },
 
     { id: 'busstop', text: 'An old man at the bus stop is reading tomorrow\'s newspaper.', choices: [
       { label: 'Peek over his shoulder', out: [
@@ -273,9 +273,9 @@ const SG_CONTENT = {
         { w: 4, text: 'Their tip was a week old. You paid for the coffee.', cash: -35 }] },
       { label: 'Nod and leave', out: [{ w: 1, text: 'They nod back. You will meet again.' }] }] },
 
-    { id: 'why', from: 12, text: 'SYSTEM: Do you want to know why I chose you?', choices: [
-      { label: 'Yes', out: [{ w: 1, text: 'SYSTEM: You were the only one awake. Here, perfect odds. Do not cry.', odds: true }] },
-      { label: 'No: +${45}', out: [{ w: 1, text: 'SYSTEM: Healthy. Have some money.', cash: 45 }] }] },
+    { id: 'why', from: 12, text: 'NIGHT OWL: Do you want to know why I chose you?', choices: [
+      { label: 'Yes', out: [{ w: 1, text: 'NIGHT OWL: You were the only one awake. Here, perfect odds. Do not cry.', odds: true }] },
+      { label: 'No: +${45}', out: [{ w: 1, text: 'NIGHT OWL: Healthy. Have some money.', cash: 45 }] }] },
 
     { id: 'lasthost', from: 20, text: 'An old classmate paid off their debt too. Then they wanted more.', choices: [
       { label: 'Ask what happened', out: [{ w: 1, text: 'They post every day now. Look closely.', peek: true }] },

@@ -580,7 +580,7 @@ const Engine = (function () {
   /* ---------- trading ---------- */
   function canTrade(s) {
     if (!playing(s)) return 'This run is over.';
-    if (s.today.event && !s.today.event.done) return 'Answer the System first.';
+    if (s.today.event && !s.today.event.done) return 'Answer the Night Owl first.';
     if (!s.power.on) return 'No power. Sign with Glimmer Labs first.';
     if (s.today.lock) return 'No trading today.';
     if (s.today.tired) return 'Too tired to trade after the cafe. Go to sleep.';
@@ -1084,7 +1084,7 @@ const Engine = (function () {
     if (id === 'clock' && s.today.clock) return 'One capsule a day.';
     if (id === 'spray' && s.gear.spray >= T.gear.spray.most) return 'Your bag is full.';
     if (id === 'ball') {
-      if (s.today.event && !s.today.event.done) return 'Answer the System first.';
+      if (s.today.event && !s.today.event.done) return 'Answer the Night Owl first.';
       if (s.day < (s.gear.ball || 0)) return 'The ball needs rest.';
       if (t !== undefined) {
         if (!COMPANIES.includes(t)) return 'Not now.';
@@ -1414,7 +1414,7 @@ const Engine = (function () {
   }
   function noShift(s) {
     if (!playing(s)) return 'This run is over.';
-    if (s.today.event && !s.today.event.done) return 'Answer the System first.';
+    if (s.today.event && !s.today.event.done) return 'Answer the Night Owl first.';
     if (s.today.worked) return 'One shift a day.';
     if (night(s)) return 'It is evening now. Work starts in the morning.';
     if (!s.desk.shift && hoursLeft(s) < T.shiftHours) return 'Not enough hours left for a shift today.';
@@ -2101,7 +2101,7 @@ const Engine = (function () {
   function nextDay(s) {
     const cashEve = s.cash; // to see what the night did that nobody wrote down
     if (!playing(s)) return no('This run is over.');
-    if (s.today.event && !s.today.event.done) return no('Answer the System first.');
+    if (s.today.event && !s.today.event.done) return no('Answer the Night Owl first.');
 
     const r = { day: s.day, moves: [], thr: null, closed: [], pnl: 0, rent: null, interest: 0, daily: [], later: [], plans: [], shift: null, trial: null, mort: null, missions: [], over: false,
       early: s.daily.filter(d => d.done).map(d => ({ id: d.id, reward: d.reward, target: d.target })) }; // daily missions already paid during the day
@@ -2348,6 +2348,7 @@ const Engine = (function () {
       const k = s.track;
       if (!(k && Array.isArray(k.w) && int(k.from, 1) && k.w.length > 0 && k.w.every(x => int(x, 0)) && k.from + k.w.length - 1 === s.day)) s.track = { from: s.day, w: [made(s)] };
       if (!int(s.eve, 0)) delete s.eve;
+      { const q = s.today.event && s.today.event.result; if (q && typeof q.text === 'string') q.text = q.text.replace(/^SYSTEM: /, 'NIGHT OWL: '); } // answered on the day the voice got its new name
       ruleMark(s); const l = s.log, ids = C.daily.map(d => d.id);
       return Array.isArray(s.daily) && s.daily.length <= 3 && s.daily.every(d => ids.includes(d.id) && int(d.reward, 1, 1000000) && int(d.target, 0, 100000) && typeof d.done === 'boolean') &&
         l && int(l.trades, 0) && int(l.repaid, 0) ? s : null;
