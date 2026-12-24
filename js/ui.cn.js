@@ -737,7 +737,7 @@
   if (peerOn) setInterval(() => { if (document.visibilityState === 'visible' && peerOpenSheet()) peerSync(); }, 20000);
   /* ---------- the player market: every listed fund of a real player, see account/market.sql ---------- */
   const mkOn = !!(window.ONLINE_TEST || ONLINE).market;
-  let mk = { cut: 50, rank: '', funds: null, past: {}, bars: {}, tf: 'live', pick: '', part: 25, find: '', state: '', busy: false, own: null, open: false }, mkLine = Promise.resolve();
+  let mk = { cut: 50, rank: '', funds: null, past: {}, bars: {}, trades: {}, tf: 'live', pick: '', part: 25, find: '', state: '', busy: false, own: null, open: false }, mkLine = Promise.resolve();
   // Looking needs a sign-in and nothing more. Trading waits until this save was compared with the online one, but a weak line does not stop it
   const mkSee = () => mkOn && !!cloud && !!account.user && !!s.me && !leaving && account.state !== 'choose', mkReady = () => mkSee() && ['saved', 'waiting', 'offline'].includes(account.state);
   const MKLAST = 'system-game-market'; // the last prices, so the page is never empty
@@ -765,25 +765,30 @@
         else if (x && x.pay === null && b.wait) { delete b.wait; b.entry = +x.entry; mkDayOf(b.id); b.now = +x.price; b.n = +x.rounds; toast(L(`Bought ${b.firm} at ${mkPx(b.entry)}`, `买到了${b.firm}，成交价 ${mkPx(b.entry)}`)); Sound.play('coin'); }
         else if (x && x.pay === null) { b.now = +x.price; b.entry = +x.entry; const n = +x.rounds; if (old && b.now !== old.now) { const won = Math.floor(b.cost * (b.now - old.now) / b.entry), had = b.cost * old.now / b.entry, times = Math.max(0, n - (old.n || n)), z = news.find(z => z.shop === b.shop); if (z) { z.won += won; z.had += had; z.move = z.won / z.had; z.n = Math.max(z.n, times); } else news.push({ shop: b.shop, firm: b.firm, name: b.name, won, had, move: b.now / old.now - 1, n: times }); } /* one fund, one line, however often you bought it */ b.n = n; if (x.asked === null) delete b.ask; else b.ask = +x.asked; }
         else { const got = E.mkDone(s, b.id, x ? +x.pay : b.cost); if (got.ok) mkWon(b.firm, got); } }
-      mk.funds = r.funds; mk.state = 'ok'; mk.at = Date.now(); mkKeep(); if (s.mk) { s.mk.at = Date.now(); save(); } if (mk.pick && mkOpen()) { mkPast(mk.pick); mkBarsGet(mk.pick); }
+      mk.funds = r.funds; mk.state = 'ok'; mk.at = Date.now(); mkKeep(); if (s.mk) { s.mk.at = Date.now(); save(); } if (mk.pick && mkOpen()) { mkPast(mk.pick); mkBarsGet(mk.pick); mkTradesGet(mk.pick); }
       if (back && news.length) mkNight(news);
     } catch (e) { mk.state = e.status === 404 ? 'soon' : 'down'; }
     mkDraw(); rkFirst();
   });
   // The chart of one fund: every change, or put together by time (account/bars.sql)
   const TFS = () => [['live', L('Live', '即时')], ['day', L('Day', '日K')], ['week', L('Week', '周K')], ['month', L('Month', '月K')]];
-  const mkWords = () => ({ now: L('Latest ›', '最新 ›'), cost: L('Cost', '成本'), bought: (c, p, n) => L(`Bought ${usd(c)} at $${(p / 100).toFixed(2)}${n > 1 ? `, average of ${n}` : ''}`, `买入 ${usd(c)}，成交价 $${(p / 100).toFixed(2)}${n > 1 ? `（${n} 次平均）` : ""}`),  up: L('Rising', '涨势'), down: L('Falling', '跌势'), flat: L('Sideways', '盘整'), o: L('O', '开'), h: L('H', '高'), l: L('L', '低'), c: L('C', '收'), days: (a, b) => a === b ? L(`Day ${a}`, `第 ${a} 天`) : L(`Day ${a} to ${b}`, `第 ${a} 至 ${b} 天`), step: (i, n) => L(`Candle ${i} of ${n}`, `第 ${i} 根，共 ${n} 根`), label: L('Price chart. Touch it to read one candle', '股价图，按住看每根K线') });
+  const mkWords = () => ({ now: L('Latest ›', '最新 ›'), cost: L('Cost', '成本'), deal: (c, p, won, both) => `${both ? '' : won === null ? L('Bought ', '买入 ') : L('Sold ', '卖出 ')}${usd(c)} @ $${(p / 100).toFixed(2)}${won ? L(won > 0 ? ', won ' : ', lost ', won > 0 ? '，赚 ' : '，亏 ') + usd(Math.abs(won)) : ''}`, up: L('Rising', '涨势'), down: L('Falling', '跌势'), flat: L('Sideways', '盘整'), o: L('O', '开'), h: L('H', '高'), l: L('L', '低'), c: L('C', '收'), days: (a, b) => a === b ? L(`Day ${a}`, `第 ${a} 天`) : L(`Day ${a} to ${b}`, `第 ${a} 至 ${b} 天`), step: (i, n) => L(`Candle ${i} of ${n}`, `第 ${i} 根，共 ${n} 根`), label: L('Price chart. Touch it to read one candle', '股价图，按住看每根K线') });
   async function mkBarsGet(id) { const f = (mk.funds || []).find(x => x.id === id), have = mk.bars[id]; if (!f || mk.tf === 'live' || have && (have.busy || have.p === f.price && Date.now() - have.at < 6e4)) return; const old = have && have.k; mk.bars[id] = { busy: true, k: old }; try { mk.bars[id] = { p: f.price, at: Date.now(), k: await cloud.market('days', { p_fund: id }) || [] }; } catch (e) { mk.bars[id] = { p: f.price, at: Date.now(), k: old || [] }; } if (mkOpen() && mk.pick === id) reopen(); }
   // What you paid on average for one share, and every purchase that you still hold
   function mkCost(f, k) {
-    const l = mkMine2(f).filter(b => b.ok && !b.wait), n = l.reduce((a, b) => a + b.cost / b.entry, 0), by = {}, rows = mk.bars[f.id] && mk.bars[f.id].k, steps = k.map(Number);
-    for (const b of l) { const d = b.gd || mkGuess(steps, rows, b.entry), key = b.entry + '/' + d; (by[key] = by[key] || { p: b.entry, cost: 0, d }).cost += b.cost; } return { key: f.id, avg: n ? l.reduce((a, b) => a + b.cost, 0) / n : 0, buys: Object.values(by) };
+    const l = mkMine2(f).filter(b => b.ok && !b.wait), n = l.reduce((a, b) => a + b.cost / b.entry, 0), rows = mk.bars[f.id] && mk.bars[f.id].k, steps = k.map(Number), log = mk.trades[f.id] && mk.trades[f.id].k, buys = {}, sells = {};
+    const put = (to, p, cost, day, near, won) => { const d = day || mkGuess(steps, rows, p, near), key = p + '/' + d, x = to[key] = to[key] || { p, cost: 0, d, near, won: 0 }; x.cost += cost; x.won += won || 0; };
+    // The table remembers every purchase and sale (account/market4.sql). Without it: only what you still hold
+    if (log) for (const x of log) { put(buys, +x.e, +x.c, x.d, 0); if (x.p !== null) { const p = x.o ? +x.o : Math.round(x.e * x.p / x.c); put(sells, p, +x.p, x.s, x.o ? 0 : Math.min(5, 1 + Math.ceil(x.e / x.c)), x.p - x.c); } }
+    else for (const b of l) put(buys, b.entry, b.cost, b.gd, 0);
+    return { key: f.id, avg: n ? l.reduce((a, b) => a + b.cost, 0) / n : 0, buys: Object.values(buys), sells: Object.values(sells) };
   }
+  async function mkTradesGet(id, again) { const have = mk.trades[id]; if (!id || have && !again && Date.now() - have.at < 6e4) return; mk.trades[id] = { at: Date.now(), k: have && have.k }; try { mk.trades[id].k = await cloud.market('trades', { p_fund: id }); } catch (e) { /* only what you hold */ } if (mkOpen() && mk.pick === id) reopen(); }
   // A purchase from before the day was written down. Every day closed at one of the prices of the live chart, in the same order, so the price you paid lies in one of them. 0 = not sure
-  function mkGuess(steps, rows, p) {
-    const i = steps.lastIndexOf(p), at = []; if (!rows || i < 0) return 0; let j = steps.length - 1;
+  function mkGuess(steps, rows, p, near = 0) {
+    let i = -1; for (let n = 0; n <= near && i < 0; n++) i = steps.findLastIndex ? steps.findLastIndex(x => Math.abs(x - p) <= n) : steps.map(x => Math.abs(x - p) <= n).lastIndexOf(true); const at = []; if (!rows || i < 0) return 0; let j = steps.length - 1;
     for (const x of [...rows].reverse()) for (let q = j; q >= Math.max(0, j - 12); q--) if (Math.abs(steps[q] - x[4]) <= 1) { at.unshift([+x[0], q]); j = q; break; } // from today backwards, both end at the price of now
-    const k = at.findIndex(x => x[1] >= i); return k < 0 ? 0 : at[k][1] === i || k && at[k][0] - at[k - 1][0] <= 2 ? at[k][0] : 0;
+    const k = at.findIndex(x => x[1] >= i); return k < 0 ? 0 : at[k][0];
   }
   // The owner's day of a purchase, for the day, week and month charts
   async function mkDayOf(id) { try { const b = E.mkBet(s, id), k = b && await cloud.market('days', { p_fund: b.shop }), x = E.mkBet(s, id); if (x && k && k.length) { x.gd = +k[k.length - 1][0]; save(); if (mkOpen()) reopen(); } } catch (e) { /* no mark on those charts */ } }
@@ -859,7 +864,7 @@
     const body = gate || (mk.state === 'soon' ? `<p>${L('The market opens very soon.', '股市即将开门。')}</p>` : !mk.funds ? `<p class="soft">${mk.state === 'down' ? L('No connection. It will try again.', '连不上线，稍后会再试。') : L('One moment', '稍等')}</p>` : !all.length ? `<div class="mkgate"><h3>${L('No fund yet. Be the first', '还没有基金，你来当第一个')}</h3><p>${L(`Every listed fund of a real player shows up here. Start yours at the exchange with ${usd(E.T.co.from)}.`, `真人玩家上市的基金都会出现在这里。身家到 ${usd(E.T.co.from)}，去交易所开一档。`)}</p></div>` : `<div class="mkgrid${f ? ' open' : ''}"><div class="mklist">${all.length > 7 ? `<input id="mk-find" type="search" placeholder="${L('Find a fund or a player', '找基金或玩家')}" value="${esc(mk.find)}" autocomplete="off">` : ''}<div class="rktabs" role="group">${['', 'blue', 'gold', 'mid', 'small', 'penny', 'new'].map(k => `<button type="button" data-act="mk-rank" data-k="${k}" aria-pressed="${mk.rank === k}">${k ? RKN[k] : L('All', '全部')}</button>`).join('')}</div>${list.length ? list.map(row).join('') + `<p class="soft mknote">${L('Ranked by price, new listings last.', '排名按股价，新股排最后。')}</p>` : `<p class="soft mknone">${L('No fund at this level yet.', '这一级目前没有基金。')}</p>`}</div>${sel ? mkCard(sel) : ''}</div>`);
     return sitePage(`<div class="mkhead"><div><h2>${L('Player market', '真人股市')}</h2><p class="soft">${L('A real player runs every fund. When they trade, your money moves, even while you sleep.', '每档基金都是真人操盘。老板开盘，你的钱就跟着动，睡觉时也一样。')}</p><button type="button" class="rkask" data-act="rk-guide">${['mid', 'gold', 'blue', 'king', 'legend'].map(k => Ranks.chip(k, 44)).join('')}<b>${L('What do the badges mean?', '徽章是什么意思？')}</b></button></div>${gate ? '' : `<div class="mksum num"><span><small>${L('Cash', '现金')}</small><b>${usd(s.cash)}</b></span><span><small>${L('In shares', '股票')}</small><b>${usd(v)}</b></span><span><small>${L('Won or lost', '损益')}</small><b class="${cls(won)}">${signed(won)}</b></span></div>`}</div>${gate ? '' : mkLine2()}${body}${old ? `<button type="button" class="btn line2 cowide" data-act="open-peer">${L('Your money in the old friend market', '你在旧「朋友股市」的钱')}</button>` : ''}`, L('player-market / funds', '真人股市 / 基金'));
   }
-  async function mkAct(job) { if (mk.busy) return; mk.busy = true; if (mkOpen()) reopen(); try { await mkTurn(job); } finally { mk.busy = false; draw(); } }
+  async function mkAct(job) { if (mk.busy) return; mk.busy = true; if (mkOpen()) reopen(); try { await mkTurn(job); } finally { mk.busy = false; for (const k in mk.trades) mk.trades[k].at = 0; draw(); } }
   const mkNo = code => toast(code === 'down' ? L('No connection. It will try again.', '连不上线，稍后会再试。') : code === 'PT423' ? L('The owner just started a round. Wait for the bell.', '老板刚开盘，等收盘再买。') : L('That did not work. Your cash is back.', '没有成功，钱已经还给你。'));
   const mkRow = () => !s.mk || !s.mk.buys.length ? '' : (() => { const v = E.mkValue(s), won = v - E.mkIn(s); return `<button type="button" class="own" data-act="open-mk"><span><b>${L('Player market', '真人股市')}</b><small class="soft">${[...new Set(s.mk.buys.map(b => esc(b.firm)))].join(L(', ', '、'))}</small></span><span class="r"><b>${usd(v)}</b><small class="${cls(won)}">${signed(won)}</small></span></button>`; })();
   /* Who bought your shares: only you see it. The buyer reads before he buys that the owner can see his name. See account/holders.sql */
@@ -882,7 +887,7 @@
     'open-holds': () => { holds.list = null; holds.state = ''; openWith(holdSheet); holdLoad(); }, 'open-desk': () => openWith(deskSheet),
     'rk-guide': () => show({ html: rkGuide() }), 'mk-rank': d => { mk.rank = d.k; mk.pick = ''; reopen(); },
     'open-mk': () => { mk.pick = ''; if (view === 'home' && !onPhone) return toPc(() => { openWith(mkSheet); mkSync(); }); openWith(mkSheet); mkSync(); }, 'mk-phone': () => { mk.pick = ''; openWith(mkSheet); mkSync(); }, 'mk-see': () => { pop.close(); mk.pick = ''; openWith(mkSheet); mkSync(); },
-    'mk-pick': d => { mk.pick = d.id; reopen(); sheet.scrollTop = 0; if (d.id) mkPast(d.id); }, 'mk-part': d => { mk.part = +d.v; reopen(); },
+    'mk-pick': d => { mk.pick = d.id; reopen(); sheet.scrollTop = 0; if (d.id) { mkPast(d.id); mkBarsGet(d.id); mkTradesGet(d.id); } }, 'mk-part': d => { mk.part = +d.v; reopen(); },
     'mk-undo': d => mkAct(async () => { const b = E.mkBet(s, d.id); if (!b || !b.wait) return; try { const r = await cloud.market('undo', { p_id: b.id }), x = E.mkBet(s, b.id); if (r.pay === null) toast(L('It was bought just now. Too late to cancel.', '刚刚成交了，无法取消。')); else if (x) { x.ok = false; E.mkDone(s, x.id, +r.pay); save(); toast(L('Cancelled. Your cash is back.', '已取消，钱退还给你了。')); } } catch (e) { mkNo('down'); } mkSync(); }),
     'mk-again': () => { mk.state = ''; reopen(); if (sync) sync.push(); mkSync(); },
     'mk-tf': d => { mk.tf = d.v; reopen(); mkBarsGet(mk.pick); },

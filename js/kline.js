@@ -20,19 +20,20 @@ const Kline = (() => {
     let sum = 0, k = 0; const ma = (i, n) => i < n - 1 ? null : all.slice(i - n + 1, i + 1).reduce((a, b) => a + b.c, 0) / n;
     return all.map((b, i) => { let v = null; if (tf === 'live') { sum += (b.h + b.l + b.c) / 3; v = sum / ++k; } return { ...b, a: ma(i, 5), z: ma(i, 10), v }; });
   }
-  // Your own purchases, { p: price, cost, d: the owner's day, if it is known }, put on their candle. Not sure which candle: no mark
-  function mark(all, tf, buys) {
-    const out = all.map(b => ({ ...b, buy: [] }));
-    for (const x of buys) {
-      let i = -1; if (tf === 'live') { for (i = out.length - 1; i >= 0 && out[i].c !== x.p; i--); if (i < 0 && out.length && out[0].o === x.p) i = 0; }
-      else if (x.d) i = out.findIndex(b => x.d >= b.d && x.d < b.d + LONG[tf]); else { const fit = out.map((b, k) => b.l <= x.p && x.p <= b.h ? k : -1).filter(k => k >= 0); if (fit.length === 1) i = fit[0]; }
-      if (i >= 0) out[i].buy.push(x);
-    }
+  // Your own purchases and sales, { p: price, cost: money, d: the owner's day, if it is known, won: only for a sale }, put on their candle. Not sure which candle: no mark
+  function mark(all, tf, buys, sells) {
+    const out = all.map(b => ({ ...b, buy: [], sell: [] }));
+    const find = x => {
+      if (tf !== 'live') return x.d ? out.findIndex(b => x.d >= b.d && x.d < b.d + LONG[tf]) : -1;
+      for (let near = 0; near <= (x.near || 0); near++) for (let i = out.length - 1; i >= 0; i--) if (Math.abs(out[i].c - x.p) <= near) return i; // the last candle that closed at this price
+      return out.length && out[0].o === x.p ? 0 : -1;
+    };
+    for (const [l, k] of [[buys, 'buy'], [sells, 'sell']]) for (const x of l) { const i = find(x); if (i >= 0) out[i][k].push(x); }
     return out;
   }
   const trend = b => b.a === null || b.z === null ? '' : b.a > b.z && b.c >= b.z ? 'up' : b.a < b.z && b.c <= b.z ? 'down' : 'flat';
   function legend(b, touched) { // one line, always, so the chart does not jump under the finger
-    if (touched && b.buy.length) { const c = b.buy.reduce((n, x) => n + x.cost, 0), n = b.buy.reduce((n, x) => n + x.cost / x.p, 0); return `<p class="klines num"><span class="kbuy"><b>B</b> ${now.words.bought(c, c / n, b.buy.length)}</span></p>`; }
+if (touched && (b.buy.length || b.sell.length)) return `<p class="klines num">${[['B', b.buy], ['S', b.sell]].filter(x => x[1].length).map(([k, l]) => { const c = l.reduce((n, x) => n + x.cost, 0), n = l.reduce((n, x) => n + x.cost / x.p, 0); return `<span class="kdeal"><b class="k${k}">${k}</b> ${now.words.deal(c, c / n, k === 'S' ? l.reduce((n, x) => n + (x.won || 0), 0) : null, b.buy.length && b.sell.length)}</span>`; }).join('')}</p>`;
     const w = now.words, t = trend(b), one = (k, n, v) => v === null ? '' : `<i class="${k}">${n} ${px(v)}</i>`;
     return `<p class="klines num">${t ? `<b class="${t}">${t === 'up' ? '▲' : t === 'down' ? '▼' : '◆'} ${w[t]}</b>` : ''}${one('la', 'MA5', b.a)}${one('lz', 'MA10', b.z)}${one('lv', 'VWAP', b.v)}</p>`;
   }
@@ -50,24 +51,25 @@ const Kline = (() => {
   // The frame. draw() fills it, and fills it again while you drag
   function html(all, tf, words, wide, mine = {}) {
     if (!all.length) { now = null; return ''; } const key = (mine.key || '') + tf; if (at.key !== key) at = { key, off: 0 };
-    now = { all: lines(mark(all, tf, mine.buys || []), tf), words, tf, avg: mine.avg || 0, wide, most: wide ? 64 : 40 };
+    now = { all: lines(mark(all, tf, mine.buys || [], mine.sells || []), tf), words, tf, avg: mine.avg || 0, wide, most: wide ? 64 : 40 };
     const inner = draw(); return `<div class="kline"><div class="kinfo"><p class="kread num">${read(now.bars.length - 1)}</p>${legend(now.bars[now.bars.length - 1])}</div><svg viewBox="0 0 ${now.W} ${now.H}" role="img" tabindex="0" aria-label="${words.label}">${inner}</svg></div>`;
   }
   function draw() {
     const { all, tf, words, wide, most } = now, W = wide ? 640 : 360, H = wide ? 314 : 254, R = wide ? 62 : 56, B = 26, T = 12; at.off = Math.max(0, Math.min(all.length - most, at.off)); if (all.length <= most) at.off = 0;
     const from = Math.max(0, all.length - most - at.off), bars = all.slice(from, from + most), n = bars.length; Object.assign(now, { bars, from, H });
     const mid = bars.flatMap(b => [b.a, b.z, b.v]).filter(x => x !== null); let lo = Math.min(...bars.map(b => b.l), ...mid), hi = Math.max(...bars.map(b => b.h), ...mid); const avg = now.avg, span = hi - lo || hi * .04, near = avg && avg > lo - span && avg < hi + span; if (near) { lo = Math.min(lo, avg); hi = Math.max(hi, avg); } // a cost far away would flatten the candles
-    const pad = (hi - lo) * .07 || hi * .02; lo = Math.max(0, lo - pad - (bars.some(b => b.buy.length) ? (hi - lo) * .1 : 0)); hi += pad;
+    const pad = (hi - lo) * .07 || hi * .02; lo = Math.max(0, lo - pad - (bars.some(b => b.buy.length) ? (hi - lo) * .1 : 0)); hi += pad + (bars.some(b => b.sell.length) ? (hi - lo) * .08 : 0);
     const Y = p => T + (1 - (p - lo) / (hi - lo)) * (H - T - B), slot = Math.min(wide ? 26 : 20, (W - R) / Math.max(n, 1)), X = i => (i + .5) * slot + 2, w = Math.max(2.5, slot * .64), last = all[all.length - 1], ly = Math.max(T, Math.min(H - B, Y(last.c))), f = x => x.toFixed(1); Object.assign(now, { slot, W, R });
     const grid = nice(lo, hi).map(v => `<path class="kg" d="M0 ${f(Y(v))}H${W - R}"/>${Math.abs(Y(v) - ly) > 13 && Y(v) > 9 && Y(v) < H - B - 2 ? `<text class="kt" x="${W - R + 6}" y="${f(Y(v) + 4)}">${px(v)}</text>` : ''}`).join('');
     const gap = Math.max(1, Math.ceil((wide ? 62 : 54) / slot)), labels = bars.map((b, i) => { if (i % gap || X(i) + 24 > W - R && i) return ''; return `<text class="kt" x="${f(Math.max(i ? 0 : 2, X(i) - (i ? 9 : 5)))}" y="${H - 10}">${when(b, tf, i, n)}</text>`; }).join('');
     const c = bars.map((b, i) => { const k = b.c >= b.o ? 'up' : 'dn', a = Y(Math.max(b.o, b.c)), z = Y(Math.min(b.o, b.c)); return `<path class="${k}" d="M${f(X(i))} ${f(Y(b.h))}V${f(Y(b.l))}"/><rect class="${k}" x="${f(X(i) - w / 2)}" y="${f(z - a < 2 ? a - 1 : a)}" width="${f(w)}" height="${f(Math.max(2, z - a))}" rx=".6"/>`; }).join('');
-    const dots = bars.map((b, i) => { if (!b.buy.length) return ''; const y = Math.min(H - B - 9, Y(b.l) + 13), x = X(i); return `<path class="kb" d="M${f(x)} ${f(y - 11)}l4 5h-8z"/><circle class="kb" cx="${f(x)}" cy="${f(y)}" r="7.5"/><text class="kbt" x="${f(x)}" y="${f(y + 3.6)}">B</text>`; }).join('');
+    const dots = bars.map((b, i) => { const x = X(i), dot = (y, k, tip) => `<path class="k${k}" d="${tip}"/><circle class="k${k}" cx="${f(x)}" cy="${f(y)}" r="7.5"/><text class="k${k}t" x="${f(x)}" y="${f(y + 3.6)}">${k}</text>`, low = Math.min(H - B - 9, Y(b.l) + 13), high = Math.max(9, Y(b.h) - 13);
+      return (b.buy.length ? dot(low, 'B', `M${f(x)} ${f(low - 11)}l4 5h-8z`) : '') + (b.sell.length ? dot(high, 'S', `M${f(x)} ${f(high + 11)}l4 -5h-8z`) : ''); }).join(''); // bought under the candle, sold above it
     const cw = String(words.cost).length * (/[a-z]/i.test(words.cost) ? 6 : 11.5) + px(avg).length * 6.6 + 14, cy = Y(avg), cost = near ? `<path class="kc" d="M0 ${f(cy)}H${W - R}"/><rect class="kcb" x="3" y="${f(cy - 9)}" width="${f(cw)}" height="18" rx="3"/><text class="kct" x="8" y="${f(cy + 4)}">${words.cost} ${px(avg)}</text>` : '';
     // More on the left or right: a bar shows where you are, one button goes to your older purchase, one back to today
-    const len = W - R - 4, bar = all.length > most ? `<rect class="kbar" x="2" y="${H - 5}" width="${len}" height="3" rx="1.5"/><rect class="kthumb" x="${f(2 + len * from / all.length)}" y="${H - 5}" width="${f(len * n / all.length)}" height="3" rx="1.5"/>` : '', older = all.slice(0, from).map((b, i) => b.buy.length ? i : -1).filter(i => i >= 0).pop();
+    const len = W - R - 4, bar = all.length > most ? `<rect class="kbar" x="2" y="${H - 5}" width="${len}" height="3" rx="1.5"/><rect class="kthumb" x="${f(2 + len * from / all.length)}" y="${H - 5}" width="${f(len * n / all.length)}" height="3" rx="1.5"/>` : '', older = all.slice(0, from).map((b, i) => b.buy.length || b.sell.length ? i : -1).filter(i => i >= 0).pop(), sign = older === undefined ? '' : '‹ ' + (all[older].buy.length ? 'B' : 'S');
     const go = (x, w, to, word) => `<g class="kgo" data-to="${to}"><rect x="${x}" y="${H - B - 24}" width="${w}" height="20" rx="10"/><text x="${x + w / 2}" y="${H - B - 10}">${word}</text></g>`, wide2 = t => 18 + [...t].reduce((a, c) => a + (c.charCodeAt(0) > 255 ? 11.5 : 6.3), 0);
-    const back = older === undefined ? '' : go(5, wide2('‹ B'), older, '‹ B'), end = at.off ? go(W - R - wide2(words.now) - 4, wide2(words.now), 'end', words.now) : '';
+    const back = older === undefined ? '' : go(5, wide2(sign), older, sign), end = at.off ? go(W - R - wide2(words.now) - 4, wide2(words.now), 'end', words.now) : '';
     return `${grid}${cloud(bars, X, Y)}<path class="kl" d="M0 ${f(ly)}H${W - R}"/>${c}<path class="kn lz" d="${line(bars, 'z', X, Y)}"/><path class="kn la" d="${line(bars, 'a', X, Y)}"/><path class="kn lv" d="${line(bars, 'v', X, Y)}"/>${cost}${dots}<path class="kx" d="M-9 ${T - 6}V${H - B}"/><rect class="ktag ${last.c >= last.o ? 'up' : 'dn'}" x="${W - R + 1}" y="${f(ly - 10)}" width="${R - 2}" height="20" rx="3"/><text class="klast" x="${W - R + 6}" y="${f(ly + 4.5)}">${px(last.c)}</text>${labels}${bar}${back}${end}`;
   }
   const show = (svg, i, touched) => { svg.parentNode.querySelector('.kinfo').innerHTML = `<p class="kread num">${read(i)}</p>${legend(now.bars[i], touched)}`; };
