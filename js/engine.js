@@ -1436,7 +1436,7 @@ const Engine = (function () {
   function endTrial(s, state) { // state: pass, drop or late
     const x = s.desk.trial, r = { state, line: x.line, size: deskSize(s) };
     s.desk.trial = null;
-    if (state === 'pass') { s.job = s.did.pass = true; s.cash += T.trialFee; } else s.desk.back = s.day + T.trialWait;
+    if (state === 'pass') { s.job = s.did.pass = true; s.cash += T.trialFee; note(s, 'test', T.trialFee); } else s.desk.back = s.day + T.trialWait;
     return r;
   }
 
@@ -1988,12 +1988,12 @@ const Engine = (function () {
     const inv = total === null ? null : total - sum(all), end = s.weeks[i + 1] ? s.weeks[i + 1].v : marks(s), parts = x.v && end ? PARTS.map(z => ({ k: z, n: (end[z] || 0) - (x.v[z] || 0) })) : null;
     return { ...out, open: x.open, close, got, spent, parts: parts && parts.filter(z => z.n).sort((p, q) => q.n - p.n), since: x.v ? x.v.d : 0, rest: parts && inv !== null ? inv - sum(parts) : 0, sums: { got: sum(got), spent: sum(spent), inv } };
   }
-  /* Where the money came from, from the first week that was kept until now: what every kind brought in, plus what is still in it. All parts and the rest are together exactly what the player made. */
+  /* Where the money came from, from the first week that was kept until now: what every kind brought in, plus what is still in it. Here the debt counts as money gone, so all parts together are exactly how much richer the player became. */
   function sources(s) {
     const k = {}; for (const w of s.weeks) for (const z in w.k) k[z] = (k[z] || 0) + w.k[z]; const of = (...l) => l.reduce((n, z) => n + (k[z] || 0), 0), first = s.weeks[0], start = first.w !== undefined ? first.w : first.open;
     const v = marks(s), pl = [...TICKERS, 'IDX'].map(t => [t, v[t]]), all = of('trade') + TICKERS.reduce((n, t) => n + posValue(s, t), 0) + idxValue(s);
-    const list = [...pl, ['old', all - pl.reduce((n, z) => n + z[1], 0)], ['desk', of('desk')], ['co', of('co') + coValue(s)], ['peer', of('peer') + mkValue(s) + peerValue(s)], ['fund', v.fund], ['plan', v.plan], ...['let', 'mission', 'event', 'gig', 'cafe', 'test', 'lab', 'other'].map(z => [z, of(z)])].map(([z, n]) => ({ k: z, n })).filter(z => z.n && (z.n > 0 || !['test', 'lab', 'other'].includes(z.k)));
-    const total = made(s) - start; return { from: first.from, start, total, list, rest: total - list.reduce((n, x) => n + x.n, 0), since: plOf(s).d };
+    const list = [...pl, ['old', all - pl.reduce((n, z) => n + z[1], 0)], ['desk', of('desk')], ['co', of('co') + coValue(s)], ['peer', of('peer') + mkValue(s) + peerValue(s)], ['fund', v.fund], ['plan', v.plan], ...['mission', 'event', 'gig', 'cafe', 'food', 'rent', 'power', 'fee', 'tax', 'wear', 'tip', 'skill', 'test', 'lab', 'debt'].map(z => [z, of(z)]), ['let', of('let') + s.box], ['ride', of('ride') - rideOwe(s)], ['home', first.from > 1 ? 0 : of('home', 'loan') + homeValue(s) + letsValue(s) - (s.mort ? s.mort.loan : 0)]].map(([z, n]) => ({ k: z, n })).filter(z => z.n);
+    const total = made(s) - start + of('debt'), rest = total - list.reduce((n, x) => n + x.n, 0); if (rest) list.push({ k: 'other', n: rest }); return { from: first.from, start, total, list, since: plOf(s).d };
   }
   function note(s, k, n, x) {
     if (!n) return;
