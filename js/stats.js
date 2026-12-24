@@ -35,7 +35,7 @@
     if (k.length > 30 || (!x.acts[k] && Object.keys(x.acts).length >= 110)) return;
     x.acts[k] = (x.acts[k] || 0) + 1;
     const p = PICKS[k] ? k + ':' + PICKS[k](b.dataset) : '';
-    if (p && p.length <= 30 && (x.acts[p] || Object.keys(x.acts).length < 100)) x.acts[p] = (x.acts[p] || 0) + 1;
+    if (p && p.length <= 30 && (x.acts[p] || Object.keys(x.acts).length < 60)) x.acts[p] = (x.acts[p] || 0) + 1;
     keep(x);
   }, true);
   document.addEventListener('played', e => { // things that happen without a button, like the meals of the daily routine

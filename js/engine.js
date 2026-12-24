@@ -287,7 +287,7 @@ const Engine = (function () {
     nextPost(s, true);
     setDaily(s);
     startDay(s);
-    s.track = { from: 1, w: [made(s)] }; s.weeks[0].open = s.cash; s.weeks[0].w = made(s);
+    s.track = { from: 1, w: [made(s)] }; s.weeks[0].open = s.cash; s.weeks[0].w = made(s); s.did.vs = { [RULES[RULES.length - 1]]: {} };
     return s;
   }
 
@@ -2006,6 +2006,17 @@ const Engine = (function () {
     return { ...out, open: x.open, close, got, spent, parts: parts && parts.filter(z => z.n).sort((p, q) => q.n - p.n), since: x.v ? x.v.d : 0, rest: parts && inv !== null ? inv - sum(parts) : 0, sums: { got: sum(got), spent: sum(spent), inv } };
   }
   /* Where the money came from, from the first week that was kept until now: what every kind brought in, plus what is still in it. Here the debt counts as money gone, so all parts together are exactly how much richer the player became. */
+  /* The rules change what pays, so old numbers say little about today. RULES: the versions that changed how much somebody can earn.
+     s.did.vs = { version: every sum of sources() at the moment this player first opened it }. Between two of them lies what one version paid. Add the new number to RULES with every such change. */
+  const RULES = [248], sumsNow = s => Object.fromEntries(sources(s).list.map(x => [x.k, x.n]));
+  function ruleMark(s) { // when a save is opened
+    const was = s.did.vs, vs = {}; for (const v of RULES) if (was && typeof was === 'object' && was[v] && typeof was[v] === 'object' && Object.keys(was[v]).length < 60 && Object.values(was[v]).every(Number.isSafeInteger)) vs[v] = was[v];
+    const now = RULES[RULES.length - 1]; if (!vs[now]) vs[now] = sumsNow(s); s.did.vs = vs;
+  }
+  function ruleSources(s, v) { // v: a version, or 0 for all the time before the first one
+    const vs = s.did.vs || {}, i = RULES.indexOf(v), from = v ? vs[v] : {}, next = RULES.slice(i + 1).find(q => vs[q]), to = next ? vs[next] : v ? sumsNow(s) : null; if (!from || !to) return [];
+    return [...new Set([...Object.keys(from), ...Object.keys(to)])].map(k => ({ k, n: (to[k] || 0) - (from[k] || 0) })).filter(x => x.n);
+  }
   // The same for one week: what every kind made between its first and its last moment
   function weekSources(s, m) {
     const p = statement(s, m), i = s.weeks.findIndex(w => w.m === m), w = s.weeks[i]; if (!w) return null;
@@ -2335,7 +2346,7 @@ const Engine = (function () {
       const k = s.track;
       if (!(k && Array.isArray(k.w) && int(k.from, 1) && k.w.length > 0 && k.w.every(x => int(x, 0)) && k.from + k.w.length - 1 === s.day)) s.track = { from: s.day, w: [made(s)] };
       if (!int(s.eve, 0)) delete s.eve;
-      const l = s.log, ids = C.daily.map(d => d.id);
+      ruleMark(s); const l = s.log, ids = C.daily.map(d => d.id);
       return Array.isArray(s.daily) && s.daily.length <= 3 && s.daily.every(d => ids.includes(d.id) && int(d.reward, 1, 1000000) && int(d.target, 0, 100000) && typeof d.done === 'boolean') &&
         l && int(l.trades, 0) && int(l.repaid, 0) ? s : null;
     } catch (e) { return null; }
@@ -2344,7 +2355,7 @@ const Engine = (function () {
   return {
     T, TICKERS, COMPANIES, C, market, cleanName, NAME_MAX,
     hunger, level, traitLevel, foodNight, fitSave, deskKeep, topRank, deskShare, things, menu, feastOk, dishGains, HABITS, BODY, tired, dull, canDo, TOOLS, TOOLAT, knows, macd, rsi, vwap, deskRead, deskSigns, deskSum, deskChance, deskBoth, mustWork, workLeft, rideTimes, rideCost, deskShown, lineAt, known, canHome, hears, canLogin, readInside, comeBack, stillHere, statement, weekOf, readWire, wireSure, learned, signs, sway, analyst, taxBill, taxOn, taxed, powerBill, homeFee, powerList, powerSum, powerDue, powerTry, signPower, workPay, dayWage, traitNeed, hoursLeft, takesHour, eat: booked('food', eat, (s, id) => id), order: booked('food', order, (s, id) => id), awards, mark, tally, rideOf, ownRide, riding, rideFee, rideDue, rideOwe, rideTerms, rideRate, gift, firstPart, clearRide: booked('ride', clearRide, (s, id) => 'l:' + id), returnGift, rideBack, canWear, wearOf, hasWear, wearHue, useWear, dyeWear, buyWear: booked('wear', buyWear, (s, id) => id), buyRide: booked('ride', buyRide, (s, id) => id), sellRide: booked('ride', sellRide, (s, id) => 's:' + id), fixRides: booked('ride', fixRides, () => 'fee'), useRide, deliveryMenu, deliveryFee, train, setAuto, chapter, allDone, fundOpen, fundWeek, fundPays, fundValue, fundPut: booked('fund', fundPut), fundTake: booked('fund', fundTake), fundMix, meet, hiding, index, busy, planRoom, deskPlace, deskOf, deskPct, deskTop, KINDS, letsValue, letRent, letPay, saveCut, mortRate, rideRate, senseGap, senseIn, idxCap, thrPart, talkLoan, talkBill, talkLet, refinance, dayPay, dayInterest, dueIn, short: booked('trade', short), shortOf: short0, moveHome: booked('home', moveHome), canStay, sellLet: booked('home', sellLet), canLet, buyLet: booked('home', buyLet),
-    newGame, nextDay: booked('event', nextDay), choose: booked('event', choose, s => (eventOf(s) || {}).id), choiceState, eventOf, fill, scaleCash, eventCash, idxValue, idxMax, idxLine, idxOpen: booked('trade', idxOpen), idxClose: booked('trade', idxClose),
+    RULES, ruleSources, newGame, nextDay: booked('event', nextDay), choose: booked('event', choose, s => (eventOf(s) || {}).id), choiceState, eventOf, fill, scaleCash, eventCash, idxValue, idxMax, idxLine, idxOpen: booked('trade', idxOpen), idxClose: booked('trade', idxClose),
     buy: booked('trade', buy), close: booked('trade', close), closeAll: booked('trade', closeAll), rentPlan, sellForRent: booked('trade', sellForRent), maxAdd, thrTop, canTrade, repay: booked('debt', repay), invest: booked('plan', invest), breakPlan, creditScore, gradeOf, grade, tryLab, labFee, gearFee, gearNo, portalNo, buyPortal, sources, tenOf, tenPts, tenNew, tenSay, skillPts, upFree, buyGear, canSpray, useSpray, coValue, peerValue, betNow, mkNow, mkValue, mkIn, mkBet, mkCapped, mkMost, mkCan, mkBuy, mkDone, mkSplit, mkJoin, peerIn, peerPot, peerOpen, peerShut, peerEnd, peerMost, peerBuy, peerBet, peerFree, peerDone, coOpen, coPut, coStart, coList, coAnswer, coTv, newsOf, newsCan, newsPick, pickCost, pickCash, vivRead, coDraw, fundN, fundPx, fundMove, fundLeft, fundCan, fundBegin, fundMark, fundEnd, fundSettle, fundDeputy, fundDays, fundLocked, fundAddCan, fundOwn, fundAdd, fundTest, coBid, coTalk, coSell, coHaggle, coQuit, coLive, coStopped, hallSee, floorOpen, hallMet, hallRisk, hallCost, hallCan, hallMove: booked('co', hallMove), dineIn, dine, hallAsk, favCan, useFav, PALS, PAL_TEA, palOk, palNext, palHere, canCall, meetPal, sleuth, sleuthFee, aide, aideOn, aideFee, lawyer, lawFee, needLaw, books, bookFee, dodge, dodgeFee, phoneOn, work: booked('cafe', work), shiftPay, broke, night, shut, toEvening, noShift, access, meetChair, seeLab, missionList, startTrial: booked('test', startTrial), trialPnl, startShift, setDesk, setSize, setStop, flashPick: booked('desk', flashPick), canPlay, chipsOf, chipsLeft, deskStake, deskNext: booked('desk', deskNext), deskOdds, deskSize, deskFlat, deskPart, deskBase, deskShare, buyHome: booked('home', buyHome), homeTerms, payLoan: booked('loan', payLoan), homeCost, homeValue, upgrade: booked('skill', upgrade, (s, id) => id), skillCost, instinct,
     guess, scan, clueText, thrChance, clueLine: s => C.posts[s.thr.post.id] ? C.posts[s.thr.post.id].clueLine : null, peekText, setCreatorPost, activeMissions, deed, missionPay, homesOwned, keepPlaying,
     worth, feet, traded, locked, tied, made, posValue, capShare, rentNow, interestNow, thrPrice, thrNext, playing, serialize, parse
