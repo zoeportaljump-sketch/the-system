@@ -1623,7 +1623,7 @@
   // The bet on the index: up or down, how many times, how much
   let iDir = 1, iLev = 2;
   const idxWord = x => `${x.dir > 0 ? L('up', '买涨') : L('down', '买跌')} ×${x.lev}`;
-  const ixPct = n => { const h = E.index(s), v = Math.abs(E.idxPlan(s, iDir, iLev, n).line / h[h.length - 1] - 1) * 100; return (v < 10 ? v.toFixed(1) : Math.round(v)) + '%'; }; // how far the closing line is, for this stake
+  const ixPct = n => { const h = E.index(s), v = Math.abs(E.idxPlan(s, iDir, iLev, n).line / h[h.length - 1] - 1) * 100; return Math.max(1, Math.round(v)) + '%'; }; // how far the closing line is, for this stake
   function idxBox() {
     const x = s.idx, why = E.canTrade(s), v = E.idxValue(s), off = why || E.shut(s) || !E.playing(s) ? 'disabled' : '';
     if (s.phase !== 'free') return `<p class="soft">${L('You can bet on the index once your debt is cleared.', '还清债务之后，就可以买指数。')}</p>`;
