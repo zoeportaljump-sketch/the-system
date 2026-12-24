@@ -64,9 +64,20 @@ const HERO = (() => {
     + g('crown', '<path d="M-18 114l-5-22 12 10L0 86l11 16 12-10-5 22q-18 6-36 0z" fill="#ffd23f" stroke="#9a6b00" stroke-width="1.600" stroke-linejoin="round"/><circle cx="0" cy="108" r="3" fill="#e2433f"/><circle cx="-11" cy="107" r="2.200" fill="#3a86c8"/><circle cx="11" cy="107" r="2.200" fill="#3a86c8"/>')
     + g('phones', '<path d="M-21 127q-1-27 21-27t21 27" fill="none" stroke="#22242c" stroke-width="4.500"/><rect x="-26" y="122" width="10" height="16" rx="4" fill="#22242c"/><rect x="17" y="122" width="8" height="16" rx="4" fill="#22242c"/><path d="M-22 126v8" stroke="#e2433f" stroke-width="2.200" stroke-linecap="round"/>');
   const sleeve = (d, col) => g('tee hawaii', `<path d="${d}" stroke="${col}" stroke-width="8" stroke-linecap="round"/>`), put = (h, a, b) => { if (h.split(a).length !== 2) throw new Error('drawing: ' + a.slice(0, 40)); return h.replace(a, () => b); };
+  // Shoes: one on each leg, so they walk along. x = the middle of the leg, the toe points to the right
+  const shoe = x => { const one = (d, c, o) => `<path d="${d}" fill="${c}" ${o}/>`, p = (d, c, o = '') => [one(d, c, o), x < 0 && c !== 'none' && !o ? one(d, '#000', 'fill-opacity=".2"') : ''], at = s => `<path transform="translate(${x} 0)" ` + s.slice(6), all = (...l) => l.flat().filter(Boolean).map(at).join(''), S = 'var(--ws, #e2433f)', UP = 'M-6.500 192h11.500q1 5 6.500 6.500 4 1 4 5.500H-6.500z', SOLE = 'M-7.500 203h23q1 4-2 4H-6q-2.500 0-1.500-4z', DARK = 'fill-opacity=".25"';
+    return g('slides', all(p('M-6 196h10q1 4 6 5 3 1 3 3H-6z', skin), p(SOLE, S), p('M2 197q7 1 9 7H1z', S), p('M2 197q7 1 9 7H8q-2-4-7-5z', '#000', DARK)))
+      + g('canvas', all(p('M-6.500 188h11.500q1 8 6.500 10.500 4 1 4 5.500H-6.500z', S), p('M9 198q6 1 6.500 6H8q-1-3 1-6z', '#fbf8f0'), p('M1 191l4 0M2 195l5-1' , 'none', 'stroke="#fbf8f0" stroke-width="1.500"'), p(SOLE, '#fbf8f0')))
+      + g('runner', all(p(UP, S), p('M-6.500 192h4l1 12h-5z', '#000', DARK), p('M2 203l4-6 0 3h4l-5 5z', '#fff'), p('M-8.500 202.500q12 2 24-.5 1.500 5-2.500 5H-6q-4 0-2.500-4.500z', '#fbf8f0'), p('M-8 205h9l-2 2h-5z', '#ffc93b')))
+      + g('boots', all(p('M-7 183h13q0 12 6 15 4 1 4 6H-7z', '#7a4526'), p('M-7 183h13v3.500H-7z', '#a8683c'), p('M-7 193h13.500', 'none', 'stroke="#4a2814" stroke-width="2"'), p('M-8 203h24v2.500H1l-1 2h-8z', '#2b1a10')))
+      + g('oxford', all(p('M-6.500 195h11q3 4 8 4.500 5 1 5 4.500h-24z', '#17181f'), p('M7 200q5 .5 7 2.500', 'none', 'stroke="#fff" stroke-opacity=".75" stroke-width="1.400" stroke-linecap="round"'), p('M-7.500 203.500h25v2H0l-1 2h-6.500z', '#5b3420')))
+      + g('skates', all(p('M-7 184h13q0 10 6 13 4 1 4 5H-7z', S), p('M-7 184h13v3.500H-7z', '#fff'), p('M0 190l6 0M1 194l6-1', 'none', 'stroke="#fff" stroke-width="1.500"'), p('M-8 201h25v2.500H-8z', '#d5d9e2'), p('M-8 206a3 3 0 1 0 6 0a3 3 0 1 0-6 0zM10 206a3 3 0 1 0 6 0a3 3 0 1 0-6 0z', '#22242c'), p('M-6.200 206a1.200 1.200 0 1 0 2.400 0a1.200 1.200 0 1 0-2.400 0zM11.800 206a1.200 1.200 0 1 0 2.400 0a1.200 1.200 0 1 0-2.400 0z', '#ffc93b')))
+      + g('rocket', all(p('M-11 199q-9 1-15 7 9 2 15 0z', '#ff8a1f', 'class="jet"'), p('M-11 201q-5 .5-9 3.500 5 1.500 9 0z', '#fff1a8', 'class="jet"'), p('M-7 194l-6 4v9h6z', '#c32134'), p('M-7 183h13q0 11 6 15 5 1 5 6H-7z', '#dfe4ee'), p('M2 183h4q0 11 6 15 5 1 5 6h-7q0-4-4-6-4-4-4-15z', '#aab4c6'), p('M-7.500 183h14v4h-14z', '#ffc93b'), p('M-8 203h25.500q.5 4-2.500 4H-6q-2.500 0-2-4z', '#3a4052'))); };
   let h = YOU; // short sleeves, then the clothes on top of the body and under the head, the face, and hats over everything
   h = put(h, '<path d="M-13 155l-4 19" stroke="#dba514" stroke-width="9" stroke-linecap="round"/>', '<path d="M-13 155l-4 19" stroke="#dba514" stroke-width="9" stroke-linecap="round"/>' + sleeve('M-15.300 166l-1.700 8', '#dd9f78'));
   h = put(h, '<path d="M13 155l4 19" stroke="#ffd766" stroke-width="9" stroke-linecap="round"/>', '<path d="M13 155l4 19" stroke="#ffd766" stroke-width="9" stroke-linecap="round"/>' + sleeve('M15.300 166l1.700 8', skin));
+  h = put(h, '<path d="M-9 203h9" stroke="#f0ead6" stroke-width="6" stroke-linecap="round"/>', '<path d="M-9 203h9" stroke="#f0ead6" stroke-width="6" stroke-linecap="round"/>' + shoe(-6));
+  h = put(h, '<path d="M4 203h9" stroke="#f0ead6" stroke-width="6" stroke-linecap="round"/>', '<path d="M4 203h9" stroke="#f0ead6" stroke-width="6" stroke-linecap="round"/>' + shoe(6));
   h = put(h, '<g class="arm b">', tops + '<g class="arm b">');
   h = put(h, '<circle cx="-5" cy="137" r="3" fill="#e88f76" opacity=".6"/>', '<circle cx="-5" cy="137" r="3" fill="#e88f76" opacity=".6"/>' + face);
   h = put(h, '<g class="rear">', '<g class="rear">' + coat); // from behind nobody sees the tie
@@ -107,7 +118,7 @@ function Scene(boxId, PLACE, start, speed, { route, cam } = {}) {
   function walk(place, done) {
     if (pending) return;
     const path = [PLACE[at], ...(route ? route(at, place) : []), PLACE[place]];
-    const legs = path.slice(1).map((p, i) => Math.hypot(p[0] - path[i][0], p[1] - path[i][1]) * (p[2] || 1)), far = legs.reduce((a, b) => a + b, 0), ms = calm ? 0 : far * (typeof speed === 'function' ? speed() : speed);
+    const legs = path.slice(1).map((p, i) => Math.hypot(p[0] - path[i][0], p[1] - path[i][1]) * (p[2] || 1)), far = legs.reduce((a, b) => a + b, 0), ms = calm ? 0 : far * (typeof speed === 'function' ? speed() : speed) / (boxId === 'town' ? 1 : Scene.feet || 1); // your shoes, indoors only: the street is what a car is for
     // Look where you are going, on every stretch of the way. The third number of a point makes that stretch slower (uphill).
     const look = i => { const dx = path[i + 1][0] - path[i][0]; if (Math.abs(dx) > 1) box().classList.toggle('left', dx < 0); };
     if (!ms) legs.forEach((l, i) => look(i)); else { let t = 0; legs.forEach((l, i) => { if (i) turns.push(setTimeout(look, t, i)); else look(0); t += l / far * ms; }); }

@@ -1159,8 +1159,9 @@ const Engine = (function () {
     return { due, cleared };
   }
   /* Clothes: only how you look. Paid once, never sold back, not part of your worth. Colours are free. */
-  const bare = () => ({ own: [], on: { top: 'hoodie', hat: '', ext: '', bg: '', edge: '', frame: '', page: '' }, hue: {} });
+  const bare = () => ({ own: [], on: { top: 'hoodie', hat: '', ext: '', shoe: '', bg: '', edge: '', frame: '', page: '' }, hue: {} });
   const wearOf = id => C.wear.find(x => x.id === id), hasWear = (s, id) => id === 'hoodie' || s.wear.own.includes(id);
+  const feet = s => { const x = wearOf(s.wear.on.shoe); return x && x.walk || 1; }; // your shoes: how many times as fast you walk
   const canWear = s => !playing(s) ? 'This run is over.' : s.phase !== 'free' ? 'Pay back the debt first.' : '';
   const wearHue = (s, id) => { const x = wearOf(id); return s.wear.hue[id] === undefined ? x.hue : s.wear.hue[id]; };
   const goodHue = (x, i) => x.hue !== undefined && Number.isInteger(i) && i >= 0 && i < C.hues.length;
@@ -2264,7 +2265,7 @@ const Engine = (function () {
     newGame, nextDay: booked('event', nextDay), choose: booked('event', choose), choiceState, eventOf, fill, scaleCash, eventCash, idxValue, idxMax, idxOpen: booked('trade', idxOpen), idxClose: booked('trade', idxClose),
     buy: booked('trade', buy), close: booked('trade', close), closeAll: booked('trade', closeAll), rentPlan, sellForRent: booked('trade', sellForRent), maxAdd, thrTop, canTrade, repay: booked('debt', repay), invest: booked('plan', invest), breakPlan, creditScore, gradeOf, grade, tryLab, labFee, gearFee, gearNo, buyGear, canSpray, useSpray, coValue, peerValue, betNow, mkNow, mkValue, mkIn, mkBet, mkCapped, mkMost, mkCan, mkBuy, mkDone, peerIn, peerPot, peerOpen, peerShut, peerEnd, peerMost, peerBuy, peerBet, peerFree, peerDone, coOpen, coPut, coStart, coList, coAnswer, coTv, newsOf, newsCan, newsPick, pickCost, pickCash, vivRead, coDraw, fundN, fundPx, fundMove, fundLeft, fundCan, fundBegin, fundMark, fundEnd, fundSettle, fundDeputy, fundLocked, fundAddCan, fundOwn, fundAdd, fundTest, coBid, coTalk, coSell, coHaggle, coQuit, coLive, coStopped, hallSee, floorOpen, hallMet, hallRisk, hallCost, hallCan, hallMove: booked('co', hallMove), dineIn, dine, hallAsk, favCan, useFav, PALS, PAL_TEA, palOk, palNext, palHere, canCall, meetPal, sleuth, sleuthFee, aide, aideOn, aideFee, lawyer, lawFee, needLaw, books, bookFee, dodge, dodgeFee, phoneOn, work: booked('cafe', work), shiftPay, broke, night, shut, toEvening, noShift, access, meetChair, seeLab, missionList, startTrial: booked('test', startTrial), trialPnl, startShift, setDesk, setSize, setStop, flashPick: booked('desk', flashPick), canPlay, chipsOf, chipsLeft, deskStake, deskNext: booked('desk', deskNext), deskOdds, deskSize, deskFlat, deskPart, deskBase, deskShare, buyHome: booked('home', buyHome), homeTerms, payLoan: booked('loan', payLoan), homeCost, homeValue, upgrade: booked('skill', upgrade), skillCost, instinct,
     guess, scan, clueText, thrChance, clueLine: s => C.posts[s.thr.post.id] ? C.posts[s.thr.post.id].clueLine : null, peekText, setCreatorPost, activeMissions, deed, missionPay, homesOwned, keepPlaying,
-    worth, traded, locked, tied, made, posValue, capShare, rentNow, interestNow, thrPrice, thrNext, playing, serialize, parse
+    worth, feet, traded, locked, tied, made, posValue, capShare, rentNow, interestNow, thrPrice, thrNext, playing, serialize, parse
   };
 })();
 

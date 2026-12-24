@@ -347,7 +347,8 @@ const SG_CONTENT = {
     { id: 'ferry', rich: 40, text: 'A retired banker sits next to you on the ferry. "Ask me one thing."', choices: [
       { label: 'Ask about Zapp', out: [{ w: 1, text: '"They just hired a very good engineer." ZAP will probably rise.', tip: { ZAP: 0.78 } }] },
       { label: 'Ask about Glimmer Labs', out: [{ w: 1, text: '"I would not be in there today." GLM will probably fall.', tip: { GLM: 0.22 } }] },
-      { label: 'Ask how to be happy', out: [{ w: 1, text: 'He thinks until the last stop.' }] }] },
+      { label: 'Ask how to be happy', out: [{ w: 1, text: 'He thinks until the last stop.' }] }] }
+,
 
     // These change your credit rating (credit = points). probe: only at the bank, when your rating is low.
     { id: 'surety', rich: 4, text: 'Your cousin needs a loan. The bank wants a second name on the paper. Yours.', choices: [
@@ -1118,6 +1119,14 @@ const SG_CONTENT = {
     { id: 'straw', slot: 'hat', name: 'Straw hat', price: 2500, text: 'Goes with a boat. You have no boat.' },
     { id: 'topper', slot: 'hat', name: 'Top hat', price: 40000, text: 'For people who say "indeed".' },
     { id: 'crown', slot: 'hat', name: 'Crown', price: 5000000, text: 'No country included.' },
+    // walk = how many times as fast you are indoors. Never on the street: that is what a car is for
+    { id: 'slides', slot: 'shoe', name: 'Slippers', price: 100, hue: 2, walk: 1.05, text: 'Flip, flop, and you are there.' },
+    { id: 'canvas', slot: 'shoe', name: 'Canvas shoes', price: 800, hue: 1, walk: 1.1, text: 'Look best a little dirty.' },
+    { id: 'runner', slot: 'shoe', name: 'Running shoes', price: 5000, hue: 3, walk: 1.2, text: 'Built to run from bills.' },
+    { id: 'boots', slot: 'shoe', name: 'Leather boots', price: 20000, walk: 1.3, text: 'The floor knows you are coming.' },
+    { id: 'oxford', slot: 'shoe', name: 'Dress shoes', price: 80000, walk: 1.4, text: 'You can see your profit in the shine.' },
+    { id: 'skates', slot: 'shoe', name: 'Roller skates', price: 400000, hue: 7, walk: 1.7, text: 'Stopping is sold separately.' },
+    { id: 'rocket', slot: 'shoe', name: 'Rocket boots', price: 4000000, walk: 2.5, text: 'From the box Glimmer Labs told you not to open.' },
     { id: 'specs', slot: 'ext', name: 'Round glasses', price: 300, text: 'You look 10% smarter. You are not.' },
     { id: 'scarf', slot: 'ext', name: 'Scarf', price: 900, hue: 1, text: 'Knitted by somebody patient.' },
     { id: 'shades', slot: 'ext', name: 'Sunglasses', price: 3500, text: 'Nobody can see you check the price again.' },
