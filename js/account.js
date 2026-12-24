@@ -1,6 +1,6 @@
 /* Where the online saves live. Empty = no sign-in, the game only saves in the browser.
    The publishable key may be public: the rules in account/setup.sql protect the saves. NEVER put a secret or service_role key here. */
-const ONLINE = { url: 'https://wggtcnpugaugfafspisd.supabase.co', key: 'sb_publishable_WIZqFris8dognrl5UUVEJA_Fb44USuE', chat: true, pages: true, stock: true, admin: true }; // chat: true only after account/chat.sql ran, pages: true only after account/pages.sql ran, stock: true only after account/stock.sql ran, admin: true only after account/admin.sql ran
+const ONLINE = { url: 'https://wggtcnpugaugfafspisd.supabase.co', key: 'sb_publishable_WIZqFris8dognrl5UUVEJA_Fb44USuE', chat: true, pages: true, stock: true, market: true, admin: true }; // chat: true only after account/chat.sql ran, pages: true only after account/pages.sql ran, stock: true only after account/stock.sql ran, admin: true only after account/admin.sql ran
 
 /* Guest and signed-in saves. js/account.js is a copy of this file plus the real online storage: change both.
 
@@ -190,6 +190,7 @@ function OnlineCloud({ url, key }, store, home) {
     async people() { return +await call('/rest/v1/rpc/registered_players', { method: 'POST', body: {} }) || 0; }, // how many signed up with Google, only the number. See account/people.sql
     async chat(fn, body) { return rest('rpc/chat_' + fn, { method: 'POST', body }); }, // friends and messages, see account/chat.sql
     async stock(fn, body) { return rest('rpc/stock_' + fn, { method: 'POST', body }); }, // shares of friends, see account/stock.sql
+    async market(fn, body) { return rest('rpc/pm_' + fn, { method: 'POST', body }); }, // the funds of real players, see account/market.sql
     async admin(fn, body = {}) { return rest('rpc/admin_' + fn, { method: 'POST', body }); }, // the owner's page, see account/admin.sql
     async leave() { await rest('rpc/leave_board', { method: 'POST', body: {} }); },
     async remove() { await rest('rpc/delete_me', { method: 'POST', body: {} }); store.removeItem(SESSION); }
