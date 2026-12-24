@@ -1159,9 +1159,9 @@ const Engine = (function () {
     return { due, cleared };
   }
   /* Clothes: only how you look. Paid once, never sold back, not part of your worth. Colours are free. */
-  const bare = () => ({ own: [], on: { top: 'hoodie', hat: '', ext: '', shoe: '', bg: '', edge: '', frame: '', page: '' }, hue: {} });
+  const bare = () => ({ own: [], on: { top: 'hoodie', hat: '', ext: '', shoe: '', sole: '', bg: '', edge: '', frame: '', page: '' }, hue: {} });
   const wearOf = id => C.wear.find(x => x.id === id), hasWear = (s, id) => id === 'hoodie' || s.wear.own.includes(id);
-  const feet = s => { const x = wearOf(s.wear.on.shoe); return x && x.walk || 1; }; // your shoes: how many times as fast you walk
+  const feet = s => { const x = s.wear.on.shoe && wearOf(s.wear.on.sole); return x ? x.walk : 1; }; // what your shoes are made of: how many times as fast you walk indoors
   const canWear = s => !playing(s) ? 'This run is over.' : s.phase !== 'free' ? 'Pay back the debt first.' : '';
   const wearHue = (s, id) => { const x = wearOf(id); return s.wear.hue[id] === undefined ? x.hue : s.wear.hue[id]; };
   const goodHue = (x, i) => x.hue !== undefined && Number.isInteger(i) && i >= 0 && i < C.hues.length;
