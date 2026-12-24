@@ -101,7 +101,7 @@ function Scene(boxId, PLACE, start, speed, { route, cam } = {}) {
     if (!wide.matches) Object.assign(cam, base); else if (W && H) { const k = Math.max(W / cam.w, H / cam.h, .9); cam.vw = W / k; cam.vh = H / k; } else return;
     f.style.aspectRatio = cam.vw + '/' + cam.vh; world().style.width = cam.w / cam.vw * 100 + '%';
   }
-  const watch = cam && new ResizeObserver(() => { if (!pending && who()) { lens(); see(over(PLACE[at] || PLACE[start])); } });
+  let seenIn = null; const watch = cam && new ResizeObserver(() => { if (!pending && seenIn && seenIn.isConnected && who()) { lens(); see(over(PLACE[at] || PLACE[start])); } });
   // The camera: the top left corner of what you see, never past the edge of the picture
   const keep = ([x, y]) => [Math.max(0, Math.min(cam.w - cam.vw, x)), Math.max(0, Math.min(cam.h - cam.vh, y))];
   const over = ([x, y]) => keep([x - cam.vw / 2, y - cam.vh * .6]);
@@ -139,7 +139,7 @@ function Scene(boxId, PLACE, start, speed, { route, cam } = {}) {
   }
   // Drag to look around. A drag is never a tap.
   function look() {
-    const f = box().querySelector('.frame'); let grab = null, moved = false; lens(); watch.disconnect(); watch.observe(f);
+    const f = box().querySelector('.frame'); let grab = null, moved = false; lens(); watch.disconnect(); seenIn = f; watch.observe(f);
     f.onpointerdown = e => { grab = pending ? null : { x: e.clientX, y: e.clientY, eye }; moved = false; };
     f.onpointermove = e => { if (!grab || pending) return; const k = cam.vw / f.clientWidth, x = e.clientX - grab.x, y = e.clientY - grab.y;
       if (!moved && Math.hypot(x, y) < 7) return; if (!moved) { moved = true; try { f.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ } } see([grab.eye[0] - x * k, grab.eye[1] - y * k]); };
