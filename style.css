@@ -987,7 +987,6 @@ body #board li:is(.top1, .top2, .top3) { padding-left: 10px; padding-right: 6px;
 /* The app icon stands in front of the name, and alone on a phone */
 #logo { display: inline-flex; align-items: center; gap: 9px; padding-left: 5px; } #logo::before { content: ''; flex: none; width: 34px; height: 34px; border-radius: 8px; background: url(icons/app-180.png) center / cover; }
 @media (max-width: 460px) { #logo { width: 40px; min-height: 40px; padding: 0; gap: 0; background: none; } #logo::before { width: 40px; height: 40px; border-radius: 9px; } }
-#pop .codelink { display: block; margin: 12px auto 0; padding: 8px 12px; min-height: 44px; font: inherit; font-size: 15px; color: var(--sys-soft); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 #pop .langs { gap: 8px; } #pop .langs .btn { margin: 0; }
 /* Google's own mark, untouched, from its FirebaseUI package. On every button that goes to the Google sign-in */
 .btn[data-act="acct-in"] { position: relative; padding-left: 56px; padding-right: 56px; } .btn[data-act="acct-in"]::before { content: ''; position: absolute; left: 12px; top: 50%; width: 32px; height: 32px; margin-top: -16px; border-radius: 4px; background: #fff url(icons/google.svg) center / 20px 20px no-repeat; }

@@ -2717,14 +2717,13 @@
       <p class="soft" style="font-size:14px">${L('The owner of the game can see this name. It does not have to be your real one.', '游戏主人会看到你的游戏名。不必用真名。')}</p><button class="btn" data-act="save-me">${L('Done', '好了')}</button>${s.me ? `<button class="btn line2" data-act="close-pop">${L('Cancel', '取消')}</button>` : ''}` });
   }
   function intro() {
-    show({ html: `<p class="who">${L('SYSTEM AWAKE. 03:14.', '系统启动。03:14。')}</p><h2>${L('Hello. You owe $10,000.', '你好。你欠人 $10,000。')}</h2>
+    show({ html: `<p class="who hello">${L('SYSTEM AWAKE. 03:14.', '系统启动。03:14。')}</p><h2>${L('Hello. You owe $10,000.', '你好。你欠人 $10,000。')}</h2>
       <p>${L('You are a student with $500 and one good chair. I live in your head now.', '你是学生，只有 $500 和一张还可以的椅子。我现在住在你的脑袋里。')}</p>
       <p>${L('Tap the computer to read the news and trade. Tap the bed to sleep until the next day. Rent is due every 7 days, in cash, so do not put everything in stocks. Miss it twice and we are done. The debt also grows 5% that day.', '按电脑就可以看新闻和买卖。按床睡觉，就到下一天。每 7 天付一次房租，只收现金，所以不要买到一块钱都不剩。两次没付，我们就玩完了。债务同一天会加 5% 利息。')}</p>
       <p>${L("There is also THR. Its price follows how many people see one person's daily post. Do not ask me who.", '还有 THR。它的股价，看一个人每天的帖子有多少人看。不要问我是谁。')}</p>
       <button class="btn" data-act="close-pop">${L('Fine', '好吧')}</button>
       ${canSign && !account.user ? `<button class="btn line2" data-act="acct-in">${L('Connect Google account', '连接 Google 账号')}<small>${L('Played before? Get your progress back', '玩过？接回你的进度')}</small></button>` : ''}
-      ${tongues()}
-      <button type="button" class="codelink" data-act="open-move">${L('I have a progress code', '我有进度码，接着玩')}</button>` });
+      ${tongues()}` });
   }
 
   /* ---------- taps ---------- */
@@ -2979,7 +2978,7 @@
     'new-run': newRun,
     'lang': () => show({ html: `<h2>${L('Language', '语言')}</h2>${tongues()}<button class="btn line2" data-act="close-pop">${L('Close', '关闭')}</button>` }),
     'set-lang': d => { // the save stays the same, only the words change
-      const old = lang, hello = pop.open && pop.querySelector('[data-act=open-move]'); if (d.k === old) return hello ? 0 : pop.close();
+      const old = lang, hello = pop.open && pop.querySelector('.hello'); if (d.k === old) return hello ? 0 : pop.close();
       try { localStorage.setItem('system-game-lang', d.k); } catch (e) { return; } // nowhere to remember it
       if ([old, d.k].some(k => k === 'tw' || k === 'cn')) { save(); leaving = true; try { if (hello) sessionStorage.setItem('system-game-hello', '1'); } catch (e) { /* no greeting */ } return location.reload(); } // another copy of the words
       lang = d.k; draw(); if (!pop.open) return; if (!hello) return pop.close(); dropQueue(); pop.close(); intro(); if (!s.me) askMe(); askPower();
