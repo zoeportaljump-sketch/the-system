@@ -1185,6 +1185,7 @@
   /* ---------- the phone: apps you can open anywhere ---------- */
   let onPhone = false; // this sheet was opened from the phone, so it shows a way back
   const ICON = {
+    boss: '<path d="M10 38h28" fill="none" stroke="#1b2540" stroke-width="3" stroke-linecap="round"/><rect x="12" y="24" width="6.500" height="10" rx="1.500" fill="#f2a900"/><rect x="20.750" y="17" width="6.500" height="17" rx="1.500" fill="#0e8a6b"/><rect x="29.500" y="10" width="6.500" height="24" rx="1.500" fill="#2b5fd0"/>',
     market: '<path d="M7 34l10-11 8 6L41 11" fill="none" stroke="#fff" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round"/><path d="M31 10h11v11" fill="none" stroke="#fff" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round"/><circle cx="17" cy="38" r="4" fill="#fff"/><circle cx="33" cy="33" r="4" fill="#fff"/>',
     lab: '<path d="M18 7h12M20 7v11L9 37c-1 3 0 5 3 5h24c3 0 4-2 3-5L28 18V7" fill="none" stroke="#fff" stroke-width="3.500" stroke-linejoin="round" stroke-linecap="round"/><path d="M14 32h20l4 7H10z" fill="#b9f3ff"/><circle cx="21" cy="27" r="2" fill="#fff"/><circle cx="27" cy="23" r="2" fill="#fff"/>',
     home: '<path d="M8 22 24 9l16 13v18H28V29h-8v11H8z" fill="#fff"/>',
@@ -1202,6 +1203,7 @@
     shirt: '<path d="M17 8l7 4 7-4 11 8-5 8-4-3v19H15V21l-4 3-5-8z" fill="#fff"/>'
   };
   const APPS = () => [
+    ...(boss.yes ? [['boss', '#ffffff', L('Back office', '後台'), 'boss-phone']] : []), // only the owner has it
     ...(chatOn || s.viv ? [['chat', '#1d9bd1', L('Message', '訊息'), 'phone-chat', chatDot() || vivWaits(), '', vivWaits()]] : []), ['home', '#1f8a5b', L('Homes', '地產'), 'browse-homes'], ['food', '#e2552b', L('Food', '外賣'), 'phone-food'], ['call', '#2aa84a', L('Calls', '打電話'), 'phone-calls'],
     ...(mkOn ? [['market', '#0e8a6b', L('Players', '真人股市'), 'mk-phone']] : []),
     ['bank', '#2b5fd0', L('My bank', '我的銀行'), 'browse-bank'], ['power', '#ffd93b', L('Electricity', '電費'), 'open-power', !s.power.on], ['lab', '#6a5bd0', L('Failed experiment', '失敗品'), 'phone-lab', !s.today.lab], ['rich', '#f2b632', L('Rich list', '富豪榜'), 'phone-rich'],
@@ -3138,6 +3140,7 @@
     'pick-look': d => { look = d.k; for (const b of pop.querySelectorAll('.look')) b.setAttribute('aria-pressed', b.dataset.k === look); },
     'save-me': () => { const name = E.cleanName($('me-name').value); if (!name) { $('me-name').focus(); return toast(L('Type a name first.', '打個名先。')); } s.me = { ...s.me, name, look }; save(); draw(); pop.close(); sendLook(); },
     'take-code': () => { if (!arriving.me && s.me) arriving.me = s.me; s = arriving; save(); try { sessionStorage.removeItem(VIEW); } catch (e) { /* starts in the room */ } location.reload(); },
+    'boss-phone': () => { boss.who = null; openWith(bossSheet); bossLoad(); },
     'open-boss': () => { const f = () => { boss.who = null; openWith(bossSheet); bossLoad(); }; if (!s.power.on) return f(); if (sheet.open && view !== 'pc') sheet.close(); toPc(f); }, 'boss-who': d => { boss.who = d.k; boss.part = 'sum'; boss.week = null; openWith(bossSheet); }, 'boss-back': () => { boss.who = null; openWith(bossSheet); }, 'boss-load': () => bossLoad(), 'boss-tab': d => { boss.tab = d.v; openWith(bossSheet); }, 'boss-week': d => { boss.week = +d.m; openWith(bossSheet); }, 'boss-part': d => { boss.part = d.v; openWith(bossSheet); },
     'open-settings': () => openWith(settingsSheet), 'open-keys': () => Keys.open(), 'ask-wipe': d => show({ html: wipePop(d.k, false) }),
     'ask-wipe-2': d => { pop.close(); show({ html: wipePop(d.k, true) }); },
