@@ -405,7 +405,7 @@ const Shop = (function () {
     <path d="M-27-62q-4-22 14-26 13-4 26 0 18 4 14 26-3 20-27 21t-27-21z" fill="#58b36a"/><path d="M13-88q18 4 14 26-3 20-27 21 18-16 13-47z" fill="#469a57"/><ellipse cx="-9" cy="-80" rx="3" ry="2.200" fill="#22512c"/><ellipse cx="9" cy="-80" rx="3" ry="2.200" fill="#22512c"/><path d="M-25-60q25 14 50 0" fill="none" stroke="#22512c" stroke-width="2.600" stroke-linecap="round"/><path d="M-20-57.500l3 7 4-5 3 7 4-6 3 7 3-7 3 7 4-6 3 7 4-7 3 5 3-9" fill="#fff" stroke="#e5e0d2" stroke-width=".8"/><path d="M11-55l3 7 4-8z" fill="#f0b93a"/>`;
   function shell({ bg, left, right, floor, line, tiles, trim, door, up }) {
     const H = 100;
-    let o = `<svg viewBox="0 0 400 312" aria-hidden="true"><defs><radialGradient id="s-lamp"><stop stop-color="#ffe2a8" stop-opacity=".5"/><stop offset="1" stop-color="#ffe2a8" stop-opacity="0"/></radialGradient></defs><rect x="-700" width="1800" height="314" fill="${bg}"/>`;
+    let o = `<svg viewBox="0 0 400 312" aria-hidden="true"><defs><radialGradient id="s-lamp"><stop stop-color="#ffe2a8" stop-opacity=".5"/><stop offset="1" stop-color="#ffe2a8" stop-opacity="0"/></radialGradient></defs><rect x="-700" y="-700" width="1800" height="1712" fill="${bg}"/>`;
     o += box(0, 0, -9, 8, 8, 9, shade(floor, .8)) + flat(0, 0, 8, 8, floor);
     if (tiles) for (let i = 0; i < 8; i++) for (let j = i % 2; j < 8; j += 2) o += flat(i, j, 1, 1, line);
     else for (let y = 1; y < 8; y++) o += poly([at(0, y), at(8, y)], 'none', `stroke="${line}" stroke-width="1.400"`);
