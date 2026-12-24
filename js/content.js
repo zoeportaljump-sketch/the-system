@@ -1172,7 +1172,20 @@ const SG_CONTENT = {
     { id: 'harbour', slot: 'page', name: 'Harbour at night', price: 250000, text: 'The boat is not included. Neither are the buildings.' },
     { id: 'deep', slot: 'page', name: 'Under the sea', price: 600000, text: 'The whale has seen worse markets.' },
     { id: 'vault', slot: 'page', name: 'Black marble and gold', price: 2500000, text: 'Every crack is filled with gold. So are you.' },
-    { id: 'orbit', slot: 'page', name: 'Above the Earth', price: 8000000, text: 'From up here nobody can see your debt.' }
+    { id: 'orbit', slot: 'page', name: 'Above the Earth', price: 8000000, text: 'From up here nobody can see your debt.' },
+    // Messages: the picture behind a conversation (only you see it) and your bubbles (your friends see them too). Drawings: icons/talk-*.svg and .b-* in style.css
+    { id: 'tcat', slot: 'talk', pic: 'cat', name: 'Night cat rooftops', price: 100000, text: 'She has seen every message. She says nothing.' },
+    { id: 'tcafe', slot: 'talk', pic: 'cafe', name: 'Tea cafe', price: 100000, text: 'Milk tea and a pineapple bun, never cold.' },
+    { id: 'tbull', slot: 'talk', pic: 'bull', name: 'Neon bull market', price: 100000, text: 'Only here does it always go up.' },
+    { id: 'tsky', slot: 'talk', pic: 'sky', name: 'Above the clouds', price: 100000, text: 'Your message goes by paper plane.' },
+    { id: 'tlamp', slot: 'talk', pic: 'lamp', name: 'Lantern night', price: 100000, text: 'Every lantern is one good wish.' },
+    { id: 'tpix', slot: 'talk', pic: 'pix', name: 'Pixel sunset', price: 100000, text: 'Insert coin to keep talking.' },
+    { id: 'bcat', slot: 'bub', name: 'Cat ears', price: 100000, text: 'It hears you.' },
+    { id: 'bcafe', slot: 'bub', name: 'Order slip', price: 100000, text: 'One message, less sugar.' },
+    { id: 'bneon', slot: 'bub', name: 'Neon tube', price: 100000, text: 'People read you from across the street.' },
+    { id: 'bglass', slot: 'bub', name: 'Glass', price: 100000, text: 'Please do not lean on it.' },
+    { id: 'bgold', slot: 'bub', name: 'Gold plaque', price: 100000, text: 'Even "ok" sounds important.' },
+    { id: 'bpix', slot: 'bub', name: 'Pixels', price: 100000, text: '8 bits. Still says a lot.' }
   ],
   rides: [
     { id: 'zapp', kind: 'scooter', name: 'Zapp scooter', price: 800, fee: 20, faster: 10 / 8, text: 'By Zapp Scooters, the ZAP on your screen. The battery "gets warm".' },
