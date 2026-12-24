@@ -496,7 +496,7 @@
       locked: Object.fromEntries(['walkup', 'sea', 'peak'].filter(x => x !== here).map(x => [x, deed]).concat(E.coOpen(s) ? [] : [['exch', LOCK + ' ' + L('Locked', '鎖著')]], E.night(s) ? ['bank', 'agent', 'zap', 'glm', ...(E.coOpen(s) ? ['exch'] : [])].map(x => [x, L('Closed', '關門了')]) : [])), home: here, ride: E.riding(s), bankOpen: s.phase === 'free', night: E.night(s) });
     Room.draw({ words: { ...Object.fromEntries(Object.keys(THINGS).map(x => [x, THINGS[x]()[0]])), ...(s.power.on ? {} : { tv: L('TV: no power', '電視：沒電') }), pc: s.power.on ? L('Computer', '電腦') : L('Computer: no power', '電腦：沒電'), bed: L('Sleep', '睡覺'), door: L('Go out', '出門'), out: L('← Leave', '← 離開電腦') },
       using: view === 'pc', nopower: !s.power.on, shut: E.shut(s), night: E.night(s), look: s.home ? lookOf(s.home) : s.phase === 'free' || s.phase === 'won' ? 1 : 0, alert: !!s.today.event && !s.today.event.done && E.playing(s), trend: s.eve ? E.made(s) - s.eve : 0 });
-    drawBox();
+    drawBox(); drawGate();
   }
 
   // The hours left today, over the room
@@ -538,7 +538,7 @@
         L('"I put it all in one stock once. Now I order the small tea."', '「我試過一次全押一檔股票。現在喝小杯奶茶。」'),
         L('"Rent day comes every week. Funny how it surprises me."', '「每個星期都付房租，但我每次都嚇到。」'),
         L('"Some people shout news all day. Listen to who is right, not who is loud."', '「有些人整天大聲爆料。要聽誰準，不是聽誰大聲。」')], more); } },
-    glm: { words: () => ({ door: L('Leave', '出門'), a: L('Counter', '櫃台'), t: L('Time room', '時間室'), b: L('Ball room', '水晶球室'), m: L('Memory room', '記憶室') }), a: () => { labGot = null; openWith(labCounter); },
+    glm: { words: () => ({ door: L('Leave', '出門'), a: L('Counter', '櫃台'), t: L('Time room', '時間室'), b: L('Ball room', '水晶球室'), m: L('Memory room', '記憶室') }), a: () => { labGot = null; sure = ''; openWith(labCounter); },
       t: () => labTalk('clock', L('TIME ROOM', '時間室'), [L('"I started this test tomorrow."', '「這個測試我明天開始做的。」'), L('"Do not press the red one. I pressed it. It is Tuesday again."', '「不要按紅色那顆。我按過，然後又是星期二。」')]),
       b: () => labTalk('ball', L('BALL ROOM', '水晶球室'), [L('"It is always right. It just hates drama."', '「它每次都對。不過它很討厭大場面。」'), L('"I asked it about lunch. It said noodles. It was noodles."', '「我問它午餐吃什麼，它說麵。真的是麵。」')]),
       m: () => labTalk('spray', L('MEMORY ROOM', '記憶室'), [L('"Hello! Who are you? Hello! Who are you?"', '「你好！你是哪位？你好！你是哪位？」'), L('"We tested it on the boss. He thinks he works here."', '「我們在老闆身上試過。他以為自己在這裡打工。」')]) },
@@ -1153,6 +1153,7 @@
     cup: '<path d="M14 8h20v13a10 10 0 0 1-20 0zM21 29h6v6h-6zM14 35h20v5H14z" fill="#fff"/><path d="M14 12H7q0 9 9 11M34 12h7q0 9-9 11" fill="none" stroke="#fff" stroke-width="3.500"/>',
     chat: '<path d="M7 10h34v22H23l-9 8v-8H7z" fill="#fff"/><path d="M14 18h20M14 25h13" stroke="#1d9bd1" stroke-width="3"/>',
     gear: '<path d="M24 6v7M24 35v7M6 24h7M35 24h7M11.300 11.300l5 5M31.700 31.700l5 5M11.300 36.700l5-5M31.700 16.300l5-5" stroke="#fff" stroke-width="5"/><circle cx="24" cy="24" r="9" fill="none" stroke="#fff" stroke-width="6"/>',
+    gate: '<path d="M24 5l13 9v20l-13 9-13-9V14z" fill="#8dffdf"/><path d="M24 12l7 5v14l-7 5-7-5V17z" fill="#0c4a45"/><path d="M24 18l3 2v8l-3 2-3-2v-8z" fill="#eafff8"/>',
     looks: '<circle cx="24" cy="18" r="12" fill="none" stroke="#fff" stroke-width="3.500"/><path d="M24 30v11M17 41h14" stroke="#fff" stroke-width="3.500" stroke-linecap="round"/><path d="M18.500 18c1-4 3-6 6-6.500" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round"/>',
     shirt: '<path d="M17 8l7 4 7-4 11 8-5 8-4-3v19H15V21l-4 3-5-8z" fill="#fff"/>'
   };
@@ -1160,7 +1161,7 @@
     ...(chatOn || s.viv ? [['chat', '#1d9bd1', L('Message', '訊息'), 'phone-chat', chatDot() || vivWaits(), '', vivWaits()]] : []), ['home', '#1f8a5b', L('Homes', '地產'), 'browse-homes'], ['food', '#e2552b', L('Food', '外送'), 'phone-food'], ['call', '#2aa84a', L('Calls', '打電話'), 'phone-calls'],
     ...(mkOn ? [['market', '#0e8a6b', L('Players', '真人股市'), 'mk-phone']] : []),
     ['bank', '#2b5fd0', L('My bank', '我的銀行'), 'browse-bank'], ['power', '#ffd93b', L('Electricity', '電費'), 'open-power', !s.power.on], ['lab', '#6a5bd0', L('Failed experiment', '失敗品'), 'phone-lab', !s.today.lab], ['rich', '#f2b632', L('Rich list', '富豪榜'), 'phone-rich'],
-    ['car', '#7a3cf0', L('Cars', '買車'), 'browse-rides', s.rides.off], ['cup', '#c8503a', L('Achievements', '成就'), 'open-ach'], ['shirt', '#5b6172', L('Clothes', '買衣服'), 'browse-wear'], ['looks', '#c8506e', L('Beauty', '美容'), 'browse-soon', false, 'looks'], ['gear', '#8a909e', L('Settings', '設定'), 'open-settings']
+    ['car', '#7a3cf0', L('Cars', '買車'), 'browse-rides', s.rides.off], ['cup', '#c8503a', L('Achievements', '成就'), 'open-ach'], ['shirt', '#5b6172', L('Clothes', '買衣服'), 'browse-wear'], ['looks', '#c8506e', L('Beauty', '美容'), 'browse-soon', false, 'looks'], ...(s.gear.portal ? [['gate', '#0c4a45', L('Portal', '傳送門'), 'portal-open']] : []), ['gear', '#8a909e', L('Settings', '設定'), 'open-settings']
   ];
   /* Settings. Whatever cannot be undone is folded away here, then asked, then you type the day you are on. A slip of the thumb cannot do all three. */
   const tongues = () => `<div class="langs">${TONGUES.map(([k, w, at]) => `<button type="button" class="btn line2" data-act="set-lang" data-k="${k}" lang="${at}" aria-pressed="${k === lang}">${w}</button>`).join('')}</div>`;
@@ -1195,7 +1196,7 @@
   const DOES = () => [
     [L('Food and body', '吃飯和身體'), [[L('Eat at the cafe', '自己去茶餐廳吃'), 'eat'], [L('Order food', '自己叫外送'), 'order'], [L('Use the kitchen', '用廚房'), 'use-thing:cook'], [L('Automatic meals', '自動吃飯'), 'auto-food'], [L('Swim, piano or bath by hand', '自己游泳、彈琴、泡澡'), 'do-habit use-thing:pool use-thing:piano use-thing:bath'], [L('Automatic swim, piano or bath', '自動游泳、彈琴、泡澡'), 'auto-habit'], [L('Train an ability', '升能力'), 'upgrade'], [L('Save the automatic routine', '儲存自動日常'), 'auto-save']]],
     [L('Investing', '投資'), [[L('Buy shares', '買股票'), 'buy'], [L('Buy THR', '買 THR'), 'buy:THR'], [L('Sell shares', '賣股票'), 'sell'], [L('Bet on a fall', '放空'), 'short'], [L('Trade the market', '買大盤'), 'idx-open'], [L('Put money in the portfolio', '放錢進投資組合'), 'fund-put'], [L('Build their own ETF mix', '自己配 ETF 組合'), 'fund-own fund-step'], [L('Bank savings plans', '銀行定存'), 'invest'], [L('Buy shares of friends', '買朋友的股票'), 'peer-buy']]],
-    [L('Places', '去哪裡'), [[L('Go outside', '出門'), 'use-door'], [L('Go to the bank', '去銀行'), 'visit:bank'], [L('Go to the cafe', '去茶餐廳'), 'visit:cafe'], [L('Go to the flats shop', '去房仲店'), 'visit:agent'], [L('Look at homes online', '上網看房'), 'browse-homes'], [L('Go to Glimmer Labs', '去 GLM 實驗室'), 'visit:glm'], [L('Failed experiments', '實驗失敗品'), 'lab-go'], [L('Go to the car shop', '去車行'), 'visit:zap']]],
+    [L('Places', '去哪裡'), [[L('Go outside', '出門'), 'use-door'], [L('Go to the bank', '去銀行'), 'visit:bank'], [L('Go to the cafe', '去茶餐廳'), 'visit:cafe'], [L('Go to the flats shop', '去房仲店'), 'visit:agent'], [L('Look at homes online', '上網看房'), 'browse-homes'], [L('Go to Glimmer Labs', '去 GLM 實驗室'), 'visit:glm'], [L('Failed experiments', '實驗失敗品'), 'lab-go'], [L('Buy the portal', '買傳送門'), 'portal-buy'], [L('Travel by portal', '使用傳送門'), 'portal-go'], [L('Go to the car shop', '去車行'), 'visit:zap']]],
     [L('Work and missions', '工作和任務'), [[L('Work at the cafe', '茶餐廳上班'), 'work'], [L('Bank test', '考銀行試'), 'start-trial'], [L('Shift at the bank desk', '銀行交易桌上班'), 'desk-start'], [L('Use the drawing tools', '用畫圖工具'), 'desk-tool'], [L('Ask for inside tips', '打電話問內幕'), 'call-src'], [L('Look at the THR clues', '找 THR 線索'), 'scan'], [L('Guess THR', '猜 THR'), 'guess'], [L('Answer the System', '回覆系統'), 'choose'], [L('Pay back the debt', '還債'), 'repay repay-own'], [L('Sleep to the next day', '睡覺過一天'), 'next-sure'], [L('Wait for the evening', '等到晚上'), 'evening-sure']]],
     [L('Exchange', '交易所'), [[L('Go to the exchange', '去交易所'), 'visit:exch'], [L('Take the lift', '搭電梯換樓層'), 'lift'], [L('Try a fund before choosing', '成立前試玩'), 'fund-test'], [L('Start a fund', '成立基金'), 'co-start'], [L('Put the fund on the market', '基金上市'), 'co-list'], [L('Trade a 60-second round', '開市（60 秒）'), 'fund-go'], [L('Put their own money in', '自己加碼'), 'fund-add'], [L('Close the fund', '結束基金'), 'co-quit'], [L('Read Vivian', '看 Vivian 訊息'), 'open-viv'], [L('Look at the player market', '看真人股市'), 'open-mk mk-phone mk-see'], [L('Buy a player\'s fund', '買真人基金'), 'mk-buy'], [L('Sell a player\'s fund', '賣真人基金'), 'mk-sell'], [L('Ask what the badges mean', '看徽章說明'), 'rk-guide'], [L('Call about the basement', '打聽地下室'), 'croc-call']]],
     [L('Homes and cars', '房子和車'), [[L('Buy a home', '買房'), 'buy-home'], [L('Buy a flat to rent out', '買房出租'), 'buy-let'], [L('Change the home loan', '轉貸'), 'refinance'], [L('Sign the electricity contract', '簽供電合約'), 'sign-power'], [L('Buy a car or motorcycle', '買車'), 'ride-buy'], [L('Buy clothes', '買衣服'), 'wear-buy'], [L('Hire the detective', '請偵探'), 'sleuth']]],
@@ -2466,10 +2467,44 @@
     return head(L('Glimmer Labs', '微光實驗室'), L('Cash ', '現金 ') + usd(s.cash)) + all[gearAt]();
   };
   const ballLine = () => { const x = s.today.ball; return `<p class="gut sixth"><b>${x.up ? L(`Crystal ball: ${x.t} goes up tomorrow, 100% sure`, `水晶球：${x.t} 明天一定漲，100% 準`) : L(`Crystal ball: ${x.t} goes down tomorrow, 100% sure`, `水晶球：${x.t} 明天一定跌，100% 準`)}</b><small>${L('A quiet night: between 1% and 3%.', '平靜的一晚：漲跌 1% 到 3%。')}</small></p>`; };
+  /* ---------- the portal: bought once at the counter of Glimmer Labs, then a button on every place ---------- */
+  let gating = false;
+  const noEntry = to => { // why you cannot walk into this place now, or ''. The front doors and the portal ask the same
+    if (to === 'exch' && !E.coOpen(s)) return L('Locked. The exchange is for people with more money.', '尚未解鎖。身家夠才能進交易所。');
+    if (E.night(s) && to !== 'cafe') return L('Closed for the night. Come back in the daytime.', '晚上關門了，明天白天再來。');
+    if (s.phase !== 'free' && ['glm', 'bank'].includes(to)) return L('Not for people in debt.', '不招待欠債的人。'); return ''; };
+  // Where it goes: [key, the building, the spot inside, name, what is there]
+  const GATES = () => [
+    ['home', homeSpot(), '', L('Home', '家'), s.home ? homeName(s.home) : L('Your room', '你的房間')],
+    ...(s.job && E.access(s, 'd') ? [['desk', 'bank', 'd', L('Your bank desk', '銀行：你的位子'), tr(C.desk.ranks[s.desk.rank])]] : []),
+    ['bank', 'bank', 'door', L('Bank', '銀行'), L('The lobby', '大廳')],
+    ['cafe', 'cafe', 'door', L('BRD Cafe', 'BRD 茶餐廳'), L('Eat, work, meet people', '吃飯、打工、認識人')],
+    ...(E.floorOpen(s, 2) ? [['fund', 'exch', '2', L('Your trading room', '你的操盤室'), L('Exchange, floor 2', '交易所 2 樓')]] : []),
+    ['exch', 'exch', 'door', L('Exchange', '交易所'), L('The listing hall', '上市大廳')],
+    ...(E.floorOpen(s, 3) ? [['hall', 'exch', '3', L('The top table', '權貴廳'), L('Exchange, floor 3', '交易所 3 樓')]] : []),
+    ['agent', 'agent', 'door', L('Flats shop', '房仲店'), L('Buy and sell homes', '買房賣房')],
+    ['zap', 'zap', 'door', L('ZAP Cars', 'ZAP 車行'), L('Cars and motorcycles', '汽車和機車')],
+    ['glm', 'glm', 'door', L('Glimmer Labs', '微光實驗室'), L('Where the portal was made', '傳送門就是這裡做的')]];
+  const gateHere = ([k, to]) => view === 'home' ? k === 'home' : view === 'shop' && (k === 'fund' ? shopAt === 'exch' && storey === 2 : k === 'hall' ? shopAt === 'exch' && storey === 3 : k === 'exch' ? shopAt === 'exch' && storey === 1 : k !== 'desk' && k !== 'home' && shopAt === to);
+  const gatePanel = () => `<div class="gatepop"><div class="gatehead">${Portal.picture()}<div><p class="who">${L('PORTAL', '傳送門')}</p><h2>${L('Where to?', '要去哪裡？')}</h2><p>${L('One step and you are there.', '走一步就到。')}</p></div></div><div class="gates">${GATES().map(g => { const [k, to, , name, sub] = g, why = k === 'home' ? '' : noEntry(to), here = gateHere(g); return `<button type="button" class="gateto" data-act="portal-go" data-to="${k}" ${why || here ? 'disabled' : ''}><i style='${Town.tile(to, E.night(s))}'></i><span><b>${name}</b><small>${here ? L('You are here', '你在這裡') : why || sub}</small></span></button>`; }).join('')}</div><button class="btn line2" data-act="close-pop">${L('Stay here', '先不去')}</button></div>`;
+  const gateBox = () => $(view === 'map' ? 'town' : view === 'shop' ? 'shop' : 'room');
+  async function gateGo(k) {
+    const g = GATES().find(x => x[0] === k); if (!g || gating || !s.gear.portal || k !== 'home' && noEntry(g[1])) return; const [, to, spot] = g, stage = gateBox, flash = (el, k) => { document.querySelectorAll('.gateflash').forEach(x => x.remove()); el.insertAdjacentHTML('beforeend', `<i class="gateflash ${k}" aria-hidden="true"></i>`); };
+    if (pop.open) pop.close(); if (sheet.open) sheet.close(); if (view === 'pc') { go('home'); drawRoom(); Room.put('pc'); }
+    const box = stage(); if (box.classList.contains('walking')) return toast(L('Stop walking first.', '先站好。')); gating = true; document.body.classList.add('gating'); window.scrollTo(0, 0); Sound.play('portal');
+    try {
+      await Portal.leave(box); flash(box, 'in'); await new Promise(f => setTimeout(f, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200)); Portal.clear(box);
+      if (k === 'home') { go('home'); drawRoom(); Room.put('mid'); } else { shopAt = to; storey = +spot || 1; go('shop'); drawRoom(); Town.put(to); inside().put(spot === 'd' ? 'd' : storey === 2 ? 'b' : 'door'); }
+      document.body.classList.add('gating'); drawGate(); flash(stage(), 'out'); Sound.play('portal'); await Portal.arrive(stage());
+    } finally { gating = false; document.body.classList.remove('gating'); document.querySelectorAll('.gateflash').forEach(x => x.remove()); Portal.clear(stage()); drawGate(); }
+    if (k === 'home') news(); else if (to === 'exch' && storey === 1) exchHello();
+  }
+  function drawGate() { const old = $('gate'); if (old) old.remove(); if (s.gear.portal && E.playing(s) && view !== 'pc') gateBox().insertAdjacentHTML('beforeend', `<button type="button" id="gate" data-act="portal-open">${Portal.picture()}<span>${L('Portal', '傳送門')}</span></button>`); }
+  const gateShop = () => { const why = E.portalNo(s); return `<div class="gatesale">${Portal.picture()}<div><p class="who">${L('NEW FROM THE LAB', '實驗室新產品')}</p><h2>${L('The portal', '傳送門')}</h2><p>${L('Go from any place to any place in one step. Yours for good, no charge per trip.', '從任何地方，一步到任何地方。買一次用一輩子，每次傳送不再收費。')}</p>${s.gear.portal ? `<button type="button" class="btn" data-act="portal-open">${L('Open the portal', '打開傳送門')}</button>` : `<button type="button" class="btn" data-act="portal-buy" ${why ? 'disabled' : ''}>${sure === 'portal' ? L(`Yes, pay ${usd(E.T.portal)}`, `確定付 ${usd(E.T.portal)}`) : L(`Buy for ${usd(E.T.portal)}`, `購買：${usd(E.T.portal)}`)}</button>${why === 'Not enough cash.' ? `<p class="gateless num">${L(`${usd(E.T.portal - s.cash)} to go`, `還差 ${usd(E.T.portal - s.cash)}`)}</p>` : ''}`}</div></div>`; };
   let labGot = null, labRun = 0;
   const LABS = { zap: '<path d="M27 5 11 27h11l-3 16 18-24H26z" fill="#ffd23f"/>', joy: '<circle cx="24" cy="24" r="17" fill="#ff8fb3"/><path d="M15 27q9 11 18 0" fill="none" stroke="#5a1433" stroke-width="3"/><circle cx="18" cy="19" r="2.500" fill="#5a1433"/><circle cx="30" cy="19" r="2.500" fill="#5a1433"/>', full: '<path d="M7 23h34c0 10-6 17-17 17S7 33 7 23z" fill="#fff"/><path d="M10 23q14-14 28 0z" fill="#ffe3a0"/>', odds: '<path d="M4 24q20-24 40 0-20 24-40 0z" fill="#fff"/><circle cx="24" cy="24" r="8" fill="#2b5fd0"/><circle cx="24" cy="24" r="3.500" fill="#0c0c14"/>', back: '<circle cx="18" cy="30" r="11" fill="#e0a21c"/><circle cx="29" cy="18" r="12" fill="#ffd23f"/><path d="M29 11v14M33 14q-8-3-8 1t8 4-8 4" fill="none" stroke="#7a5600" stroke-width="2.500"/>', fit: '<path d="M4 19h6v10H4zM10 14h7v20h-7zM17 21h14v6H17zM31 14h7v20h-7zM38 19h6v10h-6z" fill="#8fe6ff"/>', sick: '<circle cx="24" cy="24" r="17" fill="#8fbf5a"/><path d="M15 34q9-9 18 0M15 17l6 5M21 17l-6 5M27 17l6 5M33 17l-6 5" fill="none" stroke="#25380f" stroke-width="3"/>', bill: '<path d="M11 5h26v38l-5-4-4 4-4-4-4 4-4-4-5 4z" fill="#fff"/><path d="M17 14h14M17 21h14M17 28h8" stroke="#c8303f" stroke-width="3"/>' };
-  const labSheet = () => site(labBox(), L('glimmer-labs / oops', '微光實驗室 / 失敗品'));
-  const labCounter = () => head(L('Glimmer Labs', '微光實驗室'), L('Cash ', '現金 ') + usd(s.cash)) + labBox() + `<p class="soft">${L('The time capsule, crystal ball and memory spray are sold in the three rooms behind.', '時間膠囊、水晶球和失憶噴霧，進後面三個房間才買得到。')}</p>`;
+  const labSheet = () => site((s.gear.portal ? '' : `<button type="button" class="gatead" data-act="close-sheet">${Portal.picture()}<span><b>${L('New: the portal', '新產品：傳送門')}</b><small>${L(`One step to anywhere. ${usd(E.T.portal)}, at the counter of Glimmer Labs.`, `一步到任何地方。${usd(E.T.portal)}，到實驗室櫃台購買。`)}</small></span></button>`) + labBox(), L('glimmer-labs / oops', '微光實驗室 / 失敗品'));
+  const labCounter = () => head(L('Glimmer Labs', '微光實驗室'), L('Cash ', '現金 ') + usd(s.cash)) + gateShop() + labBox() + `<p class="soft">${L('The time capsule, crystal ball and memory spray are sold in the three rooms behind.', '時間膠囊、水晶球和失憶噴霧，進後面三個房間才買得到。')}</p>`;
   const labBox = () => {
     const fee = E.labFee(s), done = s.today.lab, x = labGot, o = done && C.odd.find(k => k.id === done), k = done && C.lab.find(v => v.id === (o ? 'odd' : done)), hit = done && !labRun ? k.id : '';
     return `<div class="duo lab2"><div><h2>${L('Failed experiment', '實驗失敗品')}</h2><p class="soft">${L('Glimmer Labs sells what went wrong. Nobody knows which one is in the box.', '微光實驗室把做壞的東西拿出來賣。盒子裡是哪款，沒人知道。')}</p>
@@ -2971,6 +3006,8 @@
     'buy-home': d => { if (!dealing) return; const r = E.buyHome(s, d.id, +d.n, keepOld && !!s.home && !s.mort); if (!r.ok) return toast(r.msg); viewing = null; part1 = 'least'; keepOld = false; sheet.close(); after(r); goHome(); if (s.mort) show({ html: movedIn() }); else paidOff(true); },
     'pay-loan': d => { const r = E.payLoan(s, +d.n); after(r, L('Paid ', '還了 ') + usd(+d.n)); if (r.ok) paidOff(true); },
     'answer': () => show({ html: answerPop() }),
+    'portal-buy': () => { if (sure !== 'portal') { sure = 'portal'; return draw(); } sure = ''; const r = E.buyPortal(s); after(r, r.ok && L('It is yours. Look for the glowing button.', '傳送門是你的了。找找畫面上發光的按鈕。')); if (r.ok) { Sound.play('portal'); drawGate(); if (sheet.open) reopen(); } },
+    'portal-open': () => { if (gating) return; if (sheet.open) sheet.close(); show({ html: gatePanel() }); }, 'portal-go': d => gateGo(d.to),
     'gear-one': d => { gearAt = d.k; pop.close(); sheet.open ? draw() : openWith(gearSheet); }, 'gear-buy': d => { const r = E.buyGear(s, d.k, d.t); after(r, r.ok && (d.k === 'clock' ? L(`Today is ${E.T.gear.clock.hours} hours longer`, `今天長了 ${E.T.gear.clock.hours} 個小時`) : d.k === 'spray' ? L('In your bag', '放進包包了') : L('The ball has spoken', '水晶球開口了'))); },
     'spray': () => { const r = E.useSpray(s); if (r.ok && pop.open && pop.querySelector('.answer')) { pop.innerHTML = answerPop(); pop.scrollTop = 0; } after(r, r.ok && L('Psst.', '噓——')); },
     'choose': d => { const r = E.choose(s, +d.i); if (r.ok && pop.open && pop.querySelector('.answer')) { pop.innerHTML = answerPop(); pop.scrollTop = 0; } after(r); },

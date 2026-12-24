@@ -181,6 +181,12 @@ const Town = (function () {
     }
     return o + `<g class="who"><g transform="scale(.36) translate(0 -204)">${HERO}<g class="ride"><g class="flip"></g></g></g></g></svg>`;
   }
+  // One building as a small picture, cut out of the map. The map is drawn once and used as a background for all of them.
+  let sheet = {}; scene.tile = (k, night) => {
+    const [x, y, w, h] = RECT[k], W = Math.max(w * 1.240, h * 1.050 * 1.500), H = W / 1.500, X = Math.max(0, Math.min(CAM.w - W, x + w / 2 - W / 2)), Y = Math.max(0, Math.min(CAM.h - H, y + h / 2 - H / 2 - H * .04));
+    const url = sheet[+!!night] = sheet[+!!night] || 'data:image/svg+xml,' + encodeURIComponent(art(night).split('<g class="who">')[0].replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${CAM.w}" height="${CAM.h}" `) + '</svg>');
+    return `background-image:url("${url}");background-size:${(CAM.w / W * 100).toFixed(1)}% auto;background-position:${(X / (CAM.w - W) * 100).toFixed(2)}% ${(Y / (CAM.h - H) * 100).toFixed(2)}%`;
+  };
   let shown = null;
   scene.draw = ({ words, locked, bankOpen, night, home, ride }) => { // ride: what you go around on, or null on foot
     const el = scene.box(), rides = !!ride, moved = rides !== car;

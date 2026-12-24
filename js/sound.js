@@ -1,7 +1,7 @@
 /* Short sounds, made by the browser itself: no sound files. The button at the top right turns them off, and this device remembers it.
    A tap plays one sound only. While an action runs (begin ... end) everything it asks for is collected, and the most important one is played. */
 const Sound = (() => {
-  const KEY = 'system-game-sound', RANK = ['tap', 'pay', 'ok', 'coin', 'no', 'door', 'news', 'stamp', 'sleep', 'bad', 'good', 'win', 'cup', 'down', 'up'];
+  const KEY = 'system-game-sound', RANK = ['tap', 'pay', 'ok', 'coin', 'no', 'door', 'news', 'stamp', 'sleep', 'bad', 'good', 'win', 'cup', 'portal', 'down', 'up'];
   let on = true, ctx = null, out = null, open = false, want = '', last = ''; try { on = localStorage.getItem(KEY) !== '0'; } catch (e) { /* on */ }
   function ready() { // browsers only allow sound after a tap
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return false;
@@ -24,6 +24,7 @@ const Sound = (() => {
     coin: () => { tone(0, 988, .08, .16, 'triangle'); tone(.07, 1319, .3, .16, 'triangle'); },
     pay: () => { hiss(0, .07, .22, 2600); tone(.05, 440, .12, .16, 'triangle', 330); },
     door: () => { hiss(0, .32, .22, 500, 1500); tone(.26, 150, .08, .2, 'sine', 90); },
+    portal: () => { hiss(0, .7, .2, 300, 2400); tone(0, 180, .7, .16, 'sine', 720); tone(.12, 270, .6, .08, 'triangle', 1080); [1175, 1568, 2093].forEach((f, i) => tone(.5 + i * .06, f, .3, .06)); },
     news: () => { tone(0, 880, .09, .13, 'square'); tone(.13, 880, .09, .13, 'square'); },
     stamp: () => { tone(0, 120, .16, .5, 'sine', 55); hiss(0, .08, .4, 900); },
     sleep: () => { tone(0, 523, .4, .14); tone(.24, 392, .45, .14); tone(.5, 262, .8, .14); },
