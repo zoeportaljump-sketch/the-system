@@ -2383,6 +2383,23 @@
   }
   let paper = null; // the week being read. Nothing chosen: this week
   const bracket = n => n < 0 ? `(${signed(-n).slice(1)})` : signed(n); // the way a bank writes a loss
+  // Which one it was, in a few words. Ids are looked up here and never shown as they are
+  const EVN = { noodle: ["Last noodle", "最後一包泡麵"], cafe: ["Cafe needs cover", "茶餐廳代班"], tutor: ["Private lesson", "當家教"], phone: ["Cracked phone", "手機螢幕破裂"], leak: ["Leaking ceiling", "天花板漏水"], loan: ["Friend borrowed money", "朋友借錢"], guru: ["Stock \"guru\"", "股市大師賣明牌"], wallet: ["Found a wallet", "撿到錢包"], grandma: ["Money from Grandma", "外婆寄錢"], cat: ["Cat on the keyboard", "貓踩鍵盤"], exam: ["Finance exam", "金融考試"], vending: ["Vending machine", "販賣機多掉一包"], group: ["Group project", "小組作業"], coin: ["Coin flip", "擲硬幣"], gym: ["Gym fee", "健身房扣款"], protest: ["Protest", "實驗室外抗議"], testride: ["Scooter test", "試騎滑板車"], queue: ["Bakery queue", "麵包店排隊"], couch: ["Stranger on the couch", "陌生人借宿"], jeans: ["Money in old jeans", "舊牛仔褲裡有錢"], parcel: ["Parcel text message", "包裹簡訊"], collector: ["Debt collector", "討債電話"], update: ["System update", "系統更新"], busstop: ["Tomorrow's newspaper", "明天的報紙"], library: ["Library fine", "圖書館罰款"], follow: ["THR follows you", "THR 追蹤你"], reply: ["THR \"insider\"", "賣 THR 內幕"], party: ["Party upstairs", "樓上開派對"], power: ["Power cut", "停電"], host: ["Neighbour in the lift", "電梯裡的鄰居"], why: ["A question from the System", "系統問你"], lasthost: ["Old classmate", "老同學"], tooth: ["Dentist", "牙痛看牙醫"], grant: ["Hardship grant", "清寒補助金"], suit: ["Bank dinner", "銀行晚宴"], tax: ["Tax office letter", "國稅局來信"], teashop: ["Milk tea shop", "合夥開奶茶店"], gala: ["Charity dinner", "慈善晚宴"], painting: ["Art auction", "拍賣會買畫"], startup: ["Student start-up", "學生創業"], slip: ["Injury claim", "跌倒索賠"], cover: ["Magazine cover", "雜誌封面"], private: ["Private banker", "私人銀行"], island: ["Small island", "買小島"], club: ["Football club", "買球隊"], copy: ["Copying your trades", "有人跟單"], ferry: ["Banker on the ferry", "船上的銀行家"], surety: ["Loan guarantee", "幫人作保"], mule: ["Money through your account", "借帳戶轉帳"], oldcard: ["Old credit card", "舊信用卡債"], income: ["Income check", "銀行查收入"], sofa: ["Sofa in 48 parts", "分期買沙發"], probe: ["Compliance visit", "法遵部調查"] };
+  const GEARN = { clock: () => L('Time capsule', '時間膠囊'), ball: () => L('Crystal ball', '水晶球'), spray: () => L('Memory spray', '失憶噴霧'), portal: () => L('Portal', '傳送門') };
+  function whichOne(b) {
+    const y = typeof b.y === 'string' ? b.y : '', own = (o, k) => Object.prototype.hasOwnProperty.call(o, k), of = (list, id) => { const x = list.find(z => z.id === id); return x && tr(x.name); }, say = (en, zh, n) => n ? L(en, zh) + n : '';
+    if (b.k === 'home' && C.homes.some(h => h.id === b.x)) return say(...(b.n < 0 ? ['Bought: ', '買房：'] : ['Sold: ', '賣房：']), homeName(b.x));
+    if (!y) return '';
+    if (b.k === 'event') return own(EVN, y) ? say('Event: ', '突發事件：', L(...EVN[y])) : '';
+    if (b.k === 'mission') { const d = y.slice(0, 2) === 'd:' && y.slice(2), n = d === 'all' ? L('All three done', '三個都完成') : d === 'repay' ? L('Pay back debt', '還債') : d ? of(C.daily, d) : of(C.missions, y) || of(C.missions2, y); return say('Mission: ', '任務：', n && n.replace(/\$\{\d+\}/g, '')); }
+    if (b.k === 'tip') { const [who, t] = y.split(':'); return own(PAL, who) ? say('Called: ', '打電話：', PAL[who]()[0 + 1] + (E.COMPANIES.includes(t) ? L(` (${t})`, `（${t}）`) : '')) : ''; }
+    if (b.k === 'lab') return y.slice(0, 2) === 'g:' ? (own(GEARN, y.slice(2)) ? say('Lab shop: ', '實驗室：', GEARN[y.slice(2)]()) : '') : say('Experiment: ', '實驗品：', of(C.odd, y) || of(C.lab, y));
+    if (b.k === 'food') return y === 'tea' ? L('Tea for somebody', '請喝茶') : say('Food: ', '吃飯：', of(C.food, y));
+    if (b.k === 'wear') return say('Clothes: ', '買衣服：', of(C.wear, y));
+    if (b.k === 'skill') return own(C.skills, y) ? say('Upgrade: ', '升級：', tr(C.skills[y].name)) : '';
+    if (b.k === 'ride') return y === 'fee' ? L('Vehicle maintenance', '車：保養費') : y[1] === ':' ? say(...(y[0] === 's' ? ['Sold: ', '賣車：'] : ['Paid off: ', '還車貸：']), of(C.rides, y.slice(2))) : say('Bought: ', '買車：', of(C.rides, y));
+    return '';
+  }
   // One day of the statement. Buying is money spent, not lost, so cash is plain and only a result has a colour
   const DEAL = { b: () => L('Bought', '買進'), s: () => L('Sold', '賣出'), x: () => L('Short', '放空'), c: () => L('Closed short', '回補空單'), f: () => L('Short closed itself', '空單被自動平倉'), i: () => L('Bet', '下注'), e: () => L('Closed', '平倉'), z: () => L('Closed itself', '自動平倉'), n: () => L('Held overnight', '持有過夜') };
   const cashWord = n => `<span class="cashw"><small>${n < 0 ? L('Paid', '付出') : L('Got', '收回')}</small> ${usd(Math.abs(n))}</span>`;
@@ -2393,6 +2410,9 @@
     return `<li class="deal ${night ? 'night' : ''}"><span><b>${DEAL[how]()} ${name}</b>${what ? `<small>${what}${night ? L(', not sold yet', '，還沒賣，帳面') : how === 'z' ? L(', the whole bet is gone', '，整注賠光') : ''}</small>` : ''}</span><span class="r">${night ? wonWord(won) : (n ? cashWord(n) : '') + (done ? wonWord(won) : '')}</span></li>`;
   }
   const SIDE = { co: n => n < 0 ? L('Put into your company', '把錢放進自己的公司') : L('Taken from your company', '從自己的公司拿錢'), fund: n => n < 0 ? L('Put into the portfolio', '把錢放進投資組合') : L('Back from the portfolio', '從投資組合收回'), peer: n => n < 0 ? L('Bought shares of friends', '買朋友的股票') : L('Sold shares of friends', '賣朋友的股票') };
+  const twoLines = b => { // what it was, and under it which one
+    if ((b.k === 'let' || b.k === 'plan' || b.k === 'back') && b.x) { const n = b.k === 'let' ? homeName(b.x) : planName(b.x), t = b.k === 'let' ? bookName({ k: 'let' }) : KIND[b.k]().replace(/[：:\s]+$/, ''); return `<b>${t}</b><small>${n}</small>`; }
+    const w = whichOne(b) || bookName(b), m = w.match(/^(.+?)(?:：|: )(.+)$/); return m ? `<b>${esc(m[1])}</b><small>${esc(m[2])}</small>` : `<b>${esc(w)}</b>`; };
   function dayList(list) {
     const good = b => Array.isArray(b.a) ? b.a.filter(a => Array.isArray(a) && DEAL[a[1]] && a.slice(2).every(Number.isFinite)) : [];
     const rows = list.map(b => {
@@ -2401,7 +2421,7 @@
         const rest = b.n - a.reduce((n, z) => n + z[3], 0); return a.filter(z => z[1] !== 'n').map(z => dealRow(z)).join('') + a.filter(z => z[1] === 'n').map(z => dealRow(z)).join('') + (rest ? `<li class="deal"><span><b>${L('Other deals', '其他買賣')}</b></span><span class="r">${cashWord(rest)}</span></li>` : '');
       }
       if (b.k === 'peer' && a.length) return dealRow(a[0], true);
-      return SIDE[b.k] ? `<li class="deal"><span>${SIDE[b.k](b.n)}</span><span class="r">${cashWord(b.n)}</span></li>` : `<li><span>${bookName(b)}</span><b class="${cls(b.n)}">${bracket(b.n)}</b></li>`;
+      return SIDE[b.k] ? `<li class="deal"><span>${SIDE[b.k](b.n)}</span><span class="r">${cashWord(b.n)}</span></li>` : `<li class="deal"><span>${twoLines(b)}</span><b class="${cls(b.n)}">${bracket(b.n)}</b></li>`;
     });
     return `<ul class="running num">${rows.join('')}</ul>`;
   }
