@@ -628,7 +628,8 @@ const Engine = (function () {
     s.cash -= cents; s.idx = { dir, lev, stake: cents, from: idxNow(s), day: s.day }; s.log.trades++;
     return yes({ missions: checkMissions(s) });
   }
-  function idxEnd(s) { const back = idxValue(s), profit = back - s.idx.stake; s.cash += back; s.idx = null; if (profit > 0) s.log.gain = s.did.idxwin = true; return profit; }
+  const ixNote = (s, n) => { if (s.did.ixd === undefined) { s.did.ixd = s.day; s.did.ix = 0; } s.did.ix += n; }; // what the index bets brought in all together. Only for the owner's page, it changes nothing
+  function idxEnd(s) { const back = idxValue(s), profit = back - s.idx.stake; ixNote(s, profit); s.cash += back; s.idx = null; if (profit > 0) s.log.gain = s.did.idxwin = true; return profit; }
   function idxClose(s) {
     const why = canTrade(s);
     if (why) return no(why);
@@ -768,7 +769,7 @@ const Engine = (function () {
   function sellFor(s, due) { // turns things into cash until there is enough. Returns what was sold
     const sold = [], log = { ...s.log }, had = s.did.short, sell = (k, back) => { s.cash += back; note(s, k === 'fund' ? 'fund' : 'trade', back); sold.push(k); };
     if (s.cash < due && s.fund) sell('fund', fundOut(s, Math.min(s.fund.v, due - s.cash)));
-    if (s.cash < due && s.idx) { const back = idxValue(s); s.idx = null; sell('IDX', back); }
+    if (s.cash < due && s.idx) { const back = idxValue(s); ixNote(s, back - s.idx.stake); s.idx = null; sell('IDX', back); }
     for (const t of TICKERS.filter(x => posValue(s, x) > 0).sort((a, b) => posValue(s, b) - posValue(s, a))) {
       if (s.cash >= due) break;
       const have = Math.abs(s.pos[t].qty); let n = Math.min(have, Math.ceil((due - s.cash) * have / posValue(s, t)));
@@ -1977,6 +1978,12 @@ const Engine = (function () {
     const got = all.filter(z => z.n > 0), spent = all.filter(z => z.n < 0);
     return { ...out, open: x.open, close, got, spent, sums: { got: sum(got), spent: sum(spent), inv: total === null ? null : total - sum(all) } };
   }
+  /* Where the money came from, from the first week that was kept until now: what every kind brought in, plus what is still in it. All parts and the rest are together exactly what the player made. */
+  function sources(s) {
+    const k = {}; for (const w of s.weeks) for (const z in w.k) k[z] = (k[z] || 0) + w.k[z]; const of = (...l) => l.reduce((n, z) => n + (k[z] || 0), 0), first = s.weeks[0], start = first.w !== undefined ? first.w : first.open;
+    const list = [['trade', of('trade') + TICKERS.reduce((n, t) => n + posValue(s, t), 0) + idxValue(s)], ['desk', of('desk')], ['co', of('co') + coValue(s)], ['peer', of('peer') + mkValue(s) + peerValue(s)], ['plan', of('fund', 'plan', 'back') + fundValue(s) + locked(s)], ['let', of('let')], ['job', of('mission', 'event', 'gig', 'tip', 'test', 'cafe')]].map(([z, n]) => ({ k: z, n }));
+    const total = made(s) - start; return { from: first.from, start, total, list, rest: total - list.reduce((n, x) => n + x.n, 0), ix: s.did.ixd === undefined ? null : { n: s.did.ix + (s.idx ? idxValue(s) - s.idx.stake : 0), d: s.did.ixd } };
+  }
   function note(s, k, n, x) {
     if (!n) return;
     noted += n;
@@ -2095,7 +2102,7 @@ const Engine = (function () {
 
     if (s.idx) {
       const now = idxValue(s); r.idx = { dir: s.idx.dir, lev: s.idx.lev, pnl: now - idxWas, out: now <= s.idx.stake * T.idxStop }; r.pnl += r.idx.pnl;
-      if (r.idx.out) { s.cash += now; note(s, 'trade', now); s.idx = null; }
+      if (r.idx.out) { ixNote(s, now - s.idx.stake); s.cash += now; note(s, 'trade', now); s.idx = null; }
     }
     r.fund = fundNight(s, old, idxOld);
     const st = s.stats;
@@ -2285,7 +2292,7 @@ const Engine = (function () {
     T, TICKERS, COMPANIES, C, market, cleanName, NAME_MAX,
     hunger, level, traitLevel, foodNight, fitSave, deskKeep, topRank, deskShare, things, menu, feastOk, dishGains, HABITS, BODY, tired, dull, canDo, TOOLS, TOOLAT, knows, macd, rsi, vwap, deskRead, deskSigns, deskSum, deskChance, deskBoth, mustWork, workLeft, rideTimes, rideCost, deskShown, lineAt, known, canHome, hears, canLogin, readInside, comeBack, stillHere, statement, weekOf, readWire, wireSure, learned, signs, sway, analyst, taxBill, taxOn, taxed, powerBill, homeFee, powerList, powerSum, powerDue, powerTry, signPower, workPay, dayWage, traitNeed, hoursLeft, takesHour, eat: booked('food', eat), order: booked('food', order), awards, mark, tally, rideOf, ownRide, riding, rideFee, rideDue, rideOwe, rideTerms, rideRate, gift, firstPart, clearRide: booked('ride', clearRide), returnGift, rideBack, canWear, wearOf, hasWear, wearHue, useWear, dyeWear, buyWear: booked('wear', buyWear), buyRide: booked('ride', buyRide), sellRide: booked('ride', sellRide), fixRides: booked('ride', fixRides), useRide, deliveryMenu, deliveryFee, train, setAuto, chapter, allDone, fundOpen, fundWeek, fundPays, fundValue, fundPut: booked('fund', fundPut), fundTake: booked('fund', fundTake), fundMix, meet, hiding, index, busy, planRoom, deskPlace, deskOf, deskPct, deskTop, KINDS, letsValue, letRent, letPay, saveCut, mortRate, rideRate, senseGap, senseIn, idxCap, thrPart, talkLoan, talkBill, talkLet, refinance, dayPay, dayInterest, dueIn, short: booked('trade', short), shortOf: short0, moveHome: booked('home', moveHome), canStay, sellLet: booked('home', sellLet), canLet, buyLet: booked('home', buyLet),
     newGame, nextDay: booked('event', nextDay), choose: booked('event', choose), choiceState, eventOf, fill, scaleCash, eventCash, idxValue, idxMax, idxOpen: booked('trade', idxOpen), idxClose: booked('trade', idxClose),
-    buy: booked('trade', buy), close: booked('trade', close), closeAll: booked('trade', closeAll), rentPlan, sellForRent: booked('trade', sellForRent), maxAdd, thrTop, canTrade, repay: booked('debt', repay), invest: booked('plan', invest), breakPlan, creditScore, gradeOf, grade, tryLab, labFee, gearFee, gearNo, portalNo, buyPortal, tenOf, tenPts, tenNew, tenSay, skillPts, upFree, buyGear, canSpray, useSpray, coValue, peerValue, betNow, mkNow, mkValue, mkIn, mkBet, mkCapped, mkMost, mkCan, mkBuy, mkDone, mkSplit, mkJoin, peerIn, peerPot, peerOpen, peerShut, peerEnd, peerMost, peerBuy, peerBet, peerFree, peerDone, coOpen, coPut, coStart, coList, coAnswer, coTv, newsOf, newsCan, newsPick, pickCost, pickCash, vivRead, coDraw, fundN, fundPx, fundMove, fundLeft, fundCan, fundBegin, fundMark, fundEnd, fundSettle, fundDeputy, fundLocked, fundAddCan, fundOwn, fundAdd, fundTest, coBid, coTalk, coSell, coHaggle, coQuit, coLive, coStopped, hallSee, floorOpen, hallMet, hallRisk, hallCost, hallCan, hallMove: booked('co', hallMove), dineIn, dine, hallAsk, favCan, useFav, PALS, PAL_TEA, palOk, palNext, palHere, canCall, meetPal, sleuth, sleuthFee, aide, aideOn, aideFee, lawyer, lawFee, needLaw, books, bookFee, dodge, dodgeFee, phoneOn, work: booked('cafe', work), shiftPay, broke, night, shut, toEvening, noShift, access, meetChair, seeLab, missionList, startTrial: booked('test', startTrial), trialPnl, startShift, setDesk, setSize, setStop, flashPick: booked('desk', flashPick), canPlay, chipsOf, chipsLeft, deskStake, deskNext: booked('desk', deskNext), deskOdds, deskSize, deskFlat, deskPart, deskBase, deskShare, buyHome: booked('home', buyHome), homeTerms, payLoan: booked('loan', payLoan), homeCost, homeValue, upgrade: booked('skill', upgrade), skillCost, instinct,
+    buy: booked('trade', buy), close: booked('trade', close), closeAll: booked('trade', closeAll), rentPlan, sellForRent: booked('trade', sellForRent), maxAdd, thrTop, canTrade, repay: booked('debt', repay), invest: booked('plan', invest), breakPlan, creditScore, gradeOf, grade, tryLab, labFee, gearFee, gearNo, portalNo, buyPortal, sources, tenOf, tenPts, tenNew, tenSay, skillPts, upFree, buyGear, canSpray, useSpray, coValue, peerValue, betNow, mkNow, mkValue, mkIn, mkBet, mkCapped, mkMost, mkCan, mkBuy, mkDone, mkSplit, mkJoin, peerIn, peerPot, peerOpen, peerShut, peerEnd, peerMost, peerBuy, peerBet, peerFree, peerDone, coOpen, coPut, coStart, coList, coAnswer, coTv, newsOf, newsCan, newsPick, pickCost, pickCash, vivRead, coDraw, fundN, fundPx, fundMove, fundLeft, fundCan, fundBegin, fundMark, fundEnd, fundSettle, fundDeputy, fundLocked, fundAddCan, fundOwn, fundAdd, fundTest, coBid, coTalk, coSell, coHaggle, coQuit, coLive, coStopped, hallSee, floorOpen, hallMet, hallRisk, hallCost, hallCan, hallMove: booked('co', hallMove), dineIn, dine, hallAsk, favCan, useFav, PALS, PAL_TEA, palOk, palNext, palHere, canCall, meetPal, sleuth, sleuthFee, aide, aideOn, aideFee, lawyer, lawFee, needLaw, books, bookFee, dodge, dodgeFee, phoneOn, work: booked('cafe', work), shiftPay, broke, night, shut, toEvening, noShift, access, meetChair, seeLab, missionList, startTrial: booked('test', startTrial), trialPnl, startShift, setDesk, setSize, setStop, flashPick: booked('desk', flashPick), canPlay, chipsOf, chipsLeft, deskStake, deskNext: booked('desk', deskNext), deskOdds, deskSize, deskFlat, deskPart, deskBase, deskShare, buyHome: booked('home', buyHome), homeTerms, payLoan: booked('loan', payLoan), homeCost, homeValue, upgrade: booked('skill', upgrade), skillCost, instinct,
     guess, scan, clueText, thrChance, clueLine: s => C.posts[s.thr.post.id] ? C.posts[s.thr.post.id].clueLine : null, peekText, setCreatorPost, activeMissions, deed, missionPay, homesOwned, keepPlaying,
     worth, feet, traded, locked, tied, made, posValue, capShare, rentNow, interestNow, thrPrice, thrNext, playing, serialize, parse
   };
