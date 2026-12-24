@@ -26,7 +26,7 @@ const Keys = (() => {
       ['market', 'M', 'C', T('Player market', '真人股市', '真人股市', '真人股市'), '#web [data-act="open-mk"]'],
       ['buy', 'B', 'S', T('Buy', '買', '買進', '买进'), '#sheet .btn.go[data-act="buy"]'],
       ['max', 'A', 'S', T('Buy as many as you can', '買到盡', '買到滿', '买到满'), '#sheet .btn.line2[data-act="buy"]'],
-      ['sell', 'S', 'S', T('Sell', '賣', '賣出', '卖出'), '#sheet .btn.go[data-act="sell"]'],
+      ['sell', 'S', 'S', T('Sell', '賣', '賣出', '卖出'), '#sheet .btn.go[data-act="sell"], #sheet .mksellgo'],
       ['short', 'F', 'S', T('Short: earn when it falls', '沽空，跌就賺', '放空，跌就賺', '做空，跌就赚'), '#sheet .btn.go[data-act="short"]'],
       ['up', 'U', 'CSD', T('More, bet on a rise', '多過、買升', '多於、買漲', '多于、买涨'), '[data-act="guess"][data-d="up"], [data-act="desk-set"][data-d="1"], [data-act="flash"][data-k="up"]'],
       ['down', 'D', 'CSD', T('Less, bet on a fall', '少過、買跌', '少於、買跌', '少于、买跌'), '[data-act="guess"][data-d="down"], [data-act="desk-set"][data-d="-1"], [data-act="flash"][data-k="down"]'],
@@ -57,8 +57,8 @@ const Keys = (() => {
   const boxNow = root => { const l = [...root.querySelectorAll('.sellbar, .amount')].filter(b => [...b.querySelectorAll('[data-act="part-step"], [data-act="nudge"]')].some(seen)); return l.find(b => kind(b) === touched) || l[0]; };
   function steps(root) {
     const all = q => [...root.querySelectorAll(q)].filter(seen), o = {}; if (root.id === 'pop') { const b = all('.btn:not(.line2)'); if (b.length === 1 && !root.querySelector('input, textarea')) o.ok = b[0]; return o; }
-    if (root.id !== 'sheet') return o; const b = boxNow(root), pair = all('[data-act="desk-size"]'), by = pair.length ? pair : b ? [...b.querySelectorAll('[data-act="part-step"], [data-act="nudge"]')] : [];
-    o.less = by.find(x => pair.length ? / -1$/.test(x.getAttribute('aria-label')) : +x.dataset.n < 0); o.more = by.find(x => pair.length ? / \+1$/.test(x.getAttribute('aria-label')) : +x.dataset.n > 0);
+    if (root.id !== 'sheet') return o; const b = boxNow(root), cut = all('[data-act="mk-cut-step"]'), pair = all('[data-act="desk-size"]'), by = cut.length ? cut : pair.length ? pair : b ? [...b.querySelectorAll('[data-act="part-step"], [data-act="nudge"]')] : [];
+    o.less = by.find(x => pair.length && !cut.length ? / -1$/.test(x.getAttribute('aria-label')) : +x.dataset.n < 0); o.more = by.find(x => pair.length && !cut.length ? / \+1$/.test(x.getAttribute('aria-label')) : +x.dataset.n > 0);
     const g = b && goOf(b); o.ok = all('[data-act="desk-next"], [data-act="desk-start"], [data-act="fund-go"], [data-act="mk-buy"], #sheet [data-act="work"]')[0] || (g && /^(buy|sell|short)$/.test(g.dataset.act) ? g : null); return o;
   }
   for (const w of ['pointerdown', 'focusin']) document.addEventListener(w, e => { const b = e.target.closest && e.target.closest('.sellbar, .amount'); if (b && kind(b) !== touched) { touched = kind(b); later(); } }, true);
@@ -82,7 +82,7 @@ const Keys = (() => {
   }
   function paint() {
     const good = new Set(), show = on && tags && board;
-    if (show) for (const root of [document.getElementById('app'), ...document.querySelectorAll('dialog[open]')]) for (const [k, x] of map(root)) for (const el of x.els) if (!el.matches('.snd, .food, [data-act="nudge"], [data-act="part-step"], [data-act="desk-size"]') && !good.has(el)) { tag(el, k); good.add(el); }
+    if (show) for (const root of [document.getElementById('app'), ...document.querySelectorAll('dialog[open]')]) for (const [k, x] of map(root)) for (const el of x.els) if (!el.matches('.snd, .food, [data-act="nudge"], [data-act="part-step"], [data-act="desk-size"], [data-act="mk-cut-step"]') && !good.has(el)) { tag(el, k); good.add(el); }
     document.querySelectorAll('.kyh').forEach(i => { const el = i.closest('button'); if (!good.has(el)) { i.remove(); if (el) el.removeAttribute('aria-keyshortcuts'); } });
   }
   let soon = 0; const later = () => { if (!soon) soon = setTimeout(() => { soon = 0; paint(); }, 90); };
