@@ -27,10 +27,10 @@ const AccountSync = (function () {
     const read = () => { try { return store.getItem(game.key); } catch (e) { return null; } };
     const meta = () => { try { return JSON.parse(store.getItem(META)) || {}; } catch (e) { return {}; } };
     const setMeta = m => { try { m ? store.setItem(META, JSON.stringify(m)) : store.removeItem(META); } catch (e) { /* works until reload */ } };
-    const set = x => { state = x; onChange({ state, user, savedAt: meta().savedAt || null }); };
+    const set = (x, lost = false) => { state = x; onChange({ state, user, savedAt: meta().savedAt || null, lost }); }; // lost: the sign-in ran out by itself
     const once = job => (line = line.then(job, job)); // one job at a time, so two saves cannot cross
     const fail = async () => { // no internet, or the sign-in ran out
-      try { if (user && !await cloud.user()) { user = null; set('guest'); return false; } } catch (e) { /* offline */ }
+      try { if (user && !await cloud.user()) { user = null; set('guest', true); return false; } } catch (e) { /* offline */ }
       set('offline'); return false;
     };
 
@@ -75,6 +75,7 @@ const AccountSync = (function () {
       try {
         user = await cloud.user();
         if (!user) { set('guest'); return true; }
+        if (state === 'guest') set('checking'); // signed in is known at once, however slow the line is. Without this a slow line looked like a guest
         const m = meta();
         if (m.user !== user.id) return await settle();
         const dirty = read() !== m.sent;
@@ -88,7 +89,7 @@ const AccountSync = (function () {
     // Call after every save of the game. Bundles many taps into one upload.
     function changed() {
       if (!user || state === 'choose' || timer) return;
-      if (state !== 'offline') set('waiting');
+      if (state !== 'offline' && state !== 'checking') set('waiting');
       timer = later(() => { timer = null; push(); }, Math.max(0, SEND_GAP - (now() - (meta().savedAt || 0))));
     }
     // Sends now. Call when the page is hidden.
@@ -139,7 +140,7 @@ function OnlineCloud({ url, key }, store, home, life = 1) {
     const text = body === undefined ? undefined : JSON.stringify(body);
     const r = await fetch(url + path, { method, body: text, keepalive: !!text && text.length < 60000, headers: { apikey: key, ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(text ? { 'Content-Type': 'application/json' } : {}), ...(prefer ? { Prefer: prefer } : {}) } });
     const raw = await r.text(); let data = null; try { data = raw ? JSON.parse(raw) : null; } catch (e) { /* not JSON */ }
-    if (!r.ok) throw Object.assign(new Error('online ' + r.status), { status: r.status, code: data && data.code });
+    if (!r.ok) throw Object.assign(new Error('online ' + r.status), { status: r.status, code: data && data.code, why: String(data && (data.error_code || data.error || data.code) || '') });
     return data;
   }
   // A sign-in lasts an hour, then is renewed quietly. Two tabs take turns.
@@ -150,7 +151,9 @@ function OnlineCloud({ url, key }, store, home, life = 1) {
     return inTurn(async () => {
       s = get(); if (!s) throw new Error('signed out'); if (s.until - Date.now() > 60000) return s.access;
       try { return put(await call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: s.refresh } })).access; }
-      catch (e) { if (e.status >= 400 && e.status < 500 && e.status !== 429) store.removeItem(SESSION); throw e; }
+      catch (e) { // only the sign-in server itself may end a sign-in. An error page of a hotel or a plane does not
+        const newer = get(); if (newer && newer.refresh !== s.refresh && newer.until - Date.now() > 60000) return newer.access;
+        if (e.status >= 400 && e.status < 500 && /^(refresh_token_|session_|user_not_found|user_banned|invalid_grant)/.test(e.why)) store.removeItem(SESSION); throw e; }
     });
   }
   const rest = async (path, o = {}) => call('/rest/v1/' + path, { ...o, token: await token() });
