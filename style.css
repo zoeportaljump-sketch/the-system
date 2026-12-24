@@ -1098,3 +1098,5 @@ button.mkowner { display: flex; align-items: center; gap: 12px; width: 100%; fon
 
 /* The single deals of a day on the bank statement */
 .running li.deal { align-items: flex-start; } .deal small { display: block; font-size: 13px; color: var(--soft); font-weight: 400; } .deal .r { text-align: right; flex: none; } .deal .r > * { display: block; } .cashw { color: var(--ink); } .cashw small { display: inline; } .deal.night > span:first-child b { font-weight: 400; }
+/* Profit or loss, chosen: the word takes the colour of the page, so it can be read on dark pages too */
+.srcseg button[aria-pressed="true"] { background: var(--ink); color: var(--card); }
