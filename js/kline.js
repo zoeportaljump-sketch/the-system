@@ -50,9 +50,10 @@ if (touched && (b.buy.length || b.sell.length)) return `<p class="klines num">${
   function nice(lo, hi) { const raw = (hi - lo) / 4 || 1, p = 10 ** Math.floor(Math.log10(raw)), s = [1, 2, 2.5, 5, 10].map(x => x * p).find(x => x >= raw), out = []; for (let v = Math.ceil(lo / s) * s; v <= hi; v += s) out.push(v); return out; }
   // The frame. draw() fills it, and fills it again while you drag
   function html(all, tf, words, wide, mine = {}) {
-    if (!all.length) { now = null; return ''; } const key = (mine.key || '') + tf; if (at.key !== key) at = { key, off: 0 };
+    if (!all.length) { now = null; return ''; } const key = (mine.key || '') + tf; if (at.key !== key) at = { key, off: 0, sel: undefined };
     now = { all: lines(mark(all, tf, mine.buys || [], mine.sells || []), tf), words, tf, avg: mine.avg || 0, wide, most: wide ? 64 : 40 };
-    const inner = draw(); return `<div class="kline"><div class="kinfo"><p class="kread num">${read(now.bars.length - 1)}</p>${legend(now.bars[now.bars.length - 1])}</div><svg viewBox="0 0 ${now.W} ${now.H}" role="img" tabindex="0" aria-label="${words.label}">${inner}</svg></div>`;
+    const inner = draw(), k = at.sel === undefined ? -1 : at.sel - now.from, held = k >= 0 && k < now.bars.length, i = held ? k : now.bars.length - 1; // the page was drawn again: the candle you were reading stays
+    return `<div class="kline"><div class="kinfo"><p class="kread num">${read(i)}</p>${legend(now.bars[i], held)}</div><svg viewBox="0 0 ${now.W} ${now.H}" role="img" tabindex="0" aria-label="${words.label}">${held ? inner.replace('class="kx" d="M-9', `class="kx" d="M${((i + .5) * now.slot + 2).toFixed(1)}`) : inner}</svg></div>`;
   }
   function draw() {
     const { all, tf, words, wide, most } = now, W = wide ? 640 : 360, H = wide ? 314 : 254, R = wide ? 62 : 56, B = 26, T = 12; at.off = Math.max(0, Math.min(all.length - most, at.off)); if (all.length <= most) at.off = 0;
@@ -74,9 +75,14 @@ if (touched && (b.buy.length || b.sell.length)) return `<p class="klines num">${
   }
   const show = (svg, i, touched) => { svg.parentNode.querySelector('.kinfo').innerHTML = `<p class="kread num">${read(i)}</p>${legend(now.bars[i], touched)}`; };
   const cross = (svg, i) => { const x = svg.querySelector('.kx'); if (x) x.setAttribute('d', x.getAttribute('d').replace(/^M[-\d.]+/, 'M' + (i < 0 ? '-9' : ((i + .5) * now.slot + 2).toFixed(1)))); };
-  const clear = svg => { show(svg, now.bars.length - 1); cross(svg, -1); };
+  const clear = svg => { at.sel = undefined; show(svg, now.bars.length - 1); cross(svg, -1); };
+  // The same chart with a newer last candle: the finger, the place and the candle being read stay as they are
+  function update(svg, all, mine) {
+    if (!svg || !now || !all.length) return; const back = at.off && all.length > now.all.length ? all.length - now.all.length : 0, sel = at.sel; at.off += back;
+    now.all = lines(mark(all, now.tf, mine.buys || [], mine.sells || []), now.tf); now.avg = mine.avg || 0; svg.innerHTML = draw(); const i = sel === undefined ? -1 : sel - now.from; if (i >= 0 && i < now.bars.length) { show(svg, i, true); cross(svg, i); at.sel = sel; } else clear(svg);
+  }
   const redraw = svg => { svg.innerHTML = draw(); clear(svg); };
-  function point(svg, x) { const r = svg.getBoundingClientRect(), i = Math.max(0, Math.min(now.bars.length - 1, Math.floor(((x - r.left) / r.width * now.W - 2) / now.slot))); show(svg, i, true); cross(svg, i); }
+  function point(svg, x) { const r = svg.getBoundingClientRect(), i = Math.max(0, Math.min(now.bars.length - 1, Math.floor(((x - r.left) / r.width * now.W - 2) / now.slot))); show(svg, i, true); cross(svg, i); at.sel = now.from + i; }
   // One finger: sideways pulls the chart, a tap or a hold reads a candle. A mouse reads by itself and pulls while pressed
   let g = null; const on = e => now && e.target.closest ? e.target.closest('.kline svg') : null;
   document.addEventListener('pointerdown', e => {
@@ -96,5 +102,5 @@ if (touched && (b.buy.length || b.sell.length)) return `<p class="klines num">${
   document.addEventListener('pointerout', e => { const svg = on(e); if (svg && !g && e.pointerType === 'mouse' && !(e.relatedTarget && svg.contains(e.relatedTarget))) clear(svg); });
   let roll = 0; document.addEventListener('wheel', e => { const svg = on(e), d = e.shiftKey ? e.deltaY : e.deltaX; if (!svg || !d || !e.shiftKey && Math.abs(e.deltaX) <= Math.abs(e.deltaY) || now.all.length <= now.most) return; e.preventDefault(); roll += d; const n = Math.trunc(roll / 12); if (n) { roll -= n * 12; at.off -= n; redraw(svg); } }, { passive: false });
   document.addEventListener('keydown', e => { const svg = on(e), by = { ArrowLeft: 5, ArrowRight: -5 }[e.key]; if (!svg || !by || now.all.length <= now.most) return; e.preventDefault(); e.stopPropagation(); at.off += by; redraw(svg); }, true);
-  return { html, merge, steps };
+  return { html, update, merge, steps, get held() { return !!g; } };
 })();
