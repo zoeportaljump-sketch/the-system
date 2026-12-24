@@ -1012,3 +1012,4 @@ body #board li:is(.top1, .top2, .top3) { padding-left: 10px; padding-right: 6px;
 @media (max-width: 759.98px), (max-height: 479.98px) { .fitseg { grid-template-columns: repeat(4, minmax(0, 1fr)); } #sheet .fitseg button:nth-child(n) { grid-column: auto; } } @media (min-width: 760px) and (min-height: 480px) { .fitseg { max-width: 940px; } }
 @media (prefers-reduced-motion: reduce) { .jet { animation: none !important; } }
 .shoefast + .btn, .shoefast + .hues { margin-top: 12px !important; } @media (max-width: 359px) { .fitseg button { font-size: 13px; padding: 0 2px; } }
+.crways span { display: block; } .crways span + span { margin-top: 5px; }
