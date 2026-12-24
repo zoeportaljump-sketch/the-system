@@ -21,6 +21,7 @@
     if (off()) return;
     const x = mine(); let s; try { s = Engine.parse(localStorage.getItem(KEY)); } catch (e) { return; } // parse also brings old saves up to date
     if (!s || !s.day) return;
+    if (!Engine.traded(s)) return keep(x); // a player counts from the first trade
     keep(x); // the random number has to stay, or somebody who taps nothing is counted again each time
     const body = JSON.stringify({ p_device: x.id, p_date: x.date, p: { minutes: Math.min(1440, Math.round(x.secs / 60)), day: s.day, worth: Math.max(0, Math.min(1e11, Math.round(Engine.worth(s)))), chapter: s.phase === 'free' && !s.debt ? 2 : 1, home: s.home || '', signed: !!localStorage.getItem('system-game-session'), phone: matchMedia('(pointer: coarse)').matches, lang: localStorage.getItem('system-game-lang') === 'en' ? 'en' : 'yue', acts: x.acts } });
     if (body === sent) return;

@@ -46,6 +46,7 @@
   }
   /* ---------- Google sign-in: the same progress on every device ---------- */
   const canSign = !TEST && SLOT === 1 && !!(window.ONLINE_TEST || ONLINE.url) && /^http/.test(location.protocol) && window.top === window;
+  const fromGoogle = canSign && /[?&](code|error)=/.test(location.search);
   let sync = null, cloud = null, reader = null, account = { state: 'guest', user: null, savedAt: null }, askDone = null;
   function testGame() { // chapter 2, just hired, rank 1
     const g = E.newGame(freshSeed()); g.phase = 'free'; g.debt = 0; g.day = 30; g.job = true; g.home = 'walkup'; g.lets = []; g.cash = 2000000; g.skills = { instinct: 1, nerve: 3, tongue: 1 }; g.me = { name: 'Test', look: 'm' };
@@ -234,7 +235,7 @@
       game: { key: KEY, info: t => { const g = E.parse(t || ''); return g ? { day: g.day, worth: E.worth(g), fresh: g.day === 1 && g.phase === 'play' && g.cash === E.T.startCash && !g.done.length } : null; } },
       onChange: a => { account = { ...a }; drawAccount(); drawBoard(); if (a.state === 'saved') sendBoard(); if (sheet.open && openSheet && openSheet.of === acctSheet) draw(); },
       onReplace: () => { leaving = true; try { if (read() === null) localStorage.removeItem(LOST); sessionStorage.removeItem(VIEW); } catch (e) { /* starts in the room */ } location.reload(); } });
-    cloud.back().then(ok => { if (ok === false) toast(L('The sign-in did not work. Try again.', '登录没有成功，再试一次。')); return sync.start(); }).then(() => { loadBoard(); chatLoad(true); peerSync(true); mkSync(false, true); bossAsk(); });
+    cloud.back().then(ok => { if (ok === false) toast(L('The sign-in did not work. Try again.', '登录没有成功，再试一次。')); return sync.start(); }).then(() => { if (fromGoogle && !leaving && !s.me && E.playing(s)) { dropQueue(); if (pop.open) pop.close(); askMe(); askPower(); } loadBoard(); chatLoad(true); peerSync(true); mkSync(false, true); bossAsk(); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sync.push(); else { sync.start(); loadBoard(); } });
     window.addEventListener('online', () => sync.push());
     // Played on the phone while this page stayed open: look for newer progress when you pause, and when you come back
@@ -567,7 +568,7 @@
     <div class="crocsides"><div><b>${L(`Crocodiles`, `大鳄会`)}</b><p>${L(`Secret. You win when the price falls.`, `秘密行动。股价跌，你就赢。`)}</p></div><div><b>${L(`Defenders`, `护盘团`)}</b><p>${L(`The owner and friends. You win when the price stays up.`, `老板和他的战友。股价撑得住，你就赢。`)}</p></div></div>
     ${crocBar()}${crocLock()}<button type="button" class="btn line2 wide" data-act="croc-call">${L(`Call more people`, `找更多人来`)}</button><p class="soft">${L(`The rules may still change before it opens.`, `开放之前，规则可能会再调整。`)}</p></div>`;
   const warPop = () => `<p class="who">${L(`WAR ROOM`, `作战室`)}</p><h2>${L(`The wheel does not turn`, `轮子转不动`)}</h2><p>${L(`One person cannot attack a company, and one person cannot defend it. This door opens when 20 players have registered.`, `一个人打不了，也守不住。满 20 位已注册玩家，这道门才会开。`)}</p>${crocBar()}<button class="btn" data-act="close-pop">${L(`OK`, `好`)}</button>`;
-  const crocCall = async () => { const url = 'https://zoeportaljump-sketch.github.io/the-system/', text = L(`I found a secret room in Blue Chips. It opens when 20 of us play.`, `我在蓝筹大亨找到一间秘密地下室，满 20 个人玩才会开门。`); try { if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ text, url }); return; } await navigator.clipboard.writeText(text + ' ' + url); toast(L(`Link copied. Send it to a friend.`, `已拷贝链接，传给朋友吧。`)); } catch (e) { if (e.name !== 'AbortError') toast(url); } };
+  const crocCall = async () => { const url = 'https://zoeportaljump-sketch.github.io/the-system/', text = L(`I found a secret room in Candle City. It opens when 20 of us play.`, `我在蓝筹大亨找到一间秘密地下室，满 20 个人玩才会开门。`); try { if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ text, url }); return; } await navigator.clipboard.writeText(text + ' ' + url); toast(L(`Link copied. Send it to a friend.`, `已拷贝链接，传给朋友吧。`)); } catch (e) { if (e.name !== 'AbortError') toast(url); } };
   const WHO = [() => L('Mr Kwok, bank chairman', '郭主席，银行主席'), () => L('Percy, fund manager', 'Percy，基金经理'), () => L('Uncle Bo, newspaper owner', '宝叔，报社老板'), () => L('Mr Mak, head watchdog', '麦处长，监管处长')], WHOS = [() => L('Mr Kwok', '郭主席'), () => L('Percy', 'Percy'), () => L('Uncle Bo', '宝叔'), () => L('Mr Mak', '麦处长')], FACE = ['🏦', '💼', '📰', '🔍'];
   const heatBar = () => { const h = E.hallSee(s).heat, p = E.hallRisk(s); return `<h3>${L('Watchdog looking at you', '监管注意')} <span class="num ${p ? 'down' : ''}">${h}%</span></h3><div class="cobar heat"><i style="width:${h}%"></i></div><p class="num">${p ? L(`Chance to be caught tonight: <b class="down">${(p * 100).toFixed(1)}%</b>. The fine is 15% of your shares, and nobody can buy for ${E.T.hall.stop} days.`, `今晚被抓到的概率：<b class="down">${(p * 100).toFixed(1)}%</b>。罚你手上股份市值 15%，还要停牌 ${E.T.hall.stop} 天。`) : L(`Under ${E.T.hall.safe}% nobody checks you. It cools down every night.`, `${E.T.hall.safe}% 或以下不会查你。每晚会自己下降。`)}</p>`; };
   const hallBtn = (k, who, name, text, up, cost) => { const why = E.hallCan(s, k); return `<div class="caller hallmove"><i aria-hidden="true">${up}</i><b>${name}</b><p>${text}</p><button type="button" class="btn" data-act="hall-move" data-k="${k}"${who ? ` data-who="${who}"` : ''} ${why ? 'disabled' : ''}>${why ? tr(why) : L('Do it', '做')}${!why && cost ? `<small class="num">${cost}</small>` : ''}</button></div>`; };
@@ -1115,7 +1116,7 @@
   function draw() {
     const a = document.activeElement, back = a && a.dataset && a.dataset.act ? { ...a.dataset } : null;
     document.documentElement.lang = TONGUES.find(x => x[0] === lang)[2];
-    document.title = L('Blue Chips', '蓝筹大亨'); $('logo').textContent = L('BLUE CHIPS', '蓝筹大亨');
+    document.title = L('Candle City', '蓝筹大亨'); $('logo').textContent = L('CANDLE CITY', '蓝筹大亨');
     $('lang').innerHTML = '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M10 1.500a8.500 8.500 0 1 0 0 17a8.500 8.500 0 1 0 0-17zM1.500 10h17M10 1.500c-5 5-5 12 0 17c5-5 5-12 0-17z" fill="none" stroke="currentColor" stroke-width="1.700"/></svg>'; $('lang').title = L('Language', '语言'); $('lang').setAttribute('aria-label', L('Language', '语言'));
     $('dark').title = dark ? L('Light mode', '浅色模式') : L('Dark mode', '深色模式'); $('dark').setAttribute('aria-label', $('dark').title);
     $('dark').innerHTML = dark ? '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4" fill="currentColor"/><path d="M10 1v3M10 16v3M1 10h3M16 10h3M3.600 3.600l2.100 2.100M14.300 14.300l2.100 2.100M3.600 16.400l2.100-2.100M14.300 5.700l2.100-2.100" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' : '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 12.500A7.500 7.500 0 0 1 7.500 3 7.500 7.500 0 1 0 17 12.500z" fill="currentColor"/></svg>';
@@ -2721,8 +2722,9 @@
       <p>${L('Tap the computer to read the news and trade. Tap the bed to sleep until the next day. Rent is due every 7 days, in cash, so do not put everything in stocks. Miss it twice and we are done. The debt also grows 5% that day.', '按电脑就可以看新闻和买卖。按床睡觉，就到下一天。每 7 天付一次房租，只收现金，所以不要买到一块钱都不剩。两次没付，我们就玩完了。债务同一天会加 5% 利息。')}</p>
       <p>${L("There is also THR. Its price follows how many people see one person's daily post. Do not ask me who.", '还有 THR。它的股价，看一个人每天的帖子有多少人看。不要问我是谁。')}</p>
       <button class="btn" data-act="close-pop">${L('Fine', '好吧')}</button>
-      <button class="btn line2" data-act="open-move">${L('I have a progress code', '我有进度码，接着玩')}</button>
-      ${tongues()}` });
+      ${canSign && !account.user ? `<button class="btn line2" data-act="acct-in">${L('Connect Google account', '连接 Google 账号')}<small>${L('Played before? Get your progress back', '玩过？接回你的进度')}</small></button>` : ''}
+      ${tongues()}
+      <button type="button" class="codelink" data-act="open-move">${L('I have a progress code', '我有进度码，接着玩')}</button>` });
   }
 
   /* ---------- taps ---------- */
@@ -3040,8 +3042,8 @@
     if (!E.playing(s)) show({ html: summary(s.phase === 'won') });
     chapterTwo(); news();
     try { if (sessionStorage.getItem('system-game-hello')) { sessionStorage.removeItem('system-game-hello'); intro(); } } catch (e) { /* no greeting */ } // the language was changed on the greeting
-    if (!s.me && E.playing(s)) askMe(); // runs from before names
-    askPower();
+    if (!s.me && E.playing(s)) { if (fromGoogle) toast(L('Getting your progress', '正在读取你的进度')); else askMe(); } // back from Google: the name may be online already
+    if (!fromGoogle || s.me) askPower();
   } else {
     if (TEST) { s = testGame(); save(); draw(); return toast(L('Test game: first day at the bank', '测试局：银行第一天上班')); }
     s = E.newGame(freshSeed()); save(); draw(); intro(); askMe(); askPower();
