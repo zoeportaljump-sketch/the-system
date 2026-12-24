@@ -438,7 +438,7 @@
       <p class="num"><b>${L('Every day: ', '每天：')}</b>${cost ? `<b class="down">-${usd(cost)}</b>` : '$0'}${list ? L(', ', '，') + list : ''}</p>
       <button type="button" class="btn" style="width:100%" data-act="auto-save" ${same ? 'disabled' : ''}>${L('Save routine', '保存日常')}</button>${s.auto ? `<button type="button" class="btn line2" style="width:100%;margin-top:8px" data-act="auto-stop">${L('Stop the routine', '停止日常')}</button>` : ''}</div></div>`;
   }
-  sheet.addEventListener('change', e => { if (e.target.id === 'paper-week') { paper = +e.target.value; return openWith(bankSheet); } if (e.target.id === 'boss-week-week') { boss.week = +e.target.value; return openWith(bossSheet); } const k = e.target.dataset.auto; if (k && auto) { auto[k] = e.target.value; draw(); } });
+  sheet.addEventListener('change', e => { if (e.target.id === 'src-week') { srcWeek = +e.target.value; return reopen(); } if (e.target.id === 'paper-week') { paper = +e.target.value; return openWith(bankSheet); } if (e.target.id === 'boss-week-week') { boss.week = +e.target.value; return openWith(bossSheet); } const k = e.target.dataset.auto; if (k && auto) { auto[k] = e.target.value; draw(); } });
   const levelUp = (name, v, does) => show({ html: `<p class="who">${L('NEW TITLE', '新称号')}</p><h2>${name}${L(': ', '：')}${TITLES()[tier(v)]}</h2><p><b>${L('Level ' + v, v + ' 级')}</b></p><p class="num">${does}</p><button class="btn" data-act="close-pop">${L('Keep going', '继续升')}</button>` });
   const milestone = v => v > 0 && v % 5 === 0 && v <= 25;
   const titleUp = t => { const v = t && t.up ? E.traitLevel(s, t.k) : 0; if (milestone(v)) levelUp(tr(C.traits[t.k].name), v, TRAIT[t.k](v)); };
@@ -1295,11 +1295,17 @@
   const srcPc = x => x < .005 ? '&lt;1%' : Math.round(100 * x) + '%';
   let srcSide = 'in'; // the ring: what came in, or what went out
   const srcTabs = (side = srcSide) => `<div class="seg srcseg">${[['in', L('Profit', '盈')], ['out', L('Loss', '亏')]].map(([k, w]) => `<button type="button" data-act="src-side" data-k="${k}" aria-pressed="${side === k}">${w}</button>`).join('')}</div>`;
-  const srcBox = g => srcView(E.sources(g), srcSide);
+  let srcWeek = null; // the week of the ring. null = this week, -1 = the whole life
+  const srcBox = g => {
+    const now = E.weekOf(g.day), T = E.T.weekDays, first = g.weeks[0].m, all = srcWeek === -1, m = srcWeek === null || srcWeek > now || srcWeek < first ? now : srcWeek, x = E.sources(g, all ? undefined : m) || E.sources(g);
+    const turn = (to, word, off) => `<button type="button" data-act="src-week" data-m="${to}" ${off ? 'disabled' : ''}>${word}</button>`, name = (a, b) => L(`Day ${a} to ${b}`, `第 ${a} 至 ${b} 天`);
+    return `<div class="months srcweeks">${turn(all ? now : m - 1, L('‹ Before', '‹ 上星期'), !all && m <= first)}<select id="src-week" class="num" aria-label="${L('Choose a week', '选星期')}"><option value="-1" ${all ? 'selected' : ''}>${L('Lifetime', '全部')}</option>${Array.from({ length: now - first + 1 }, (_, i) => now - i).map(i => `<option value="${i}" ${!all && i === m ? 'selected' : ''}>${name(i * T + 1, Math.min(g.day, i * T + T))}</option>`).join('')}</select>${turn(m + 1, L('Next ›', '下星期 ›'), all || m >= now)}</div>${all ? '' : `<button type="button" class="srclife" data-act="src-week" data-m="-1">${L('See the whole life', '看全部日子')}</button>`}${srcView(x, srcSide)}`;
+  };
+
   window.SG_RING = (x, side) => srcView(x, side); // a guest's own summary in js/visits.js uses the same picture
   function srcView(x, side) {
     const out = side === 'out', list = x.list.filter(z => out ? z.n < 0 : z.n > 0).sort((a, b) => Math.abs(b.n) - Math.abs(a.n)), all = list.reduce((n, z) => n + Math.abs(z.n), 0), day = d => L(`day ${d}`, `第 ${d} 天`);
-    return `<h3>${out ? L('Where the money went', '钱去了哪里') : L('Where the money came from', '钱从哪里来')}</h3>${srcTabs(side)}${list.length ? `<div class="srcbox">${srcRing(list.map(z => [z.k, Math.abs(z.n)]), brief(all), out ? L('loss', '亏损') : L('profit', '盈利'))}<div>${list.map(z => srcRow(z.k, srcPc(Math.abs(z.n) / all), signed(z.n), ['old', 'plan'].includes(z.k) ? `<small>${L(`before day ${x.since}, not kept apart`, `第 ${x.since} 天之前，没分开记`)}</small>` : '')).join('')}<div class="srcrow rest"><i aria-hidden="true"></i><span>${L('Net', '净盈亏')}</span><b></b><em class="num ${cls(x.total)}">${signed(x.total)}</em></div></div></div>` : `<p class="soft">${out ? L('Nothing lost or spent yet.', '目前还没亏过、花过钱。') : L('Nothing earned yet.', '目前还没赚过钱。')}</p>`}<p class="soft">${x.from > 1 ? L(`Kept since ${day(x.from)}. Before that: ${usd(x.start)}.`, `从${day(x.from)}开始有纪录，之前已有 ${usd(x.start)}。`) : L('From day 1 until now, what is still invested counted in.', '从第 1 天算到现在，还没卖出的也算在内。')}</p>`;
+    return `<h3>${out ? L('Where the money went', '钱去了哪里') : L('Where the money came from', '钱从哪里来')}</h3>${srcTabs(side)}${list.length ? `<div class="srcbox">${srcRing(list.map(z => [z.k, Math.abs(z.n)]), brief(all), out ? L('loss', '亏损') : L('profit', '盈利'))}<div>${list.map(z => srcRow(z.k, srcPc(Math.abs(z.n) / all), signed(z.n), ['old', 'plan'].includes(z.k) ? `<small>${L(`before day ${x.since}, not kept apart`, `第 ${x.since} 天之前，没分开记`)}</small>` : '')).join('')}<div class="srcrow rest"><i aria-hidden="true"></i><span>${L('Net', '净盈亏')}</span><b></b><em class="num ${cls(x.total)}">${signed(x.total)}</em></div></div></div>` : `<p class="soft">${out ? L('Nothing lost or spent yet.', '目前还没亏过、花过钱。') : L('Nothing earned yet.', '目前还没赚过钱。')}</p>`}<p class="soft">${x.week ? L(`Day ${x.from} to ${x.last}, with what is still invested counted in.`, `第 ${x.from} 至 ${x.last} 天，还没卖出的涨跌也算进去。`) : x.from > 1 ? L(`Kept since ${day(x.from)}. Before that: ${usd(x.start)}.`, `从${day(x.from)}开始有纪录，之前已有 ${usd(x.start)}。`) : L('From day 1 until now, what is still invested counted in.', '从第 1 天算到现在，还没卖出的也算在内。')}</p>`;
   }
   // Everybody together: each player counts the same, so that one rich player does not hide the others
   function srcAll() {
@@ -2971,8 +2977,9 @@
     'no-power': () => { s.power.asked = true; save(); pop.close(); draw(); toast(L('No power. Tap the computer to sign any day.', '没电用。随时按电脑都可以补签。')); },
     'use-bed': () => goNext(false),
     'span': d => { span = +d.n; drawPerf(); if (whoOpen()) { draw(); const b = sheet.querySelector('.spans [aria-pressed=true]'); if (b) b.focus({ preventScroll: true }); } },
+    'src-week': d => { srcWeek = +d.m; reopen(); },
     'src-side': d => { srcSide = d.k; reopen(); },
-    'bank-part': d => { bankPart = d.v; openWith(bankSheet); }, 'browse-bank': () => { paper = null; bankPart = 'ring'; openWith(bankSheet); }, paper: d => { paper = +d.m; openWith(bankSheet); },
+    'bank-part': d => { bankPart = d.v; openWith(bankSheet); }, 'browse-bank': () => { paper = null; srcWeek = null; bankPart = 'ring'; openWith(bankSheet); }, paper: d => { paper = +d.m; openWith(bankSheet); },
     'bank-app': d => {
       if (!E.canLogin(s)) return show({ html: `<h2>${L('The bank app', '银行软件')}</h2><p>${E.learned(s) ? L('Only for staff. You need a job at the bank to log in.', '员工专用。要在银行上班才能登录。') : L(`Staff can log in from ${C.desk.ranks[1]}. You read charts there with MA, MACD and RSI.`, `银行升到“${tr(C.desk.ranks[1])}”就能登录。里面看得到 MA、MACD 和 RSI 图表。`)}</p><button class="btn" data-act="close-pop">${L('OK', '知道')}</button>` });
       if (d.t === 'IDX' || E.COMPANIES.includes(d.t)) appKey = d.t;
@@ -3170,7 +3177,7 @@
     'boss-phone': () => { boss.who = null; openWith(bossSheet); bossLoad(); },
     'boss-name': d => { const p = boss.all.find(p => p.g && p.g.me && p.g.me.name === d.n); if (!p) return toast(L('No online save under this name.', '找不到这个名字的在线存档。')); acts['boss-who']({ k: p.key }); },
     'boss-paper': d => { boss.page = d.v; openWith(bossSheet); },
-    'open-boss': () => { const f = () => { boss.who = null; openWith(bossSheet); bossLoad(); }; if (!s.power.on) return f(); if (sheet.open && view !== 'pc') sheet.close(); toPc(f); }, 'boss-who': d => { boss.who = d.k; boss.part = 'sum'; boss.week = null; openWith(bossSheet); }, 'boss-back': () => { boss.who = null; openWith(bossSheet); }, 'boss-load': () => bossLoad(), 'boss-tab': d => { boss.tab = d.v; openWith(bossSheet); }, 'boss-week': d => { boss.week = +d.m; openWith(bossSheet); }, 'boss-part': d => { boss.part = d.v; openWith(bossSheet); },
+    'open-boss': () => { const f = () => { boss.who = null; openWith(bossSheet); bossLoad(); }; if (!s.power.on) return f(); if (sheet.open && view !== 'pc') sheet.close(); toPc(f); }, 'boss-who': d => { srcWeek = null; boss.who = d.k; boss.part = 'sum'; boss.week = null; openWith(bossSheet); }, 'boss-back': () => { boss.who = null; openWith(bossSheet); }, 'boss-load': () => bossLoad(), 'boss-tab': d => { boss.tab = d.v; openWith(bossSheet); }, 'boss-week': d => { boss.week = +d.m; openWith(bossSheet); }, 'boss-part': d => { boss.part = d.v; openWith(bossSheet); },
     'open-settings': () => openWith(settingsSheet), 'open-keys': () => Keys.open(), 'ask-wipe': d => show({ html: wipePop(d.k, false) }),
     'ask-wipe-2': d => { pop.close(); show({ html: wipePop(d.k, true) }); },
     'wipe-go': async d => { const box = $('wipe-day'); if (!box || box.value.trim() !== String(s.day)) return; pop.close(); if (d.k === 'run') return newRun(); toast(await sync.removeOnline() ? L('Deleted.', '删除了。') : L('Not deleted. Try again.', '删除不了，再试一次。')); if (sheet.open && openSheet === settingsSheet) draw(); },

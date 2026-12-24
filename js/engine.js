@@ -1980,6 +1980,7 @@ const Engine = (function () {
     const x = plOf(s), k = (...l) => s.weeks.reduce((n, w) => n + l.reduce((a, z) => a + (w.k[z] || 0), 0), 0), v = { d: s.day };
     for (const t of TICKERS) v[t] = (x[t] || 0) + (s.pos[t] ? posValue(s, t) - s.pos[t].cost : 0);
     v.IDX = (x.IDX || 0) + (s.idx ? idxValue(s) - s.idx.stake : 0); v.fund = k('fund') + fundValue(s); v.plan = k('plan', 'back') + locked(s); v.peer = k('peer') + mkValue(s) + peerValue(s); v.co = coValue(s);
+    v.home = k('home', 'loan') + homeValue(s) + letsValue(s) - (s.mort ? s.mort.loan : 0); v.ride = k('ride') - rideOwe(s); v.let = k('let') + s.box; for (const q of C.plans) v[q.id] = x[q.id] || 0; v.n = 2; // n: 2 = homes, cars, rent and each bank plan are in it
     for (const z in v) if (!v[z]) delete v[z]; // nothing to write down
     return v;
   }
@@ -1996,7 +1997,16 @@ const Engine = (function () {
     return { ...out, open: x.open, close, got, spent, parts: parts && parts.filter(z => z.n).sort((p, q) => q.n - p.n), since: x.v ? x.v.d : 0, rest: parts && inv !== null ? inv - sum(parts) : 0, sums: { got: sum(got), spent: sum(spent), inv } };
   }
   /* Where the money came from, from the first week that was kept until now: what every kind brought in, plus what is still in it. Here the debt counts as money gone, so all parts together are exactly how much richer the player became. */
-  function sources(s) {
+  // The same for one week: what every kind made between its first and its last moment
+  function weekSources(s, m) {
+    const p = statement(s, m), i = s.weeks.findIndex(w => w.m === m), w = s.weeks[i]; if (!w) return null;
+    const k = z => w.k[z] || 0, a = w.v, z = a && (s.weeks[i + 1] ? s.weeks[i + 1].v : marks(s)), d = q => a && z ? (z[q] || 0) - (a[q] || 0) : 0, plans = C.plans.map(q => [q.id, d(q.id)]), list = [...[...TICKERS, 'IDX', 'fund', 'peer'].map(q => [q, d(q)]), ...plans, ['plan', d('plan') - plans.reduce((n, q) => n + q[1], 0)], ['co', k('co') + d('co')],
+      ...['desk', 'mission', 'event', 'gig', 'cafe', 'food', 'rent', 'power', 'fee', 'tax', 'wear', 'tip', 'skill', 'test', 'lab', 'debt'].map(q => [q, k(q)]), ...(z ? [['home', d('home')], ['ride', d('ride')], ['let', d('let')]] : [['home', k('loan')], ['ride', k('ride')], ['let', k('let')]])].map(([k, n]) => ({ k, n })).filter(q => q.n);
+    const sum = list.reduce((n, q) => n + q.n, 0), total = p.total === null ? sum : p.total + k('debt'), late = !a || a.d > p.from; if (total !== sum) list.push({ k: late ? 'old' : 'other', n: total - sum }); // days before each investment was kept apart
+    return { from: p.from, last: p.last, start: 0, total, list, since: a ? a.d : s.day + 1, week: true };
+  }
+  function sources(s, m) {
+    if (m !== undefined) return weekSources(s, m);
     const k = {}; for (const w of s.weeks) for (const z in w.k) k[z] = (k[z] || 0) + w.k[z]; const of = (...l) => l.reduce((n, z) => n + (k[z] || 0), 0), first = s.weeks[0], start = first.w !== undefined ? first.w : first.open;
     const v = marks(s), pl = [...TICKERS, 'IDX'].map(t => [t, v[t] || 0]), all = of('trade') + TICKERS.reduce((n, t) => n + posValue(s, t), 0) + idxValue(s);
     const list = [...pl, ['old', all - pl.reduce((n, z) => n + z[1], 0)], ['desk', of('desk')], ['co', of('co') + coValue(s)], ['peer', of('peer') + mkValue(s) + peerValue(s)], ['fund', v.fund || 0], ...C.plans.map(q => [q.id, plOf(s)[q.id] || 0]), ['plan', (v.plan || 0) - C.plans.reduce((n, q) => n + (plOf(s)[q.id] || 0), 0)], ...['mission', 'event', 'gig', 'cafe', 'food', 'rent', 'power', 'fee', 'tax', 'wear', 'tip', 'skill', 'test', 'lab', 'debt'].map(z => [z, of(z)]), ['let', of('let') + s.box], ['ride', of('ride') - rideOwe(s)], ['home', first.from > 1 ? 0 : of('home', 'loan') + homeValue(s) + letsValue(s) - (s.mort ? s.mort.loan : 0)]].map(([z, n]) => ({ k: z, n })).filter(z => z.n);
@@ -2058,6 +2068,7 @@ const Engine = (function () {
   const workLeft = s => { const away = s.today.fund ? 0 : s.phase === 'free' && !!s.job && !s.desk.trial && !s.desk.shift && s.desk.rank > 0 && s.desk.seen !== undefined ? s.day - s.desk.seen : 0; return away < 2 ? 0 : Math.max(1, T.deskRest + 1 - away); };
   const mustWork = s => workLeft(s) === 1; // the last day to go
   function nextDay(s) {
+    const cashEve = s.cash; // to see what the night did that nobody wrote down
     if (!playing(s)) return no('This run is over.');
     if (s.today.event && !s.today.event.done) return no('Answer the System first.');
 
@@ -2142,6 +2153,7 @@ const Engine = (function () {
     if (s.desk.trial && s.day >= s.desk.trial.end) r.trial = endTrial(s, 'late'); // the week ran out without a last shift
     if (s.phase === 'free') { const was = hunger(s); s.food = Math.max(0, s.food - foodNight(s) - (s.today.worked ? 5 : 0)); if (hunger(s) > was) r.hungry = hunger(s); for (const k of ['e', 'm']) s.body[k] = Math.min(100, s.body[k] + T.sleepBack); }
     s.day++;
+    if (weekOf(s.day) > s.weeks[s.weeks.length - 1].m) { const rest = s.cash - cashEve - noted; if (rest) note(s, 'event', rest); } // it belongs to the week that ends
     if (weekOf(s.day) > s.weeks[s.weeks.length - 1].m) s.weeks.push({ m: weekOf(s.day), from: s.day, open: s.cash, w: made(s), v: marks(s), k: {} }); // w: all you own at the same moment, so tonight's rent counts in the new week on both sides
 
     s.pending = s.pending.filter(x => {
@@ -2296,7 +2308,7 @@ const Engine = (function () {
         (playing(s) || (s.end && int(s.end.day, 1) && int(s.end.worth, 0)));
       if (!good) return null;
       if (s.did.pl && !(typeof s.did.pl === 'object' && Object.values(s.did.pl).every(Number.isSafeInteger) && int(s.did.pl.d, 1, s.day))) delete s.did.pl;
-      { const w = s.weeks[s.weeks.length - 1]; if (!w.v) w.v = marks(s); } // from before each investment was kept apart: start now
+      { const w = s.weeks[s.weeks.length - 1]; if (!w.v) w.v = marks(s); else if (!w.v.n) { const v = marks(s); for (const z of ['home', 'ride', 'let', 'n', ...C.plans.map(q => q.id)]) if (v[z]) w.v[z] = v[z]; } } // from before each investment was kept apart: start now
       if (!s.daily) setDaily(s); // saves from before daily missions
       // The performance line is only a picture. If it is missing or wrong, start it again today and keep the run.
       const k = s.track;
