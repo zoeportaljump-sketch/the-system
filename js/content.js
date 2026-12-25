@@ -1036,7 +1036,7 @@ const SG_CONTENT = {
     { id: 'ride', name: 'Buy your first vehicle', reward: 30, ch: 2 },
     { id: 'run5', name: 'Make a profit 5 days in a row', reward: 250 },
     { id: 'key', name: 'Get the keys to your first home', reward: 300 },
-    { id: 'idx', name: 'Win a bet on the whole market', reward: 30, ch: 7 },
+    { id: 'idx', name: 'Win a bet on the whole market', reward: 30, ch: 8 },
     { id: 'chair', name: 'Meet the chairman of the bank', reward: 300 },
     { id: 'rank', name: 'Be promoted at the bank', reward: 400 },
     { id: 'box', name: 'Open a mystery box at Glimmer Labs', reward: 20, ch: 3 },
@@ -1052,13 +1052,13 @@ const SG_CONTENT = {
     { id: 'ball', name: 'Ask the crystal ball at Glimmer Labs', reward: 30, ch: 5 },
     { id: 'peak', name: 'Live on the Peak', reward: 2000 },
     { id: 'cars', name: 'Own 3 vehicles at once', reward: 40, ch: 6 },
-    { id: 'night', name: 'Make $1,000,000 in one night', reward: 50, ch: 6 },
-    { id: 'co1', name: 'Start your own company', reward: 40, ch: 7 },
-    { id: 'hag', name: 'Talk a buyer into a higher price', reward: 30, ch: 7 },
-    { id: 'gain', name: 'Get more out of a company than you put in', reward: 50, ch: 7 },
-    { id: 'lets2', name: 'Rent out 2 homes at the same time', reward: 40, ch: 8 },
-    { id: 'ach', name: 'Have 20 achievements', reward: 50, ch: 8 },
-    { id: 'w500', name: 'Be worth $500,000,000', reward: 60, ch: 8 }
+    { id: 'night', name: 'Make $1,000,000 in one night', reward: 50, ch: 7 },
+    { id: 'co1', name: 'Start your own company', reward: 40, ch: 8 },
+    { id: 'hag', name: 'Talk a buyer into a higher price', reward: 30, ch: 8 },
+    { id: 'gain', name: 'Get more out of a company than you put in', reward: 50, ch: 8 },
+    { id: 'lets2', name: 'Rent out 2 homes at the same time', reward: 40, ch: 9 },
+    { id: 'ach', name: 'Have 20 achievements', reward: 50, ch: 9 },
+    { id: 'w500', name: 'Be worth $500,000,000', reward: 60, ch: 9 }
   ],
 
   /* Daily missions fill the list once the missions above run low. New ones every morning.

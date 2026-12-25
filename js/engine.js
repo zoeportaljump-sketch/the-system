@@ -2021,17 +2021,17 @@ const Engine = (function () {
     fund: s => !!s.fund, aaa: s => grade(s) === 'AAA', top1: s => !!s.ach.first, ten: s => s.stats.guessesRight >= 10, ball: s => s.gear.ball > 0, cars: s => s.rides.own.length >= 3, night: s => s.stats.best >= 1e8,
     co1: s => !!s.co || s.coRest > 0, hag: s => s.did.haggle, gain: s => s.did.cogain, lets2: s => s.lets.length >= 2, ach: s => Object.keys(s.ach).length >= 20, w500: s => worth(s) >= 5e10
   };
-  /* 1 = the debt, 2 to 6 = your post at the bank, 7 = your own listed company, 8 = no chapter any more: your place on the rich list. Never goes back.
-     CHAPRANK: the rank that ends each of them. The last one takes two promotions. */
-  const CHAPRANK = { 2: 1, 3: 2, 4: 3, 5: 4, 6: 6 };
+  /* 1 = the debt, 2 to 7 = your post at the bank, 8 = your own listed company, 9 = no chapter any more: the badge of your share price. Never goes back.
+     CHAPRANK: the rank that ends each of them. */
+  const CHAPRANK = { 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6 };
   function chapter(s) {
     if (s.phase !== 'free') return 1;
-    if (s.did.listed) return 8; // a listed company is the top, whatever the bank says
+    if (s.did.listed) return 9; // a listed company is the top, whatever the bank says
     const best = s.desk.best || 0;
-    return [2, 3, 4, 5, 6].find(k => best < CHAPRANK[k]) || 7;
+    return [2, 3, 4, 5, 6, 7].find(k => best < CHAPRANK[k]) || 8;
   }
   const homesOwned = s => (s.home ? 1 : 0) + s.lets.length;
-  const allDone = s => chapter(s) === 8;
+  const allDone = s => chapter(s) === 9;
   function milestones(s) { // kept for good, so a chapter that is done stays done
     if (s.phase !== 'free') return;
     if (s.co && s.co.st === 'live') s.did.listed = true;
