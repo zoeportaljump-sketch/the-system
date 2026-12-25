@@ -737,7 +737,7 @@ const Engine = (function () {
   }
   /* Food to your door, from any screen. The only food that gives energy or spirit back during the day, so it is worth its price when a bar is low.
      Two a day, and every sixth delivery is on the house. */
-  const RIDER = C.food.filter(x => x.at === 'rider'), riderLeft = s => Math.max(0, T.riderDay - ((s.today.did || {}).rider || 0)), riderFree = s => s.tally.order % T.riderFree === T.riderFree - 1;
+  const RIDER = C.food.filter(x => x.at === 'rider'), riderLeft = s => Math.max(0, T.riderDay - ((s.today.did || {}).rider || 0)), riderFree = s => (s.tally.order || 0) % T.riderFree === T.riderFree - 1;
   const riderPrice = (s, x) => riderFree(s) ? 0 : Math.round(x.price * Math.max(1, Math.sqrt(worth(s) / T.riderRich))) * 100;
   const riderPick = s => { if (s.phase !== 'free' || !playing(s) || !riderLeft(s)) return null; const e = tired(s), m = dull(s), f = hunger(s) > 0, x = RIDER.find(x => x.id === (e && m ? 'wagyu' : e || f && !m ? 'chicken' : m ? 'sweet' : '')); if (!x) return null; const y = s.cash >= riderPrice(s, x) ? x : RIDER.find(z => z.id === (e ? 'chicken' : 'sweet')); return s.cash >= riderPrice(s, y) ? y : null; }; // what helps most right now, only when something is low
   function order(s, id) {
