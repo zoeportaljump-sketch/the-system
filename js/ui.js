@@ -2893,7 +2893,7 @@
       : !own ? L(`As "${tr(C.desk.ranks[E.T.ownRoom])}" you get your own office. Its phone brings you an assistant, and a detective comes to the BRD Cafe.`, `升到「${tr(C.desk.ranks[E.T.ownRoom])}」就有自己間房。拎起部電話會識到助手，BRD 茶餐廳會有個偵探。`)
       : !top && (no('law') || no('nobody')) ? L(`As "${tr(C.desk.ranks[E.topRank])}" you sit in the chairman's room. Its phone brings you a lawyer and "Nobody".`, `升到「${tr(C.desk.ranks[E.topRank])}」，喺主席間房拎起部電話，會識到律師同「冇人」。`)
       : no('books') ? L('When you have wealth tax to pay, an accountant calls your office.', '到你要交富豪稅，會計師會打去你間房。') : L('The next time you pick up your office phone, you meet somebody new.', '下次拎起你間房部電話，就會識到新人。');
-    return `<div class="nextface"><p><b class="num">${L(`Professionals you know: ${s.pals.length} of ${all}`, `識咗嘅專業人士：${s.pals.length} / ${all}`)}</b><br>${say}</p></div>`;
+    return `<div class="nextface"><p><b class="num">${L(`Professionals you know: ${s.pals.length} of ${all.length}`, `識咗嘅專業人士：${s.pals.length} / ${all.length}`)}</b><br>${say}</p></div>`;
   };
   // You pick up the phone in your room. Whoever has waited for you there is in your phone book from now on
   function officePick() {
