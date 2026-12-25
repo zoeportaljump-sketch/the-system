@@ -203,7 +203,7 @@
   function fitBoard() {
     const el = $('board'), li = [...el.querySelectorAll('li')], all = el.querySelector('.all'), box = el.querySelector('.list'); if (!box || !all) return;
     li.forEach(x => { x.hidden = false; }); all.hidden = true; if (!el.offsetHeight) return;
-    if (!roomy.matches) { if (li.length > 13) { all.hidden = false; li.forEach((x, i) => { x.hidden = i > 9 && !x.classList.contains('mine'); }); } return; }
+    if (!roomy.matches) { if (li.length > 5) { all.hidden = false; li.forEach((x, i) => { x.hidden = i > 2 && !x.classList.contains('mine'); }); } return; }
     const over = () => box.scrollHeight > box.clientHeight + 1; if (!over()) return; all.hidden = false;
     for (let i = li.length - 1; i > 0 && over(); i--) if (!li[i].classList.contains('mine')) li[i].hidden = true;
   }
