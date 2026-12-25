@@ -20,7 +20,7 @@ const Live = X => { // X: what the game lends, see ui.js
   const room = (id, x) => S[id] || (S[id] = { id, firm: x.firm || '', who: x.who || '', p0: +x.p, p: +x.p, line: [[0, +x.p]], phase: '', t0: Date.now(), t: 0 });
   const wants = id => X.pinned(id) || X.watching() === id, follow = id => { if (wants(id)) join('cc:fund:' + id); };
   function heard(t, ev, d) {
-    if (ev === 'mail') return X.mail(); if (ev === 'seats') { seats[t.slice(8)] = { n: +d.n || 0, who: Array.isArray(d.who) ? d.who.map(String) : [] }; return; } const id = String(d.id || ''); if (!id) return;
+    if (ev === 'mail') return X.mail(); if (ev === 'here' || ev === 'mood') return X.here(ev, d); if (ev === 'seats') { seats[t.slice(8)] = { n: +d.n || 0, who: Array.isArray(d.who) ? d.who.map(String) : [] }; return; } const id = String(d.id || ''); if (!id) return;
     if (ev === 'soon') { delete S[id]; off.delete(id); const r = room(id, d); r.phase = 'soon'; r.t = Date.now() + (+d.left || 10) * 1000; follow(id); if (wants(id)) X.play('ok'); }
     else if (ev === 'start') { const r = room(id, d); r.quiet = false; r.firm = d.firm || r.firm; r.phase = 'on'; r.t0 = Date.now(); r.p0 = r.p = +d.p; r.line = [[0, r.p]]; follow(id); X.start(id); }
     else if (ev === 'px') { const quiet = !S[id], r = room(id, quiet ? { p: d.was || d.p } : d); if (quiet) r.quiet = true; r.phase = 'on'; r.t0 = Date.now() - d.s * 1000; r.p = +d.p; r.line.push([+d.s, r.p]); X.price(id, r.p); }

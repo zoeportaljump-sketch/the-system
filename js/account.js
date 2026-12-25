@@ -198,6 +198,7 @@ function OnlineCloud({ url, key }, store, home, life = 1) {
     async looks() { return (await call('/rest/v1/rpc/top_looks', { method: 'POST', body: {} })) || []; },
     async people() { return +await call('/rest/v1/rpc/registered_players', { method: 'POST', body: {} }) || 0; }, // how many signed up with Google, only the number. See account/people.sql
     async cups() { return call('/rest/v1/rpc/ach_rates', { method: 'POST', body: {} }); }, // how many have each achievement, only numbers. See account/achievements.sql
+    last(fn, body) { const s = get(); if (!s) return; try { fetch(`${url}/rest/v1/rpc/${fn}`, { method: 'POST', keepalive: true, headers: { apikey: key, authorization: `Bearer ${s.access}`, 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {}); } catch (e) { /* the server notices by itself */ } }, // sent while the page closes
     async chat(fn, body) { return rest('rpc/chat_' + fn, { method: 'POST', body }); }, // friends and messages, see account/chat.sql
     async stock(fn, body) { return rest('rpc/stock_' + fn, { method: 'POST', body }); }, // shares of friends, see account/stock.sql
     async pass() { return { url, key, token: await token() }; }, // for the live line, see js/live.js
