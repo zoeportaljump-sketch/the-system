@@ -1217,3 +1217,4 @@ dialog:focus { outline: none; }
 .hang.shutup > span > svg { filter: grayscale(1) brightness(.42); opacity: .8; } .hang.shutup > span > i { position: absolute; inset: 0; display: grid; place-items: center; color: #ffd93b; } .hang > span > i svg { width: 24px; height: 24px; filter: drop-shadow(0 1px 3px #000a); } .hang.shutup.trying > span > svg { filter: none; opacity: 1; } .hang.shutup.trying > span > i { display: none; }
 .hang.worn small, .hang.trying small { padding: 1px 9px; border-radius: 9px; background: #ffd93b; color: #15161c; font-weight: 700; }
 @media (min-width: 760px) { #sheet:has(.closet) { max-width: 1080px; } .closet { grid-template-columns: 230px minmax(0, 1fr); gap: 24px; } .mirror { width: 220px; min-height: 420px; position: sticky; top: 12px; align-self: start; } .mirror svg { height: 380px; } }
+#room .spot[data-to="garage"] { place-items: start center; align-items: start; } #room .spot[data-to="garage"] span { margin-top: 0; }
