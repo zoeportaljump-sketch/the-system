@@ -1342,3 +1342,5 @@ body.filming { overflow: hidden; }
 :is(body[data-dark="1"]:not(.pc), body.pc:is([data-skin="black"], [data-skin="wine"], [data-skin="navy"], [data-skin="green"])) .rankbar .rkroad > span:last-child { background: rgba(255,255,255,.16); }
 
 .dishdo { display: inline-block; margin: 4px 6px 0 0; padding: 2px 8px; background: color-mix(in srgb, var(--up) 13%, var(--card)); color: var(--ink); font-size: 14px; font-weight: 600; }
+
+:is(.chip, .spot) small.ringing { display: inline-block; margin: 2px 0 0; padding: 1px 7px; background: #ffd63a; color: #15161c; font-weight: 700; animation: ringing .5s ease-in-out infinite alternate; } @keyframes ringing { to { transform: translateX(3px); } } @media (prefers-reduced-motion: reduce) { small.ringing { animation: none !important; } }
