@@ -257,7 +257,7 @@ const Engine = (function () {
   const five = n => Math.min(5, n), over = n => Math.max(0, n - 5), slow = (n, from, step) => step * Math.max(0, n - from), big = n => Math.min(35, over(n)) + slow(n, 40, .3); // the first five levels, and the ones after. slow: what still comes after an effect has reached its quick part
   const senseGap = s => T.senseGap.reduce((g, [lv, days]) => s.skills.instinct >= lv ? days : g, 0); // 0 = not yet
   const senseIn = s => { const g = senseGap(s); return g && g - s.day % g; }; // days to the next sure one
-  const idxCap = s => Math.min(T.idxCapMost, T.idxCap + T.nerveIdx * over(level(s, 'nerve'))) + slow(level(s, 'nerve'), 20, .0025);
+  const idxCap = s => Math.min(T.idxCapMost, T.idxCap + T.nerveIdx * over(level(s, 'nerve'))) + slow(level(s, 'nerve'), 20, .000625);
   const thrPart = s => Math.min(T.thrPartMost, T.thrPart + T.nerveThrPart * over(level(s, 'nerve')));
   const talkLoan = s => Math.min(T.talkLoanMost, T.talkLoan * over(s.skills.tongue)) + slow(s.skills.tongue, 20, .003), talkBill = s => Math.min(T.talkBillMost, T.talkBill * over(s.skills.tongue)) + slow(s.skills.tongue, 20, .0025), talkLet = s => Math.min(T.talkLetMost, T.talkLet * over(s.skills.tongue)) + slow(s.skills.tongue, 25, .01);
   const fitSave = s => s.phase === 'free' ? Math.min(T.fitMost, T.fitSave * five(traitLevel(s, 'fit')) + T.fitMore * over(traitLevel(s, 'fit'))) : 0;
