@@ -2146,19 +2146,19 @@ const Engine = (function () {
   const workLeft = s => { const away = s.today.fund ? 0 : s.phase === 'free' && !!s.job && !s.desk.trial && !s.desk.shift && s.desk.rank > 0 && s.desk.seen !== undefined ? s.day - s.desk.seen : 0; return away < 2 ? 0 : Math.max(1, T.deskRest + 1 - away); };
   const mustWork = s => workLeft(s) === 1; // the last day to go
   function nextDay(s) {
-    const weary = tired(s), cashEve = s.cash; // to see what the night did that nobody wrote down
+    const weary = tired(s), start = made(s), coWas = coValue(s), cashEve = s.cash; // to see what the night did that nobody wrote down
     if (!playing(s)) return no('This run is over.');
     if (s.today.event && !s.today.event.done) return no('Answer the Night Owl first.');
 
     const r = { day: s.day, moves: [], thr: null, closed: [], pnl: 0, rent: null, interest: 0, daily: [], later: [], plans: [], shift: null, trial: null, mort: null, missions: [], over: false,
       early: s.daily.filter(d => d.done).map(d => ({ id: d.id, reward: d.reward, target: d.target })) }; // daily missions already paid during the day
+    s.eve = start; s.evp = snap(s); // tomorrow's total and its parts are compared to this: everything the night brings counts, also the pay of a shift you left
     if (s.box) { s.cash += s.box; note(s, 'let', s.box); s.box = 0; } // rent that still waited in a save from before it came by itself
     tally(s, 'dark', s.phase === 'free' && !s.power.on); tally(s, 'lazy', s.phase === 'free' && !s.log.trades && !s.today.worked && !s.desk.shift);
     const wasGrade = grade(s), wasList = new Set(s.cr);
     r.auto = routine(s); // before the night, so the work of today still felt how hungry you were
     if (s.desk.shift) { r.shift = endShift(s); for (const m of r.shift.missions) if (m.daily && m.id !== 'all') r.early.push({ id: m.id, reward: m.reward, target: m.target }); } // walked out in the middle: the bank closes it for you
     r.idle = idleNight(s);
-    s.eve = made(s); s.evp = snap(s); // tomorrow's total and its parts are compared to this
     const before = {}, old = Object.assign({}, s.price), idxOld = idxNow(s);
     let losing = false;
     const calm = s.log.trades === 0, safe = s.cash >= rentNow(s), owned = TICKERS.filter(t => s.pos[t] && s.pos[t].qty > 0).length;
@@ -2280,6 +2280,9 @@ const Engine = (function () {
     s.track.w.push(made(s)); // one point every morning
     if (s.track.w.length > 400) { s.track.w.shift(); s.track.from++; }
     if (grade(s) !== wasGrade) r.grade = { from: wasGrade, to: grade(s), why: s.cr.filter(x => !wasList.has(x)) };
+    // The whole night in one number, and what it is made of. The parts always add up: what has no line of its own is the rest
+    const all = made(s) - start, add = l => (l || []).reduce((n, x) => n + x, 0), parts = [['stocks', r.moves.reduce((n, m) => n + m.pnl, 0)], ['idx', r.idx ? r.idx.pnl : 0], ['fund', r.fund ? r.fund.move + r.fund.pay : 0], ['co', coValue(s) - coWas], ['let', add((r.lets || []).map(x => x.cash))], ['work', r.shift && !r.shift.trial ? r.shift.base + r.shift.bonus : 0], ['daily', add([...r.daily, ...(r.missions || [])].map(d => d.reward * 100))], ['plan', add(r.plans.map(x => x.back - x.amount))], ['event', add(r.later.map(x => x.cash))], ['ride', r.ride && r.ride.paid ? -r.ride.due : 0], ['tax', r.tax && r.tax.paid ? -r.tax.due : 0]];
+    r.sum = { all, parts: [...parts, ['rest', all - add(parts.map(p => p[1]))]].filter(p => p[1]) };
     return yes({ report: r });
   }
 

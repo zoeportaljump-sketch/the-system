@@ -2999,8 +2999,10 @@
         <div class="late num"><span class="${cls(mine.to - mine.from)}">THR ${price(mine.to)} ${pct(mine.from, mine.to)}</span>${mine.qty ? ` <b class="${cls(mine.pnl)}">${signed(mine.pnl)}</b>` : ''}</div>
         ${x.right === null ? '' : `<div class="late ${x.right ? 'up' : 'down'}">${x.right ? L('You called it.', '你估中咗。') : L('You guessed wrong.', '你估錯咗。')}</div>`}</div>`;
     }
-    h += `<div class="total step num ${cls(r.pnl)}" data-total>${flat ? '$0' : `<span data-count="${r.pnl}" data-from="0" data-kind="cash">${signed(r.pnl)}</span>`}</div>
-      <p class="soft step">${flat ? L('You held nothing. Nothing happened. Safe. Slow.', '你冇揸貨。冇事發生。安全。好慢。') : r.pnl > 0 ? L('Profit tonight.', '今晚賺咗。') : r.pnl < 0 ? L('Loss tonight.', '今晚蝕咗。') : L('Not a cent moved.', '一蚊都冇郁過。')}</p>`;
+    const all = r.sum ? r.sum.all : r.pnl, PART = { stocks: L('Stocks', '股票'), idx: L('Index', '大市'), fund: L('Portfolio', '投資組合'), co: L('Company value', '公司市值'), let: L('Rent from tenants', '收租'), work: L('Work', '返工'), daily: L('Missions', '任務獎金'), plan: L('Bank plans', '定存利息'), event: L('Events', '事件'), ride: L('Vehicles', '車數'), tax: L('Wealth tax', '富豪稅'), rest: L('Everything else', '其他開支同收入') };
+    h += `<p class="soft step sumhead">${L('Tonight, all together', '今晚總共')}</p><div class="total step num ${cls(all)}" data-total>${all ? `<span data-count="${all}" data-from="0" data-kind="cash">${signed(all)}</span>` : '$0'}</div>
+      <p class="soft step">${all > 0 ? L('You are worth more tonight.', '今晚身家升咗。') : all < 0 ? L('You are worth less tonight.', '今晚身家跌咗。') : L('Not a cent moved.', '身家冇變。')}${flat ? L(' You held no stocks.', '你冇揸股票。') : ''}</p>`;
+    if (r.sum && r.sum.parts.length > 1) h += `<div class="sumparts step num">${r.sum.parts.map(([k, n]) => `<span>${PART[k]}<b class="${cls(n)}">${signed(n)}</b></span>`).join('')}</div>`;
     for (const t of r.closed) h += `<p class="step down">${L(t + ' jumped. Your short closed itself.', t + ' 急升。你個沽空倉自動平咗。')}</p>`;
     for (const x of r.later) h += `<p class="step">${esc(tr(x.text))}${x.cash ? ` <b class="up">+${usd(x.cash)}</b>` : ''}</p>`;
     if (r.weary) h += `<p class="step down">${L('You had no energy left yesterday: work, rent, dividends and daily missions paid 30% less.', '你尋日冇晒體力：人工、收租、派息同每日任務都少收三成。')}</p>`;
@@ -3037,9 +3039,9 @@
     show({ html: h, run() {
       const steps = [...pop.querySelectorAll('.step')], timers = [];
       let raf = 0, drawn = false, rung = false;
-      const ring = () => { if (rung) return; rung = true; const k = r.over || r.idle || r.shift && r.shift.demoted ? 'down' : r.pnl > 0 ? 'good' : r.pnl < 0 ? 'bad' : ''; if (k) Sound.play(k); }; // with the total, never before it
+      const ring = () => { if (rung) return; rung = true; const k = r.over || r.idle || r.shift && r.shift.demoted ? 'down' : all > 0 ? 'good' : all < 0 ? 'bad' : ''; if (k) Sound.play(k); }; // with the total, never before it
       const text = (el, v) => el.dataset.kind === 'int' ? int(Math.round(v)) : signed(Math.round(v));
-      const flash = () => { ring(); pop.classList.add(r.pnl > 0 ? 'win-flash' : r.pnl < 0 ? 'loss-flash' : 'even'); };
+      const flash = () => { ring(); pop.classList.add(all > 0 ? 'win-flash' : all < 0 ? 'loss-flash' : 'even'); };
       const finish = () => {
         ring();
         timers.forEach(clearTimeout); cancelAnimationFrame(raf);
