@@ -993,38 +993,35 @@
     s.did.ch2 = s.did.clock = true; save();
     show({ html: `<p class="who">${L('CHAPTER 2', '第二章')}</p><h2>${L('Your room was done up', '條債還清喇！')}</h2><p>${L('Nobody bangs on the door for money now, so your landlady Mrs Fong did up your room.', '冇人再嚟拍門追數，業主方太幫你裝修返間房。')}</p>
       <div class="rooms2"><figure><img src="icons/room-before.webp" width="640" height="498" alt=""><figcaption>${L('Before', '之前')}</figcaption></figure><svg viewBox="0 0 40 24" aria-hidden="true"><path d="M3 12h31M24 3l10 9-10 9" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><figure class="now"><img src="icons/room-after.webp" width="640" height="498" alt=""><figcaption>${L('Now', '而家')}</figcaption></figure></div>
-      <ul class="next2"><li><b>${L('Next: buy your own flat', '下一步：買返間自己嘅樓')}</b><span class="num">${usd(C.homes[0].price * 100)}</span></li><li><b>${L('The bank is hiring now', '銀行而家請你返工')}</b></li></ul>
+      <ul class="next2"><li><b>${L('The bank is hiring now', '銀行而家請你返工')}</b></li><li><b>${L('Next: buy your own flat', '下一步：買返間自己嘅樓')}</b><span class="num">${usd(C.homes[0].price * 100)}</span></li></ul>
       ${E.night(s) || E.poorTrial(s) ? '' : `<button class="btn" data-act="to-bank">${L('Take me to the bank', '帶我去銀行')}</button>`}<button class="btn${E.night(s) || E.poorTrial(s) ? '' : ' line2'}" data-act="close-pop">${L('Have a look', '入去睇下')}</button>` });
   }
 
   // Chapters 3 to 7: one bank rank each. The card shows once, when nothing else is open.
-  // You rose at the bank before you had a home: the chapters in between are done already. Say so, instead of jumping
-  function skipCard(from, n) {
-    s.did.chap = n - 1; save(); const last = n - 1, name = k => k < 8 ? tr(C.desk.ranks[k - 1]) : '';
-    show({ html: `<p class="who">${L('WELL DONE', '你做完咗')}</p><h2>${from === last ? L(`Chapter ${from} is done already`, `第${NUM[from]}章已經完成`) : L(`Chapters ${from} to ${last} are done already`, `第${NUM[from]}至${NUM[last]}章一次過完成`)}</h2><ol class="skips">${Array.from({ length: n - from }, (_, i) => from + i).map(k => `<li><i aria-hidden="true">✓</i><span>${L('Chapter ' + k, '第' + NUM[k] + '章')}</span><b>${name(k)}</b></li>`).join('')}</ol><p>${L('You reached these ranks at the bank before you owned a home. So all of them count now.', '你未買樓之前，已經喺銀行升晒職。呢幾章嘅目標，你早就做到。')}</p><button class="btn" data-act="next-chapter">${L('Go to Chapter ' + n, '去第' + NUM[n] + '章')}</button>` });
-  }
   function chapterCard() {
-    const n = E.chapter(s), done = E.allDone(s), seen = s.did.chap || 2;
-    if (s.phase !== 'free' || pop.open || n < 3 || (n <= seen && !(done && !s.did.end))) return;
-    if (!done && n - seen > 1) return skipCard(seen + 1, n);
-    s.did.chap = n; if (done) s.did.end = true; save(); if (n > 7 && !done) return bossCard(n);
-    const k = n - 1, top = E.T.fieldTop[k - 1];
-    show({ html: done ? `<p class="who">${L('ALL CHAPTERS DONE', '全部章節完成')}</p><h2>${L('Your landlord asks YOU for a discount.', '而家輪到業主求你平啲。')}</h2><p>${L(`Day ${s.day}. From $${int(E.T.startDebt / 100)} of debt to ${usd(E.T.richGoal)}. I only helped a little.`, `第 ${s.day} 日。由爭人 $${int(E.T.startDebt / 100)}，去到身家 ${usd(E.T.richGoal)}。我淨係幫咗少少。`)}</p><button class="btn" data-act="close-pop">${L('Keep playing', '繼續玩')}</button>`
-      : `<p class="who">${L('CHAPTER ' + n, '第' + NUM[n] + '章')}</p><h2>${tr(C.desk.ranks[k])}</h2>
-      <p><b>${L(`Goal: rise to rank ${n} of 7 at the bank.`, `目標：喺銀行升到第 ${n} 級。`)}</b></p>
-      ${s.desk.best < k - 1 ? `<p>${L(`You start from rank ${s.desk.best + 1}. One rank at a time.`, `你而家第 ${s.desk.best + 1} 級，一級一級升。`)}</p>` : ''}
+    const n = E.chapter(s), seen = s.did.chap || 2;
+    if (s.phase !== 'free' || pop.open || n < 3 || n <= seen) return;
+    s.did.chap = n; save(); if (n > 6) return bossCard(n);
+    const k = E.CHAPRANK[n], top = E.T.fieldTop[k - 1];
+    show({ html: `<p class="who">${L('CHAPTER ' + n, '第' + NUM[n] + '章')}</p><h2>${tr(C.desk.ranks[k])}</h2>
+      <p><b>${L(`Goal: become ${tr(C.desk.ranks[k])}.`, `目標：喺銀行升做${tr(C.desk.ranks[k])}。`)}</b></p>
+      ${s.desk.best < k - 1 ? `<p>${L('Two promotions: deputy first, then head.', '先升做副首席，再升做首席。')}</p>` : ''}
       <p class="num">${L(`End one bank day in the top ${top} of 100, with a profit. Then the bank gives you ${usd(E.deskFlat(s, k))} to trade.`, `喺銀行一日收市排到頭 ${top} 名，又有錢賺，就升職。之後銀行俾 ${usd(E.deskFlat(s, k))} 你操盤。`)}</p>
       <p class="num">${L(`Pay: ${usd(E.deskBase(s, k))} a shift.`, `人工：每更 ${usd(E.deskBase(s, k))}。`)}</p>
-      ${k === 2 ? `<p>${L('It also opens the chairman\'s office.', '仲入得主席房。')}</p>` : k === E.T.insideRank ? `<p>${L('People also start telling you things.', '仲開始有人俾內幕消息你。')}</p>` : k === E.T.homeRank ? `<p>${L('You may also work from home.', '仲可以喺屋企返工。')}</p>` : ''}
+      ${k === 2 ? `<p>${L('It also opens the chairman\'s office.', '仲入得主席房。')}</p>` : k === E.T.insideRank ? `<p>${L('People also start telling you things.', '仲開始有人俾內幕消息你。')}</p>` : k >= E.T.homeRank ? `<p>${L('You may also work from home.', '仲可以喺屋企返工。')}</p>` : ''}
       <button class="btn" data-act="close-pop">${L('Start Chapter ' + n, '開始第' + NUM[n] + '章')}</button>` });
   }
   const NUM = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
-  // Chapters 8 to 10: you are the boss now.
+  // Chapter 7: your own company. After that there is no chapter: your place among everybody on the rich list
   function bossCard(n) {
-    const c = { 8: [L('Work for yourself', '自己做老闆'), L('Goal: start a company and list it on the exchange.', '目標：開間公司，再搞到佢上市。'), L(`Go to the exchange. You need to be worth ${usd(E.T.co.from)}. Choose a fund, let Vivian list it, then trade it yourself in your own office.`, `去交易所。身家要有 ${usd(E.T.co.from)}。揀隻基金，等 Vivian 幫你上市，跟住喺自己間房開市。`)],
-      9: [L('Every door in town', '全城都係你嘅門'), L(`Goal: own all ${C.homes.length} homes at the same time.`, `目標：同時擁有全城 ${C.homes.length} 間屋。`), L('Live in one, rent out the others. When you move, keep the old home and let it out.', '住一間，其他放租。搬屋嗰陣唔好賣舊屋，留返嚟收租。')],
-      10: [L('The rich list', '富豪榜'), L(`Goal: be worth ${usd(E.T.richGoal)}.`, `目標：總身家去到 ${usd(E.T.richGoal)}。`), L('The bank chairman used to be the rich one here, with about $2,000,000. You are far past that. Now go for the big number.', '銀行主席以前先係呢度最有錢嗰個，身家大約 $2,000,000。你已經拋離佢好遠，而家挑戰最大嗰個數。')] }[n];
-    show({ html: `<p class="who">${L('CHAPTER ' + n, '第' + NUM[n] + '章')}</p><h2>${c[0]}</h2><p><b class="num">${c[1]}</b></p><p class="num">${c[2]}</p><p class="soft">${L('New missions are open too.', '仲有新任務開放咗。')}</p><button class="btn" data-act="close-pop">${L('Start Chapter ' + n, '開始第' + NUM[n] + '章')}</button>` });
+    if (n === 8) return show({ html: `<p class="who">${L('ALL CHAPTERS DONE', '全部章節完成')}</p><h2>${L('Your share price is your rank', '鬥股價，升級數')}</h2><div class="steps8">${['small', 'mid', 'gold', 'blue'].map(k => `<span>${Ranks.chip(k, 64)}<b>${RKN[k]}</b><small class="num">${rkUsd(Ranks.FROM[k])}</small></span>`).join('')}</div><p>${L('No more chapters. From now on the share price of your company decides your rank.', '由而家開始鬥股價。你間公司嘅股價升過條線，就升級。')}</p><button class="btn" data-act="close-pop">${L('Start', '開始')}</button>` });
+    show({ html: `<p class="who">${L('CHAPTER ' + n, '第' + NUM[n] + '章')}</p><h2>${L('Work for yourself', '自己做老闆')}</h2><p><b class="num">${L('Goal: start a company, be its CEO, and list it on the exchange.', '目標：開間公司做 CEO，再搞到佢上市。')}</b></p><p class="num">${L(`Go to the exchange. You need to be worth ${usd(E.T.co.from)}. Choose a fund, let Vivian list it, then trade it yourself in your own office.`, `去交易所。身家要有 ${usd(E.T.co.from)}。揀隻基金，等 Vivian 幫你上市，跟住喺自己間房開市。`)}</p><p class="soft">${L('New missions are open too.', '仲有新任務開放咗。')}</p><button class="btn" data-act="close-pop">${L('Start Chapter ' + n, '開始第' + NUM[n] + '章')}</button>` });
+  }
+  // After the last chapter: the badge of your own share, and how far it is to the next one
+  function rankBar() {
+    const c = s.co, live = c && c.st === 'live', price = live ? Math.round(E.fundPx(c) * 100) : 0, n = live ? c.n || 0 : 0, k = live ? rkMine(c) : 'new', h = live ? [1e4, ...(c.h || []).map(x => x[3])].slice(-6) : [], pace = h.length > 1 ? (h[h.length - 1] - h[0]) / (h.length - 1) : 0;
+    const goal = k === 'king' ? Ranks.FROM.legend : (Ranks.road(k, price) || {}).hi, left = goal && pace > 0 ? Math.ceil((goal - price) / pace) : 0; // sessions at the pace of the last five
+    return `<button type="button" class="rankbar num rk-${k}" data-act="${live ? 'rk-guide' : 'co-desk'}">${Ranks.chip(k, 62, n)}<span class="rbody"><span class="rhead"><b>${live ? RKN[k] : c ? L('Waiting to be listed', '等緊上市') : L('Start a new company and list it', '開間新公司，再搞到佢上市')}</b>${live ? `<span>${L('Share price', '公司股價')} <strong>${mkPx(price)}</strong></span>` : ''}</span>${live ? rkRoad(k, price, n).replace(/<(\/?)(?:div|p|i|u)\b/g, '<$1span').replace('<span style', '<span class="fill" style') : ''}${left && left < 100 && k !== 'new' ? `<span class="rtext">${L(`About ${left} ${left === 1 ? 'session' : 'sessions'} at this pace`, `照最近成績約 ${left} 個時段`)}</span>` : ''}</span></button>`;
   }
   // The portfolio opens at E.T.fundAt. A feature, not a chapter.
   function fundCard() {
@@ -1135,20 +1132,20 @@
     const w = E.worth(s), left = s.debt, moved = s.eve ? E.made(s) - s.eve : 0; // since last evening, repaid debt is not a loss
     $('day').textContent = L('Day ' + s.day, '第 ' + s.day + ' 日') + (E.playing(s) ? ' · ' + (E.night(s) ? L('PM', '夜晚') : L('AM', '日頭')) : '');
     // Chapter 2 and on: the bank job, then a home, then a bigger one.
-    const chap = E.chapter(s), up3 = chap > 2 && chap < 8, boss = chap > 7 && !E.allDone(s), rich = E.T.richGoal, free = s.phase === 'free' && !left, next = C.homes.find(x => x.price * 100 > E.homeValue(s)), tr1 = s.desk.trial;
-    const goal = next ? next.price * 100 : w, gap = Math.ceil((goal - w) / 100) * 100, near = next && free && s.cash >= E.homeTerms(s, next.id).least;
+    const chap = E.chapter(s), up3 = chap > 1 && chap < 7, boss = chap === 7, free = s.phase === 'free' && !left, next = C.homes.find(x => x.price * 100 > E.homeValue(s)), tr1 = s.desk.trial;
+    const goal = next ? next.price * 100 : w, gap = Math.ceil((goal - w) / 100) * 100, near = next && free && !s.mort && s.cash >= E.homeTerms(s, next.id).least, rankTo = up3 ? E.CHAPRANK[chap] : 0, spot = (s.desk.places || []).slice(-1)[0] || 0;
     const goalText = tr1 ? L(`Bank test: ${trialPart(E.trialPnl(s), E.deskSize(s))}, `, `銀行考試：${trialPart(E.trialPnl(s), E.deskSize(s))}，`) + trialLeft()
-      : s.mort ? L(`${usd(s.mort.loan)} left on your home loan`, `層樓仲欠銀行 ${usd(s.mort.loan)}`)
-      : boss ? (chap === 8 ? (s.co ? L('Goal: get your company listed', '目標：搞間公司上市') : L('Goal: start a company at the exchange', '目標：去交易所開間公司')) : chap === 9 ? L(`Goal: own every home, ${E.homesOwned(s)} of ${C.homes.length}`, `目標：買晒全城啲屋（${E.homesOwned(s)} / ${C.homes.length}）`) : L(`Goal: be worth ${usd(rich)}`, `目標：身家去到 ${usd(rich)}`))
-      : up3 ? L(`Goal: ${tr(C.desk.ranks[chap - 1])}, rank ${chap} of 7`, `目標：升做${tr(C.desk.ranks[chap - 1])}（第 ${chap} 級）`)
-      : !next ? L('You own the best home in town.', '全城最正嗰間係你嘅。') : gap <= 0 ? L(`You can afford: ${homeName(next.id)}`, `你買得起${homeName(next.id)}喇`)
-      : near ? L(`Down payment ready: ${homeName(next.id)}`, `夠首期買${homeName(next.id)}喇`) : L(`${usd(gap)} until: ${homeName(next.id)}`, `仲差 ${usd(gap)} 買到${homeName(next.id)}`);
+      : boss ? (s.co ? L('Goal: get your company listed', '目標：搞間公司上市') : L('Goal: start a company at the exchange', '目標：去交易所開間公司'))
+      : !s.job ? L('Goal: get a job at the bank', '去銀行見工') : `${L('Goal: ', '目標：')}${tr(C.desk.ranks[s.desk.rank + 1] || C.desk.ranks[rankTo])}`;
+    const sub = !free || tr1 || chap > 6 || !s.job ? '' : spot ? (n => L(`Last shift: place ${n}. Top 10 and you move up`, `上一更第 ${n} 名，入頭 10 名就升職`))(spot) : L('No shift yet. Top 10 and you move up', '第一更都未返。排到頭 10 名就升職');
+    const buyNow = near && chap < 8 && !s.home ? `<button type="button" class="buynow num" data-act="browse-homes">${gap <= 0 ? L(`You can afford: ${homeName(next.id)}`, `你買得起${homeName(next.id)}`) : L(`Down payment ready: ${homeName(next.id)}`, `夠首期買${homeName(next.id)}`)} ›</button>` : '';
     $('stats').innerHTML = `
       <div class="soft top"><span>${L(s.eve ? 'Total worth, change since yesterday' : 'Total worth', s.eve ? '總身家，同尋日比' : '總身家')}</span><button type="button" id="cups" class="num" data-act="open-ach" aria-label="${L('Achievements', '成就')}">${CUP}${Object.keys(s.ach || {}).length}/${C.achievements.length}</button>${s.me ? `<button type="button" id="me" data-act="open-me" aria-label="${L('Change name or look: ', '改名或者改造型：')}${esc(s.me.name)}">${esc(s.me.name)} <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14l1-4 8-8 3 3-8 8z" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linejoin="round"/></svg></button>` : ''}</div><div class="worth num ${cls(moved)}">${usd(w)}${s.eve ? ` <small>(${moved > 0 ? '+' : moved < 0 ? '-' : ''}${Math.abs(moved / s.eve * 100).toFixed(1)}%)</small>` : ''}</div>
       <div class="num bits${worthBits(w).split('<span>').length === 5 ? ' four' : ''}">${worthBits(w)}</div>
-      ${left ? debtBox() : `<div class="chapbar num"><span class="chap">${free ? L('Chapter ' + chap, '第' + NUM[chap] + '章') : L('Debt', '債務') + ' ' + usd(left)}</span><div class="track" title="${free ? L('Your worth compared to the next goal', '你身家同下個目標比較') : L('Your worth compared to your debt', '你身家同債務比較')}"><i style="width:${tr1 ? Math.max(0, Math.min(100, 50 + E.trialPnl(s) / E.deskSize(s) / E.T.trialGoal * 50)) : s.mort ? 100 - s.mort.loan / E.homeValue(s) * 100 : up3 ? (s.desk.rank + 1) / 7 * 100 : boss ? (chap === 8 ? (s.co ? s.co.st === 'book' ? 66 : 33 : 0) : chap === 9 ? E.homesOwned(s) / C.homes.length * 100 : Math.min(100, w / rich * 100)) : free ? Math.min(100, w / goal * 100) : left ? Math.min(100, w / left * 100) : 100}%"></i></div></div>
-      <div class="split num"><span>${free ? goalText : w >= left ? L('You could clear it today.', '你今日就還得清。') : L(usd(Math.ceil((left - w) / 100) * 100) + ' to go', '仲差 ' + usd(Math.ceil((left - w) / 100) * 100))}</span>
+      ${left ? debtBox() : `${free && chap === 8 ? `<div id="myrank">${rankBar()}</div>` : `<div class="chapbar num"><span class="chap">${free ? L('Chapter ' + chap, '第' + NUM[chap] + '章') : L('Debt', '債務') + ' ' + usd(left)}</span><div class="track"><i style="width:${tr1 ? Math.max(0, Math.min(100, 50 + E.trialPnl(s) / E.deskSize(s) / E.T.trialGoal * 50)) : up3 ? spot ? Math.max(4, Math.min(100, (100 - spot) / 90 * 100)) : 0 : boss ? (s.co ? s.co.st === 'book' ? 66 : 33 : 0) : 100}%"></i></div></div>`}
+      <div class="split num"><span>${free ? chap === 8 ? '' : goalText : w >= left ? '' : ''}</span>
       <span class="${E.dueIn(s) <= 2 && E.shortOf(s) > 0 ? 'down' : ''}">${settled() ? s.lets.length || s.fund ? `<b class="${E.tired(s) ? 'down' : 'up'}">${s.fund ? L('Passive income: ', '每日被動收入 ') : L('Rent in: ', '每日收租 ')}+${usd(incomeNow())}${E.tired(s) ? ' (-30%)' : ''}${L(' a day', '')}</b>` : L('No rent', '唔使交租') : `${bill()} ${usd(E.rentNow(s))}${L(' ', '，')}${days(E.dueIn(s))}`}</span></div>
+      ${free && sub ? `<p class="barsub num">${sub}</p>` : ''}${buyNow}
       ${s.mort && s.lets.length ? `<div class="rent num up">${L(`Your tenants pay you +${usd(E.fixed(s, lets()))} every day.`, `租客每日交租畀你 +${usd(E.fixed(s, lets()))}。`)}</div>` : ''}${rentLine()}`}
       ${foodLine()}${bodyLine()}
       ${E.workLeft(s) ? `<div class="warn">${workWarn()}</div>` : ''}${E.playing(s) && E.broke(s) && !s.today.worked ? `<div class="warn">${L('Almost broke. Tap the door and take a shift at the cafe.', '就嚟破產。撳度門出街，去茶餐廳開工賺返啲。')}</div>` : ''}
@@ -2916,7 +2913,7 @@
     paper.insertAdjacentHTML('beforeend', `<div class="stamp" role="status"><small>${who}</small><b>${word}</b><small class="num">${L('Day ', '第 ')}${s.day}${L('', ' 日')}</small></div>`);
     setTimeout(() => { if (paper.isConnected && pop.open) pop.close(); }, 1500);
   }
-  const ownsHome = first => `<p class="who">${first ? L('CHAPTER 2 COMPLETE', '第二章完成') : L('ALL YOURS', '供完喇')}</p><h2>${L('This one is yours.', '呢間係你嘅。')}</h2><p>${L(`Day ${s.day}. No landlord. No rent. I am a little proud.`, `第 ${s.day} 日。冇業主，冇租交。我有少少為你自豪。`)}</p>${s.home !== 'peak' ? `<p class="num">${L(`New: buy a bigger home and rent this one out. ${usd(E.letRent(s.home))} every day.`, `新玩法：再買間大啲嘅，呢間就可以放租，日日收 ${usd(E.letRent(s.home))}。`)}</p>` : ''}<button class="btn" data-act="next-chapter">${L('Go home', '返屋企')}</button>`;
+  const ownsHome = first => `<p class="who">${first ? L('YOUR FIRST HOME', '第一間屋') : L('ALL YOURS', '供完喇')}</p><h2>${L('This one is yours.', '呢間係你嘅。')}</h2><p>${L(`Day ${s.day}. No landlord. No rent. I am a little proud.`, `第 ${s.day} 日。冇業主，冇租交。我有少少為你自豪。`)}</p>${s.home !== 'peak' ? `<p class="num">${L(`New: buy a bigger home and rent this one out. ${usd(E.letRent(s.home))} every day.`, `新玩法：再買間大啲嘅，呢間就可以放租，日日收 ${usd(E.letRent(s.home))}。`)}</p>` : ''}<button class="btn" data-act="next-chapter">${L('Go home', '返屋企')}</button>`;
   const movedIn = () => `<p class="who">${L('MOVING DAY', '收樓')}</p><h2>${L('You have the keys.', '你攞到鎖匙喇。')}</h2><p>${L(`The bank still owns ${usd(s.mort.loan)} of it. Pay ${usd(E.rentNow(s))} every day, in cash. The first one is tomorrow night.`, `不過仲欠銀行 ${usd(s.mort.loan)}。每日供 ${usd(E.rentNow(s))}，只收現金。聽晚開始。`)}</p><button class="btn" data-act="close-pop">${L('Go home', '返屋企')}</button>`;
   function paidOff(moved) { // the home is really yours: once per chapter, and after each loan
     if (!settled()) return;
