@@ -1229,3 +1229,4 @@ dialog:focus { outline: none; }
 #sheet .dishes { margin-bottom: 14px; } .dishes + .soft { margin-top: 14px; }
 .gamever { display: inline-block; margin-left: 8px; padding: 1px 7px; vertical-align: 2px; font: 700 12px/1.5 system-ui, sans-serif; font-style: normal; color: #e0a030; border: 1px solid currentColor; border-radius: 8px; white-space: nowrap; } .gamever.new { color: var(--up); } #sheet .bossvers { margin: -4px 0 10px; font-size: 14px; }
 #pop .sumhead { margin: 14px 0 -8px; } .sumparts { display: grid; gap: 0; margin: 10px 0 14px; padding: 4px 12px; background: rgba(255, 255, 255, .07); } .sumparts > span { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 15px; border-bottom: 1px solid rgba(255, 255, 255, .1); } .sumparts > span:last-child { border: 0; }
+#sheet .bosstab.acts { table-layout: fixed; } .bosstab.acts th:first-child { width: 46%; }
