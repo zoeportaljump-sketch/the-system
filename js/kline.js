@@ -90,7 +90,7 @@ if (touched && (b.buy.length || b.sell.length)) return `<p class="klines num">${
     // More on the left or right: a bar shows where you are, one button goes to your older purchase, one back to today
     const len = W - R - 4, bar = all.length > most ? `<rect class="kbar" x="2" y="${H - 5}" width="${len}" height="3" rx="1.5"/><rect class="kthumb" x="${f(2 + len * from / all.length)}" y="${H - 5}" width="${f(len * n / all.length)}" height="3" rx="1.5"/>` : '', older = all.slice(0, from).map((b, i) => b.buy.length || b.sell.length ? i : -1).filter(i => i >= 0).pop(), sign = older === undefined ? '' : '‹ ' + (all[older].buy.length ? 'B' : 'S');
     const go = (x, w, to, word) => `<g class="kgo" data-to="${to}"><rect x="${x}" y="${H - B - 24}" width="${w}" height="20" rx="10"/><text x="${x + w / 2}" y="${H - B - 10}">${word}</text></g>`, wide2 = t => 18 + [...t].reduce((a, c) => a + (c.charCodeAt(0) > 255 ? 11.5 : 6.3), 0);
-    const back = older === undefined ? '' : go(5, wide2(sign), older, sign), end = at.off ? go(W - R - wide2(words.now) - 4, wide2(words.now), 'end', words.now) : '';
+    const back = older === undefined ? '' : go(5, wide2(sign), older, sign).replace('class="kgo"', `class="kgo"${near && Math.abs(cy - (H - B - 14)) < 22 ? ` transform="translate(0 ${f(cy - H + B - 10)})"` : ''}`), end = at.off ? go(W - R - wide2(words.now) - 4, wide2(words.now), 'end', words.now) : '';
     return `${grid}${cloud(bars, X, Y)}<path class="kl" d="M0 ${f(ly)}H${W - R}"/>${c}<path class="kn lz" d="${line(bars, 'z', X, Y)}"/><path class="kn la" d="${line(bars, 'a', X, Y)}"/><path class="kn lv" d="${line(bars, 'v', X, Y)}"/>${cost}${dots}<path class="kx" d="M-9 ${T - 6}V${H - B}"/><rect class="ktag ${last.c >= last.o ? 'up' : 'dn'}" x="${W - R + 1}" y="${f(ly - 10)}" width="${R - 2}" height="20" rx="3"/><text class="klast" x="${W - R + 6}" y="${f(ly + 4.5)}">${px(last.c)}</text>${labels}${bar}${back}${end}`;
   }
   const show = (svg, i, touched) => { svg.parentNode.querySelector('.kinfo').innerHTML = `<p class="kread num">${read(i)}</p>${legend(now.bars[i], touched)}`; };
@@ -104,7 +104,7 @@ if (touched && (b.buy.length || b.sell.length)) return `<p class="klines num">${
   const redraw = svg => { svg.innerHTML = draw(); clear(svg); };
   function point(svg, x) { const r = svg.getBoundingClientRect(), i = Math.max(0, Math.min(now.bars.length - 1, Math.floor(((x - r.left) / r.width * now.W - 2) / now.slot))); show(svg, i, true); cross(svg, i); at.sel = now.from + i; }
   // One finger: sideways pulls the chart, a tap or a hold reads a candle. A mouse reads by itself and pulls while pressed
-  let g = null; const on = e => now && e.target.closest ? e.target.closest('.kline svg') : null;
+  let g = null; const on = e => now && e.target.closest ? e.target.closest('.kline:not(.iday) svg') : null;
   document.addEventListener('pointerdown', e => {
     const svg = on(e); if (!svg || !e.isPrimary || e.button) return; const to = e.target.closest('.kgo');
     if (to) { at.off = to.dataset.to === 'end' ? 0 : now.all.length - Math.round(now.most / 2) - +to.dataset.to; redraw(svg); if (to.dataset.to !== 'end') { const i = +to.dataset.to - now.from; show(svg, i, true); cross(svg, i); } return; }
