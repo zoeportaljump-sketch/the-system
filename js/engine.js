@@ -1903,12 +1903,17 @@ const Engine = (function () {
 
   const neat = n => { const p = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1); return Math.round(n / p) * p; }; // two figures, then zeros
   const skillCost = (s, k) => { const n = s.skills[k]; return n >= T.skillMax ? null : n < 5 ? C.skills[k].cost[n] * 100 : neat(T.skillFrom * T.skillUp ** (Math.min(n, T.skillEasy[0]) - 5) * T.skillEasy[1] ** Math.max(0, n - T.skillEasy[0])); };
-  // Levels after 16 used to cost much more. Whoever paid that gets the difference back once. Levels that may have come from ability points are left out, the dearest first
+  // Levels after 16 used to cost much more. Whoever paid that gets the difference back once, as ability points: as many as the levels cost that this money would buy today. Levels that may have come from ability points are left out, the dearest first
   function payBack(s) {
     const l = []; for (const k in C.skills) for (let n = T.skillEasy[0] + 1; n < s.skills[k]; n++) l.push([neat(T.skillFrom * T.skillUp ** (n - 5)) - skillCost({ skills: { [k]: n } }, k), Math.ceil((n + 1) / T.tenant.step)]);
     let pts = s.ten ? Math.max(0, Object.keys(s.ten).reduce((n, k) => n + (k === 'pts' ? 0 : Math.floor((+(s.ten[k] || {}).n || 0) * T.tenant.liked / T.tenant.hearts)), 0) - (+s.ten.pts || 0)) : 0, sum = 0;
     for (const [cash, need] of l.sort((a, b) => b[0] - a[0])) if (pts >= need) pts -= need; else sum += cash;
-    s.cash += sum; s.fair = sum;
+    s.fair = sum; asPoints(s);
+  }
+  function asPoints(s) {
+    let left = s.fair, got = 0; const v = { skills: { ...s.skills } }; s.fair = 0;
+    while (left > 0) { const k = Object.keys(C.skills).filter(k => v.skills[k] < T.skillMax).sort((a, b) => v.skills[a] - v.skills[b])[0]; if (!k) break; const cost = skillCost(v, k), need = skillPts(v, k); got += left >= cost ? need : Math.ceil(need * left / cost); left -= cost; v.skills[k]++; }
+    s.back = got; if (got) { if (!s.ten) s.ten = { pts: 0 }; s.ten.pts += got; }
   }
   function setEye(s, t) { if (!extra(s, 'instinct') || t && !COMPANIES.includes(t)) return no('Not now.'); s.eye = t || ''; return yes({}); }
 
@@ -1933,7 +1938,7 @@ const Engine = (function () {
   const skillPts = (s, k) => s.skills[k] >= T.skillMax ? null : Math.ceil((s.skills[k] + 1) / T.tenant.step);
   function upFree(s, k) {
     if (!playing(s)) return no('This run is over.'); if (!Object.prototype.hasOwnProperty.call(C.skills, k)) return no('Unknown ability.');
-    const n = skillPts(s, k); if (n === null) return no('Already at the top.'); if (tenPts(s) < n) return no('Not now.'); s.ten.pts -= n; s.skills[k]++; return yes({ n });
+    const n = skillPts(s, k); if (n === null) return no('Already at the top.'); if (tenPts(s) < n) return no('Not now.'); s.ten.pts -= n; s.skills[k]++; if (!s.ten.pts) delete s.back; return yes({ n });
   }
   const tenOk = x => { const n = v => Number.isSafeInteger(v) && v >= 0; return x && typeof x === 'object' && n(x.pts) && Object.keys(x).every(k => k === 'pts' || (['walkup', 'sea'].includes(k) && x[k] && n(x[k].h) && x[k].h < T.tenant.hearts && n(x[k].n) && n(x[k].d))); };
 
@@ -2337,7 +2342,6 @@ const Engine = (function () {
     if (s && s.ver !== undefined && !(Number.isSafeInteger(s.ver) && s.ver > 0 && s.ver < 1e5)) delete s.ver; // the version that saved it
     if (s && s.eye !== undefined && s.eye !== '' && !COMPANIES.includes(s.eye)) delete s.eye; // which company the sixth sense looks at
     if (s && s.fair !== undefined && !(Number.isSafeInteger(s.fair) && s.fair >= 0)) s.fair = 0;
-    if (s && s.fair === undefined && s.skills && Object.keys(C.skills).every(k => Number.isSafeInteger(s.skills[k]) && s.skills[k] >= 0 && s.skills[k] <= T.skillMax) && Number.isSafeInteger(s.cash)) payBack(s);
     if (s && s.mach !== undefined && !(s.mach && typeof s.mach.d === 'string' && /^[A-Za-z ]{1,20}$/.test(s.mach.d) && Number.isSafeInteger(s.mach.t) && s.mach.t > 0)) delete s.mach; // the device it was last played on, and when
     if (s && s.pub !== undefined) s.pub = !!s.pub; // others may trade while you are in a round
     if (s && s.seen === undefined) s.seen = []; // saves from before headlines were dealt like cards
@@ -2356,6 +2360,8 @@ const Engine = (function () {
     if (s && s.desk && s.desk.trial === undefined) s.desk.trial = null;
     if (s) { if (s.credit === undefined) s.credit = T.creditStart; if (s.cr === undefined && Array.isArray(s.plans)) s.cr = creditPast(s); if (s.co === undefined) s.co = null; if (s.sectors !== undefined && !(Array.isArray(s.sectors) && s.sectors.length <= T.fund.tests && s.sectors.every(Number.isFinite))) delete s.sectors; if (s.co && s.co.st === 'live' && !s.co.base) s.co.base = s.co.v; if (s.viv !== undefined && !goodViv(s.viv)) delete s.viv; if (s.co && !s.viv) viv(s, 'here'); { const w = s.today && s.today.wire; if (w && w.right === undefined && s.today.p && !s.today.eye && COMPANIES.includes(w.t)) { w.right = Math.round(100 * T.wireRight); s.today.p[w.t] = w.up ? T.wireRight : 1 - T.wireRight; } } /* reports from before had a number that could fight with the chance */ if (s.lab === undefined) s.lab = []; if (s.gear === undefined) s.gear = { spray: 0 }; if (s.pals === undefined) s.pals = [['aide', s.aide], ['books', s.tax && s.tax.book], ['law', s.law], ['sleuth', s.sleuth], ['nobody', s.tax && s.tax.dodge]].filter(x => x[1]).map(x => x[0]); } // from when the office phone had every number: keep the ones you used
     if (s && s.xch !== undefined && !xchOk(s.xch)) delete s.xch; if (s && s.ten !== undefined && !tenOk(s.ten)) delete s.ten;
+    if (s && s.back !== undefined && !(Number.isSafeInteger(s.back) && s.back >= 0)) delete s.back;
+    if (s && (s.fair === undefined || s.fair > 0) && s.skills && Object.keys(C.skills).every(k => Number.isSafeInteger(s.skills[k]) && s.skills[k] >= 0 && s.skills[k] <= T.skillMax) && Number.isSafeInteger(s.cash)) { if (s.fair === undefined) payBack(s); else if (s.cash >= s.fair) { s.cash -= s.fair; asPoints(s); } else s.fair = 0; } // for an hour it was paid in cash
     if (s && s.desk) for (const k of ['shifts', 'moves']) if (!notesOk(s.desk[k])) delete s.desk[k]; // only notes: never a reason to lose a save
     if (s && s.desk && s.desk.pot === undefined) s.desk.pot = 0; // from before the head trader's money grew
     if (s && s.desk && Array.isArray(s.desk.last)) delete s.desk.last; // the first top 10 was a plain list
