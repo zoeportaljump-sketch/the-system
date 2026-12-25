@@ -528,7 +528,7 @@
       locked: Object.fromEntries(['walkup', 'sea', 'peak'].filter(x => x !== here && !isLent(x)).map(x => [x, deed]).concat(E.coOpen(s) ? [] : [['exch', LOCK + ' ' + L('Locked', '鎖住')]], E.night(s) ? ['bank', 'agent', 'zap', 'glm', ...(E.coOpen(s) ? ['exch'] : [])].map(x => [x, L('Closed', '閂咗門')]) : [])), home: here, lets: s.lets.filter(isLent), ride: E.riding(s), bankOpen: s.phase === 'free', night: E.night(s) });
     Room.draw({ words: { ...Object.fromEntries(Object.keys(THINGS).map(x => [x, THINGS[x]()[0]])), ...(s.power.on ? {} : { tv: L('TV: no power', '電視：冇電') }), pc: s.power.on ? L('Computer', '電腦') : L('Computer: no power', '電腦：冇電'), bed: L('Sleep', '瞓覺'), door: L('Go out', '出街'), out: L('← Leave', '← 離開電腦') },
       using: view === 'pc', car: C.rides.filter(v => s.rides.own.includes(v.id) || v.id === 'sports' && E.gift(s)).map(v => v.id).join(), nopower: !s.power.on, shut: E.shut(s), night: E.night(s), look: s.home ? lookOf(s.home) : s.phase === 'free' || s.phase === 'won' ? 1 : 0, alert: !!s.today.event && !s.today.event.done && E.playing(s), trend: s.eve ? E.made(s) - s.eve : 0 });
-    drawBox(); drawGate();
+    drawBox(); drawGate(); drawTodo();
   }
 
   // The hours left today, over the room
@@ -998,9 +998,15 @@
   }
 
   // Chapters 3 to 7: one bank rank each. The card shows once, when nothing else is open.
+  // You rose at the bank before you had a home: the chapters in between are done already. Say so, instead of jumping
+  function skipCard(from, n) {
+    s.did.chap = n - 1; save(); const last = n - 1, name = k => k < 8 ? tr(C.desk.ranks[k - 1]) : '';
+    show({ html: `<p class="who">${L('WELL DONE', '你做完咗')}</p><h2>${from === last ? L(`Chapter ${from} is done already`, `第${NUM[from]}章已經完成`) : L(`Chapters ${from} to ${last} are done already`, `第${NUM[from]}至${NUM[last]}章一次過完成`)}</h2><ol class="skips">${Array.from({ length: n - from }, (_, i) => from + i).map(k => `<li><i aria-hidden="true">✓</i><span>${L('Chapter ' + k, '第' + NUM[k] + '章')}</span><b>${name(k)}</b></li>`).join('')}</ol><p>${L('You reached these ranks at the bank before you owned a home. So all of them count now.', '你未買樓之前，已經喺銀行升晒職。呢幾章嘅目標，你早就做到。')}</p><button class="btn" data-act="next-chapter">${L('Go to Chapter ' + n, '去第' + NUM[n] + '章')}</button>` });
+  }
   function chapterCard() {
     const n = E.chapter(s), done = E.allDone(s), seen = s.did.chap || 2;
     if (s.phase !== 'free' || pop.open || n < 3 || (n <= seen && !(done && !s.did.end))) return;
+    if (!done && n - seen > 1) return skipCard(seen + 1, n);
     s.did.chap = n; if (done) s.did.end = true; save(); if (n > 7 && !done) return bossCard(n);
     const k = n - 1, top = E.T.fieldTop[k - 1];
     show({ html: done ? `<p class="who">${L('ALL CHAPTERS DONE', '全部章節完成')}</p><h2>${L('Your landlord asks YOU for a discount.', '而家輪到業主求你平啲。')}</h2><p>${L(`Day ${s.day}. From $${int(E.T.startDebt / 100)} of debt to ${usd(E.T.richGoal)}. I only helped a little.`, `第 ${s.day} 日。由爭人 $${int(E.T.startDebt / 100)}，去到身家 ${usd(E.T.richGoal)}。我淨係幫咗少少。`)}</p><button class="btn" data-act="close-pop">${L('Keep playing', '繼續玩')}</button>`
@@ -1218,15 +1224,23 @@
     if (k === 'use') return ['pool', 'piano', 'bath'].includes(x) ? L('At home, takes 1 hour', '喺屋企，做 1 次') : L('At home', '喺屋企');
     return id === 'order' ? L('Phone, food', '電話撳外賣') : id === 'work' ? L('Daytime, at the cafe', '日頭去茶餐廳') : '';
   }
+  // Today's missions, wherever you are: a button on the picture, and the list with the place to go
+  const TICK = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2.200"/><path d="M6 10.500l3 3 5.500-7" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function drawTodo() {
+    if ($('todo')) $('todo').remove(); const n = s.daily.length, did = s.daily.filter(d => d.done).length; if (!n || !E.playing(s) || !['map', 'shop', 'home'].includes(view)) return;
+    $({ map: 'town', shop: 'shop', home: 'room' }[view]).insertAdjacentHTML('beforeend', `<button type="button" id="todo" class="num${did === n ? ' all' : ''}" data-act="todo">${TICK}${L('Missions', '任務')} <b>${did}/${n}</b></button>`);
+  }
+  let noteOf = () => '';
+  const todoPop = () => { const did = s.daily.filter(d => d.done).length, three = s.phase === 'play' && s.daily.length === 3; return `<h2 class="todoh">${L('Missions today', '今日任務')}<span class="num">${did} / ${s.daily.length}</span></h2><ul class="todol num">${s.daily.map(d => `<li class="${d.done ? 'done' : ''}"><i aria-hidden="true">${d.done ? '✓' : ''}</i><span><b>${esc(dailyName(d))}</b><small>${noteOf(d)}</small></span><em>+$${int(d.done ? d.reward : E.fixed(s, d.reward))}</em></li>`).join('')}</ul>${three ? `<p class="num">${L(`All three: $${int(E.T.newbieAll)} more`, `做齊再加 $${int(E.T.newbieAll)}`)}</p>` : ''}<button class="btn" data-act="close-pop">${L('Got it', '知道')}</button>`; };
   function drawMissions() {
     const act = E.activeMissions(s);
     const now = { guess: !!s.thr.guess, news: !!s.log.news, buy: s.log.bought, calm: s.log.trades === 0, safe: E.shortOf(s) <= 0, full: s.food >= 80, spirit: s.body.m >= 80, meal: !!s.log.ate, body: ['pool', 'piano', 'bath'].some(k => (s.today.did || {})[k]), three: E.TICKERS.filter(t => s.pos[t] && s.pos[t].qty > 0).length >= 3 };
     const note = d => d.done ? L('Done, money received', '完成咗，錢已收') : d.id === 'repay' ? L('Paid today: ', '今日還咗：') + usd(s.log.repaid) : where(d.id) ? where(d.id) : d.id === 'shift' ? L('Daytime, at the bank', '日頭返銀行') : now[d.id] ? L('On track. Checked tonight.', '而家達標。今晚結算。') : C.daily.find(x => x.id === d.id).night ? L('Checked tonight', '今晚結算') : L('Today only', '限今日');
-    const three = s.phase === 'play' && s.daily.length === 3, did = s.daily.filter(d => d.done).length;
+    noteOf = note; const three = s.phase === 'play' && s.daily.length === 3, did = s.daily.filter(d => d.done).length;
     const novice = s.phase === 'play' && s.daily.length > 0; document.body.classList.toggle('novice', s.phase === 'play');
     const daily = novice ? `<div class="todo num"><h2>${L('Missions today', '今日任務')}<span>${did} / ${s.daily.length}</span></h2>${s.daily.map(d => `<div class="${d.done ? 'done' : ''}"><i aria-hidden="true">${d.done ? '✓' : ''}</i><span>${esc(dailyName(d))}</span><b>+$${int(d.done ? d.reward : E.fixed(s, d.reward))}</b></div>`).join('')}${three ? `<p>${L(`All three: $${int(E.T.newbieAll)} more`, `做齊再加 $${int(E.T.newbieAll)}`)}</p>` : ''}</div>` : s.daily.length ? `<h2>${L('Daily missions', '每日任務')}</h2><div>` + s.daily.map(d => `<div class="mission${d.done ? ' soft' : ''}"><span>${d.done ? '✓ ' : ''}${esc(dailyName(d))}<br><small class="soft num">${note(d)}</small></span><b>+$${int(d.done ? d.reward : E.fixed(s, d.reward))}</b></div>`).join('') + (three ? `<div class="mission bonus num${did === 3 ? ' soft' : ''}"><span>${did === 3 ? '✓ ' : ''}${L(`All three: ${did} of 3 done`, `做齊三個：完成 ${did} / 3`)}<br><small class="soft">${L('Extra money to pay the debt', '額外獎金，幫你還債')}</small></span><b>+$${int(E.T.newbieAll)}</b></div>` : '') + '</div>' : '';
     const list = E.missionList(s), got = list.filter(m => s.done.includes(m.id)).length, two = s.phase === 'free', of = (v, n) => Math.min(n, v) + ' / ' + n, up = (v, n) => usd(Math.max(0, Math.min(v, n))) + ' / ' + usd(n);
-    $('daily').innerHTML = daily;
+    $('daily').innerHTML = daily; drawTodo();
     $('missions').innerHTML = `<h2>${two ? L(`Missions (${got} of ${list.length} done)`, `任務（完成 ${got} / ${list.length}）`) : L(`Missions (${got} of ${list.length} done)`, `任務（完成 ${got} / ${list.length}）`)}</h2><div>` + (act.length ? act.map(m => {
       let x = '';
       if (m.id === 'plan') x = L('Daytime: go out, bank, plans. From $10', '日頭出街，去銀行撳投資。最少 $10');
@@ -3125,7 +3139,7 @@
   // Daytime in chapter 2: nothing can be traded at home, so nobody ends the day by accident.
   const shutBox = () => `<div class="shutbox"><p class="who">${L('MARKET CLOSED', '美股未開市')}</p><p>${L('It opens in the evening. The bank and the cafe are open now.', '夜晚先開。而家銀行同茶餐廳開緊門。')}</p><button type="button" class="btn go" data-act="to-evening">${L('Wait until evening', '等到夜晚')}<small>${L('Only the cafe stays open', '淨係茶餐廳仲開')}</small></button></div>`;
   const acts = {
-    'next-chapter': () => { pop.close(); news(); },
+    'next-chapter': () => { pop.close(); setTimeout(news); },
     'open-fund': () => { if (pop.open) pop.close(); if (view === 'map') return toast(L('Use your computer at home, or go to the bank in the daytime.', '返屋企用電腦，或者日頭去銀行。')); fMix = s.fund ? s.fund.mix.slice() : fMix; openWith(fundSheet); },
     'fund-mix': d => { fMix = C.mixes.find(x => x.id === d.k).mix.slice(); fWas = null; draw(); },
     'fund-own': () => { if (fOpen || !isMix(fMix)) { fOpen = false; if (!isMix(fMix)) fMix = (s.fund && isMix(s.fund.mix) ? s.fund.mix : C.mixes[0].mix).slice(); } else fOpen = true; fWas = null; draw(); },
@@ -3324,6 +3338,7 @@
     'iv-start': () => { tests.start(); shiftEnd = null; if (s.did.coach === 5) { delete s.did.coach; s.did.ivg = true; } after(E.startShift(s)); sheet.scrollTop = 0; },
     'iv-pick': d => { const r = E.setDesk(s, +d.i, +d.d); if (!r.ok) return toast(r.msg); tests.set(+d.i, +d.d); Sound.play('ok'); save(); draw(); sheet.scrollTop = 0; }, 'iv-tpick': d => { tests.set(+d.i, +d.d); Sound.play('ok'); draw(); sheet.scrollTop = 0; },
     'iv-tab': d => { if (sheet.querySelector('.ivlist')) tests.back(+d.i); else tests.tab(+d.i); draw(); }, 'iv-back': d => { tests.back(+d.i); draw(); },
+    'todo': () => show({ html: todoPop() }),
     'to-bank': () => { pop.close(); s.did.coach = 5; save(); coach.start(); },
     'home-view': d => { viewing = d.id || null; openWith(agentSheet); },
     'see-agent': () => { // in the shop: over to the desk. From anywhere else: the way there

@@ -68,13 +68,15 @@ const Town = (function () {
   }
   const route = (a, b) => a === b ? [] : car ? drive(a, b) : stroll(a, b);
   // Milliseconds for each step of the picture: on foot is slow on purpose, so a car is worth having
-  const DRIVE = 5.4, WALK = 18; let fast = WALK / DRIVE; // how many times as fast as walking the thing you ride is
-  const scene = Scene('town', PLACE, 'rent', () => scene.box().classList.contains('driving') ? WALK / fast : WALK, { route, cam: CAM });
+  const DRIVE = 5.4, WALK = 18; let near = 1, fast = WALK / DRIVE; // how many times as fast as walking the thing you ride is
+  const scene = Scene('town', PLACE, 'rent', () => scene.box().classList.contains('driving') ? WALK / fast * near : WALK, { route, cam: CAM });
   // Seconds from a home to a place, from the same roads and speeds as the real trip. The property site shows this.
+  // The road up the hill is longer than the steps on foot. A vehicle is still as many times faster as the shop says: it never loses to walking.
+  const far = p => p.slice(1).reduce((n, q, i) => n + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0), way = (a, b, by) => { const was = car; car = by; place(); const n = far([PLACE[a], ...route(a, b), PLACE[b]]); car = was; place(); return n; };
+  const shorter = (a, b) => { const d = way(a, b, true); return d ? Math.min(1, way(a, b, false) / d) : 1; };
+  { const { walk } = scene; scene.walk = (to, done) => { if (!scene.busy) near = car && NODE[scene.at] && NODE[to] ? shorter(scene.at, to) : 1; walk(to, done); }; }
   scene.trip = (home, to, own = 0) => { // own: the speed of your own ride
-    const was = car; car = own > 0 || home === 'peak' && own !== -1; place();
-    const p = [PLACE[home], ...route(home, to), PLACE[to]], ms = p.slice(1).reduce((n, q, i) => n + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0) * (car ? WALK / (own || scene.faster) : WALK);
-    car = was; place(); return ms / 1000;
+    const by = own > 0 || home === 'peak' && own !== -1; return way(home, to, by) * (by ? shorter(home, to) * WALK / (own || scene.faster) : WALK) / 1000;
   };
   scene.faster = WALK / DRIVE;
   const area = (x, y, w, d, h, low = 0) => { const l = at(x, y + d)[0], r = at(x + w, y)[0], t = at(x, y, h)[1], b = at(x + w, y + d, low)[1]; return [l, t, r - l, b - t]; };
