@@ -3146,6 +3146,16 @@
     if (s.phase === 'won' && sheet.open) sheet.close();
     missionPops(r.missions);
   }
+  // The game changed to a new version while you were out: back to the same place, once. Closed by now: the street in front of it
+  window.SG_SCENE = () => { try { sessionStorage.setItem('system-game-scene', JSON.stringify([view, view === 'shop' ? shopAt : view === 'map' ? Town.at : '', storey, Date.now()])); } catch (e) { /* starts in the room */ } };
+  function backTo() {
+    let x = null; try { x = JSON.parse(sessionStorage.getItem('system-game-scene')); sessionStorage.removeItem('system-game-scene'); } catch (e) { /* starts in the room */ }
+    if (!Array.isArray(x) || Date.now() - x[3] > 60000 || !E.playing(s)) return; const [v, to, n] = x;
+    try {
+      if (v === 'shop' && SHOPS[to] && !noEntry(to)) { shopAt = to; storey = to === 'exch' && (n === 1 || E.floorOpen(s, n)) ? n : 1; go('shop'); drawRoom(); Town.put(to); inside().put('door'); }
+      else if (v === 'map' || v === 'shop') { go('map'); drawRoom(); Town.put(Town.at === to || document.querySelector(`#town [data-to="${CSS.escape(String(to))}"]`) ? to : homeSpot()); }
+    } catch (e) { go('home'); drawRoom(); Room.put('mid'); }
+  }
   function goHome() { const from = view === 'pc' ? 'pc' : 'door'; go('home'); drawRoom(); Room.put(from); Room.walk('mid'); news(); }
   // Daytime in chapter 2: nothing can be traded at home, so nobody ends the day by accident.
   const shutBox = () => `<div class="shutbox"><p class="who">${L('MARKET CLOSED', '美股还没开市')}</p><p>${L('It opens in the evening. The bank and the cafe are open now.', '晚上才开。现在银行和茶餐厅开着。')}</p><button type="button" class="btn go" data-act="to-evening">${L('Wait until evening', '等到晚上')}<small>${L('Only the cafe stays open', '只有茶餐厅还开着')}</small></button></div>`;
@@ -3481,7 +3491,7 @@
   if (s) medal(E.awards(s)); // what an old save already reached
   if (s) {
     if (view === 'pc' && !s.power.on) go('home');
-    draw(); if (view === 'pc') Room.put('pc');
+    draw(); if (view === 'pc') Room.put('pc'); backTo();
     if (!E.playing(s)) show({ html: summary(s.phase === 'won') });
     chapterTwo(); news();
     try { if (sessionStorage.getItem('system-game-hello')) { sessionStorage.removeItem('system-game-hello'); intro(); } } catch (e) { /* no greeting */ } // the language was changed on the greeting
