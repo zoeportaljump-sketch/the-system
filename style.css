@@ -1242,13 +1242,13 @@ dialog:focus { outline: none; }
 #sheet .bosstab.acts { table-layout: fixed; } .bosstab.acts th:first-child { width: 46%; }
 
 /* ---------- the opening film ---------- */
-#film { position: fixed; inset: 0; z-index: 90; background: #15161c; color: #fff; overflow: hidden; cursor: pointer; user-select: none; -webkit-user-select: none; }
+#film { touch-action: none; position: fixed; inset: 0; z-index: 90; background: #15161c; color: #fff; overflow: hidden; cursor: pointer; user-select: none; -webkit-user-select: none; }
 body.filming { overflow: hidden; }
 #film .fshot, #film .fshot > svg { position: absolute; inset: 0; width: 100%; height: 100%; } #film .fshot { animation: ffade .5s ease both, fzoom 6s ease-out both; }
 #film text { font-family: inherit; }
 #film .fshade { position: absolute; inset: auto 0 0; height: 46%; background: linear-gradient(transparent, rgba(10,11,16,.93) 68%); pointer-events: none; }
 #film .ftop { position: absolute; inset: calc(14px + env(safe-area-inset-top)) 14px auto; display: flex; justify-content: space-between; align-items: center; }
-#film .ftop button { min-height: 40px; min-width: 40px; padding: 0 12px; border: 0; border-radius: 20px; background: rgba(16,17,24,.5); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; } #film .flang { display: flex; gap: 6px; } #film .flang button[aria-pressed="true"] { background: #fff; color: #15161c; }
+#film .ftop button { min-height: 40px; min-width: 40px; padding: 0 12px; border: 0; border-radius: 20px; background: rgba(16,17,24,.5); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; } #film .fback { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0; } #film .flang { display: flex; gap: 6px; } #film .flang button[aria-pressed="true"] { background: #fff; color: #15161c; }
 #film .fend { position: absolute; inset: auto 20px calc(30px + env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 20px; text-align: center; } #film .fend p { margin: 0; font-size: 27px; font-weight: 800; line-height: 1.4; text-wrap: balance; animation: frise .5s .25s ease both; }
 #film .fdots { display: flex; gap: 8px; } #film .fdots i { width: 30px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.3); } #film .fdots .on { background: #ffd63a; }
 #film .btn { width: min(420px, 100%); background: #ffd63a; color: #15161c; justify-self: center; } #film .flog { border: 0; background: none; color: #fff; font: inherit; font-size: 15px; text-decoration: underline; text-underline-offset: 4px; min-height: 40px; cursor: pointer; }

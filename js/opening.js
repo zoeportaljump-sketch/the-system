@@ -24,7 +24,7 @@ const Opening = (() => {
       + who(118, 282, 1.15, { mood: 'happy', arm: '<path d="M-17-24q-9 15-7 30M19-24q18 4 30 10" stroke="#f0b429" stroke-width="10" fill="none" stroke-linecap="round"/><circle cx="50" cy="-13" r="5" fill="#f2c7a5"/>' })
       + who(248, 282, 1.15, { ...LOK, mood: 'happy', flip: true, pants: '#3b3b45', arm: '<g class="fwave"><path d="M-17-24q-12-12-20-28" stroke="#4aa3a0" stroke-width="10" fill="none" stroke-linecap="round"/><circle cx="-39" cy="-54" r="5" fill="#f2c7a5"/></g><path d="M19-24q18 4 28 12" stroke="#4aa3a0" stroke-width="10" fill="none" stroke-linecap="round"/><circle cx="48" cy="-10" r="5" fill="#f2c7a5"/>' })
       + '<g transform="translate(183 262) scale(.6) rotate(-4)"><rect x="-30" y="-40" width="60" height="80" fill="#fffdf4" stroke="#d9d2bd"/><path d="M-20-26h26M-20-14h40M-20-4h40M-20 6h30" stroke="#a8a493" stroke-width="3"/><path class="fdraw" pathLength="100" d="M-18 26q8-14 12 0t12-4 12 0" stroke="#2f5fc4" stroke-width="3.500" fill="none"/></g>',
-    () => sky('#1b2140', '#4a4676', 2) + '<circle cx="112" cy="-52" r="20" fill="#f7eec4"/>' + city('#2a2b4c', '#ffd98a') + floor('#3a3850') + stall(false)
+    () => sky('#1b2140', '#4a4676', 2) + '<circle cx="196" cy="-72" r="20" fill="#f7eec4"/>' + city('#2a2b4c', '#ffd98a') + floor('#3a3850') + stall(false)
       + `<g class="fgone">${who(262, 292, .8, { ...LOK, pants: '#26262e', cls: 'fstep' })}<g transform="translate(224 306) scale(.8)"><rect x="-14" y="-10" width="28" height="36" rx="4" fill="#c8402f"/><path d="M-6-10v-22h12v22" fill="none" stroke="#777" stroke-width="3.500"/><circle cx="-8" cy="29" r="4"/><circle cx="8" cy="29" r="4"/></g></g>`
       + who(120, 300, 1.15, { mood: 'shock' }),
     () => sky('#2b2733', '#4b3f49', 3) + floor('#5b3d2e', 240) + Array.from({ length: 14 }, (_, i) => `<path d="M-400 ${262 + i * 24}h1200" stroke="#4b3124" stroke-width="2"/>`).join('')
@@ -40,22 +40,26 @@ const Opening = (() => {
     L('His stall closed.\nLok ran away.', '檔嘢執咗。\n阿樂走咗佬。', '店倒了。\n阿樂跑了。', '店倒了。\n阿乐跑了。'),
     L('Now the $10,000\nis yours to pay.', '條 $10,000 債，\n變咗你嘅。', '這筆 $10,000 的債，\n變成你的了。', '这笔 $10,000 的债，\n变成你的了。'),
     L('Night Owl: "I will show you how.\nFirst, get a job."', '夜貓：「我教你還。\n先去搵份工。」', '夜貓：「我教你還。\n先去找份工作。」', '夜猫：“我教你还。\n先去找份工作。”')];
-  let box = null, at = 0, timer = 0, end = null, opt = {};
+  let box = null, at = 0, timer = 0, back = false, from = null, slid = false, end = null, opt = {};
   const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   function paint() {
     clearTimeout(timer); const last = at === SCENES.length - 1, wide = innerWidth > innerHeight;
     box.innerHTML = `<div class="fshot"><svg viewBox="${wide ? '-140 6 640 400' : at === 1 ? '62 -150 240 640' : '60 -140 240 640'}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${SCENES[at]()}</svg></div><div class="fshade"></div>
-      <div class="ftop">${at ? '<span></span>' : `<div class="flang">${opt.langs.map(([k, w]) => `<button type="button" data-film="lang" data-k="${k}" aria-pressed="${k === window.SG_LANG}">${w}</button>`).join('')}</div>`}<button type="button" data-film="skip">${L('Skip', '跳過', '跳過', '跳过')}</button></div>
+      <div class="ftop">${at ? `<button type="button" class="fback" data-film="back" aria-label="${L('Back', '上一幕', '上一幕', '上一幕')}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>` : `<div class="flang">${opt.langs.map(([k, w]) => `<button type="button" data-film="lang" data-k="${k}" aria-pressed="${k === window.SG_LANG}">${w}</button>`).join('')}</div>`}<button type="button" data-film="skip">${L('Skip', '跳過', '跳過', '跳过')}</button></div>
       <div class="fend"><p role="status">${esc(WORDS()[at]).replace('\n', '<br>')}</p>${last ? `<button type="button" class="btn" data-film="next">${L('Start', '開始', '開始', '开始')}</button>` : `<div class="fdots" aria-hidden="true">${SCENES.map((_, i) => `<i class="${i <= at ? 'on' : ''}"></i>`).join('')}</div>`}${!at && opt.login ? `<button type="button" class="flog" data-film="login">${L('Played before? Sign in', '玩過？登入攞返進度', '玩過？登入取回進度', '玩过？登录取回进度')}</button>` : ''}</div>`;
-    if (!last) timer = setTimeout(() => go(1), 5200);
+    if (!last && !back) timer = setTimeout(() => go(1), 5200); // whoever went back reads at their own speed
   }
-  function go(n) { if (at + n >= SCENES.length) return stop(); at += n; paint(); }
+  function go(n) { if (at + n >= SCENES.length) return stop(); if (at + n < 0) return; if (n < 0) back = true; at += n; paint(); }
   function stop() { clearTimeout(timer); if (!box) return; box.remove(); box = null; document.removeEventListener('keydown', key, true); document.body.classList.remove('filming'); const f = end; end = null; if (f) f(); }
-  function key(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); stop(); } else if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { if (e.target.closest && e.target.closest('[data-film]') && e.key !== 'ArrowRight') return e.stopPropagation(); e.preventDefault(); e.stopPropagation(); go(1); } else if (e.key !== 'Tab') e.stopPropagation(); }
+  function key(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); stop(); } else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); go(-1); } else if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { if (e.target.closest && e.target.closest('[data-film]') && e.key !== 'ArrowRight') return e.stopPropagation(); e.preventDefault(); e.stopPropagation(); go(1); } else if (e.key !== 'Tab') e.stopPropagation(); }
   return {
     // o: { langs: [[code, word]], login: may sign in, onLang(code), onLogin(), done() }
-    play(o) { if (box) return; opt = o; end = o.done; at = 0; box = document.createElement('div'); box.id = 'film'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', L('Opening story', '開場故事', '開場故事', '开场故事'));
-      box.addEventListener('click', e => { const b = e.target.closest('[data-film]'), k = b && b.dataset.film; if (k === 'skip') return stop(); if (k === 'lang') { clearTimeout(timer); return opt.onLang(b.dataset.k); } if (k === 'login') { clearTimeout(timer); return opt.onLogin(); } if (!b && at === SCENES.length - 1) return; go(1); });
+    play(o) { if (box) return; opt = o; end = o.done; at = 0; back = slid = false; from = null; box = document.createElement('div'); box.id = 'film'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', L('Opening story', '開場故事', '開場故事', '开场故事'));
+      // Slide like a story: to the left = next, to the right = the one before
+      box.addEventListener('pointerdown', e => { from = e.isPrimary ? [e.clientX, e.clientY] : null; slid = false; });
+      box.addEventListener('pointerup', e => { if (!from) return; const x = e.clientX - from[0], y = e.clientY - from[1]; from = null; if (Math.abs(x) < 40 || Math.abs(x) < Math.abs(y) * 1.3) return; slid = true; setTimeout(() => { slid = false; }, 350); if (x > 0) go(-1); else if (at < SCENES.length - 1) go(1); });
+      box.addEventListener('pointercancel', () => { from = null; });
+      box.addEventListener('click', e => { if (slid) { slid = false; return; } const b = e.target.closest('[data-film]'), k = b && b.dataset.film; if (k === 'skip') return stop(); if (k === 'back') return go(-1); if (k === 'lang') { clearTimeout(timer); return opt.onLang(b.dataset.k); } if (k === 'login') { clearTimeout(timer); return opt.onLogin(); } if (!b && at === SCENES.length - 1) return; go(1); });
       document.body.append(box); document.body.classList.add('filming'); document.addEventListener('keydown', key, true); paint(); },
     get on() { return !!box; }, redraw() { if (box) paint(); }, stop
   };
