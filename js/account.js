@@ -27,6 +27,8 @@ const AccountSync = (function () {
     const read = () => { try { return store.getItem(game.key); } catch (e) { return null; } };
     const meta = () => { try { return JSON.parse(store.getItem(META)) || {}; } catch (e) { return {}; } };
     const setMeta = m => { try { m ? store.setItem(META, JSON.stringify(m)) : store.removeItem(META); } catch (e) { /* works until reload */ } };
+    // A short mark of a save. Noted before each upload: when the page closes before the answer comes, we still know the online copy is our own
+    const mark = t => { let a = 5381, b = 52711; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a, 33) ^ c; b = Math.imul(b, 31) + c | 0; } return t.length + '.' + (a >>> 0) + '.' + (b >>> 0); };
     const set = (x, lost = false) => { state = x; onChange({ state, user, savedAt: meta().savedAt || null, lost }); }; // lost: the sign-in ran out by itself
     const once = job => (line = line.then(job, job)); // one job at a time, so two saves cannot cross
     const fail = async () => { // no internet, or the sign-in ran out
@@ -44,6 +46,8 @@ const AccountSync = (function () {
     async function send(base) {
       const text = read(), info = text && game.info(text);
       if (!info || text.length > MAX_SIZE) return fail();
+      const old = meta(), k = mark(text), tried = (old.user === user.id && old.tried) || [];
+      setMeta({ ...old, ...(old.user === user.id ? { tried: tried.filter(x => x !== k).concat(k).slice(-6) } : {}) });
       const r = await cloud.save(text, base, info);
       if (r.conflict) return settle(); // another device saved in between
       setMeta({ user: user.id, rev: r.rev, sent: text, checked: now(), savedAt: now() });
@@ -62,8 +66,10 @@ const AccountSync = (function () {
       const known = m.user === user.id;
       if (known && m.sent === mine) return keepOnline(row);          // nothing new here
       if (known && m.rev === row.rev) return send(row.rev);          // nothing new online
+      if (known && (m.tried || []).includes(mark(row.data))) return send(row.rev); // our own upload, only the answer was lost
       if (my.fresh) return keepOnline(row);                          // an untouched new run is not progress
       if (their.fresh) return send(row.rev);
+      if (known && my.day === their.day && my.worth === their.worth) return send(row.rev); // the same moment of the same run
       set('choose');
       const pick = await ask(my, their);
       if (pick === 'online') return keepOnline(row);
