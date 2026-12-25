@@ -200,6 +200,7 @@ function OnlineCloud({ url, key }, store, home, life = 1) {
     async cups() { return call('/rest/v1/rpc/ach_rates', { method: 'POST', body: {} }); }, // how many have each achievement, only numbers. See account/achievements.sql
     async chat(fn, body) { return rest('rpc/chat_' + fn, { method: 'POST', body }); }, // friends and messages, see account/chat.sql
     async stock(fn, body) { return rest('rpc/stock_' + fn, { method: 'POST', body }); }, // shares of friends, see account/stock.sql
+    async pass() { return { url, key, token: await token() }; }, // for the live line, see js/live.js
     async market(fn, body) { return rest('rpc/pm_' + fn, { method: 'POST', body }); }, // the funds of real players, see account/market.sql
     async admin(fn, body = {}) { return rest('rpc/admin_' + fn, { method: 'POST', body }); }, // the owner's page, see account/admin.sql
     async leave() { await rest('rpc/leave_board', { method: 'POST', body: {} }); },
