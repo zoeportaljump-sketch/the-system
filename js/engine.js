@@ -124,8 +124,8 @@ const Engine = (function () {
     fundAt: 10000000,      // worth that opens the portfolio, in cents ($100,000)
     fundMin: 100000,       // smallest amount to put in
     deskSlots: 4,          // decisions in one shift
-    bodyLow: 30, sleepBack: 30, tiredPay: 0.8, // tried out on five ways to play: whoever looks after nothing is low after 3 to 5 days, one delivery a day at most keeps everybody going
-    // energy and spirit run from 0 to 100. Energy below low: work pays 80%. Spirit below low: Instinct -1
+    bodyLow: 40, sleepBack: 30, sleepHungry: 15, tiredPay: 0.7, tiredHours: 2, dullStake: 0.5, // tried out on five ways to play: whoever looks after nothing is low after 3 to 5 days, one delivery a day at most keeps everybody going
+    // 0 to 100, below 40 is low for all three. Hungry: a night gives only half back. Tired: two activities less, work pays 70%. No spirit: half the stake in one deal, Instinct -1
     dayHours: 6, shiftHours: 4, // free hours in a day. A shift takes four, a swim, the piano or a bath takes one
     mortRate: 0.008,       // home loan interest a week...
     mortTongue: 0.0008,    // ...less this for each Silver Tongue level...
@@ -245,8 +245,9 @@ const Engine = (function () {
   const think = s => { if (!s.today.mind) { s.today.mind = true; spend(s, 'trade'); } }; // the first deal of the day tires the head, the rest are free
   function spend(s, thing) { if (s.phase === 'free') for (const [k, n] of Object.entries(BODY[thing] || {})) s.body[k] = Math.max(0, Math.min(100, s.body[k] + n)); }
   const dayWage = (s, cents) => s.phase === 'free' ? Math.round(cents * (1 + T.fitPay * over(traitLevel(s, 'fit')))) : cents; // strong people earn more a day
+  const stake = (s, n) => dull(s) ? Math.floor(n * T.dullStake) : n; // the most you may put into one deal
   const workPay = (s, cents) => tired(s) ? Math.round(cents * T.tiredPay) : cents;
-  const level = (s, k) => Math.max(0, s.skills[k] - (hunger(s) === 2 || (hunger(s) === 1 && k === 'instinct') ? 1 : 0) - (k === 'instinct' && dull(s) ? 1 : 0));
+  const level = (s, k) => Math.max(0, s.skills[k] - (hunger(s) === 2 ? 1 : 0) - (k === 'instinct' && dull(s) ? 1 : 0));
   // Points a trait needs for level n. After level 5 it never ends: 60 more for level 6, 70 more for level 7, and so on.
   const traitNeed = n => n <= 0 ? 0 : n <= 5 ? T.traitAt[n - 1] : T.traitAt[4] + (n - 5) * 55 + (n - 5) * (n - 5) * 5;
   const traitLevel = (s, k) => { let n = 0; while (s.traits[k] >= traitNeed(n + 1)) n++; return n; };
@@ -613,7 +614,7 @@ const Engine = (function () {
     if (dir < 0 && level(s, 'nerve') < T.shortLevel) return 0;
     const limit = Math.max(Math.floor(capShare(s, t) * worth(s)), t === 'THR' ? T.thrMin : 0);
     const room = (t === 'THR' ? Math.min(limit, thrTop(s)) : limit) - (p ? Math.abs(p.qty) * price : 0);
-    return Math.max(0, Math.floor(Math.min(room, s.cash) / price));
+    return Math.max(0, Math.floor(Math.min(room, stake(s, s.cash)) / price));
   }
 
   function open(s, t, n, dir) {
@@ -635,7 +636,7 @@ const Engine = (function () {
     return yes({ missions: checkMissions(s) });
   }
   const idxFree = s => s.phase === 'free' && s.desk.best >= topRank; // the index is for people who have been Head trader once. Kept for good, also after losing the rank
-  const idxMax = s => Math.max(0, Math.min(s.cash, Math.floor(worth(s) * idxCap(s) / 100) * 100));
+  const idxMax = s => Math.max(0, stake(s, Math.min(s.cash, Math.floor(worth(s) * idxCap(s) / 100) * 100)));
   function idxOpen(s, dir, lev, cents) {
     const why = canTrade(s), k = T.idxLev.indexOf(lev);
     if (s.phase !== 'free') return no('Clear the debt first.');
@@ -760,7 +761,7 @@ const Engine = (function () {
     return Object.keys(x.gain).map(k => { const was = traitLevel(s, k); s.traits[k] += x.gain[k]; return { k, n: x.gain[k], up: traitLevel(s, k) > was }; });
   }
   const HABITS = ['pool', 'piano', 'bath']; // these take an hour each
-  const hoursLeft = s => Math.max(0, T.dayHours + (s.today.clock ? T.gear.clock.hours : 0) - (s.today.worked || s.desk.shift ? T.shiftHours : 0) - HABITS.reduce((n, k) => n + ((s.today.did || {})[k] || 0), 0));
+  const hoursLeft = s => Math.max(0, T.dayHours + (s.today.clock ? T.gear.clock.hours : 0) - (s.today.worked || s.desk.shift ? T.shiftHours : 0) - HABITS.reduce((n, k) => n + ((s.today.did || {})[k] || 0), 0) - (tired(s) ? T.tiredHours : 0));
   // Would this use an hour, or is there nothing left to gain from it today?
   const takesHour = (s, thing) => s.phase === 'free' && HABITS.includes(thing) && things(s).includes(thing) && ((s.today.did || {})[thing] || 0) < T.traitDay;
   // What a dish would add right now. A drink at home always calms you a little.
@@ -1007,7 +1008,7 @@ const Engine = (function () {
      s.mk = { id: your own fund on the table, buys: [{ id, shop, name, firm, cost, entry, now, day, ok: the table knows it, ask: minutes left until a sell order is paid }] }
      Somebody with a debt can only look. Under T.mk.free only a part of your worth may go in, so nobody skips the game by copying a good player. */
   const mkOf = s => s.mk || (s.mk = { buys: [] }), mkIn = s => s.mk ? s.mk.buys.reduce((n, b) => n + b.cost, 0) : 0, mkBet = (s, id) => (s.mk ? s.mk.buys : []).find(b => b.id === id);
-  const mkCapped = s => worth(s) < T.mk.free, mkMost = s => Math.max(0, Math.floor((mkCapped(s) ? Math.min(s.cash, worth(s) * T.mk.part / 100 - mkIn(s) - optIn(s) - dtIn(s)) : s.cash) / 100) * 100);
+  const mkCapped = s => worth(s) < T.mk.free, mkMost = s => Math.max(0, Math.floor(stake(s, mkCapped(s) ? Math.min(s.cash, worth(s) * T.mk.part / 100 - mkIn(s) - optIn(s) - dtIn(s)) : s.cash) / 100) * 100);
   const mkCan = (s, part) => !playing(s) || s.phase !== 'free' ? 'Clear the debt first.' : (s.mk ? s.mk.buys.length : 0) >= T.mk.most ? 'Too many plans at once.' : Math.floor(mkMost(s) * part / 10000) * 100 < T.mk.least ? 'Not enough cash.' : '';
   function mkBuy(s, id, x, part) { const why = mkCan(s, part); if (why) return no(why); const cost = Math.floor(mkMost(s) * part / 10000) * 100; s.cash -= cost; think(s); note(s, 'peer', -cost); friendDeal(s, cleanName(x.firm), 'b', -cost, 0); mkOf(s).buys.push({ id, shop: x.id, name: cleanName(x.who) || '?', firm: cleanName(x.firm) || '?', cost, entry: +x.price, now: +x.price, day: s.day, ok: false }); xNote(s, 'buy', cost, undefined, cleanName(x.firm) || '?'); return yes({ cost }); }
   function mkDone(s, id, cash) { const b = mkBet(s, id); if (!b) return no('Not now.'); s.cash += cash; note(s, 'peer', cash); if (cash) friendDeal(s, b.firm, 's', cash, cash - b.cost); if (b.ok) xNote(s, 'sell', cash, cash - b.cost, b.firm); else if (s.xch) { const i = s.xch.m.map(m => m.k === 'buy' && m.f === b.firm && m.c === b.cost).lastIndexOf(true); if (i >= 0) s.xch.m.splice(i, 1); } // never went through: as if it was not there
@@ -1461,7 +1462,7 @@ const Engine = (function () {
     if (s.today.event && !s.today.event.done) return 'Answer the Night Owl first.';
     if (s.today.worked) return 'One shift a day.';
     if (night(s)) return 'It is evening now. Work starts in the morning.';
-    if (!s.desk.shift && hoursLeft(s) < T.shiftHours) return 'Not enough hours left for a shift today.';
+    if (!s.desk.shift && hoursLeft(s) + (tired(s) ? T.tiredHours : 0) < T.shiftHours) return 'Not enough hours left for a shift today.';
     if (s.desk.shift) return 'Finish your shift at the bank first.';
     return '';
   }
@@ -2229,7 +2230,7 @@ const Engine = (function () {
     });
 
     if (s.desk.trial && s.day >= s.desk.trial.end) r.trial = endTrial(s, 'late'); // the week ran out without a last shift
-    if (s.phase === 'free') { const was = hunger(s); s.food = Math.max(0, s.food - foodNight(s) - (s.today.worked ? 5 : 0)); if (hunger(s) > was) r.hungry = hunger(s); for (const k of ['e', 'm']) s.body[k] = Math.min(100, s.body[k] + T.sleepBack); }
+    if (s.phase === 'free') { const was = hunger(s); s.food = Math.max(0, s.food - foodNight(s) - (s.today.worked ? 5 : 0)); if (hunger(s) > was) r.hungry = hunger(s); for (const k of ['e', 'm']) s.body[k] = Math.min(100, s.body[k] + (was ? T.sleepHungry : T.sleepBack)); }
     s.day++;
     if (weekOf(s.day) > s.weeks[s.weeks.length - 1].m) { const rest = s.cash - cashEve - noted; if (rest) note(s, 'event', rest); } // it belongs to the week that ends
     if (weekOf(s.day) > s.weeks[s.weeks.length - 1].m) s.weeks.push({ m: weekOf(s.day), from: s.day, open: s.cash, w: made(s), v: marks(s), k: {} }); // w: all you own at the same moment, so tonight's rent counts in the new week on both sides
