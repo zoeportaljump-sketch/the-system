@@ -3425,8 +3425,8 @@
     'keep': () => { E.keepPlaying(s); save(); draw(); pop.close(); chapterTwo(); }
   };
   document.addEventListener('click', e => {
-    // On the way somewhere a second tap does nothing: it would make you jump there, and a car, shoes and a home near the bank would be worth nothing. Only waiting (sleep, a lift) can be cut short
-    const way = [Town, inside(), Room].find(x => x.busy && x.at !== 'mid' && x.box().classList.contains('walking')); if (way) { if (e.target.closest('[data-act]')) toast(L('On the way', '行緊，就到喇')); return; }
+    // On the way: another place turns you around at once, everything else waits. Nothing makes you jump there, or a car, shoes and a home near the bank would be worth nothing. Only waiting (sleep, a lift) can be cut short
+    const way = [Town, inside(), Room].find(x => x.busy && x.at !== 'mid' && x.box().classList.contains('walking')); if (way) { const q = e.target.closest('[data-act]'), act = q && !q.disabled && q.dataset.act; if (act && way !== Room && act === (way === Town ? 'visit' : 'shop-use') && q.dataset.to !== way.at) { Sound.play('tap'); acts[act](q.dataset, q); } else if (act) toast(L('On the way', '行緊，就到喇')); return; }
     if (Town.busy) return Town.skip();
     if (inside().busy) return inside().skip();
     if (Room.busy) { // a tap during a walk skips to the end of it. Walking back to the middle never eats the tap.

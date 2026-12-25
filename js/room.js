@@ -91,7 +91,7 @@ const dressed = on => HERO.replace(/<g class="wr ([^"]*)">([\s\S]*?)<\/g>/g, (al
 /* A person who can walk between places. walk(place, done); a second tap skips to the end. */
 function Scene(boxId, PLACE, start, speed, { route, cam } = {}) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let at = start, timer = null, pending = null, turns = [], anims = [], eye = [0, 0];
+  let trail = [], names = [], at = start, timer = null, pending = null, turns = [], anims = [], eye = [0, 0];
   const box = () => document.getElementById(boxId), who = () => box().querySelector('.who'), world = () => box().querySelector('.world');
   const css = ([x, y]) => `translate(${x}px, ${y}px)`;
   // On a computer the window is as big as the page allows, and the picture fills it: you see more of the place at once. On a phone it keeps its own shape.
@@ -117,8 +117,27 @@ function Scene(boxId, PLACE, start, speed, { route, cam } = {}) {
     if (done) done();
   }
   function walk(place, done) {
-    if (pending) return;
-    const path = [PLACE[at], ...(route ? route(at, place) : []), PLACE[place]];
+    if (pending) return turn(place, done);
+    names = [at]; run([PLACE[at], ...(route ? route(at, place) : []), PLACE[place]], place, done);
+  }
+  /* Another place while you are on the way: turn around right here. The known ways (the one you are on, and the ways to the new place from where you began and from where you were going)
+     make a small net of lines; the shortest way through it starts at your feet, so nobody ever cuts through a building. */
+  function turn(place, done) {
+    if (!cam || !box().classList.contains('walking') || place === at || !PLACE[place]) return false;
+    const m = new DOMMatrixReadOnly(getComputedStyle(who()).transform), me = [m.e, m.f], w = world(), v = new DOMMatrixReadOnly(getComputedStyle(w).transform); names.push(at);
+    const lines = [trail, ...names.map(n => [PLACE[n], ...(route && n !== place ? route(n, place) : []), PLACE[place]])], dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), P = [], id = q => { const i = P.findIndex(z => dist(z, q) < .6); return i < 0 ? P.push(q) - 1 : i; };
+    const from = id(me); lines.forEach(l => l.forEach(id)); const to = id(PLACE[place]), next = P.map(() => []);
+    for (const l of lines) for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i], d = dist(a, b); if (d < .6) continue; // every known point on this stretch, in order
+      const on = P.map((q, k) => [((q[0] - a[0]) * (b[0] - a[0]) + (q[1] - a[1]) * (b[1] - a[1])) / d, k]).filter(([t, k]) => t > -.6 && t < d + .6 && Math.abs((P[k][0] - a[0]) * (b[1] - a[1]) - (P[k][1] - a[1]) * (b[0] - a[0])) / d < 1.2).sort((x, y) => x[0] - y[0]);
+      for (let k = 1; k < on.length; k++) { const x = on[k - 1][1], y = on[k][1], n = dist(P[x], P[y]) * (b[2] || 1); next[x].push([y, n, b[2]]); next[y].push([x, n, b[2]]); } }
+    const best = P.map(() => Infinity), back = [], seen = []; best[from] = 0;
+    for (;;) { let i = -1; best.forEach((n, k) => { if (!seen[k] && n < Infinity && (i < 0 || n < best[i])) i = k; }); if (i < 0) return false; if (i === to) break; seen[i] = true; for (const [k, n, slow] of next[i]) if (best[i] + n < best[k]) { best[k] = best[i] + n; back[k] = [i, slow]; } }
+    const way = []; for (let k = to; k !== from; k = back[k][0]) way.unshift(back[k][1] ? [P[k][0], P[k][1], back[k][1]] : P[k]); if (!way.length) way.push(PLACE[place]);
+    clearTimeout(timer); turns.forEach(clearTimeout); turns = []; eye = keep([-v.e / w.offsetWidth * cam.w, -v.f / w.offsetHeight * cam.h]); const old = anims; anims = [];
+    run([me, ...way], place, done); old.forEach(a => a.cancel()); return true;
+  }
+  function run(path, place, done) {
+    trail = path;
     const legs = path.slice(1).map((p, i) => Math.hypot(p[0] - path[i][0], p[1] - path[i][1]) * (p[2] || 1)), far = legs.reduce((a, b) => a + b, 0), ms = calm ? 0 : far * (typeof speed === 'function' ? speed() : speed) / (boxId === 'town' ? 1 : Scene.feet || 1); // your shoes, indoors only: the street is what a car is for
     // Look where you are going, on every stretch of the way. The third number of a point makes that stretch slower (uphill).
     const look = i => { const dx = path[i + 1][0] - path[i][0]; if (Math.abs(dx) > 1) box().classList.toggle('left', dx < 0); };
@@ -126,11 +145,11 @@ function Scene(boxId, PLACE, start, speed, { route, cam } = {}) {
     pending = done || (() => {}); at = place;
     if (!ms) return finish();
     box().classList.add('walking');
-    let run = 0;
-    anims = [who().animate(path.map((p, i) => ({ transform: css(p), offset: i ? Math.min(1, (run += legs[i - 1]) / far) : 0 })), { duration: ms, fill: 'forwards' })];
+    let gone = 0;
+    anims = [who().animate(path.map((p, i) => ({ transform: css(p), offset: i ? Math.min(1, (gone += legs[i - 1]) / far) : 0 })), { duration: ms, fill: 'forwards' })];
     if (cam) { // starts from where you were looking, then catches up with the person
-      const shots = [], from = eye; run = 0;
-      legs.forEach((l, i) => { for (let k = 0; k < 10; k++) { const t = (run + l * k / 10) / far, on = over([0, 1].map(a => path[i][a] + (path[i + 1][a] - path[i][a]) * k / 10)), pull = Math.min(1, t * 4); shots.push({ transform: slide([0, 1].map(a => from[a] + (on[a] - from[a]) * pull)), offset: Math.min(1, t) }); } run += l; });
+      const shots = [], from = eye; gone = 0;
+      legs.forEach((l, i) => { for (let k = 0; k < 10; k++) { const t = (gone + l * k / 10) / far, on = over([0, 1].map(a => path[i][a] + (path[i + 1][a] - path[i][a]) * k / 10)), pull = Math.min(1, t * 4); shots.push({ transform: slide([0, 1].map(a => from[a] + (on[a] - from[a]) * pull)), offset: Math.min(1, t) }); } gone += l; });
       shots.push({ transform: slide(over(PLACE[place])), offset: 1 });
       anims.push(world().animate(shots, { duration: ms, fill: 'forwards' }));
     }

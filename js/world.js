@@ -74,7 +74,7 @@ const Town = (function () {
   // The road up the hill is longer than the steps on foot. A vehicle is still as many times faster as the shop says: it never loses to walking.
   const far = p => p.slice(1).reduce((n, q, i) => n + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0), way = (a, b, by) => { const was = car; car = by; place(); const n = far([PLACE[a], ...route(a, b), PLACE[b]]); car = was; place(); return n; };
   const shorter = (a, b) => { const d = way(a, b, true); return d ? Math.min(1, way(a, b, false) / d) : 1; };
-  { const { walk } = scene; scene.walk = (to, done) => { if (!scene.busy) near = car && NODE[scene.at] && NODE[to] ? shorter(scene.at, to) : 1; walk(to, done); }; }
+  { const { walk } = scene; scene.walk = (to, done) => { const k = car && NODE[scene.at] && NODE[to] && scene.at !== to ? shorter(scene.at, to) : 1; near = scene.busy ? Math.min(near, k) : k; walk(to, done); }; }
   scene.trip = (home, to, own = 0) => { // own: the speed of your own ride
     const by = own > 0 || home === 'peak' && own !== -1; return way(home, to, by) * (by ? shorter(home, to) * WALK / (own || scene.faster) : WALK) / 1000;
   };
