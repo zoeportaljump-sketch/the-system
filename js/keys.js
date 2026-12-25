@@ -22,7 +22,6 @@ const Keys = (() => {
       ['out', 'O', 'MC', T('Go out, leave', '出街、離開', '出門、離開', '出门、离开'), '#room .spot.door, #shop .spot.door, #shop .spot.at-door, #shop .chip[data-to="door"], #shop .lentdoor, .wout[data-act]'],
       ['work', 'W', 'MC', T('Work', '開工', '上班', '上班'), '#shop[data-shown="cafe"] .spot.pc, #shop[data-shown^="bank"] .spot.at-d, #shop[data-shown^="bank"] .chip[data-to="d"], [data-act="work"], .wapp[data-act]']]],
     ['trade', T('Computer and trading', '電腦同買賣', '電腦和買賣', '电脑和买卖'), '#3ddc8f', [
-      ['thr', 'T', 'C', T('Trade THR', '買賣 THR', '買賣 THR', '买卖 THR'), '#thr .btn[data-act="open-trade"]'],
       ['market', 'M', 'MC', T('Player market', '真人股市', '真人股市', '真人股市'), '#debt[data-act="mk-phone"], #web [data-act="open-mk"]'],
       ['buy', 'B', 'S', T('Buy', '買', '買進', '买进'), '#sheet .btn.go[data-act="buy"]'],
       ['max', 'A', 'S', T('Buy as many as you can', '買到盡', '買到滿', '买到满'), '#sheet .btn.line2[data-act="buy"]'],

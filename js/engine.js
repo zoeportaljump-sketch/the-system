@@ -73,7 +73,6 @@ const Engine = (function () {
     instinctNoise: [null, 0.18, 0.13, 0.08, 0.04, 0],
     brokeAt: 20000,        // with less than this in reach, the game points you to the cafe
     brd: [[0, 1], [5, 1.2], [15, 1.5], [30, 2], [60, 3]], // the cafe: after this many shifts you move up, and this is what your pay is times
-    thrDay: 5, // a new run meets THR on this day, not before
     shiftPay: 40,          // dollars, grows with the day like event money. After it you are too tired to trade
     deskStar: [0.45, 0.75], deskPast: 30, deskMa: 24, deskOld: 12, trialDays: 7,          // the bank test: this many days...
     trialGoal: 0.1,        // ...to make this part of the bank's money...
@@ -530,7 +529,7 @@ const Engine = (function () {
       (d.id !== 'short' || s.skills.nerve >= T.shortLevel) && !(d.free && poor) && !d.old && (!d.life || lifeOk(s, d)) &&
       (d.id !== 'shift' || s.job) && (d.id !== 'bet' || idxFree(s));
     let pool = C.daily.filter(can);
-    if (poor && !thrOpen(s)) pool = pool.filter(d => !['predict', 'guess', 'clue'].includes(d.id));
+    pool = pool.filter(d => !GONE.includes(d.id));
     const first = s.easy && s.day === 1 ? ['work', 'buy', 'safe'] : null; // the first day shows how it works
     s.daily = []; s.log = { trades: 0, bought: false, gain: false, repaid: 0 };
     for (let n = poor ? ((s.day > 1 || first) && T.newbie ? 3 : 0) : clamp(3 - open.length, 0, 3); n > 0 && pool.length; n--) {
@@ -619,7 +618,7 @@ const Engine = (function () {
   // Shares you may still add. dir = 1 to buy, -1 to short.
   function maxAdd(s, t, dir) {
     const p = s.pos[t], price = s.price[t];
-    if (canTrade(s) || price <= 0) return 0;
+    if (canTrade(s) || price <= 0 || !COMPANIES.includes(t)) return 0;
     if (p && Math.sign(p.qty) !== dir) return 0;
     if (dir < 0 && level(s, 'nerve') < T.shortLevel) return 0;
     const limit = Math.max(Math.floor(capShare(s, t) * worth(s)), t === 'THR' ? T.thrMin : 0);
@@ -628,7 +627,7 @@ const Engine = (function () {
   }
 
   function open(s, t, n, dir) {
-    if (!TICKERS.includes(t)) return no('Unknown stock.');
+    if (!COMPANIES.includes(t)) return no('Unknown stock.');
     if (!Number.isSafeInteger(n) || n < 1) return no('Pick at least 1 share.');
     const why = canTrade(s);
     if (why) return no(why);
@@ -749,7 +748,7 @@ const Engine = (function () {
      Two a day, and every sixth delivery is on the house. */
   const RIDER = C.food.filter(x => x.at === 'rider'), riderLeft = s => Math.max(0, riderDay(s) - ((s.today.did || {}).rider || 0)), riderFree = s => (s.tally.order || 0) % T.riderFree === T.riderFree - 1;
   const riderPrice = (s, x) => riderFree(s) ? 0 : Math.round(x.price * Math.max(1, Math.sqrt(worth(s) / T.riderRich))) * 100;
-  const riderPick = s => { if (s.phase !== 'free' || !playing(s) || !riderLeft(s)) return null; const e = tired(s), m = dull(s), f = hunger(s) > 0, x = RIDER.find(x => x.id === (e && m ? 'wagyu' : e || f && !m ? 'chicken' : m ? 'sweet' : '')); if (!x) return null; const y = s.cash >= riderPrice(s, x) ? x : RIDER.find(z => z.id === (e ? 'chicken' : 'sweet')); return s.cash >= riderPrice(s, y) ? y : null; }; // what helps most right now, only when something is low
+  const riderPick = s => { if (s.phase !== 'free' || !playing(s) || !riderLeft(s)) return null; const e = tired(s), m = dull(s), f = hunger(s) > 0, x = RIDER.find(x => x.id === (e && m ? (s.cash >= 20 * riderPrice(s, RIDER.find(z => z.id === 'wagyu')) ? 'wagyu' : 'shake') : e || f && !m ? 'chicken' : m ? 'sweet' : '')); if (!x) return null; const y = s.cash >= riderPrice(s, x) ? x : RIDER.find(z => z.id === (e ? 'chicken' : 'sweet')); return s.cash >= riderPrice(s, y) ? y : null; }; // what helps most right now, only when something is low
   function order(s, id) {
     const x = RIDER.find(k => k.id === id);
     if (!playing(s)) return no('This run is over.');
@@ -1196,7 +1195,7 @@ const Engine = (function () {
   const REACHED = {
     free: s => s.phase !== 'play' && s.phase !== 'lost' && s.debt === 0, million: s => worth(s) >= 1e8, hundred: s => worth(s) >= 1e10, billion: s => worth(s) >= 1e11,
     home: s => !!s.home, peak: s => s.home === 'peak', lets: s => s.lets.length >= 2, badge: s => !!s.did.pass || s.desk.best > 0, head: s => s.desk.best >= T.desk.length - 1,
-    five: s => !!s.did.run5, oracle: s => s.stats.guessesRight >= 10, gossip: s => s.phase === 'free' && s.today.met.every(Boolean), wheels: s => s.rides.own.length > 0, garage: s => s.rides.own.length === C.rides.length,
+    five: s => !!s.did.run5, boss: s => brdRank(s) >= T.brd.length - 1, gossip: s => s.phase === 'free' && s.today.met.every(Boolean), wheels: s => s.rides.own.length > 0, garage: s => s.rides.own.length === C.rides.length,
     penny: s => s.cash < 100, ouch: s => s.stats.worst <= -1e8, hungry: s => s.phase === 'free' && s.food === 0, sofa: s => s.tally.order >= 10, scoot: s => s.home === 'peak' && !!ownRide(s) && s.rides.use === 'zapp',
     parked: s => s.rides.off, fall: s => s.desk.rank < s.desk.best, dark: s => s.tally.dark >= 3, lazy: s => s.tally.lazy >= 7, eights: s => /^8{3,}$/.test(String(Math.floor(s.cash / 100))), switch: s => s.tally.switch >= 10
   };
@@ -1457,7 +1456,7 @@ const Engine = (function () {
   /* ---------- work, bank job, own flat ---------- */
   const shiftPay = s => scaleCash(s, T.shiftPay) * 100;
   const brdRank = s => T.brd.reduce((k, [n], i) => (s.brd || 0) >= n ? i : k, 0), cafePay = s => workPay(s, dayWage(s, Math.round(shiftPay(s) * T.brd[brdRank(s)][1] / 100) * 100)); // hard work at the cafe pays more and more
-  const thrOpen = (s, day = s.day) => !(s.easy && s.phase === 'play' && day < T.thrDay && !s.pos.THR); // new players meet it later
+  const thrOpen = () => false; // THR left the game on 25 December 2026: nobody understood it. Its numbers stay in the save so every old one can still be read
   const broke = s => worth(s) - tied(s) < T.brokeAt;
   // The day has two halves. Work happens in daylight. Your own trades happen in the evening, so the first trade ends the daylight.
   const traded = s => !!(s.done.includes('first') || Object.keys(s.pos).length || s.idx || s.log.trades || s.stats.trading || s.stats.best || s.stats.worst); // ever bought, sold or shorted anything
@@ -2037,9 +2036,9 @@ const Engine = (function () {
     if (homesOwned(s) === C.homes.length) s.did.estate = true;
     if (worth(s) >= T.richGoal) s.did.billion = true;
   }
-  const missionList = s => s.phase === 'free' ? C.missions2 : C.missions;
+  const GONE = ['predict', 'clue', 'ten', 'guess'], missionList = s => (s.phase === 'free' ? C.missions2 : C.missions).filter(m => !GONE.includes(m.id)); // GONE: they needed THR
   const openMissions = s => missionList(s).filter(m => !s.done.includes(m.id) && !(m.ch > chapter(s)));
-  const activeMissions = s => openMissions(s).filter(m => thrOpen(s) || !['predict', 'clue'].includes(m.id)).slice(0, 3); // the three on the list. After the debt the others pay too, whenever you do them
+  const activeMissions = s => openMissions(s).slice(0, 3); // the three on the list. After the debt the others pay too, whenever you do them
   const missionPay = (s, m) => m.ch ? Math.max(dailyCash(s, m.reward), Math.floor(made(s) / 100 * T.lateReward / 1000) * 1000) : m.reward; // whole dollars. For the very rich half a percent of what they built
 
   // Pays every active mission that is complete. The last one, the debt, is always watched.
@@ -2212,7 +2211,7 @@ const Engine = (function () {
         s.stats.guesses++;
         if (right) { s.stats.guessesRight++; s.did.predict = true; }
       }
-      r.thr = { lines: post.lines, custom: post.custom, viewers: post.viewers, was, usual: s.thr.usual, viral, luck: post.luck || null, guess: s.thr.guess, right };
+      if (thrOpen(s)) r.thr = { lines: post.lines, custom: post.custom, viewers: post.viewers, was, usual: s.thr.usual, viral, luck: post.luck || null, guess: s.thr.guess, right };
       nextPost(s);
     }
 
@@ -2367,6 +2366,8 @@ const Engine = (function () {
     if (s) { if (s.credit === undefined) s.credit = T.creditStart; if (s.cr === undefined && Array.isArray(s.plans)) s.cr = creditPast(s); if (s.co === undefined) s.co = null; if (s.sectors !== undefined && !(Array.isArray(s.sectors) && s.sectors.length <= T.fund.tests && s.sectors.every(Number.isFinite))) delete s.sectors; if (s.co && s.co.st === 'live' && !s.co.base) s.co.base = s.co.v; if (s.viv !== undefined && !goodViv(s.viv)) delete s.viv; if (s.co && !s.viv) viv(s, 'here'); { const w = s.today && s.today.wire; if (w && w.right === undefined && s.today.p && !s.today.eye && COMPANIES.includes(w.t)) { w.right = Math.round(100 * T.wireRight); s.today.p[w.t] = w.up ? T.wireRight : 1 - T.wireRight; } } /* reports from before had a number that could fight with the chance */ if (s.lab === undefined) s.lab = []; if (s.gear === undefined) s.gear = { spray: 0 }; if (s.pals === undefined) s.pals = [['aide', s.aide], ['books', s.tax && s.tax.book], ['law', s.law], ['sleuth', s.sleuth], ['nobody', s.tax && s.tax.dodge]].filter(x => x[1]).map(x => x[0]); } // from when the office phone had every number: keep the ones you used
     if (s && s.xch !== undefined && !xchOk(s.xch)) delete s.xch; if (s && s.ten !== undefined && !tenOk(s.ten)) delete s.ten;
     if (s && s.easy !== undefined && s.easy !== 1) delete s.easy;
+    if (s && s.pos && s.pos.THR) try { const p = s.pos.THR, v = posValue(s, 'THR'); if (Number.isSafeInteger(v) && v >= 0 && Number.isSafeInteger(p.cost)) { s.cash += v; s.stats.trading += v - p.cost; plNote(s, 'THR', v - p.cost); delete s.pos.THR; s.did.thrback = v; } } catch (e) { /* a broken save is judged below */ } // THR is gone: whoever still had some gets today's price
+    if (s && s.thr) s.thr.guess = null; if (s && s.ach) delete s.ach.oracle; if (s && Array.isArray(s.daily)) s.daily = s.daily.filter(d => d && (d.done || !GONE.includes(d.id)));
     if (s && !(Number.isSafeInteger(s.brd) && s.brd >= 0)) { let sum = 0; try { sum = s.weeks.reduce((n, w) => n + (+(w.k || {}).cafe || 0), 0); } catch (e) { /* no notes */ } s.brd = Number.isFinite(sum) && sum > 0 ? Math.min(1000, Math.round(sum / 7500)) : 0; } // from before shifts were counted: worked out from the money, a usual shift was about $75
     if (s && s.back !== undefined && !(Number.isSafeInteger(s.back) && s.back >= 0)) delete s.back;
     if (s && (s.fair === undefined || s.fair > 0) && s.skills && Object.keys(C.skills).every(k => Number.isSafeInteger(s.skills[k]) && s.skills[k] >= 0 && s.skills[k] <= T.skillMax) && Number.isSafeInteger(s.cash)) { if (s.fair === undefined) payBack(s); else if (s.cash >= s.fair) { s.cash -= s.fair; asPoints(s); } else s.fair = 0; } // for an hour it was paid in cash

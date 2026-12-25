@@ -217,15 +217,15 @@
   new ResizeObserver(fitHold).observe($('hold'));
   { const o = new ResizeObserver(fitRight); ['right', 'stats', 'feed', 'daily', 'missions'].forEach(id => o.observe($(id))); }
   /* The stock site on a computer is one screen, nothing to scroll. The parts move into columns, and a column without room gets smaller step by step (class k1 to k7). */
-  const COLS = { wide: [['shut', 'market', 'board'], ['thr'], ['feed', 'daily', 'missions'], ['hold', 'perf']], low: [['shut', 'market'], ['thr', 'board'], ['feed', 'daily', 'missions'], ['hold', 'perf']], mid: [['shut', 'market', 'hold'], ['thr', 'board'], ['feed', 'daily', 'missions', 'perf']] };
+  const COLS = { wide: [['shut', 'market'], ['board'], ['feed', 'daily', 'missions'], ['hold', 'perf']], low: [['shut', 'market'], ['board'], ['feed', 'daily', 'missions'], ['hold', 'perf']], mid: [['shut', 'market', 'hold'], ['board'], ['feed', 'daily', 'missions', 'perf']] };
   const cols = [0, 1, 2, 3].map(i => { const e = document.createElement('div'); e.className = 'pcol'; e.dataset.n = i; return e; }); let laid = '';
   function layDesk() {
     const want = !document.body.classList.contains('pc') || !roomy.matches ? '' : broad.matches ? tall.matches ? 'wide' : 'low' : 'mid', main = document.querySelector('main');
     if (want !== laid) {
       laid = want; document.body.dataset.cols = want;
       if (want) COLS[want].forEach((ids, i) => { main.append(cols[i]); cols[i].append(...ids.map($)); });
-      else { $('right').append(...['feed', 'daily', 'missions'].map($)); $('side').append(...['hold', 'perf', 'board'].map($)); main.append(...['shut', 'market', 'thr'].map($)); }
-      ['shut', 'market', 'thr', 'feed', 'daily', 'missions', 'hold', 'perf', 'board'].forEach(id => { $(id).style.zoom = ''; });
+      else { $('right').append(...['feed', 'daily', 'missions'].map($)); $('side').append(...['hold', 'perf', 'board'].map($)); main.append(...['shut', 'market'].map($)); }
+      ['shut', 'market', 'feed', 'daily', 'missions', 'hold', 'perf', 'board'].forEach(id => { $(id).style.zoom = ''; });
       cols.forEach((e, i) => { if (!want || i >= COLS[want].length) e.remove(); });
     }
     if (want) { cols.forEach(fitCol); fitBoard(); }
@@ -365,7 +365,6 @@
       <dt>${L('Best night', '最好的一晚')}</dt><dd>${st.best ? signed(st.best) + L(' (day ' + st.bestDay + ')', '（第 ' + st.bestDay + ' 天）') : L('None', '没有')}</dd>
       <dt>${L('Worst night', '最差一晚')}</dt><dd>${st.worst ? signed(st.worst) + L(' (day ' + st.worstDay + ')', '（第 ' + st.worstDay + ' 天）') : L('None', '没有')}</dd>
       <dt>${L('Rent paid', '已交房租')}</dt><dd>${usd(st.rentPaid)}</dd>
-      <dt>${L('THR guesses right', '猜中 THR')}</dt><dd>${st.guessesRight} / ${st.guesses}</dd>
       <dt>${L('Missions', '任务')}</dt><dd>${s.done.filter(x => C.missions.some(m => m.id === x)).length} / ${C.missions.length}</dd></dl>
       ${s.creator ? `<p class="soft">${L('Creator panel was used in this run.', '这局用过创作者面板。')}</p>` : ''}
       ${won ? `<button class="btn" data-act="keep">${L('Keep playing', '继续玩')}<small>${L('Chapter 2', '第二章')}</small></button>` : ''}<button class="btn${won ? ' line2' : ''}" data-act="new-run">${L('New run', '开新一局')}</button>`;
@@ -514,7 +513,7 @@
     const w = E.worth(s), d = s.eve ? E.made(s) - s.eve : 0, jump = (id, name) => `<button type="button" data-act="web-jump" data-id="${id}">${name}</button>`;
     return `<div class="wsite"><div class="wname"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M0 0h44v44H0z" fill="#e2433f"/><path d="M7 32l10-12 8 7 12-17M29 10h8v8" fill="none" stroke="#fff" stroke-width="4.500"/></svg><h1>${L('Stock Shack', '散户乐园')}<small>${L('Shares for people who are not a bank', '不在银行上班，也能买股票')}</small></h1>
       <div class="skins" role="group" aria-label="${L('Page colour', '网页底色')}">${SKINS.map(([id, c, en, yue]) => `<button type="button" data-act="skin" data-id="${id}" style="--c:${c}" aria-label="${L(en, yue)}" title="${L(en, yue)}" aria-pressed="${skin === id}"></button>`).join('')}</div></div>
-      <nav class="wnav">${E.shut(s) ? '' : jump('market', L('Shares', '股票')) + (E.thrOpen(s) ? jump('thr', 'THR') : '')}${jump('side', L('My account', '我的账户'))}${jump(s.daily.length ? 'daily' : 'missions', L('Missions', '任务'))}</nav>
+      <nav class="wnav">${E.shut(s) ? '' : jump('market', L('Shares', '股票'))}${jump('side', L('My account', '我的账户'))}${jump(s.daily.length ? 'daily' : 'missions', L('Missions', '任务'))}</nav>
       <div class="wacct num"><span>${L('Total worth', '总身家')}<b>${usd(w)}</b></span><span class="held">${L('In positions', '持股总值')}<b>${usd(inPos())}</b></span><span>${L('Cash', '现金')}<b>${usd(s.cash)}</b></span><span>${L('Since yesterday', '跟昨天比')}<b class="${cls(d)}">${signed(d)}</b></span></div>
       ${E.workLeft(s) ? `<div class="warn">${workWarn()}</div>` : ''}${s.strikes ? `<div class="warn">${L('You missed rent once. Miss it again and the run is over.', '你有一次没交房租。再有一次就结束。')}</div>` : ''}</div>`;
   };
@@ -1053,7 +1052,7 @@
     return `${why ? `<p class="warn">${tr(why)}</p>` + answerBtn() : ''}<button type="button" class="btn" style="width:100%" data-act="idx-close" ${why || !E.playing(s) ? 'disabled' : ''}>${L('Close the index bet', '平仓：大盘指数')}<small class="num">${L('Cash back ', '收回 ')}${usd(v)}</small></button>`;
   }
   // Your own shares are traded on your own computer, and that one needs power. Anywhere else you can only look.
-  const atPc = () => { if (view === 'pc' && s.power.on || sheet.open && sheet.querySelector('.athr')) return true; /* .athr = the bank's own system */ toast(L('Go home and use your computer to trade.', '要回家用电脑才能买卖。')); return false; };
+  const atPc = () => { if (view === 'pc' && s.power.on || sheet.open && sheet.querySelector('.amain')) return true; /* .amain = the bank's own system */ toast(L('Go home and use your computer to trade.', '要回家用电脑才能买卖。')); return false; };
   // At home the computer is a few steps away: walk there, then open it
   const toPc = then => view !== 'home' ? atPc() && then() : Room.walk('pc', () => { if (!s.power.on) return acts['open-power'](); go('pc'); drawRoom(); then(); });
   function drawHold() {
@@ -1105,10 +1104,8 @@
       <p>${L('Pay back $200 today and it is $10 less.', '今天还 $200，就少加 $10。')}</p><button class="btn" data-act="due-pay">${L('Pay back some debt', '还债')}</button><button class="btn line2" data-act="close-pop">${L('OK', '知道了')}</button><button type="button" class="textbtn" data-act="due-off">${L('Do not remind me again', '不用再提醒')}</button>` }; };
   const PIC = { rent: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 30L32 11l22 19v25H10z" fill="#2f9e5f"/><path d="M26 37h12v18H26z" fill="#f6f1e4"/><path d="M5 33L32 9l27 24" stroke="currentColor" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>', bill: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M13 6h38v52l-6-5-7 5-6-5-6 5-7-5-6 5z" fill="#fffdf4" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M13 6h38v9H13z" fill="#c8242c"/><path d="M21 41l8-8 5 4 10-11M36 26h8v8" fill="none" stroke="#c8242c" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     many: '<svg viewBox="0 0 120 70" aria-hidden="true">' + [[14, 20], [34, 12], [54, 20], [14, 42], [34, 34], [54, 42], [34, 56]].map(([x, y]) => `<path d="M${x - 9} ${y}q9-10 18 0q-9 10-18 0z" fill="#fff" stroke="#15161c" stroke-width="2"/><circle cx="${x}" cy="${y}" r="3" fill="#15161c"/>`).join('') + '<path d="M80 58V16M66 30l14-15 14 15" fill="none" stroke="#1f9d57" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>', few: '<svg viewBox="0 0 120 70" aria-hidden="true"><path d="M22 34q12-13 24 0q-12 13-24 0z" fill="#fff" stroke="#15161c" stroke-width="2.500"/><circle cx="34" cy="34" r="4" fill="#15161c"/><path d="M80 12v42M66 40l14 15 14-15" fill="none" stroke="#d22d3a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>' };
-  const thrCard = () => ({ html: `<p class="who">${L('NEW', '新功能')}</p><h2>${L('A new stock: THR', '新股票：THR')}</h2><p>${L('Its price follows how many people see one post tonight.', '它的价格，看今晚有多少人看帖子。')}</p><div class="thrtwo"><div>${PIC.many}<b class="up">${L('Many: up', '很多人看')}</b></div><div>${PIC.few}<b class="down">${L('Few: down', '很少人看')}</b></div></div><button class="btn" data-act="close-pop">${L('Got it', '知道了')}</button>` });
   function morning() { // chapter 1 only: what a new player should know today, one card at most
     if (s.phase !== 'play') return;
-    if (s.easy && s.day === E.T.thrDay && !s.did.thrcard) { s.did.thrcard = true; save(); return show(thrCard()); }
     if (E.dueIn(s) === 1 && s.debt && !s.did.nodue) show(dueCard());
   }
   // Rent takes cash only. Says so before it hurts, and shouts when it is close.
@@ -1211,51 +1208,6 @@
     }).join('') + '</div>';
   }
 
-  // The clue you may look for, and the Night Owl's hint. The home page and the bank's trading page show the same.
-  function thrFind(brief) { // brief: the narrow box on the bank's page
-    const p = s.thr.post, v = s.thr.usual;
-    let find, hint = '';
-    if (p.custom) find = `<p>${L('Set in the Creator panel. No clue in this one.', '在创作者面板设置。这个没有线索。')}</p>`;
-    else if (p.scan === null) find = `<p class="how">${brief ? L('Which line makes people reply, or scroll away? Check one.', '哪一行最让人想留言或划走？查一行。') : L('Every post hides one clue. Which line would make people reply, or scroll away? You can check only one.', '每篇帖子都藏了一条线索。哪一行最让人想留言，或最想划走？每篇只能检查一行。')}</p>
-      <div class="three">${p.lines.map((l, i) => `<button type="button" class="btn line2" data-act="scan" data-i="${i}">${L('Line ' + (i + 1), '第 ' + (i + 1) + ' 行')}</button>`).join('')}</div>`;
-    else find = p.found ? `<p><b>${L('Clue found: ', '找到线索：')}</b>${esc(tr(E.clueText(s)))}</p>`
-      : `<p>${L(`No clue in line ${p.scan + 1}. Trust your feeling tonight.`, `第 ${p.scan + 1} 行没有线索。今晚靠你的感觉去猜。`)}</p>`;
-    if (p.peek) { // the hint is about tonight's viewers. Say what that means next to the last post.
-      const neat = n => { const m = Math.pow(10, Math.max(0, Math.floor(Math.log10(n)) - 1)); return Math.round(n / m) * m; }, A = neat(200 * (s.thr.fans || 1) * (s.thr.grow || 1)), B = neat(500 * (s.thr.fans || 1) * (s.thr.grow || 1)), [lo, hi] = p.viewers < A ? [0, A - 1] : p.viewers <= B ? [A, B] : [B + 1, Infinity]; // the steps grow with the account
-      const range = hi < A ? L(`Under ${int(A)} people will look at this post tonight.`, `今晚看这篇的人会少于 ${int(A)}。`) : lo > B ? L(`Over ${int(B)} people will look at this post tonight.`, `今晚看这篇的人会多于 ${int(B)}。`) : L(`${int(A)} to ${int(B)} people will look at this post tonight.`, `今晚会有 ${int(A)} 到 ${int(B)} 人看这篇。`);
-      const so = hi < v ? L(`Usually it is ${int(v)}, so it is fewer.`, `平常有 ${int(v)}，就是少于。`) : lo > v ? L(`Usually it is ${int(v)}, so it is more.`, `平常有 ${int(v)}，就是多于。`) : L(`Usually it is ${int(v)}, so it can still go both ways.`, `平常有 ${int(v)}，所以多于或少于都还有可能。`);
-      hint = `<p><b>${L('Night Owl hint:', '夜猫提示：')}</b> ${range} ${so}</p>`;
-    }
-    return { find, hint };
-  }
-  const guessBtn = (d, icon, word) => `<button type="button" class="btn line2" data-act="guess" data-d="${d}" aria-pressed="${s.thr.guess === d}">${icon} ${word}</button>`;
-  // THR on the bank's trading page: today's post, the clue, your guess and a quick buy
-  function thrBox() {
-    const p = s.thr.post, v = s.thr.usual, { find, hint } = thrFind(true), now = s.price.THR;
-    return `<section class="panel athr"><h3>THR<span class="num">${price(now)}${s.hist.THR.length > 1 ? ' ' + pct(s.hist.THR[s.hist.THR.length - 2], now) : ''}</span></h3>
-      <div class="apost">${p.lines.map(l => esc(tr(l))).join('<br>')}</div>
-      <p class="num">${L(`Usually ${int(v)} viewers. Result tonight.`, `平常 ${int(v)} 人看，今晚有结果。`)}</p><div class="aclue">${find}${hint}</div>
-      <div class="aguess"><b>${L('Tonight', '今晚猜')}</b>${guessBtn('up', '▲', L('More', '多于'))}${guessBtn('down', '▼', L('Fewer', '少于'))}</div>
-      <div class="tkt">${ticket('THR', true)}</div></section>`;
-  }
-  function drawThr() {
-    $('thr').hidden = !E.thrOpen(s); if ($('thr').hidden) return void ($('thr').innerHTML = '');
-    const p = s.thr.post, v = s.thr.usual, { find, hint } = thrFind();
-    const step = (k, title) => `<h3>${L('Step ' + k + '. ', '第 ' + k + ' 步：')}${title}</h3>`;
-
-    $('thr').innerHTML = `<h2>${L('THR, the strange one', 'THR，最怪的那只')}</h2><div class="thr">
-      <div class="top"><div><div class="price num">${price(s.price.THR)}${s.hist.THR.length > 1 ? spark(s.hist.THR) : ''}</div><div class="num">${L(`Usually ${int(v)} viewers a post`, `平常一篇有 ${int(v)} 人看`)}<br><span class="soft">${L(`Last one: ${int(s.thr.viewers)}`, `上一篇：${int(s.thr.viewers)}`)}</span></div>${s.pos.THR ? holding('THR') : ''}</div>
-      <div class="count">${L('Next result', '下次结果')}<b class="num">${s.thr.count === 1 ? L('Tonight', '今晚') : s.thr.count + L(' days', ' 天')}</b></div></div>
-      <div class="post"><span class="soft">${L("Today's post", '今天的帖子')}</span> <span class="tag">${p.custom ? L('CREATOR TEST', '创作者测试') : L('TEST DATA', '测试数据')}</span>
-      <p>${p.lines.map(l => esc(tr(l))).join('<br>')}</p></div>
-      <div class="act">
-      <div>${step(1, L('Look for a clue (optional)', '找线索（可以跳过）'))}${find}</div>
-      <div>${step(2, L('Guess tonight', '猜今晚人数'))}<p class="how">${L(`Will this post beat the usual ${int(v)} viewers? Use the clue and your feeling. Luck can still surprise you. It is only a guess and buys nothing.`, `这篇会不会超过平常的 ${int(v)} 人看？用线索和你的感觉去猜，不过有时会有意外。只是猜，不会买卖。`)}</p>${hint}
-      <div class="two">${guessBtn('up', '▲', L('More', '多于'))}${guessBtn('down', '▼', L('Fewer', '少于'))}</div></div>
-      <div>${step(3, L('Use your guess', '用钱下注'))}<p class="how">${L('More than usual: the price rises. The bigger the hit, the bigger the jump. Fewer than usual: it falls. The account goes in and out of fashion, so the usual number climbs for a while and then falls back. A viral post lifts it for a time.', '多于平常，股价涨，越红涨越多。少于平常，股价跌。账号会红也会过气，平常人数涨一阵又会跌回来。爆红会推高一阵子，但不是永久。')}</p>
-      <button type="button" class="btn" style="width:100%" data-act="open-trade" data-t="THR">${L('Trade THR', '买卖 THR')}</button></div></div></div>`;
-  }
-
   // Where to go for an everyday mission
   function where(id) {
     const [k, x] = id.split('-'), dish = k === 'eat' && foodOf(x);
@@ -1267,7 +1219,7 @@
   function drawMissions() {
     const act = E.activeMissions(s);
     const now = { guess: !!s.thr.guess, news: !!s.log.news, buy: s.log.bought, calm: s.log.trades === 0, safe: E.shortOf(s) <= 0, full: s.food >= 80, spirit: s.body.m >= 80, meal: !!s.log.ate, body: ['pool', 'piano', 'bath'].some(k => (s.today.did || {})[k]), three: E.TICKERS.filter(t => s.pos[t] && s.pos[t].qty > 0).length >= 3 };
-    const note = d => d.done ? L('Done, money received', '完成了，钱已收') : d.id === 'repay' ? L('Paid today: ', '今天还了：') + usd(s.log.repaid) : where(d.id) ? where(d.id) : d.id === 'shift' ? L('Daytime, at the bank', '白天去银行上班') : d.id === 'clue' ? L('THR, the clue step', '去 THR 找线索') : d.id === 'predict' ? (s.thr.guess ? L('Guess set. Result tonight.', '已经猜了。今晚有结果。') : L('Use step 2 of THR', '去 THR 第 2 步猜')) : now[d.id] ? L('On track. Checked tonight.', '现在达标。今晚结算。') : C.daily.find(x => x.id === d.id).night ? L('Checked tonight', '今晚结算') : L('Today only', '限今天');
+    const note = d => d.done ? L('Done, money received', '完成了，钱已收') : d.id === 'repay' ? L('Paid today: ', '今天还了：') + usd(s.log.repaid) : where(d.id) ? where(d.id) : d.id === 'shift' ? L('Daytime, at the bank', '白天去银行上班') : now[d.id] ? L('On track. Checked tonight.', '现在达标。今晚结算。') : C.daily.find(x => x.id === d.id).night ? L('Checked tonight', '今晚结算') : L('Today only', '限今天');
     const three = s.phase === 'play' && s.daily.length === 3, did = s.daily.filter(d => d.done).length;
     const novice = s.phase === 'play' && s.daily.length > 0; document.body.classList.toggle('novice', s.phase === 'play');
     const daily = novice ? `<div class="todo num"><h2>${L('Missions today', '今日任务')}<span>${did} / ${s.daily.length}</span></h2>${s.daily.map(d => `<div class="${d.done ? 'done' : ''}"><i aria-hidden="true">${d.done ? '✓' : ''}</i><span>${esc(dailyName(d))}</span><b>+$${int(d.done ? d.reward : E.fixed(s, d.reward))}</b></div>`).join('')}${three ? `<p>${L(`All three: $${int(E.T.newbieAll)} more`, `全做完再加 $${int(E.T.newbieAll)}`)}</p>` : ''}</div>` : s.daily.length ? `<h2>${L('Daily missions', '每日任务')}</h2><div>` + s.daily.map(d => `<div class="mission${d.done ? ' soft' : ''}"><span>${d.done ? '✓ ' : ''}${esc(dailyName(d))}<br><small class="soft num">${note(d)}</small></span><b>+$${int(d.done ? d.reward : E.fixed(s, d.reward))}</b></div>`).join('') + (three ? `<div class="mission bonus num${did === 3 ? ' soft' : ''}"><span>${did === 3 ? '✓ ' : ''}${L(`All three: ${did} of 3 done`, `做完三个：完成 ${did} / 3`)}<br><small class="soft">${L('Extra money to pay the debt', '额外奖金，帮你还债')}</small></span><b>+$${int(E.T.newbieAll)}</b></div>` : '') + '</div>' : '';
@@ -1289,10 +1241,9 @@
       if (m.id === 'p100') x = L('Profit and loss: ', '盈亏：') + signed(s.stats.trading);
       if (m.id === 'streak') x = L('Days in a row: ', '连续天数：') + Math.min(3, s.stats.streak) + ' / 3';
       if (m.id === 'three') x = L('Owned now: ', '现在持有：') + E.TICKERS.filter(t => s.pos[t] && s.pos[t].qty > 0).length + ' / 3';
-      if (m.id === 'predict') x = s.thr.guess ? L('Guess set. Result tonight.', '已经猜了。今晚有结果。') : L('Use step 2 of THR', '去 THR 第 2 步猜');
       if (m.id === 'short') x = E.level(s, 'nerve') < 3 ? L('Needs Nerve 3', '要胆量 3 级') : L('Close a short for a gain', '平空头仓位时有赚钱');
       const c = s.co, how = { meal: L('Phone, food', '电话按外卖'), ride: L('The vehicle shop in town', '出门去车行'), idx: L('Market page: close it with a gain', '大盘那页，有赚钱的时候平仓'), box: L('Daytime: Glimmer Labs, the counter', '白天去微光实验室的柜台'), pal: L('Buy somebody a tea at the cafe', '去茶餐厅请人喝杯东西'),
-        let: L('Move to a bigger home, keep the old one', '买一间大一点的，旧房子留着出租'), eye: L('Phone. Meet them at the cafe first', '打电话，要先在茶餐厅认识'), fund: L(`Opens when you are worth ${usd(E.T.fundAt)}`, `身家 ${usd(E.T.fundAt)} 就开放`), aaa: L('Now: ', '现在：') + E.grade(s), top1: L('And end it with a profit', '还要有赚钱'), ten: of(s.stats.guessesRight, 10), ball: L('Glimmer Labs, its own room', '微光实验室，水晶球室'),
+        let: L('Move to a bigger home, keep the old one', '买一间大一点的，旧房子留着出租'), eye: L('Phone. Meet them at the cafe first', '打电话，要先在茶餐厅认识'), fund: L(`Opens when you are worth ${usd(E.T.fundAt)}`, `身家 ${usd(E.T.fundAt)} 就开放`), aaa: L('Now: ', '现在：') + E.grade(s), top1: L('And end it with a profit', '还要有赚钱'), ball: L('Glimmer Labs, its own room', '微光实验室，水晶球室'),
         cars: of(s.rides.own.length, 3), night: L('Best night so far: ', '最好的一晚：') + usd(Math.max(0, s.stats.best)), co1: L('At the exchange', '去交易所'), hag: L('When your company is listed', '公司上市之后'), gain: c ? up(c.took, c.put) : L('Start a company first', '要先开公司'), lets2: of(s.lets.length, 2), ach: of(Object.keys(s.ach || {}).length, 20), w500: up(E.worth(s), 5e10) };
       if (how[m.id]) x = how[m.id];
       return `<div class="mission"><span>${esc(tr(m.name))}${x ? `<br><small class="soft num">${x}</small>` : ''}</span><b>${m.reward ? '+$' + int(E.missionPay(s, m)) : L('Chapter 1', '第一章')}</b></div>`;
@@ -1311,7 +1262,7 @@
     $('skills').textContent = L('Abilities', '能力');
     drawPhone();
     $('debt').textContent = barMarket() ? L('Market', '股市') : s.phase === 'free' && !s.debt ? L('Invest', '投资') : L('Debt', '还债'); $('debt').dataset.act = barMarket() ? 'mk-phone' : 'open-debt';
-    drawStats(); drawRoom(); drawHold(); drawPerf(); drawFeed(); drawMarket(); drawThr(); drawMissions();
+    drawStats(); drawRoom(); drawHold(); drawPerf(); drawFeed(); drawMarket(); drawMissions();
     const wait = s.today.event && !s.today.event.done;
     $('next').textContent = E.playing(s) ? (wait ? L('Answer first', '先回复') : L('Next Day', '下一天')) : L('Run summary', '看总结');
     $('next').classList.toggle('wait', !!wait && E.playing(s));
@@ -1387,9 +1338,9 @@
   // Everything a player can do, with the buttons that mean it. A button that starts with the word and a colon counts too.
   const DOES = () => [
     [L('Food and body', '吃饭和身体'), [[L('Eat at the cafe', '自己去茶餐厅吃'), 'eat'], [L('Order food', '自己叫外卖'), 'order'], [L('Use the kitchen', '用厨房'), 'use-thing:cook'], [L('Automatic meals', '自动吃饭'), 'auto-food'], [L('Swim, piano or bath by hand', '自己游泳、弹琴、泡澡'), 'do-habit use-thing:pool use-thing:piano use-thing:bath'], [L('Automatic swim, piano or bath', '自动游泳、弹琴、泡澡'), 'auto-habit'], [L('Train an ability', '升能力'), 'upgrade'], [L('Save the automatic routine', '保存自动日常'), 'auto-save']]],
-    [L('Investing', '投资'), [[L('Buy shares', '买股票'), 'buy'], [L('Buy THR', '买 THR'), 'buy:THR'], [L('Sell shares', '卖股票'), 'sell'], [L('Bet on a fall', '做空'), 'short'], [L('Trade the market', '买大盘'), 'idx-open'], [L('Put money in the portfolio', '放钱进投资组合'), 'fund-put'], [L('Build their own ETF mix', '自己配 ETF 组合'), 'fund-own fund-step'], [L('Bank savings plans', '银行定期存款'), 'invest'], [L('Buy shares of friends', '买朋友的股票'), 'peer-buy']]],
+    [L('Investing', '投资'), [[L('Buy shares', '买股票'), 'buy'], [L('Sell shares', '卖股票'), 'sell'], [L('Bet on a fall', '做空'), 'short'], [L('Trade the market', '买大盘'), 'idx-open'], [L('Put money in the portfolio', '放钱进投资组合'), 'fund-put'], [L('Build their own ETF mix', '自己配 ETF 组合'), 'fund-own fund-step'], [L('Bank savings plans', '银行定期存款'), 'invest'], [L('Buy shares of friends', '买朋友的股票'), 'peer-buy']]],
     [L('Places', '去哪里'), [[L('Go outside', '出门'), 'use-door'], [L('Go to the bank', '去银行'), 'visit:bank'], [L('Go to the cafe', '去茶餐厅'), 'visit:cafe'], [L('Go to the flats shop', '去房产中介'), 'visit:agent'], [L('Look at homes online', '上网看房'), 'browse-homes'], [L('Go to Glimmer Labs', '去 GLM 实验室'), 'visit:glm'], [L('Failed experiments', '实验失败品'), 'lab-go'], [L('Buy the portal', '买传送门'), 'portal-buy'], [L('Travel by portal', '使用传送门'), 'portal-go'], [L('Go to the car shop', '去车行'), 'visit:zap']]],
-    [L('Work and missions', '工作和任务'), [[L('Work at the cafe', '茶餐厅上班'), 'work'], [L('Bank test', '考银行试'), 'start-trial'], [L('Shift at the bank desk', '银行交易桌上班'), 'desk-start'], [L('Use the drawing tools', '用画图工具'), 'desk-tool'], [L('Ask for inside tips', '打电话问内幕'), 'call-src'], [L('Look at the THR clues', '找 THR 线索'), 'scan'], [L('Guess THR', '猜 THR'), 'guess'], [L('Answer the Night Owl', '回复夜猫'), 'choose'], [L('Pay back the debt', '还债'), 'repay repay-own'], [L('Sleep to the next day', '睡觉过一天'), 'next-sure'], [L('Wait for the evening', '等到晚上'), 'evening-sure']]],
+    [L('Work and missions', '工作和任务'), [[L('Work at the cafe', '茶餐厅上班'), 'work'], [L('Bank test', '考银行试'), 'start-trial'], [L('Shift at the bank desk', '银行交易桌上班'), 'desk-start'], [L('Use the drawing tools', '用画图工具'), 'desk-tool'], [L('Ask for inside tips', '打电话问内幕'), 'call-src'], [L('Answer the Night Owl', '回复夜猫'), 'choose'], [L('Pay back the debt', '还债'), 'repay repay-own'], [L('Sleep to the next day', '睡觉过一天'), 'next-sure'], [L('Wait for the evening', '等到晚上'), 'evening-sure']]],
     [L('Exchange', '交易所'), [[L('Go to the exchange', '去交易所'), 'visit:exch'], [L('Take the lift', '搭电梯换楼层'), 'lift'], [L('Try a fund before choosing', '成立前试玩'), 'fund-test'], [L('Start a fund', '成立基金'), 'co-start'], [L('Put the fund on the market', '基金上市'), 'co-list'], [L('Trade a 60-second session', '开市（60 秒）'), 'fund-go'], [L('Put their own money in', '自己加码'), 'fund-add'], [L('Close the fund', '结束基金'), 'co-quit'], [L('Read Vivian', '看 Vivian 消息'), 'open-viv'], [L('Look at the player market', '看真人股市'), 'open-mk mk-phone mk-see'], [L('Buy a player\'s fund', '买真人基金'), 'mk-buy'], [L('Sell a player\'s fund', '卖真人基金'), 'mk-sell'], [L('Ask what the badges mean', '看徽章说明'), 'rk-guide'], [L('Call about the basement', '打听地下室'), 'croc-call']]],
     [L('Homes and cars', '房子和车'), [[L('Buy a home', '买房'), 'buy-home'], [L('Buy a flat to rent out', '买房出租'), 'buy-let'], [L('Change the home loan', '转贷'), 'refinance'], [L('Sign the electricity contract', '签供电合约'), 'sign-power'], [L('Buy a car or motorcycle', '买车'), 'ride-buy'], [L('Buy clothes', '买衣服'), 'wear-buy'], [L('Hire the detective', '请侦探'), 'sleuth']]],
     [L('Friends and the rest', '朋友和其他'), [[L('Meet people at the cafe', '茶餐厅认识人'), 'meet-pal'], [L('Phone', '电话'), 'open-phone'], [L('Messages to friends', '跟朋友发消息'), 'chat-send'], [L('Look at the rich list', '看排行榜'), 'rich-who phone-rich'], [L('Join the rich list', '上排行榜'), 'board-join'], [L('Achievements', '成就'), 'open-ach'], [L('Look at the clothes shop', '看买衣服网'), 'browse-wear'], [L('Change clothes', '换衣服'), 'wear-on'], [L('Beauty, not open yet', '美容（未开放）'), 'browse-soon'], [L('Sound on or off', '开关音效'), 'sound'], [L('Dark mode', '深色模式'), 'dark'], [L('Another language', '换语言'), 'set-lang lang']]]];
@@ -1402,10 +1353,10 @@
     const all = Math.max(1, boss.devices), groups = DOES().map(([n, l]) => [n, l.map(([name, keys]) => [name, ...useSure(bossUse(keys), keys)])]), list = groups.flatMap(g => g[1]).sort((a, b) => b[1] - a[1] || b[2] - a[2]), known = (boss.all || []).filter(p => p.g), autos = known.filter(p => p.g.auto && (p.g.auto.food || p.g.auto.drink)).length;
     const table = l => `<table class="bosstab acts num"><thead><tr><th>${L('What', '做什么')}</th><th>${L('People', '人数')}</th><th>${L('Times', '次数')}</th><th>${L('Each', '每人')}</th></tr></thead><tbody>${l.map(([n, p, c]) => `<tr><td>${n}</td><td>${int(p)}</td><td>${int(c)}</td><td>${p ? int(Math.round(c / p)) : 0}</td></tr>`).join('')}</tbody></table>`;
     const split = (key, names) => { const got = names.map(([k, n]) => [n, +(boss.acts[key + ':' + k] || [])[1] || 0]), sum = got.reduce((n, z) => n + z[1], 0); return sum ? got.sort((a, b) => b[1] - a[1]).map(([n, c]) => bossRow(n, Math.round(100 * c / sum) + '% <small class="soft">' + L(`${int(c)} times`, `${int(c)} 次`) + '</small>')).join('') : ''; };
-    const picks = [[L('Which share they buy', '买哪支股票'), split('buy', E.TICKERS.map(k => [k, k]))], [L('Which share they bet against', '做空哪支股票'), split('short', E.TICKERS.map(k => [k, k]))], [L('THR: up or down', 'THR 猜涨还是跌'), split('guess', [['up', L('Up', '涨')], ['down', L('Down', '跌')]])], [L('Which ability they train', '升哪个能力'), split('upgrade', Object.keys(C.skills).map(k => [k, tr(C.skills[k].name)]))], [L('Which kind of fund they start', '成立哪种基金'), split('co-start', C.firms.map(z => [z.id, tr(z.name)]))], [L('How a session ends', '每个时段开市结果'), split('fund-end', [['up', L('Price went up', '股价上涨')], ['down', L('Price went down', '股价下跌')]])], [L('Which floor of the exchange', '去交易所哪一层'), split('lift', FLOORS().map(([n, name]) => [n, name]))]].filter(z => z[1]);
+    const picks = [[L('Which share they buy', '买哪支股票'), split('buy', E.COMPANIES.map(k => [k, k]))], [L('Which share they bet against', '做空哪支股票'), split('short', E.COMPANIES.map(k => [k, k]))], [L('Which ability they train', '升哪个能力'), split('upgrade', Object.keys(C.skills).map(k => [k, tr(C.skills[k].name)]))], [L('Which kind of fund they start', '成立哪种基金'), split('co-start', C.firms.map(z => [z.id, tr(z.name)]))], [L('How a session ends', '每个时段开市结果'), split('fund-end', [['up', L('Price went up', '股价上涨')], ['down', L('Price went down', '股价下跌')]])], [L('Which floor of the exchange', '去交易所哪一层'), split('lift', FLOORS().map(([n, name]) => [n, name]))]].filter(z => z[1]);
     const evs = C.events.map(ev => [ev, split('choose', (ev.choices || []).map((c, i) => [ev.id + ':' + i, esc(E.fill(s, tr(c.label)))]))]).filter(z => z[1]);
     return `<p class="soft">${L(`Everybody together over the last 30 days, ${int(boss.devices)} phones and computers. Things that come late in the game are seen by fewer people.`, `最近 30 天所有玩家加起来，${int(boss.devices)} 台设备。后期才有的东西，少人玩到是正常的。`)}</p>` + duo(`<h3>${L('Used by the most people', '最多人做')}</h3>${table(list.slice(0, 8))}`, `<h3>${L('Used by the fewest people', '最少人做')}</h3>${table(list.slice(-8).reverse())}`)
-      + `<h3>${L('Everything, by kind', '每件事的次数')}</h3><p>${L(`${autos} of ${known.length} signed-in players let the routine eat for them now.`, `现在 ${known.length} 个有登录的玩家，有 ${autos} 个用自动吃饭。`)}</p><p class="soft">${L('Buying THR is counted from 23 December, automatic meals and habits from this version.', '买 THR 从 12 月 23 日开始计算，自动吃饭和自动日常从这个版本开始计算。')}</p>` + `<p class="soft">${L('Things a save can prove, like a portal, homes and cars, also count signed-in players whose taps were missed.', '传送门、房子和车这些在存档查得到的东西，漏算的登录玩家也会补上。')}</p>`
+      + `<h3>${L('Everything, by kind', '每件事的次数')}</h3><p>${L(`${autos} of ${known.length} signed-in players let the routine eat for them now.`, `现在 ${known.length} 个有登录的玩家，有 ${autos} 个用自动吃饭。`)}</p><p class="soft">${L('Automatic meals and habits are counted from 23 December.', '自动吃饭和自动日常从 12 月 23 日开始计算。')}</p>` + `<p class="soft">${L('Things a save can prove, like a portal, homes and cars, also count signed-in players whose taps were missed.', '传送门、房子和车这些在存档查得到的东西，漏算的登录玩家也会补上。')}</p>`
       + bossFold(L('Everybody\'s daily routine', '每个人的自动日常设定'), (([set, not]) => set.map(p => `<h4>${bossName(p)}</h4>${autoRows(p.g.auto).join('')}`).join('') + (not.length ? `<p class="soft">${L('Not set: ', '还没设定：')}${not.map(bossName).join(L(', ', '、'))}</p>` : ''))([known.filter(p => autoRows(p.g.auto).length), known.filter(p => !autoRows(p.g.auto).length)])) + bossFold(L('Achievements: how many have it', '成就：多少人拿到'), C.achievements.map(a => [a, known.filter(p => p.g.ach[a.id]).length]).sort((a, b) => b[1] - a[1]).map(([a, n]) => `<div class="bossrow"><span>${esc(tr(a.name))}<small class="soft">${esc(tr(a.text))}</small></span><b class="num">${known.length ? Math.round(100 * n / known.length) : 0}%<small class="soft">${L(`${n} of ${known.length}`, `${n} / ${known.length} 人`)}</small></b><i class="bossfull" style="--w:${known.length ? Math.round(100 * n / known.length) : 0}%"></i></div>`).join('')) + groups.map(([n, l]) => bossFold(n, table(l))).join('')
       + `<h3>${L('What they choose', '他们怎么选')}</h3>${picks.length || evs.length ? picks.map(([n, h]) => bossFold(n, h)).join('') + evs.map(([ev, h]) => bossFold(esc(E.fill(s, tr(ev.text))), h)).join('') : `<p class="soft">${L('Counted from 23 December. Come back in a day or two.', '从 12 月 23 日开始计算，过一两天再来看。')}</p>`}`;
   }
@@ -1723,6 +1674,7 @@
     coffee: '<ellipse cx="32" cy="57" rx="15" ry="4" fill="#0002"/><path d="M19 18h26l-4 38q-9 3-18 0z" fill="#cfe6f2"/><path d="M20 27h24l-3 28q-9 3-18 0z" fill="#8a5a3a"/><path d="M20 27h24l-.7 7q-11 4-22.600 0z" fill="#d9b48a"/><path d="M25 37h7v7h-7zM33 43h6v6h-6z" fill="#fff" opacity=".4"/><path d="M17 14h30v5H17z" fill="#fff"/><path d="M35 14l5-10" stroke="#e2433f" stroke-width="3" stroke-linecap="round"/>',
     sweet: '<ellipse cx="32" cy="54" rx="22" ry="5" fill="#0002"/><path d="M7 32h50q-1 21-25 21T7 32z" fill="#e8eef6"/><path d="M7 32h50q0 4-1 7H8q-1-3-1-7z" fill="#4b86c9"/><ellipse cx="32" cy="32" rx="25" ry="8" fill="#fff"/><ellipse cx="32" cy="32" rx="22" ry="6.500" fill="#2b2a33"/><circle cx="24" cy="31" r="5" fill="#fff"/><circle cx="35" cy="29" r="5" fill="#fff"/><circle cx="41" cy="33" r="4.500" fill="#ffd9e4"/><path d="M22 18q-4-5 0-9M32 16q-4-5 0-9M42 18q-4-5 0-9" stroke="#b9c2cf" stroke-width="2" fill="none" stroke-linecap="round"/>',
     chicken: '<ellipse cx="32" cy="55" rx="22" ry="5" fill="#0002"/><path d="M7 30h50q-1 24-25 24T7 30z" fill="#2f7f79"/><ellipse cx="32" cy="30" rx="25" ry="9" fill="#3d9a94"/><ellipse cx="32" cy="30" rx="22" ry="7" fill="#fbf6ea"/><path d="M13 29q4-9 13-8l-1 11q-8 1-12-3z" fill="#58b983"/><path d="M26 23l14-3 2 5-15 4zM27 29l15-4 1 5-15 4z" fill="#e8b06a"/><path d="M29 24l1 4M34 23l1 4M39 22l1 4" stroke="#b5773a" stroke-width="1.500"/><circle cx="48" cy="28" r="6" fill="#fff"/><circle cx="48" cy="28" r="3" fill="#ffb02e"/>',
+    shake: '<ellipse cx="32" cy="58" rx="17" ry="4" fill="#0002"/><path d="M38 20L45 3" stroke="#e2574c" stroke-width="4" stroke-linecap="round"/><path d="M17 20h30l-4 37H21z" fill="#e7f0f6"/><path d="M19 25h26l-3 30H22z" fill="#8a5a3c"/><path d="M19 25h26l-1 9q-6 5-12 1t-12 2z" fill="#f6dc8a"/><path d="M15 17q4-11 17-11t17 11z" fill="#fff"/><path d="M14 16h36v6H14z" fill="#f0b429"/><path d="M22 14q3-7 11-6" stroke="#6b432b" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M44 34q15-2 15-15l3-1q3 23-19 24z" fill="#ffd35c"/><path d="M59 19l1-4 3 1-1 3z" fill="#7a5a2a"/>',
     wagyu: '<ellipse cx="32" cy="54" rx="26" ry="4" fill="#0002"/><path d="M6 24h52v28H6z" fill="#23262f"/><path d="M9 27h29v22H9z" fill="#fbf6ea"/><path d="M41 27h14v10H41z" fill="#58b983"/><path d="M41 39h14v10H41z" fill="#ffd35c"/><path d="M10 30l26-2v7l-26 2zM10 39l26-2v8l-26 2z" fill="#c8303f"/><path d="M13 32l7 2 6-4 8 2M13 42l6-2 8 3 7-3" stroke="#ffd9d9" stroke-width="1.800" fill="none"/><path d="M4 22h56v4H4z" fill="#c9a24a"/>' };
   const dishPic = id => `<svg class="dishpic" viewBox="0 0 64 64" aria-hidden="true">${DISHES[id] || ''}</svg>`;
   const deliverySheet = () => { const left = E.riderLeft(s), free = E.riderFree(s), got = (s.tally.order || 0) % E.T.riderFree, n = E.T.riderFree - 1 - got, bar = (name, v, low) => `<span class="${low ? 'down' : ''}">${name}<b class="num">${v}</b><i><u style="width:${v}%;${heat(v)}"></u></i></span>`;
@@ -1763,7 +1715,7 @@
   const indexSheet = () => { // the three companies together
     const h = E.index(s), n = h.length;
     return head(L('Market index', '大盘指数'), points(h[n - 1]) + (n > 1 ? ' ' + pct(h[n - 2], h[n - 1]) : '') + cashLine()) + `<div class="ixg${s.idx ? ' on' : ''}"><div class="ixbet">${idxBox()}</div><div class="ixsee">` + chart('IDX') + `<ul class="running num">${E.COMPANIES.map(t => { const k = s.hist[t]; return `<li><span><b>${t}</b> ${tr(C.stocks[t].name)}</span><b class="${k.length > 1 ? cls(k[k.length - 1] - k[k.length - 2]) : ''}">${k.length > 1 ? pct(k[k.length - 2], k[k.length - 1]) : L('New', '新')}</b></li>`; }).join('')}</ul>
-      <p class="soft" style="margin-top:12px">${L('BRD counts for 40%, ZAP and GLM for 30% each. It moves slower than they do: when the three go up 1% together, the index goes up 0.45%. It started at 1,000 on day 1. Over a long time it slowly rises, but bad weeks happen. THR is left out.', 'BRD 占 40%，ZAP 和 GLM 各占 30%。')}</p></div></div>`;
+      <p class="soft" style="margin-top:12px">${L('BRD counts for 40%, ZAP and GLM for 30% each. It moves slower than they do: when the three go up 1% together, the index goes up 0.45%. It started at 1,000 on day 1. Over a long time it slowly rises, but bad weeks happen.', 'BRD 占 40%，ZAP 和 GLM 各占 30%。')}</p></div></div>`;
   };
   // The bet on the index: up or down, how many times, how much
   let iDir = 1, iLev = 2;
@@ -1994,8 +1946,8 @@
     const p = s.pos[t], w = E.worth(s), pr = s.price[t], share = ofWorth;
     const all = Math.max(1, max, Math.floor(w / pr)), tight = max > 0 && max < all * .15, total = tight ? max : all, byCash = max === Math.floor(s.cash / pr);
     const why = max < 1
-      ? (byCash ? L('Not enough cash for one share.', '现金不够买一股。') : t === 'THR' && p && Math.abs(p.qty) * pr > E.thrTop(s) - pr ? L(`${usd(E.thrTop(s))} is the most you can have in THR.`, `THR 你最多可以有 ${usd(E.thrTop(s))}，已经到顶。`) : L('You are at your Nerve limit.', '已经到了胆量上限。'))
-      : byCash ? L('Grey: more than your cash.', '灰色：超出你的现金。') : t === 'THR' && E.capShare(s, t) * w > E.thrTop(s) ? L(`${tight ? 'The' : 'Grey: over the'} THR limit${tight ? ' is' : ' of'} ${usd(E.thrTop(s))}.`, `${tight ? 'THR 上限是' : '灰色：超出 THR 上限'} ${usd(E.thrTop(s))}。`) : tight ? L('The end of the bar is your Nerve limit.', '滑块拉到底就是胆量上限。') : L('Grey: over your Nerve limit.', '灰色：超出胆量上限。');
+      ? (byCash ? L('Not enough cash for one share.', '现金不够买一股。') : L('You are at your Nerve limit.', '已经到了胆量上限。'))
+      : byCash ? L('Grey: more than your cash.', '灰色：超出你的现金。') : tight ? L('The end of the bar is your Nerve limit.', '滑块拉到底就是胆量上限。') : L('Grey: over your Nerve limit.', '灰色：超出胆量上限。');
     const held = p ? L(` You already have ${share(Math.abs(p.qty) * pr)} of your worth in ${t}.`, `你已经有 ${share(Math.abs(p.qty) * pr)} 身家在 ${t}。`) : '';
     const n = Math.min(1, max), dis = max < 1 ? 'disabled' : '';
     return `<div class="amount" data-t="${t}" data-act2="${act}" data-max="${max}" data-total="${total}" style="--at:${n / total};--ok:${max / total}">
@@ -2094,11 +2046,11 @@
       : !p ? '' : p.qty > 0 ? L(`Want to short ${t}? Sell all of it first. Owning and shorting the same stock cancel each other out.`, `想做空 ${t}？先全部卖掉。同一只股票又买又做空，盈亏会互相抵销。`) : L(`Want to buy ${t}? Close your short first.`, `想买 ${t}？先全部平仓。`);
     if (E.level(s, 'nerve') < E.T.shortLevel) h += `<button type="button" class="lockrow" data-act="go-skill" data-k="nerve"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.400"/></svg><span>${L(`Shorting: needs Nerve ${E.T.shortLevel}`, '做空未开：要胆量 3 级')}</span><b>${L('Raise Nerve', '去升胆量')}</b></button>`;
     if (side) h += `<p class="soft" style="margin:6px 0 0;font-size:14px">${side}</p>`;
-    h += `<p class="soft" style="margin:6px 0 0;font-size:14px">${L(`Nerve limit: ${Math.round(E.capShare(s, t) * 100)}% of your worth in ${t}.`, `胆量上限：${t} 最多占你身家 ${Math.round(E.capShare(s, t) * 100)}%。`)}${t === 'THR' ? L(` THR jumps a lot, so the most you can have is ${usd(E.thrTop(s))}.`, `THR 涨跌很大，最多可以有 ${usd(E.thrTop(s))}。`) : ''}${E.level(s, 'nerve') >= 3 ? L(' A short can lose only what you put in.', '做空最多赔光你投入的钱。') : ''}</p>`;
+    h += `<p class="soft" style="margin:6px 0 0;font-size:14px">${L(`Nerve limit: ${Math.round(E.capShare(s, t) * 100)}% of your worth in ${t}.`, `胆量上限：${t} 最多占你身家 ${Math.round(E.capShare(s, t) * 100)}%。`)}${E.level(s, 'nerve') >= 3 ? L(' A short can lose only what you put in.', '做空最多赔光你投入的钱。') : ''}</p>`;
     return h;
   }
   const tradeSheet = t => () => {
-    const h = head(`${t} ${price(s.price[t])}`, (t === 'THR' ? L(`Usually ${int(s.thr.usual)} viewers a post. New price ${days(s.thr.count)}.`, `平常一篇有 ${int(s.thr.usual)} 人看。${days(s.thr.count)}有新价。`) : tr(C.stocks[t].name) + L('. ', '。') + tr(C.stocks[t].kind) + L('.', '。')) + cashLine());
+    const h = head(`${t} ${price(s.price[t])}`, tr(C.stocks[t].name) + L('. ', '。') + tr(C.stocks[t].kind) + L('.', '。') + cashLine());
     const more = t === 'BRD' ? `<p class="supplier">${BRDLOGO}<span>${L('They run the cafe in town too. You can eat and work there', '街上的 BRD 茶餐厅也是它开的。可以去吃饭和上班')}</span></p>` : t === 'GLM' ? `<button type="button" class="supplier" data-act="open-power">${GLMLOGO}<span>${s.power.on ? L('They power your home too. See your contract', '你家的电也是它供应的。看合约') : L('They can power your home. See the contract', '它可以供电给你家。看合约')}</span></button>` : '';
     return h + `<div class="ixg"><div class="ixbet">${ticket(t)}${more}</div><div class="ixsee">${chart(t)}${gutLine(t)}</div></div>`;
   };
@@ -2109,7 +2061,7 @@
   const gains = (k, v) => {
     const g = { ...s, skills: { ...s.skills, [k]: v }, food: 100, body: { e: 100, m: 100 } }, gap = E.senseGap(g), tax = E.taxBill({ ...g, skills: { ...g.skills, tongue: 0 } }) - E.taxBill(g);
     return { instinct: () => [[L('Sixth sense: 100% sure about one company', '第六感：100% 看穿一间公司'), gap ? L(`every ${gap} days`, `每 ${gap} 天`) : L('no', '还没有')], [L('Daily mission money', '每日任务奖金'), '+' + p100(E.T.skillPay * E.big(v))], ...(s.phase === 'free' ? [[L('Spirit for the first deal of a day', '每天第一次买卖，精神'), E.bodyOf(g, 'trade').m]] : [])],
-      nerve: () => [...(E.worth(s) < 1e8 ? [[L('Most in THR', 'THR 最多买'), usd(Math.max(E.T.thrMin, Math.min(Math.floor(E.capShare(g, 'THR') * E.worth(s)), E.thrTop(g))))]] : []), ...(s.phase === 'free' ? [[L('Most on the index', '大盘指数最多下注'), L(`${p100(E.idxCap(g))} of worth`, `身家 ${p100(E.idxCap(g))}`)], [L('Index leverage', '大盘指数杠杆'), '×' + E.T.idxLev.filter((l, i) => E.T.idxNerve[i] <= v).pop()], [L('Bank money you trade', '银行给你操盘的钱'), usd(E.deskSize(g))], [L('Energy for a shift', '上班，体力'), E.bodyOf(g, 'work').e], ...(s.skills.nerve > 18 ? [[L('Activities a day', '每天活动'), E.dayHours(g) + L('', ' 项')]] : [])] : [])],
+      nerve: () => [...(s.phase === 'free' ? [[L('Most on the index', '大盘指数最多下注'), L(`${p100(E.idxCap(g))} of worth`, `身家 ${p100(E.idxCap(g))}`)], [L('Index leverage', '大盘指数杠杆'), '×' + E.T.idxLev.filter((l, i) => E.T.idxNerve[i] <= v).pop()], [L('Bank money you trade', '银行给你操盘的钱'), usd(E.deskSize(g))], [L('Energy for a shift', '上班，体力'), E.bodyOf(g, 'work').e], ...(s.skills.nerve > 18 ? [[L('Activities a day', '每天活动'), E.dayHours(g) + L('', ' 项')]] : [])] : [])],
       tongue: () => [[L('Loan interest', '贷款利息'), '-' + p100(E.talkLoan(g))], [L('Your tenants pay', '租客付租金'), '+' + p100(E.talkLet(g))], [L('Electricity, management fee, wealth tax', '电费、管理费、富豪税'), '-' + p100(E.talkBill(g))], ...(tax ? [[L('Wealth tax saved a week', '富豪税每星期省'), usd(tax)]] : []), [L('Your part of bank winnings', '银行分红'), p100(E.deskShare(g))], ...(s.co ? [[L('Customers of your exchange', '交易所客人'), '+' + p100(.015 * (first5(v) + E.big(v)))], [L('A haggle works', '讲价成功率'), p100(E.coTalk(g))]] : []), ...(s.phase === 'free' ? [[L('Food each night', '每晚，饱足'), -E.foodNight(g)], ...(s.skills.tongue > 18 ? [[L('Deliveries a day', '每天外卖'), E.riderDay(g) + L('', ' 次')]] : [])] : [])] }[k]();
   };
   const whatOf = (k, v) => v <= 5 ? tr(C.skills[k].what[v]) : gains(k, v).map(([a, b]) => a + L(': ', '：') + b).join(L('. ', '。')) + L('.', '。');
@@ -2448,9 +2400,9 @@
     return `<div class="desk term app">${appTop(true)}<div class="agrid"><div class="aside">
       <section class="panel wire"><h3>${L('Bank research, staff only', '银行研究快报，员工才看得到')}<span>${n ? n.t : ''}</span></h3>${n ? `<p class="big">${esc(L(...WIRES[n.t][n.up ? 'up' : 'down'][s.day % 8]))}</p><p class="num"><b class="${n.up ? 'up' : 'down'}">${n.up ? L(`▲ ${n.t} should rise tomorrow`, `▲ 看好 ${n.t} 明天涨`) : L(`▼ ${n.t} should fall tomorrow`, `▼ 看坏 ${n.t} 明天跌`)}</b> <span class="soft">${L(`${E.wireSure(s)}% sure, charts included`, `${E.wireSure(s)}% 准，已经算进图表`)}</span></p>${s.today.eye && s.today.eye.t === n.t && s.today.eye.up !== n.up ? `<p class="hot">${L('Your detective looked again after this report and found the opposite. Trust the detective.', '你的侦探在快报之后再查过，结果相反。信侦探的。')}</p>` : ''}` : `<p class="soft">${L('A new report comes every morning. The first one is here tomorrow.', '每天早上有一份新报告。第一份明天到。')}</p>`}</section>
       <section class="panel secret${hears ? '' : ' lockd'}"><h3>${L('Inside information', '内幕消息')}<span>${tip ? tip.t : ''}</span></h3>${!hears ? `<p class="soft">${LOCK} ${L(`Opens at ${C.desk.ranks[E.T.insideRank]}`, `升到“${tr(C.desk.ranks[E.T.insideRank])}”解锁`)}</p>` : tip ? `<p class="big">${L('“', '「')}${L(...INSIDE[tip.t][tip.up ? 'up' : 'down'][tip.line])}${L('”', '」')}</p><p class="num soft">${INFO[tip.who]()}${L(', always right', '，100% 准')}</p><p class="${tip.up ? 'up' : 'down'}"><b>${tip.up ? L(`${tip.t} goes up tomorrow, by ${E.T.tipMin[tip.t]}% or more`, `${tip.t} 明天一定涨，最少 ${E.T.tipMin[tip.t]}%`) : L(`${tip.t} goes down tomorrow, by ${E.T.tipMin[tip.t]}% or more`, `${tip.t} 明天一定跌，最少 ${E.T.tipMin[tip.t]}%`)}</b></p>` : `<p class="soft">${L('Nobody called today. Tips are rare, about one a week, but then the price jumps.', '今天没人打来。大约一个星期一次，但一来就是大涨大跌。')}</p>`}</section>${deskSkins()}</div>
-      <section class="panel amain"><div class="atabs num" role="tablist">${['IDX', ...E.COMPANIES].map(tab).join('')}<button type="button" class="tothr" data-act="app-thr"><b>THR</b><span>${price(s.price.THR)}</span><small>${L('Below', '在下面')} ▾</small></button></div>${s.hist.BRD.length > 1 ? candles(key, true) : ''}${key === 'IDX' ? '' : gutLine(key, true)}
+      <section class="panel amain"><div class="atabs num" role="tablist">${['IDX', ...E.COMPANIES].map(tab).join('')}</div>${s.hist.BRD.length > 1 ? candles(key, true) : ''}${key === 'IDX' ? '' : gutLine(key, true)}
         <div class="tkt low"><button type="button" class="btn go" data-act="app-ticket" aria-expanded="${appOpen}">${appOpen ? L('Close the order box ▾', '收起下单 ▾') : key === 'IDX' ? L('Bet on the index', '买卖大盘指数') : L(`Trade ${key}`, `买卖 ${key}`)}</button>${appOpen ? `<div class="tin">${key === 'IDX' ? idxBox() : ticket(key)}</div>` : ''}</div></section>
-      ${E.night(s) ? '' : `<section class="panel awork${home ? '' : ' lockd'}"><h3>${L('Work from home', '在家上班')}<span class="num">${home ? usd(E.deskSize(s)) : ''}</span></h3>${!home ? `<p class="soft">${LOCK} ${L(`Opens at ${next}`, `升到“${next}”解锁`)}</p>` : `<p>${L('The same shift as at the bank, without the walk.', '跟在银行上班一样，不用走过去。')}</p>${callList()}${why ? `<p class="hint"><b>${tr(why)}</b></p>${answerBtn()}` : ''}<button type="button" class="btn line2" data-act="desk-start" ${why ? 'disabled' : ''}>${L('Start the shift', '上班')}<small class="num">+${usd(E.deskBase(s))}</small></button>`}</section>`}${thrBox()}</div></div>`;
+      ${E.night(s) ? '' : `<section class="panel awork${home ? '' : ' lockd'}"><h3>${L('Work from home', '在家上班')}<span class="num">${home ? usd(E.deskSize(s)) : ''}</span></h3>${!home ? `<p class="soft">${LOCK} ${L(`Opens at ${next}`, `升到“${next}”解锁`)}</p>` : `<p>${L('The same shift as at the bank, without the walk.', '跟在银行上班一样，不用走过去。')}</p>${callList()}${why ? `<p class="hint"><b>${tr(why)}</b></p>${answerBtn()}` : ''}<button type="button" class="btn line2" data-act="desk-start" ${why ? 'disabled' : ''}>${L('Start the shift', '上班')}<small class="num">+${usd(E.deskBase(s))}</small></button>`}</section>`}</div></div>`;
   }
   const jobSheet = () => {
     if (s.desk.shift) return deskBoard();
@@ -2533,6 +2485,7 @@
     if (backBusy || document.hidden || !s) return; backBusy = true;
     try { if (sync) await sync.start(); } catch (e) { /* offline: this device's own time counts */ }
     backBusy = false; if (leaving || document.hidden || (sync && sync.state === 'choose')) return;
+    if (s.did.thrback !== undefined) { const v = s.did.thrback; delete s.did.thrback; toast(L(`THR has left the market. You got ${usd(v)} in cash for yours.`, `THR 已下架，你的 THR 用今天的价格换回现金：${usd(v)}`)); save(); }
     if (s.back > 0 && !s.did.back) { s.did.back = true; toast(L(`Abilities after level 15 are cheaper now. You get ${s.back} ability points back. Use them in Abilities.`, `15 级之后的能力变便宜了，退还 ${s.back} 点能力点给你，到“能力”使用。`)); }
     const r = E.comeBack(s, Date.now()); save(); if (!r) return;
     const list = r.rich ? RICHGIGS : GIGS; draw();
@@ -3001,43 +2954,17 @@
   };
   sheet.addEventListener('input', e => { if (e.target.id === 'plan-own') { typed = e.target.value; planNotes(); } });
 
-  const creatorSheet = () => head(L('Creator panel', '创作者面板'), L('Test tool. Replaces the live post and sets its result.', '测试工具。取代现在的帖子，并设置结果。')) + `
-    <p class="num">${L('Result shows ' + days(s.thr.count) + '. Price = 5 × √usual viewers.', days(s.thr.count) + '公布结果。股价 = 5 × √平常观看人数。')}</p>
-    <label for="c-text">${L('Post text', '帖子内容')}</label><textarea id="c-text" rows="3" maxlength="1000"></textarea>
-    <label for="c-views">${L('Viewers in the first 24 hours', '前 24 小时观看人数')}</label><input id="c-views" inputmode="numeric" autocomplete="off" placeholder="246">
-    <p class="num" id="c-out" style="margin-top:8px">&nbsp;</p>
-    <button type="button" class="btn" style="width:100%" data-act="creator-set">${L('Set next THR result', '设置下次 THR 结果')}</button>`;
-  const typedViews = () => { const x = $('c-views').value.replace(/[,\s]/g, ''); return /^\d+$/.test(x) ? Number(x) : NaN; };
-  sheet.addEventListener('input', e => {
-    if (e.target.id !== 'c-views') return;
-    const v = typedViews();
-    $('c-out').textContent = v >= 1 && v <= 1e8 ? int(v) + L(' viewers = ', ' 人看 = ') + price(E.thrPrice(E.thrNext(s, v))) : '\u00a0';
-  });
-  function toggleCreator() {
-    if (pop.open || !E.playing(s)) return;
-    if (sheet.open) { sheet.close(); return; }
-    openWith(creatorSheet);
-    openSheet = null; // never redraw over typing
-  }
 
   /* ---------- the nightly reveal ---------- */
   function reveal(r) {
     const flat = r.moves.every(m => !m.qty) && !r.idx;
     let h = `<p class="who">${L('NIGHT ' + r.day, '第 ' + r.day + ' 晚')}</p><div class="nightly">`; if (r.idle) h += dropBox({ size: r.idle.size }); // first, so nobody misses it
     for (const m of r.moves) {
-      if (m.t === 'THR') continue; // THR has its own box, so the count-up is not spoiled
+      if (m.t === 'THR') continue; // left the game
       h += `<div class="move step num"><b>${m.t}</b><span class="${cls(m.to - m.from)}">${price(m.to)} ${pct(m.from, m.to)}</span><span class="${cls(m.pnl)}">${m.qty ? signed(m.pnl) : ''}</span></div>`;
     }
     if (r.idx) h += `<div class="move step num"><b>${L('Index', '大盘')}</b><span>${idxWord(r.idx)}</span><span class="${cls(r.idx.pnl)}">${signed(r.idx.pnl)}</span></div>${r.idx.out ? `<p class="step down">${L('The index went too far the wrong way. Your bet closed itself.', '大盘走反方向太多，你的仓位被自动平仓。')}</p>` : ''}`;
     if (r.fund) h += `<div class="move step num"><b>${L('ETFs', '组合')}</b><span class="${cls(r.fund.move + r.fund.pay)}">${signed(r.fund.move + r.fund.pay)}</span><span class="soft fundsum">${L('price ', '涨跌 ')}${signed(r.fund.move)}<br>${L('paid ', '派息 ')}+${usd(r.fund.pay)}</span></div>`;
-    if (r.thr && E.thrOpen(s, r.day)) {
-      const x = r.thr, mine = r.moves.find(m => m.t === 'THR');
-      h += `<div class="thrbox step"><div class="soft">"${esc(tr(x.lines[0]))}" <span class="tag">${x.custom ? L('CREATOR TEST', '创作者测试') : L('TEST DATA', '测试数据')}</span></div>
-        <div class="v num"><span data-count="${x.viewers}" data-from="0" data-kind="int">${int(x.viewers)}</span> ${L('viewers', '人看')}</div>
-        <div class="num">${L('Usually ' + int(x.was) + '.', '平常有 ' + int(x.was) + ' 人。')}</div>${x.viral ? `<div><b>${L(`Viral! New people stay: usually ${int(x.usual)} viewers from now on.`, `爆红！留下了新粉丝，以后平常大约有 ${int(x.usual)} 人看。`)}</b></div>` : ''}${x.luck ? `<div class="late">${esc(tr(E.C.luck[x.luck.kind][x.luck.n]))}</div>` : ''}
-        <div class="late num"><span class="${cls(mine.to - mine.from)}">THR ${price(mine.to)} ${pct(mine.from, mine.to)}</span>${mine.qty ? ` <b class="${cls(mine.pnl)}">${signed(mine.pnl)}</b>` : ''}</div>
-        ${x.right === null ? '' : `<div class="late ${x.right ? 'up' : 'down'}">${x.right ? L('You called it.', '你猜中了。') : L('You guessed wrong.', '你猜错了。')}</div>`}</div>`;
-    }
     const all = r.sum ? r.sum.all : r.pnl, PART = { stocks: L('Stocks', '股票'), idx: L('Index', '大盘'), fund: L('Portfolio', '投资组合'), co: L('Company value', '公司市值'), let: L('Rent from tenants', '房租收入'), work: L('Work', '上班'), daily: L('Missions', '任务奖金'), plan: L('Bank plans', '定存利息'), event: L('Events', '事件'), ride: L('Vehicles', '车费'), tax: L('Wealth tax', '富豪税'), rest: L('Everything else', '其他收支') };
     h += `<p class="soft step sumhead">${L('Tonight, all together', '今晚总共')}</p><div class="total step num ${cls(all)}" data-total>${all ? `<span data-count="${all}" data-from="0" data-kind="cash">${signed(all)}</span>` : '$0'}</div>
       <p class="soft step">${all > 0 ? L('You are worth more tonight.', '今晚身家增加了。') : all < 0 ? L('You are worth less tonight.', '今晚身家减少了。') : L('Not a cent moved.', '身家没变。')}${flat ? L(' You held no stocks.', '你没有持股。') : ''}</p>`;
@@ -3266,7 +3193,7 @@
     },
     'desk-skin': d => { deskSkin = document.body.dataset.desk = d.id; try { localStorage.setItem('system-game-deskskin', d.id); } catch (e) { /* lasts until reload */ } document.querySelectorAll('.dskins button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === d.id)); },
     'bank-login': () => { bankIn = s.day; E.readInside(s); E.readWire(s); save(); draw(); sheet.scrollTop = 0; },
-    'app-ticket': () => { appOpen = !appOpen; draw(); }, 'app-thr': () => sheet.querySelector('.athr').scrollIntoView({ block: 'start' }),
+    'app-ticket': () => { appOpen = !appOpen; draw(); },
     'app-key': d => { appKey = d.t; draw(); },
     'call-src': d => called(E.meet(s, +d.i)),
     'desk-tab': d => { deskTab = +d.i; draw(); const b = sheet.querySelector('.dtabs [aria-selected=true]'); if (b) b.focus({ preventScroll: true }); },
@@ -3415,8 +3342,6 @@
     'gear-one': d => { gearAt = d.k; pop.close(); sheet.open ? draw() : openWith(gearSheet); }, 'gear-buy': d => { const r = E.buyGear(s, d.k, d.t); after(r, r.ok && (d.k === 'clock' ? L(`Today is ${E.T.gear.clock.hours} hours longer`, `今天长了 ${E.T.gear.clock.hours} 个小时`) : d.k === 'spray' ? L('In your bag', '放进包包了') : L('The ball has spoken', '水晶球开口了'))); },
     'spray': () => { const r = E.useSpray(s); if (r.ok && pop.open && pop.querySelector('.answer')) { pop.innerHTML = answerPop(); pop.scrollTop = 0; } after(r, r.ok && L('Psst.', '嘘——')); },
     'choose': d => { const r = E.choose(s, +d.i); if (r.ok && pop.open && pop.querySelector('.answer')) { pop.innerHTML = answerPop(); pop.scrollTop = 0; } after(r); },
-    'scan': d => after(E.scan(s, +d.i)),
-    'guess': d => after(E.guess(s, d.d)),
     'buy': d => atPc() && after(E.buy(s, d.t, +d.n), L('Bought ' + shares(+d.n) + ' of ' + d.t, '买了 ' + shares(+d.n) + ' ' + d.t)),
     'short': d => atPc() && after(E.short(s, d.t, +d.n), L('Shorted ' + shares(+d.n) + ' of ' + d.t, '做空了 ' + shares(+d.n) + ' ' + d.t)),
     'idx-dir': d => { iDir = +d.k; draw(); }, 'idx-lev': d => { iLev = +d.k; draw(); },
@@ -3442,11 +3367,6 @@
     'due-pay': () => { pop.close(); acts['open-debt'](); }, 'due-off': () => { s.did.nodue = true; save(); pop.close(); },
     'upgrade': d => { const old = d.k === 'instinct' && !s.skills.instinct ? Object.fromEntries(E.COMPANIES.map(t => [t, E.analyst(s, t)])) : null, r = E.upgrade(s, d.k), v = s.skills[d.k], name = tr(C.skills[d.k].name); after(r, milestone(v) ? '' : L(`${name}: level ${v}`, `${name}升到 ${v} 级`)); if (r.ok && old) noMoreAnalysts(old); else if (r.ok && milestone(v)) levelUp(name, v, whatOf(d.k, v)); },
     'ten-say': d => tenSaid(d.id, +d.i), 'ten-up': d => { const r = E.upFree(s, d.k), v = s.skills[d.k], name = tr(C.skills[d.k].name); after(r, r.ok && !milestone(v) ? L(`${name}: level ${v}`, `${name}升到 ${v} 级`) : ''); if (r.ok && milestone(v)) levelUp(name, v, whatOf(d.k, v)); },
-    'creator-set': () => {
-      const r = E.setCreatorPost(s, $('c-text').value, typedViews());
-      if (!r.ok) return toast(r.msg);
-      sheet.close(); after(r, L('Next THR result is set.', '下次 THR 结果已设置。'));
-    },
     'open-acct': () => openWith(acctSheet),
     'acct-in': async () => { save(); if (await sync.signIn() === false) toast(L('No connection. Try again later.', '连不上网，晚点再试。')); },
     'acct-push': () => sync.push(), 'acct-choose': () => { sheet.close(); sync.choose(); },
@@ -3496,17 +3416,9 @@
   });
 
   document.addEventListener('input', e => { if (e.target.id === 'wipe-day') $('wipe-go').disabled = e.target.value.trim() !== String(s.day); if (e.target.id === 'chat-in') chat.draft = e.target.value; if (e.target.id === 'chat-add') chat.add = e.target.value; });
-  let taps = [];
-  $('logo').addEventListener('click', () => {
-    const now = Date.now();
-    taps = taps.filter(t => now - t < 2500); taps.push(now);
-    if (taps.length >= 5) { taps = []; toggleCreator(); }
-  });
   document.addEventListener('keydown', e => {
     if (e.key === 'Enter' && !e.isComposing && e.target.id === 'me-name') { e.preventDefault(); return acts['save-me'](); }
     if (e.key === 'Enter' && !e.isComposing && (e.target.id === 'chat-in' || e.target.id === 'chat-add')) { e.preventDefault(); return played(e.target.id === 'chat-in' ? 'chat-send' : 'chat-add'), acts[e.target.id === 'chat-in' ? 'chat-send' : 'chat-add'](); }
-    if (e.key !== '`' || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
-    e.preventDefault(); toggleCreator();
   });
   // Another tab saved: follow it, so two tabs cannot overwrite each other.
   window.addEventListener('storage', e => {

@@ -247,9 +247,9 @@ const SG_CONTENT = {
         { w: 6, text: 'In. Out. Ghost.' },
         { w: 4, text: 'The night librarian never sleeps.', cash: -45 }] }] },
 
-    { id: 'follow', text: 'The THR account follows you back. For four seconds. You saw a draft.', auto: { peek: true } },
+    { id: 'follow', from: 1e9, text: 'The THR account follows you back. For four seconds. You saw a draft.', auto: { peek: true } },
 
-    { id: 'reply', text: 'Someone in the THR replies claims to know the numbers. They want ${20}.', choices: [
+    { id: 'reply', from: 1e9, text: 'Someone in the THR replies claims to know the numbers. They want ${20}.', choices: [
       { label: 'Pay ${20}', need: 20, out: [
         { w: 7, text: 'They send a chart. It checks out.', cash: -20, peek: true },
         { w: 3, text: 'They send a selfie. It does not check out.', cash: -20 }] },
@@ -997,12 +997,12 @@ const SG_CONTENT = {
       'Very sharp. Usually within ±4%.',
       'Your gut is as sharp as it gets. Odds, not certainty.'] },
     nerve: { name: 'Nerve', cost: [80, 180, 350, 800, 1500], what: [
-      'Max 40% of your worth in one stock. THR: 5%.',
-      'Max 55% in one stock. THR: 10%.',
-      'Max 70% in one stock. THR: 20%.',
-      'Max 80%, THR 30%. Unlocks SHORT: earn when a price falls.',
-      'Max 90% in one stock. THR: 40%.',
-      'Max 100%, THR 50%. No seatbelt.'] },
+      'Max 40% of your worth in one stock.',
+      'Max 55% in one stock.',
+      'Max 70% in one stock.',
+      'Max 80%. Unlocks SHORT: earn when a price falls.',
+      'Max 90% in one stock.',
+      'Max 100%. No seatbelt.'] },
     tongue: { name: 'Silver Tongue', cost: [50, 120, 260, 500, 900], what: [
       'You pay what they ask.',
       'Rent -10%. New event choices.',
@@ -1083,7 +1083,7 @@ const SG_CONTENT = {
     { id: 'first', name: 'Best of a hundred', text: 'Finish a bank shift in 1st place, with a profit.' },
     { id: 'perfect', name: 'Twelve out of twelve', text: 'Win all 12 bets in one bank shift: 3 stocks, 4 hours.' },
     { id: 'five', name: 'Five in a row', text: 'Make money trading five nights in a row.' },
-    { id: 'oracle', name: 'THR whisperer', text: 'Guess THR right 10 times.' },
+    { id: 'boss', name: 'Employee of the year', text: 'Become manager of the BRD Cafe.' },
     { id: 'gossip', name: 'Knows everybody', text: 'Hear the numbers of all three tipsters in one day.' },
     { id: 'wheels', name: 'No more walking', text: 'Buy your first vehicle.' },
     { id: 'garage', name: 'Where do I park?', text: 'Own every vehicle at once.' },
@@ -1237,6 +1237,7 @@ const SG_CONTENT = {
     { id: 'coffee', at: 'rider', name: 'Iced coffee', price: 8, fill: 10, body: { m: 20 } },
     { id: 'sweet', at: 'rider', name: 'Sesame soup and dumplings', price: 10, fill: 20, body: { m: 35 } },
     { id: 'chicken', at: 'rider', name: 'Chicken power bowl', price: 18, fill: 50, body: { e: 35 } },
+    { id: 'shake', at: 'rider', name: 'Chocolate banana shake', price: 28, fill: 15, body: { e: 25, m: 25 } },
     { id: 'wagyu', at: 'rider', name: 'Wagyu bento', price: 150, fill: 80, body: { e: 50, m: 40 } },
     { id: 'tea', at: 'bar', name: 'Iced lemon tea and peanuts', price: 8, fill: 20 },
     { id: 'mix', at: 'bar', name: 'Cocktail and a small burger', price: 80, fill: 45 },

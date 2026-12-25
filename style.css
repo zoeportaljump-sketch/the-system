@@ -739,7 +739,7 @@ body:is(.home, .map, .shop) main { display: flex; flex-direction: column; } body
 }
 @media (min-width: 1280px) { .tgrid.one > .tmain > .desk { columns: 4; } }
 @media (min-width: 1200px) and (max-height: 930px) { /* a low screen: one more column */
-  .agrid { grid-template-columns: minmax(0, 1fr) 300px 290px; } .aside { grid-column: 3; grid-row: 1; grid-template-columns: 1fr; gap: 0; } .amain { grid-row: 1 / span 3; } .awork { grid-column: 3; grid-row: 2; } .athr { grid-column: 2; grid-row: 1 / span 3; }
+  .agrid { grid-template-columns: minmax(0, 1fr) 320px; } .aside { grid-column: 2; grid-row: 1; grid-template-columns: 1fr; gap: 0; } .amain { grid-row: 1 / span 3; } .awork { grid-column: 2; grid-row: 2; }
 }
 @media (min-width: 1200px) and (max-height: 800px) { /* a small laptop: a smaller chart too */
   .amain .plot.candles { height: 104px; } .aside .dskins { flex-wrap: nowrap; min-height: 0; } .app .aside .dskins { padding: 2px 8px; } .aside .dskins b { flex: 1; } .atabs button { min-height: 50px; padding: 2px 4px; line-height: 1.2; } .amain .atabs { margin-bottom: 6px; } .amain .tools li, .amain .tools li.sum { padding-top: 0; padding-bottom: 0; } .amain .tools em { padding: 3px 8px; } .amain .gut { margin: 2px 0; }
@@ -1284,3 +1284,5 @@ body.filming { overflow: hidden; }
 .rooms2 { display: grid; justify-items: center; gap: 8px; margin: 14px 0; } .rooms2 figure { position: relative; margin: 0; width: 66%; border: 2px solid #4a4d5a; } .rooms2 figure.now { width: 92%; border-color: var(--glow); } .rooms2 img { display: block; width: 100%; height: auto; } .rooms2 figcaption { position: absolute; left: 0; top: 0; padding: 3px 9px; background: rgba(0,0,0,.7); color: #fff; font-size: 14px; font-weight: 700; } .rooms2 > svg { width: 34px; rotate: 90deg; color: var(--glow); }
 .next2 { list-style: none; margin: 0 0 16px; padding: 0; } .next2 li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid rgba(255,255,255,.18); } .next2 span { color: var(--glow); font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { #film *, #coach * { animation: none !important; } }
+.app .lockrow b, #pop .lockrow b { color: #c4a3ff; }
+@media (min-width: 760px) and (min-height: 480px) and (max-width: 1199px) { .agrid:not(:has(.awork)) .amain { grid-column: 1 / -1; } }
