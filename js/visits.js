@@ -28,6 +28,7 @@
     const x = Engine.sources(s), $ = n => Math.round(n / 100); // where the money came from and went, what is held, the abilities
     Object.assign(p, { ab: ['instinct', 'nerve', 'tongue'].map(k => s.skills[k]), rent: [Math.round(s.rent / 100), s.rentIn], food: Math.round(s.food), pos: Engine.TICKERS.filter(t => s.pos[t]).map(t => [t, $(Engine.posValue(s, t)), $(Engine.posValue(s, t) - s.pos[t].cost), s.pos[t].qty < 0 ? 1 : 0]), src: x.list.map(z => [z.k, $(z.n)]).filter(z => z[1]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])), sf: [x.from, $(x.start), x.since] });
     const long = () => { const t = JSON.stringify(p); return t.length + (t.match(/[,:]/g) || []).length; }; while (p.src.length && long() > 1380) p.src.pop(); // the table takes 1,500 letters
+    p.ver = window.SG_VER || 0;
     p.name = String(s.me.name).slice(0, 24); // signed: yes or no, so guests can be looked at apart
     const body = JSON.stringify({ p_device: id, p_life: slot(), p }); if (body === sent) return; sent = body;
     fetch(server.url + '/rest/v1/rpc/log_stop', { method: 'POST', body, keepalive: true, headers: { apikey: server.key, 'Content-Type': 'application/json' } }).then(r => { if (r.status === 404) dead = true; else if (!r.ok) sent = ''; }, () => { sent = ''; });
@@ -95,7 +96,7 @@
   let kept = null, keptAt = 0;
   const since = r => num(r.ago) + (Date.now() - keptAt) / 1000, seen = r => r.p.signed === true && window.SG_SEEN && window.SG_SEEN(r.p.name) || { on: since(r) <= 120, ago: since(r) };
   const look = async c => { const all = await c.admin('visits', { p_device: (get(STATS) || {}).id || '00000000-0000-4000-8000-000000000000' }); keptAt = Date.now(); met = all.filter(r => r.p && r.p.signed === true && r.p.name).sort((x, y) => num(x.ago) - num(y.ago)); return all; };
-  let met = []; window.SG_MET = name => { const r = met.find(r => r.p.name === name); return r ? { dev: r.p.phone ? 'phone' : 'pc', lang: r.p.lang } : null; }; // the device and language of somebody whose game is too old to send a light
+  let met = []; window.SG_MET = name => { const r = met.find(r => r.p.name === name); return r ? { dev: r.p.phone ? 'phone' : 'pc', lang: r.p.lang, ver: num(r.p.ver) } : null; }; // the device and language of somebody whose game is too old to send a light
   window.SG_GUESTS = async c => { const all = await look(c); return Heads.once(all.filter(r => r.p && typeof r.p === 'object' && r.p.signed === false && real(r.p.name, r.p.day, r.p.acts, r.p.traded))).filter(r => num(r.ago) <= 120).length; };
   document.addEventListener('sg-lights', () => { const n = document.querySelector('#sheet [data-visits]'); if (n && kept && n.children.length && !n.querySelector('.vfull:not([hidden])')) n.replaceChildren(...view(kept)); });
   function draw(all) {
@@ -128,7 +129,7 @@
   }
   // Everybody once: who, playing now or how long ago, the day and the money, the last things they did
   const one = r => { const p = r.p, w = Array.isArray(p.days) ? p.days : [], d = w.length > 1 ? num(w[w.length - 1]) - num(w[w.length - 2]) : 0, on = seen(r).on, known = (Array.isArray(p.acts) ? p.acts : []).filter(x => DID[String(x && x[0]).split(':')[0]]).slice(-3), odd = signs(p).filter(x => x[0] !== 'none');
-    const card = el('article', { className: on ? 'on' : '' }, el('div', { className: 'vtop' }, el('strong', { textContent: p.name }), el('span', { className: on ? 'von' : '', textContent: on ? T('Playing now', '玩緊', '正在玩', '正在玩') : ago(Math.max(120, seen(r).ago)) })),
+    const card = el('article', { className: on ? 'on' : '' }, el('div', { className: 'vtop' }, el('strong', {}, p.name, el('i', { className: 'gamever' + (num(p.ver) >= (window.SG_VER || 0) ? ' new' : ''), textContent: num(p.ver) ? 'v' + num(p.ver) : T('before v268', 'v268 之前', 'v268 之前', 'v268 之前') })), el('span', { className: on ? 'von' : '', textContent: on ? T('Playing now', '玩緊', '正在玩', '正在玩') : ago(Math.max(120, seen(r).ago)) })),
       el('p', { className: 'vmoney' }, el('b', { textContent: usd(p.worth) }), d ? el('em', { className: d > 0 ? 'up' : 'down', textContent: (d > 0 ? '+' : '') + usd(d) }) : null, el('span', { textContent: T(`Day ${num(p.day)}`, `第 ${num(p.day)} 日`, `第 ${num(p.day)} 天`, `第 ${num(p.day)} 天`) })),
       known.length ? el('p', { className: 'vdid', textContent: known.map(did).join(' → ') }) : null,
       odd.length ? el('div', {}, ...odd.map(([, name, more]) => el('span', { className: 'vtag', textContent: name + (more ? ' ' + more : '') }))) : null,

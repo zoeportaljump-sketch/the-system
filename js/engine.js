@@ -2319,6 +2319,7 @@ const Engine = (function () {
     if (s && s.me !== undefined && !(s.me && ['m', 'f'].includes(s.me.look) && s.me.name && cleanName(s.me.name) === s.me.name)) delete s.me; // asked again
     if (s && typeof s === 'object') s.wear = tidyWear(s.wear);
     if (s && s.pins !== undefined) { s.pins = Array.isArray(s.pins) ? s.pins.filter(x => typeof x === 'string' && /^[0-9a-f-]{36}$/.test(x)).slice(0, 30) : []; } // funds you pinned
+    if (s && s.ver !== undefined && !(Number.isSafeInteger(s.ver) && s.ver > 0 && s.ver < 1e5)) delete s.ver; // the version that saved it
     if (s && s.pub !== undefined) s.pub = !!s.pub; // others may trade while you are in a round
     if (s && s.seen === undefined) s.seen = []; // saves from before headlines were dealt like cards
     if (s && s.plans === undefined) s.plans = []; // saves from before investment plans
