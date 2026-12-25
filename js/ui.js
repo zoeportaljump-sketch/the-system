@@ -62,7 +62,7 @@
   const acctSheet = () => online.user ? head(L('Your account', '你個帳戶'), esc(online.user.name)) + `<p><b>${saveWords()}</b></p>${online.state === 'choose' ? `<button type="button" class="btn" style="width:100%" data-act="acct-choose">${L('Pick one', '揀一局')}</button>` : online.state === 'offline' || online.state === 'waiting' ? `<button type="button" class="btn" style="width:100%" data-act="acct-push">${L('Save now', '即刻存')}</button>` : ''}
     <p>${L('Sign in with the same Google account on your other device, and you go on from here.', '喺另一部機用同一個 Google 帳戶登入，就會由呢度繼續。')}</p><button type="button" class="btn line2" style="width:100%;margin-top:8px" data-act="acct-out">${L('Sign out', '登出')}</button>`
     : head(L('Sign in with Google', '用 Google 登入')) + `<p>${L('Your progress is saved online. Phone and computer follow each other.', '進度會存上網，電話同電腦會自動跟住。')}</p><p class="fine" style="margin:0 0 12px">${L('Google will show a long address ending in supabase.co. That is normal. It is where the game keeps your progress.', '等陣 Google 會顯示一串 supabase.co 網址。正常㗎，係遊戲存進度嘅地方。')}</p><button type="button" class="btn" style="width:100%" data-act="acct-in">${L('Go to Google', '去 Google 登入')}</button>
-    <p class="soft" style="margin-top:12px">${L('Kept online: your game, and the name, email and picture address of your Google online. Other players cannot open your save. The owner of the game can look at it. You can delete it all in Settings at any time.', '網上會存：你嘅遊戲進度，同你 Google 帳戶嘅名、電郵同頭像網址。其他玩家開唔到你個存檔，遊戲主人就睇到。隨時可以喺「設定」刪走。')} <a href="privacy.html" target="_blank" rel="noopener">${L('Privacy', '私隱說明')}</a></p>`;
+    <p class="soft" style="margin-top:12px">${L('Kept online: your game, and the name, email and picture address of your Google online. Other players cannot open your save. The system can read it. You can delete it all in Settings at any time.', '網上會存：你嘅遊戲進度，同你 Google 帳戶嘅名、電郵同頭像網址。其他玩家開唔到你個存檔，後台就睇到。隨時可以喺「設定」刪走。')} <a href="privacy.html" target="_blank" rel="noopener">${L('Privacy', '私隱說明')}</a></p>`;
   // Two different runs: nothing is touched until you pick
   // A guest's game lives in one browser only. Said on day 3 or later, then again after 15 more days
   function askGoogle() {
@@ -3071,7 +3071,7 @@
     show({ html: `<p class="who">${L('WHO ARE YOU', '你係邊個')}</p><h2>${s.me ? L('Change your name or look', '改名或者改造型') : L('What should I call you?', '我點叫你好？')}</h2>
       <div class="looks">${one('m', L('Man', '男'))}${one('f', L('Woman', '女'))}</div>
       <label for="me-name">${L(`Your name, ${E.NAME_MAX} letters at most`, `你個名，最多 ${E.NAME_MAX} 個字`)}</label><input id="me-name" maxlength="24" autocomplete="off" enterkeyhint="done" value="${s.me ? esc(s.me.name) : ''}">
-      <p class="soft" style="font-size:14px">${L('The owner of the game can see this name. It does not have to be your real one.', '遊戲主人會見到你個遊戲名。唔使用真名。')}</p><button class="btn" data-act="save-me">${L('Done', '搞掂')}</button>${s.me ? `<button class="btn line2" data-act="close-pop">${L('Cancel', '取消')}</button>` : ''}` });
+      <p class="soft" style="font-size:14px">${L('The system can see this name. It does not have to be your real one.', '後台會見到你個遊戲名。唔使用真名。')}</p><button class="btn" data-act="save-me">${L('Done', '搞掂')}</button>${s.me ? `<button class="btn line2" data-act="close-pop">${L('Cancel', '取消')}</button>` : ''}` });
   }
   function intro() {
     show({ html: `<p class="who hello">${L('NIGHT OWL AWAKE. 03:14.', '夜貓醒咗。03:14。')}</p><h2>${L('Hello. You owe $10,000.', '你好。你爭人 $10,000。')}</h2>

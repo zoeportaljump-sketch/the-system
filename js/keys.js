@@ -131,3 +131,7 @@ const Keys = (() => {
   const button = () => board ? `<button type="button" class="btn line2 wide" data-act="open-keys">${T('Keyboard shortcuts', '快捷鍵', '快捷鍵', '快捷键')}<small>${on ? T('Choose your own keys', '改做你鍾意嘅掣', '改成你喜歡的鍵', '改成你喜欢的键') : T('Off', '熄咗', '已關閉', '已关闭')}</small></button>` : '';
   return { open: draw, button, map: () => Object.fromEntries([...map(top())].map(([k, x]) => [k, x.id])) };
 })();
+
+/* A window that opens after a tap keeps the light off its first button: an iPhone draws a blue frame around it as if you had chosen it. With a keyboard the frame stays, there it is needed. */
+(() => { let touch = false; addEventListener('pointerdown', e => { touch = e.pointerType === 'touch'; }, true); addEventListener('keydown', () => { touch = false; }, true); const P = HTMLDialogElement.prototype, open = P.showModal;
+  P.showModal = function () { open.call(this); if (!touch) return; this.tabIndex = -1; this.focus({ preventScroll: true }); }; })();

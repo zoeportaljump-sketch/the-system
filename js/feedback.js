@@ -12,7 +12,7 @@
     say: T('Tell me more', '講多少少', '多說一點', '多说一点'), hint: T('What happened, and what were you trying to do?', '發生咩事？你嗰陣想做咩？', '發生什麼事？你當時想做什麼？', '发生什么事？你当时想做什么？'),
     who: T('Your name (optional)', '你個名（可以唔填）', '你的名字（可不填）', '你的名字（可不填）'),
     add: T('Add a picture', '加張相', '加一張圖', '加一张图'), change: T('Change the picture', '換過張相', '換一張圖', '换一张图'), drop: T('Remove', '唔要呢張', '移除', '移除'), pic: T('Your picture', '你張相', '你的圖片', '你的图片'),
-    note: T('Only the owner of the game can read it. Your game day, language and type of device go with it. Do not send private things.', '淨係遊戲主人睇到。會連埋你玩到第幾日、語言同部機類型一齊送。唔好傳私人嘢。', '只有遊戲主人看得到。會一起送出你玩到第幾天、語言和裝置類型。不要傳私人的東西。', '只有游戏主人看得到。会一起送出你玩到第几天、语言和设备类型。不要传私人的东西。'),
+    note: T('Only the system\'s administrator can read it. Your game day, language and type of device go with it. Do not send private things.', '淨係後台睇到。會連埋你玩到第幾日、語言同部機類型一齊送。唔好傳私人嘢。', '只有後台看得到。會一起送出你玩到第幾天、語言和裝置類型。不要傳私人的東西。', '只有后台看得到。会一起送出你玩到第几天、语言和设备类型。不要传私人的东西。'),
     send: T('Send', '送出', '送出', '送出'), busy: T('Sending...', '送緊…', '傳送中…', '发送中…'), thanks: T('Got it. Thank you!', '收到，多謝你！', '收到，謝謝你！', '收到，谢谢你！'),
     empty: T('Write a few words first.', '寫返幾個字先。', '先寫幾個字。', '先写几个字。'), bad: T('This picture cannot be opened. Try a screenshot.', '呢張相開唔到，試下用 screenshot。', '這張圖打不開，試試用截圖。', '这张图打不开，试试用截图。'),
     many: T('That is a lot of feedback. Try again in an hour.', '太多喇，一個鐘後再試。', '太多了，一小時後再試。', '太多了，一小时后再试。'), fail: T('Not sent. Your words are still here, try again.', '送唔到。你寫嘅嘢仲喺度，再試一次。', '沒送出。你寫的還在，再試一次。', '没送出。你写的还在，再试一次。'),
