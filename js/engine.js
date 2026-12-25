@@ -110,7 +110,7 @@ const Engine = (function () {
     deskKeep: [100, 70, 60, 50, 40, 35, 30], // end the day below this place and you drop a rank at once, by rank. The lowest rank has nowhere to fall
     deskRest: 3,           // this many days in a row without a shift at the bank and you drop a rank. The lowest rank has nothing to lose
     keepCalm: 1, // places more for each of the first five levels of Calm
-    foodMax: 200, foodNight: 20, foodLow: 40, foodOut: 15, // full = 100, a big meal goes over it. Below low: Instinct -1. Below out: every ability -1
+    foodMax: 100, foodNight: 30, foodLow: 40, foodOut: 15, // 100 is full and nothing goes over it: three days without food at most, four for the very fit. Below low: Instinct -1. Below out: every ability -1
     foodRich: 0.01,        // meals up to this part of your free money are on the menu
     // After level 5 every ability opens something new, and it grows with what you own.
     senseGap: [[6, 7], [8, 6], [10, 5], [15, 4], [20, 3]], // Market Instinct: every so many days you are sure about one company. The day itself is an ordinary one, only you know which way
@@ -497,8 +497,8 @@ const Engine = (function () {
   // Can this everyday thing be done today, and is it worth doing? A meal never costs more than the mission pays.
   function lifeOk(s, d) {
     const [k, x] = d.id.split('-'), dish = k === 'eat' && C.food.find(f => f.id === x);
-    if (dish) return s.food <= T.foodMax - 60 && foodAt(s, dish.at) && menu(s, dish.at).includes(dish) && s.cash >= dish.price * 200 && dailyCash(s, d.reward) > dish.price;
-    if (k === 'order') return s.food <= T.foodMax - 60 && s.cash >= 10000;
+    if (dish) return s.food <= 70 && foodAt(s, dish.at) && menu(s, dish.at).includes(dish) && s.cash >= dish.price * 200 && dailyCash(s, d.reward) > dish.price;
+    if (k === 'order') return s.food <= 70 && s.cash >= 10000;
     if (k === 'use') return things(s).includes(x) && canDo(s, x) && (x !== 'tv' || s.power.on);
     if (k === 'spirit') return !!s.home;
     return x === 'boss' ? s.job : x === 'mate' ? access(s, 'd') : x === 'chair' ? access(s, 'c') : true;
@@ -1259,11 +1259,13 @@ const Engine = (function () {
   // What selling gives. Below zero: the loan is bigger than the half price, and you pay the rest.
   const rideBack = (s, id) => Math.max(0, Math.round(rideOf(id).price * 100 * T.rideBack) - (s.rides.off ? rideCost(s, id) : 0)) - (s.rides.loans[id] ? s.rides.loans[id].left : 0);
   const canRide = s => !playing(s) ? 'This run is over.' : s.phase !== 'free' ? 'Not now.' : '';
+  const rideFull = s => s.home !== 'peak' && s.rides.own.length > 0; // only the penthouse has a garage: everywhere else there is room for one. Who had more before 25 December 2026 keeps them
   function buyRide(s, id, credit) {
     const x = rideOf(id), r = s.rides;
     if (canRide(s) || !x) return no(canRide(s) || 'Not now.');
     if (r.own.includes(id)) return no('You already own this.');
     if (r.off) return no('Pay the maintenance first.');
+    if (rideFull(s)) return no('One vehicle without a garage. Sell yours first.');
     const t = rideTerms(s, id), pay = credit ? t.down : x.price * 100;
     if (credit && grade(s) === 'D') return no('Your credit rating is too low for this loan.');
     if (credit && !t.can) return no('Your worth must cover the price.');
@@ -1347,7 +1349,7 @@ const Engine = (function () {
     const r = { ate: [], cost: 0, skip: '', did: {} };
     for (const id of [s.auto.food, s.auto.drink]) {
       const x = C.food.find(k => k.id === id); if (!x || !foodAt(s, x.at)) continue;
-      if (x.at !== 'bar' && s.food > 100) { r.skip = r.skip || 'full'; continue; }
+      if (x.at !== 'bar' && s.food > T.foodMax - 20) { r.skip = r.skip || 'full'; continue; }
       if (s.cash - x.price * 100 < rentNow(s)) { r.skip = 'cash'; continue; }
       if (eat(s, id).ok) { r.ate.push(id); r.cost += x.price * 100; note(s, 'food', -x.price * 100, undefined, id); }
     }
@@ -2346,6 +2348,7 @@ const Engine = (function () {
     if (s && s.tax === undefined) s.tax = { in: T.taxEvery }; // from before the wealth tax: a full week of warning
     if (s && s.rentUp === undefined) s.rentUp = 0; // from before rent grew
     if (s && s.fund === undefined) s.fund = null;
+    if (s && s.food > T.foodMax) s.food = T.foodMax; // from when a big meal could fill you to 200
     if (s && s.food === undefined) { s.food = 100; s.traits = { fit: 0, charm: 0, calm: 0 }; s.auto = null; } // from three ranks to seven: the old top rank keeps its rooms and gets its own office
     if (s && s.today && s.today.met === undefined) s.today.met = C.desk.sources.map(() => !!s.today.lab); // from when Research knew everybody
     if (s && s.today && s.today.lab === true) delete s.today.lab; // Research used to write its mark in the place of the experiment box
@@ -2395,7 +2398,7 @@ const Engine = (function () {
 
   return {
     T, TICKERS, COMPANIES, C, market, cleanName, NAME_MAX,
-    hunger, level, traitLevel, foodNight, fitSave, deskKeep, topRank, deskShare, things, menu, feastOk, dishGains, HABITS, BODY, tired, dull, canDo, TOOLS, TOOLAT, knows, macd, rsi, vwap, deskRead, deskSigns, deskSum, deskChance, deskBoth, mustWork, workLeft, rideTimes, rideCost, deskShown, lineAt, known, canHome, hears, canLogin, readInside, comeBack, stillHere, statement, weekOf, readWire, wireSure, learned, signs, sway, analyst, taxBill, taxOn, taxed, powerBill, homeFee, powerList, powerSum, powerDue, powerTry, signPower, workPay, dayWage, traitNeed, hoursLeft, takesHour, eat: booked('food', eat, (s, id) => id), order: booked('food', order, (s, id) => id), awards, mark, tally, rideOf, ownRide, riding, rideFee, rideDue, rideOwe, rideTerms, rideRate, gift, firstPart, clearRide: booked('ride', clearRide, (s, id) => 'l:' + id), returnGift, rideBack, canWear, wearOf, hasWear, wearHue, useWear, dyeWear, buyWear: booked('wear', buyWear, (s, id) => id), buyRide: booked('ride', buyRide, (s, id) => id), sellRide: booked('ride', sellRide, (s, id) => 's:' + id), fixRides: booked('ride', fixRides, () => 'fee'), useRide, deliveryMenu, deliveryFee, train, setAuto, chapter, allDone, fundOpen, fundWeek, fundPays, fundValue, fundPut: booked('fund', fundPut), fundTake: booked('fund', fundTake), fundMix, meet, hiding, index, busy, planRoom, deskPlace, deskOf, deskPct, deskTop, KINDS, letsValue, letRent, letPay, saveCut, mortRate, rideRate, senseGap, senseIn, idxCap, thrPart, talkLoan, talkBill, talkLet, refinance, dayPay, dayInterest, dueIn, short: booked('trade', short), shortOf: short0, moveHome: booked('home', moveHome), canStay, sellLet: booked('home', sellLet), canLet, buyLet: booked('home', buyLet),
+    hunger, level, traitLevel, foodNight, fitSave, deskKeep, topRank, deskShare, things, menu, feastOk, dishGains, HABITS, BODY, tired, dull, canDo, TOOLS, TOOLAT, knows, macd, rsi, vwap, deskRead, deskSigns, deskSum, deskChance, deskBoth, mustWork, workLeft, rideTimes, rideCost, deskShown, lineAt, known, canHome, hears, canLogin, readInside, comeBack, stillHere, statement, weekOf, readWire, wireSure, learned, signs, sway, analyst, taxBill, taxOn, taxed, powerBill, homeFee, powerList, powerSum, powerDue, powerTry, signPower, workPay, dayWage, traitNeed, hoursLeft, takesHour, eat: booked('food', eat, (s, id) => id), order: booked('food', order, (s, id) => id), awards, mark, tally, rideOf, ownRide, riding, rideFee, rideDue, rideOwe, rideTerms, rideRate, gift, firstPart, clearRide: booked('ride', clearRide, (s, id) => 'l:' + id), returnGift, rideBack, canWear, wearOf, hasWear, wearHue, useWear, dyeWear, buyWear: booked('wear', buyWear, (s, id) => id), buyRide: booked('ride', buyRide, (s, id) => id), rideFull, sellRide: booked('ride', sellRide, (s, id) => 's:' + id), fixRides: booked('ride', fixRides, () => 'fee'), useRide, deliveryMenu, deliveryFee, train, setAuto, chapter, allDone, fundOpen, fundWeek, fundPays, fundValue, fundPut: booked('fund', fundPut), fundTake: booked('fund', fundTake), fundMix, meet, hiding, index, busy, planRoom, deskPlace, deskOf, deskPct, deskTop, KINDS, letsValue, letRent, letPay, saveCut, mortRate, rideRate, senseGap, senseIn, idxCap, thrPart, talkLoan, talkBill, talkLet, refinance, dayPay, dayInterest, dueIn, short: booked('trade', short), shortOf: short0, moveHome: booked('home', moveHome), canStay, sellLet: booked('home', sellLet), canLet, buyLet: booked('home', buyLet),
     RULES, ruleSources, newGame, nextDay: booked('event', nextDay), choose: booked('event', choose, s => (eventOf(s) || {}).id), choiceState, eventOf, fill, scaleCash, eventCash, idxValue, idxMax, idxFree, idxLine, idxOpen: booked('trade', idxOpen), idxClose: booked('trade', idxClose),
     buy: booked('trade', buy), close: booked('trade', close), closeAll: booked('trade', closeAll), rentPlan, sellForRent: booked('trade', sellForRent), maxAdd, thrTop, canTrade, repay: booked('debt', repay), invest: booked('plan', invest), breakPlan, creditScore, gradeOf, grade, tryLab, labFee, gearFee, gearNo, portalNo, buyPortal, sources, moved, tenOf, tenPts, tenNew, tenSay, skillPts, upFree, buyGear, canSpray, useSpray, coValue, peerValue, betNow, mkNow, mkValue, mkIn, mkBet, mkCapped, mkMost, optValue, optIn, optOf, optMost, optCan, optBuy, optDone, dtOf, dtCan, dtBuy, dtSold, dtDrop, dtEnd, dealFill, dtIn, dtValue, mkCan, mkBuy, mkDone, mkSplit, mkJoin, peerIn, peerPot, peerOpen, peerShut, peerEnd, peerMost, peerBuy, peerBet, peerFree, peerDone, coOpen, coPut, coStart, coList, coAnswer, coTv, newsOf, newsCan, newsPick, pickCost, pickCash, vivRead, coDraw, fundN, fundPx, fundMove, fundLeft, fundCan, fundBegin, fundMark, fundEnd, fundSettle, fundDeputy, fundDays, fundLocked, fundAddCan, fundOwn, fundAdd, fundTest, coBid, coTalk, coSell, coHaggle, coQuit, coLive, coStopped, hallSee, floorOpen, hallMet, hallRisk, hallCost, hallCan, hallMove: booked('co', hallMove), dineIn, dine, hallAsk, favCan, useFav, PALS, PAL_TEA, palOk, palNext, palHere, canCall, meetPal, sleuth, sleuthFee, aide, aideOn, aideFee, lawyer, lawFee, needLaw, books, bookFee, dodge, dodgeFee, phoneOn, work: booked('cafe', work), shiftPay, broke, night, shut, toEvening, noShift, access, meetChair, seeLab, missionList, startTrial: booked('test', startTrial), trialPnl, startShift, setDesk, setSize, setStop, flashPick: booked('desk', flashPick), canPlay, chipsOf, chipsLeft, deskStake, deskNext: booked('desk', deskNext), deskOdds, deskSize, deskFlat, deskPart, deskBase, deskShare, buyHome: booked('home', buyHome), homeTerms, payLoan: booked('loan', payLoan), homeCost, homeValue, upgrade: booked('skill', upgrade, (s, id) => id), skillCost, instinct,
     guess, scan, clueText, thrChance, clueLine: s => C.posts[s.thr.post.id] ? C.posts[s.thr.post.id].clueLine : null, peekText, setCreatorPost, activeMissions, deed, missionPay, homesOwned, keepPlaying,

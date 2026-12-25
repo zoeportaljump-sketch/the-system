@@ -1067,7 +1067,7 @@ const SG_CONTENT = {
   homes: [
     { id: 'walkup', name: 'Old walk-up', price: 30000, down: 0.1, pays: 180, has: ['cook', 'bath'], text: 'Third floor, no lift. Big window, new floor. A bit closer to work.' },
     { id: 'sea', name: 'Sea view flat', price: 120000, down: 0.2, pays: 120, has: ['cook', 'tv', 'air', 'bath'], text: 'White walls and nothing but water outside the window.' },
-    { id: 'peak', name: 'Peak penthouse', price: 500000, down: 0.3, pays: 60, has: ['bar', 'tv', 'piano', 'pool', 'bath'], text: 'The whole city below you. Comes with a pool, a piano and a golden bull nobody asked for.' }
+    { id: 'peak', name: 'Peak penthouse', price: 500000, down: 0.3, pays: 60, has: ['bar', 'tv', 'piano', 'air', 'pool', 'bath'], text: 'The whole city below you. A pool, a balcony, a garage for every car you buy, and a golden bull nobody asked for.' }
   ],
   // Achievements: no money in them. hidden = a joke or a surprise: the list only shows a lock until you have it.
   achievements: [

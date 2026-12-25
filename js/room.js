@@ -159,9 +159,9 @@ const Room = (function () {
   // Floor plans. The rented room is one box; every home you buy is bigger. The bed, door and computer never move.
   // rooms: [x, y, w, d, floor]. back and side: length of the two walls. things: [where to stand, tap area x y w d h, the way there]
   const HOME = {
-    2: { back: 12, side: 11.2, rooms: [[8, 0, 4, 5], [0, 8, 4.4, 3.2, 'tile']], eat: [9, 3.3], things: { cook: [[9.8, 2], [8.3, 0, 3.6, 1.6, 66], []], bath: [[3.6, 9.2], [.1, 8.3, 3, 2.8, 30], [[4.2, 7.6]]] } },
-    3: { back: 13, side: 11.6, rooms: [[8, 0, 5, 8], [13, 0, 3.4, 6.4, 'deck'], [0, 8, 9, 3.6, 'tile']], things: { tv: [[10.6, 4.1], [8.7, 0, 3.4, .9, 88], [[7.6, 3.3], [8.4, 4.05]]], air: [[14, 3.4], [13, 0, 3.4, 6.4, 20], [[7.6, 3.3], [12.4, 3.3]]], cook: [[7.7, 8.5], [5.2, 9.3, 3.4, 1.4, 34], [[5, 7.7]]], bath: [[3.7, 9.4], [.1, 8.3, 3.2, 3, 30], [[4.4, 7.8]]] } },
-    4: { back: 15.4, side: 12.6, rooms: [[8, 0, 7.4, 8], [0, 8, 5.4, 4.6, 'marble'], [5.4, 8, 10, 4.6, 'deck']], things: { tv: [[10.2, 4.1], [8.5, 0, 3.4, .9, 88], [[7.6, 3.3], [8.2, 4.05]]], bar: [[13.6, 1.9], [12.4, 0, 2.8, 1.2, 84], [[7.6, 3.3]]], piano: [[12.2, 6.9], [12.4, 3.9, 2.4, 2.2, 40], [[7.6, 3.3], [11.9, 3.3]]], pool: [[6.8, 8.9], [8, 8.8, 6.4, 3, 8], [[6, 7.4]]], bath: [[4.5, 9.6], [.1, 8.4, 3.6, 3.8, 24], [[4.8, 7.6]]] } }
+    2: { back: 12, side: 11.2, rooms: [[8, 0, 4, 5], [0, 8, 4.4, 3.2, 'tile'], [4.4, 8, 3.6, 3.2, 'closet']], eat: [9, 3.3], things: { cook: [[9.8, 2], [8.3, 0, 3.6, 1.6, 66], []], bath: [[3.6, 9.2], [.1, 8.3, 3, 2.8, 30], [[4.2, 7.6]]], closet: [[6.1, 10.1], [4.6, 8.2, 3.2, 1.3, 40], [[5.2, 7.7]]] } },
+    3: { back: 13, side: 11.6, rooms: [[8, 0, 5, 8], [13, 0, 3.4, 6.4, 'deck'], [0, 8, 9, 3.6, 'tile'], [9, 8, 4, 3.6, 'closet']], things: { tv: [[10.6, 4.1], [8.7, 0, 3.4, .9, 88], [[7.6, 3.3], [8.4, 4.05]]], air: [[14, 3.4], [13, 0, 3.4, 6.4, 20], [[7.6, 3.3], [12.4, 3.3]]], cook: [[7.7, 8.5], [5.2, 9.3, 3.4, 1.4, 34], [[5, 7.7]]], bath: [[3.7, 9.4], [.1, 8.3, 3.2, 3, 30], [[4.4, 7.8]]], closet: [[11, 10.3], [9.3, 8.2, 3.4, 1.3, 40], [[7.6, 7.4], [9.6, 7.4]]] } },
+    4: { back: 15.4, side: 12.6, rooms: [[8, 0, 7.4, 8], [15.4, 0, 3, 8, 'deck'], [0, 8, 5.4, 4.6, 'marble'], [5.4, 8, 3.2, 4.6, 'closet'], [8.6, 8, 4, 4.6, 'garage'], [12.6, 8, 5.8, 4.6, 'deck']], things: { tv: [[10.2, 4.1], [8.5, 0, 3.4, .9, 88], [[7.6, 3.3], [8.2, 4.05]]], bar: [[13.6, 1.9], [12.4, 0, 2.8, 1.2, 84], [[7.6, 3.3]]], piano: [[12.2, 6.9], [12.4, 3.9, 2.4, 2.2, 40], [[7.6, 3.3], [11.9, 3.3]]], air: [[16.7, 4], [15.5, .2, 2.8, 7.6, 14], [[7.6, 3.3], [15.2, 3.3]]], pool: [[13.1, 8.5], [13.6, 8.8, 4.2, 3.4, 8], [[6, 7.4], [12, 7.4]]], garage: [[9.3, 8.9], [8.8, 8.3, 3.7, 4.2, 44], [[6, 7.4], [9.2, 7.4]]], closet: [[7, 10.4], [5.6, 8.2, 2.8, 1.4, 40], [[6, 7.4]]], bath: [[4.5, 9.6], [.1, 8.4, 3.6, 3.8, 24], [[4.8, 7.6]]] } }
   };
   // Where you are while you do it: on the sofa, on the piano stool
   const SEAT = { 3: { tv: [10.6, 5.15, -5] }, 4: { tv: [10.2, 5.15, -5], piano: [13.75, 6.5, -2] } };
@@ -185,7 +185,7 @@ const Room = (function () {
     { sky: ['#4aa8e0', '#bfe8f7'], left: '#dfe9f0', right: '#f7fbfd', floor: '#e3cfaf', line: '#cdb592', wood: '#ffffff', sheet: '#ffffff', cover: '#3a86c8', door: '#8fc0e0', bg: '#c9e8f5' },
     { sky: ['#2b1c4a', '#f08a5c'], left: '#2c2745', right: '#3d3560', floor: '#5a3a2c', line: '#472c21', wood: '#c9a24a', sheet: '#f6efe6', cover: '#7a2f52', door: '#c9a24a', bg: '#171226' }
   ];
-  function art(k, id = 'r-', night = k === 4) {
+  function art(k, id = 'r-', night = k === 4, car = '') {
     const base = LOOK[k], c = night ? { ...base, sky: k === 0 || k === 1 || k === 4 ? base.sky : ['#141a3c', '#4d4580'] } : { ...base, sky: k === 0 ? ['#8fa9bd', '#cfd8dc'] : ['#62b4ea', '#e2f4fc'] }, wallH = 100, old = k === 0, own = k >= 2, plan = HOME[k], B = plan ? plan.back : 8, S = plan ? plan.side : 8, V = view(k), MORE = 700, full = `x="${V[0] - MORE}" y="${V[1] - MORE}" width="${V[2] + MORE * 2}" height="${V[3] + MORE * 2}"`; // MORE: what is behind the room goes on to both sides, for a wide window
     let o = `<svg viewBox="${V.join(' ')}" aria-hidden="true"><defs>
       <linearGradient id="r-sky" x2="0" y2="1"><stop stop-color="${c.sky[0]}"/><stop offset="1" stop-color="${c.sky[1]}"/></linearGradient>
@@ -200,7 +200,7 @@ const Room = (function () {
     for (let y = 1; y < 8; y++) o += poly([at(0, y), at(8, y)], 'none', `stroke="${c.line}" stroke-width="1.400"`);
     for (let i = 0; i < 12; i++) { const y = i % 8, x = (i * 2.7 + 1.3) % 8; o += poly([at(x, y), at(x, y + 1)], 'none', `stroke="${c.line}" stroke-width="1.400"`); }
     for (const [x, y, w, d, kind] of plan ? plan.rooms : []) {
-      const [a, b] = { tile: ['#e6f1f2', '#c3d6d9'], deck: ['#b98a5c', '#99703f'], marble: ['#ece6f0', '#cbbfd6'] }[kind] || [c.floor, c.line];
+      const [a, b] = { tile: ['#e6f1f2', '#c3d6d9'], deck: ['#b98a5c', '#99703f'], marble: ['#ece6f0', '#cbbfd6'], garage: ['#777d8e', '#6a7081'], closet: ['#e9dcc8', '#d3c2a8'] }[kind] || [c.floor, c.line];
       o += box(x, y, -9, w, d, 9, I.shade(a, .8)) + flat(x, y, w, d, a);
       for (let i = 1; i < d; i++) o += poly([at(x, y + i), at(x + w, y + i)], 'none', `stroke="${b}" stroke-width="1.400"`);
       if (kind !== 'deck') for (let i = 1; i < w; i += kind ? 1 : 2.3) o += poly([at(x + i, y), at(x + i, y + d)], 'none', `stroke="${b}" stroke-width="${kind ? 1.4 : .7}"`);
@@ -257,7 +257,7 @@ const Room = (function () {
       o += shadow(6.5, 4.4, 1.6, 1) + box(6.4, 4.2, 0, 1.3, .8, 12, '#23202e') + box(6.55, 4.35, 17, .95, .5, 12, '#e8c04a') + box(6.6, 4.4, 12, .18, .18, 6, '#c9a24a') + box(7.25, 4.4, 12, .18, .18, 6, '#c9a24a') + box(7.35, 4.4, 24, .4, .4, 9, '#e8c04a') + box(7.4, 4.3, 33, .1, .1, 5, '#fff') + box(7.4, 4.72, 33, .1, .1, 5, '#fff');
     }
     if (k === 2) o += shadow(7, 6.2, 1, 1.4) + box(6.9, 6, 0, .9, 1.7, 13, '#ffc93b');
-    if (plan) o += rooms(k, c, plant);
+    if (plan) o += rooms(k, c, plant, car);
     if (night) o += `<rect ${full} fill="#0b0f2e" opacity="${k === 4 ? .12 : old ? .22 : .34}"/>`;
     // lamp
     const [lx, ly] = at(3.6, 2.6, 118);
@@ -289,14 +289,14 @@ const Room = (function () {
     const S = SEAT[k] || {}; let o = '';
     if (S.tv) { const x = k === 3 ? 8.8 : 8.5, col = k === 3 ? '#3a86c8' : '#f1e7da'; o += `<g class="onsofa">${box(x, 5.8, 0, 3.6, .4, 27, col)}</g>`; }
     if (S.piano) { const [X, Y] = at(13.7, 4.6, 70); o += `<g class="notes" fill="#ffd93b" ${FONT} font-size="17">${['♪', '♫', '♪'].map((n, i) => `<text x="${f1(X - 20 + i * 20)}" y="${f1(Y)}" style="animation-delay:-${i * .55}s">${n}</text>`).join('')}</g>`; }
-    if (k === 4) { const a = at(8.9, 10.4), b = at(13.5, 10.4); o += `<g class="swim"><g transform="translate(${a.map(f1).join(' ')})"><g class="lap" style="--dx:${f1(b[0] - a[0])}px;--dy:${f1(b[1] - a[1])}px"><g class="turn">
+    if (k === 4) { const a = at(14.3, 10.5), b = at(17.1, 10.5); o += `<g class="swim"><g transform="translate(${a.map(f1).join(' ')})"><g class="lap" style="--dx:${f1(b[0] - a[0])}px;--dy:${f1(b[1] - a[1])}px"><g class="turn">
       <ellipse cx="-14" cy="6" rx="27" ry="6" fill="#ffc93b" opacity=".45" transform="rotate(14 -14 6)"/><g class="kick"><path d="M-37-3l-5-7M-33-1l-1-8M-41 2l-8-4" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>
       <path class="stroke" d="M-4 2q8-16 20-8" stroke="#f2c09a" stroke-width="7" fill="none" stroke-linecap="round"/><path class="lady" d="M-10-6q-14 2-16 9 9 4 17-2z" fill="#33231f"/><circle cy="-5" r="11" fill="#f2c09a"/><path d="M-11-4q-3-15 11-14t11 9q-8-1-12 2t-10 3z" fill="#33231f"/><path d="M-2-6h13" stroke="#15161c" stroke-width="2"/><circle cx="3" cy="-5.500" r="3" fill="#2b6fd0"/><circle cx="9.500" cy="-5.500" r="2.600" fill="#2b6fd0"/>
       <path d="M-20 5q5-4 10 0t10 0 10 0 8 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g></g></g></g>`; }
     return o;
   }
   // Everything that only the homes you buy have, from the back to the front
-  function rooms(k, c, plant) {
+  function rooms(k, c, plant, car) {
     const S = I.shade, metal = '#c9d1d8', low = (x, y, w, d) => box(x, y, 0, w, d, 24, S(c.left, 1.1));
     const tv = x => shadow(x, .1, 3.4, 1.1) + box(x, .1, 0, 3.2, .8, 13, c.wood) + faceY(x + .1, 0, 84, '<rect width="74" height="44" fill="#15161c"/><rect x="3" y="3" width="68" height="37" fill="#262b3a"/><path d="M12 40L34 3h12L24 40z" fill="#fff" opacity=".07"/><g class="tvon"><rect x="3" y="3" width="68" height="37" fill="#2f6fb0"/><path class="tvline" d="M7 24l9-7 8 5 9-11 8 6 9-9" fill="none" stroke="#5cf0a6" stroke-width="2.600"/><circle cx="59" cy="17" r="6" fill="#f2c09a"/><path d="M52 16q0-8 7-8t7 8q-7-4-14 0z" fill="#33231f"/><path d="M49 33q1-9 10-9t10 9z" fill="#23263a"/><path d="M58 24h2l1 6-2 2-2-2z" fill="#e0524a"/><rect x="3" y="33" width="68" height="7" fill="#c8303f"/><path d="M8 36.500h26M40 36.500h14" stroke="#fff" stroke-width="2"/></g>');
     const sofa = (x, y, w, col) => shadow(x, y, w + .3, 2) + box(x, y, 0, .4, 1.4, 19, col) + box(x + .4, y, 0, w - .8, 1.4, 12, S(col, 1.12)) + box(x + w - .4, y, 0, .4, 1.4, 19, col) + box(x + .5, y + .9, 12, .9, .35, 11, '#ffc93b') + box(x, y + 1.4, 0, w, .4, 27, col);
@@ -310,17 +310,26 @@ const Room = (function () {
     const soak = (x, y, w, d) => { const [X, Y] = at(x + .5, y + d / 2, 21), [dx, dy] = at(x + w - .5, y + d * .45, 19), foam = [[.46, .2, 6], [.5, .85, 7], [.55, .5, 8], [.68, .25, 7], [.72, .7, 8], [.86, .5, 6]].map(([a, b, r]) => { const [p, q] = at(x + w * a, y + d * b, 20); return `<circle cx="${p}" cy="${q}" r="${r}" fill="#fff"/><circle cx="${p - 2}" cy="${q - 2}" r="${r * .5}" fill="#e3f5fc"/>`; }).join('');
       return `<g class="soak"><g class="bob"><g transform="translate(${X} ${Y - 9})"><path class="lady" d="M-12-4q-8 11-4 20 9 4 14-4z" fill="#33231f"/><circle r="13" fill="#f2c09a"/><path d="M-13 2q-4-17 12-16t13 13q-10-2-14 3t-11 0z" fill="#33231f"/><path d="M-1 3q2 2 4 0M6 3q2 2 4 0" stroke="#33231f" stroke-width="1.600" fill="none"/><path d="M2 8q2.500 2.500 5 0" stroke="#9c5f45" stroke-width="1.600" fill="none"/><path d="M-9-10q8-9 19-2l-1 4q-9-5-17 1z" fill="#fff"/></g>${foam}</g><g class="duck" transform="translate(${dx} ${dy})"><ellipse rx="7" ry="4.500" fill="#ffd93b"/><circle cx="4" cy="-6" r="4" fill="#ffd93b"/><path d="M7-6l5 1-5 2z" fill="#ff8a3c"/><circle cx="5" cy="-7" r=".9" fill="#15161c"/></g>${steam(X + 24, Y - 14)}</g>`; };
     const tub = (x, y, w, d) => shadow(x, y, w + .3, d + .3) + box(x, y, 0, w, d, 17, '#fff') + flat(x + .2, y + .2, w - .4, d - .4, '#7fd0ea', '', 17) + [[.35, .4], [.6, .55], [.75, .35]].map(([a, b]) => { const [X, Y] = at(x + w * a, y + d * b, 18); return `<circle cx="${X}" cy="${Y}" r="6" fill="#fff" opacity=".9"/>`; }).join('') + soak(x, y, w, d);
+    const closet = (x, y, w, metal) => { const n = Math.floor(w / .36) - 1, cloth = ['#ffc93b', '#c8303f', '#4b86c9', '#2f7f79', '#23262f', '#f4f1ea', '#8a6fb0', '#e8703a', '#3fa66a'], shirt = (c, q) => `<path d="M0 0l5-3h4l5 3 3 11-4 1-1-4v${q}H2V8l-1 4-4-1z" fill="${c}"/><path d="M5-3l2 4 2-4" fill="none" stroke="#0005" stroke-width="1.200"/>`;
+      return shadow(x + .1, y + .15, w, 1.1) + box(x + .15, y + .15, 0, w - .3, .75, 5, '#b98a5c') + Array.from({ length: Math.floor(w / .75) }, (_, i) => box(x + .35 + i * .72, y + .35, 5, .22, .42, 3, cloth[(i * 2 + 1) % 9]) + box(x + .62 + i * .72, y + .35, 5, .22, .42, 3, cloth[(i * 2 + 1) % 9])).join('') + box(x + .15, y + .45, 0, .1, .1, 46, metal) + Array.from({ length: n }, (_, i) => faceY(x + .32 + i * .36, y + .5, 42, shirt(cloth[i % 9], 20 + i % 3 * 3))).join('') + box(x + w - .25, y + .45, 0, .1, .1, 46, metal) + box(x + .15, y + .45, 45, w - .3, .1, 2.500, metal)
+        + flat(x + w / 2 - .75, y + 1.55, 1.5, 1.3, c.cover, 'opacity=".55"') + shadow(x + .3, y + 1.9, .9, .9) + box(x + .3, y + 1.8, 0, .75, .75, 9, I.shade(c.cover, 1.25)); };
     const glass = (a, b) => poly([a, b].map(p => at(...p)).concat([b, a].map(p => at(...p, 24))), '#cdeefa', 'opacity=".38"') + poly([at(...a, 24), at(...b, 24)], 'none', 'stroke="#fff" stroke-width="3"');
     const lounger = (x, y, col) => shadow(x, y, 1.2, 2.5) + box(x, y, 0, 1, 2.3, 8, '#fff') + box(x + .08, y + .5, 8, .84, 1.7, 3, col) + box(x + .08, y + .1, 8, .84, .4, 15, col);
-    if (k === 2) return cook(8.2, .1, 2.5) + box(8.2, 0, 66, 2.5, .6, 20, '#f3ecdc') + fridge(10.75, .1, '#e0604a') + stool(8.7, 3, '#ffc93b') + table(9.5, 2.7, 1.5, 1.4, '#e2c49a') + stool(11.15, 3.2, '#ffc93b') + low(0, 8, 2.9, .15) + basin(8.3) + loo(9.8) + tub(2.2, 9.5, 2, 1.5);
+    if (k === 2) return cook(8.2, .1, 2.5) + box(8.2, 0, 66, 2.5, .6, 20, '#f3ecdc') + fridge(10.75, .1, '#e0604a') + stool(8.7, 3, '#ffc93b') + table(9.5, 2.7, 1.5, 1.4, '#e2c49a') + stool(11.15, 3.2, '#ffc93b') + low(0, 8, 2.9, .15) + basin(8.3) + loo(9.8) + tub(2.2, 9.5, 2, 1.5) + low(4.4, 8.5, .15, 2.7) + closet(4.6, 8, 3.2, '#8a6544');
     if (k === 3) return tv(8.8) + flat(8.6, 2, 3.8, 3, '#ffd98a') + table(9.7, 2.9, 1.6, .9, '#ffffff') + sofa(8.8, 4.4, 3.6, '#3a86c8') + plant(12.4, 7.2, 1)
       + glass([13, 0], [16.4, 0]) + lounger(13.4, .5, '#ffc93b') + lounger(14.9, .5, '#ffc93b') + plant(15.8, 4.6, .9) + plant(13.6, 5.7, .8) + glass([16.4, 0], [16.4, 6.4]) + glass([13, 6.4], [16.4, 6.4])
-      + low(0, 8, 3, .15) + basin(8.35) + loo(10) + tub(2, 9.7, 2.5, 1.6) + low(4.9, 8.4, .15, 3.2) + fridge(5.3, 9.3, '#dfe6ec') + cook(6.6, 9.3, 2.1);
+      + low(0, 8, 3, .15) + basin(8.35) + loo(10) + tub(2, 9.7, 2.5, 1.6) + low(4.9, 8.4, .15, 3.2) + fridge(5.3, 9.3, '#dfe6ec') + cook(6.6, 9.3, 2.1) + low(9, 8.5, .15, 3.1) + closet(9.3, 8, 3.5, '#c9d1d8');
     return tv(8.6) + box(12.5, 0, 0, 2.7, .8, 30, '#5a3420') + faceY(12.5, .1, 84, `<rect width="64" height="50" fill="#241a35"/><path d="M0 24h64M0 48h64" stroke="#c9a24a" stroke-width="3"/>${[4, 13, 22, 31, 40, 49].map((x, i) => `<path d="M${x} 22V11l2-5h3l2 5v11zM${x + 1} 46V34l2-5h3l2 5v12z" fill="${['#58b983', '#e0524a', '#ffc93b', '#8fc3e0'][i % 4]}"/>`).join('')}`) + box(12.4, 0, 30, 2.9, 1, 3, '#c9a24a')
       + flat(8.4, 2, 3.8, 3, '#7a2f52') + flat(8.6, 2.2, 3.4, 2.6, 'none', 'stroke="#c9a24a" stroke-width="2"') + table(9.4, 2.9, 1.7, .9, '#c9a24a') + sofa(8.5, 4.4, 3.6, '#f1e7da')
+      + glass([15.4, 0], [18.4, 0]) + lounger(15.7, .4, '#c9a24a') + lounger(17.1, .4, '#c9a24a') + plant(16, 7.3, .9) + plant(17.9, 5.6, .8) + glass([18.4, 0], [18.4, 8])
       + shadow(12.6, 4.2, 2.6, 2.1) + box(12.8, 4.3, 0, .2, .2, 16, '#15161c') + box(14.4, 4.3, 0, .2, .2, 16, '#15161c') + box(12.8, 5.5, 0, .2, .2, 16, '#15161c') + box(14.4, 5.5, 0, .2, .2, 16, '#15161c') + box(12.6, 4.1, 16, 2.2, 1.7, 10, '#23202e') + flat(12.7, 5.45, 2, .32, '#fff', '', 26) + poly([at(12.6, 4.1, 27), at(14.8, 4.1, 27), at(14.8, 4.4, 58), at(12.6, 4.4, 58)], '#322d42', 'stroke="#c9a24a" stroke-width="1.500"') + stool(13.4, 6.2, '#7a2f52')
       + low(0, 8, 3.6, .15) + basin(8.4) + loo(10.2) + tub(2, 10, 2.8, 2) + low(5.3, 8.6, .15, 4)
-      + flat(7.8, 8.7, 6.9, 3.3, '#f6efe6') + flat(8.1, 9, 6.3, 2.7, '#2fb4dc') + flat(8.1, 9, 6.3, .5, '#1f8fb8') + flat(8.1, 9, .5, 2.7, '#1f8fb8') + Array.from({ length: 6 }, (_, i) => { const [X, Y] = at(9.2 + i * .85, 10 + i % 3 * .55); return `<path d="M${X - 9} ${Y}q4-4 9 0t9 0" fill="none" stroke="#bff0ff" stroke-width="2"/>`; }).join('') + plant(6.2, 11.6, .9) + glass([15.4, 8], [15.4, 12.6]) + glass([5.4, 12.6], [15.4, 12.6]);
+      // the garage: a floor for one car at a time, the lift brings the others up
+      + low(8.5, 8.6, .15, 4) + closet(5.5, 8, 2.9, '#c9a24a')
+      + flat(8.95, 8.75, 3.35, 3.2, 'none', 'stroke="#ffd93b" stroke-width="2.500"') + flat(8.7, 12.15, 3.8, .35, '#ffd93b') + Array.from({ length: 7 }, (_, i) => poly([at(8.75 + i * .5, 12.5), at(9 + i * .5, 12.5), at(9.25 + i * .5, 12.15), at(9 + i * .5, 12.15)], '#23262f')).join('') + shadow(11.6, 8.15, 1.1, .7) + box(11.5, 8.1, 0, 1, .55, 26, '#d3273e') + faceY(11.5, 8.65, 24, '<path d="M3 5h18M3 11h18M3 17h18" stroke="#fff" stroke-width="1.600" opacity=".8"/>') + box(11.65, 8.2, 26, .5, .3, 4, '#c9d1d8')
+      + (car ? (([X, Y]) => `<g transform="translate(${f1(X)} ${f1(Y)}) scale(.86) translate(0 -205)">${Town.rideArt(car)}</g>`)(at(10.6, 10.75)) : '') + low(12.5, 8.6, .15, 4)
+      // the pool
+      + flat(13.4, 8.8, 4.7, 3.3, '#f6efe6') + flat(13.7, 9.1, 4.1, 2.7, '#2fb4dc') + flat(13.7, 9.1, 4.1, .5, '#1f8fb8') + flat(13.7, 9.1, .5, 2.7, '#1f8fb8') + Array.from({ length: 5 }, (_, i) => { const [X, Y] = at(14.7 + i * .62, 10.1 + i % 3 * .55); return `<path d="M${X - 9} ${Y}q4-4 9 0t9 0" fill="none" stroke="#bff0ff" stroke-width="2"/>`; }).join('') + plant(13, 12, .8) + glass([18.4, 8], [18.4, 12.6]) + glass([12.6, 12.6], [18.4, 12.6]);
   }
   let shown = '', FULL = view(0);
   const NEAR = [118, 56, 272, 182];
@@ -340,17 +349,17 @@ const Room = (function () {
       svg.setAttribute('viewBox', from.map((v, i) => v + (to[i] - v) * k).join(' ')); svg.style.height = h0 + (r.height - h0) * k + 'px'; el.style.transform = `translateY(${up * (1 - k)}px)`; frame = requestAnimationFrame(step); };
     svg.setAttribute('viewBox', from.join(' ')); svg.style.height = h0 + 'px'; el.style.transform = `translateY(${up}px)`; frame = requestAnimationFrame(step); end = setTimeout(stop, 2500);
   }
-  function draw({ words, alert, trend, look, night, using, shut, nopower }) { // words come from ui.js, already in the right language
+  function draw({ words, alert, trend, look, night, using, shut, nopower, car = '' }) { // words come from ui.js, already in the right language
     const el = scene.box();
-    if (look + ' ' + night !== shown) {
-      shown = look + ' ' + night; FULL = view(look); via = {};
+    if (look + ' ' + night + ' ' + car !== shown) {
+      shown = look + ' ' + night + ' ' + car; FULL = view(look); via = {};
       const things = HOME[look] ? HOME[look].things : {}, pct = ([x, y, w, h]) => `left:${(x - FULL[0]) / FULL[2] * 100}%;top:${(y - FULL[1]) / FULL[3] * 100}%;width:${w / FULL[2] * 100}%;height:${h / FULL[3] * 100}%`;
       for (const x in PLACE) if (!['mid', 'bed', 'door', 'pc'].includes(x)) delete PLACE[x];
       if (HOME[look] && HOME[look].eat) PLACE.eat = at(...HOME[look].eat);
       for (const x in SEAT[look] || {}) PLACE[x + '-seat'] = at(...SEAT[look][x]);
       for (const x in things) { PLACE[x] = at(...things[x][0]); via[x] = things[x][2].map(p => at(...p)); }
       const fixed = HOME[look] ? { bed: area(.1, 3.7, 3.2, 3.9, 30), door: area(1, 0, 1.8, .4, 80), pc: area(4.4, .2, 3.4, 2, 62) } : {};
-      el.innerHTML = art(look, 'r-', night) + ['bed', 'door', 'pc'].map(x => `<button type="button" class="spot ${x}" data-act="use-${x}"${fixed[x] ? ` style="${pct(fixed[x])}"` : ''}><span></span></button>`).join('') + Object.keys(things).map(x => `<button type="button" class="spot thing" data-act="use-thing" data-to="${x}" style="${pct(area(...things[x][1]))}"><span></span></button>`).join('') + '<button type="button" class="spot out" data-act="leave-pc"><span></span></button>';
+      el.innerHTML = art(look, 'r-', night, look === 4 ? car : '') + ['bed', 'door', 'pc'].map(x => `<button type="button" class="spot ${x}" data-act="use-${x}"${fixed[x] ? ` style="${pct(fixed[x])}"` : ''}><span></span></button>`).join('') + Object.keys(things).map(x => `<button type="button" class="spot thing" data-act="use-thing" data-to="${x}" style="${pct(area(...things[x][1]))}"><span></span></button>`).join('') + '<button type="button" class="spot out" data-act="leave-pc"><span></span></button>';
       near = null;
       scene.put(PLACE[scene.at] ? scene.at : 'mid');
     }

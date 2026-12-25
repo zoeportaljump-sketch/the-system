@@ -789,7 +789,7 @@ const SG_YUE = (function () {
     },
     missions: ['買第一股', '買賣賺到頭 $100', '準時交租', '蝕緊嘅股票再揸多一日', '同時揸住 3 隻唔同股票', '估中 THR 升定跌', '搵到帖入面嘅線索', '連續 3 日賺錢', '沽空賺到錢', '還清成條債'],
     missions2: ['喺銀行放第一筆投資', '銀行考試合格', '總身家去到 $5,000', '叫一次外賣', '喺銀行一日賺到 2%', '入到銀行研究部', '買第一架車', '連續 5 日賺錢', '攞到第一間屋嘅鎖匙', '買大市升跌，贏一次', '見到銀行主席', '喺銀行升職', '去微光實驗室開一次盲盒', '攞到一個專業人士嘅電話', '總身家去到 $50,000', '放租一間屋', '請一次偵探', '間屋供完，一蚊都唔爭', '開自己嘅投資組合', '信貸評級升到 AAA', '銀行一日收市排第一', '估中 THR 10 次', '去微光實驗室問一次水晶球', '搬上山頂住', '同時擁有 3 架車', '一晚賺到 $1,000,000', '開自己嘅公司', '同買家講價，講到佢加錢', '喺間公司攞返多過你放入去嘅錢', '同時放租 2 間屋', '攞到 20 個成就', '總身家去到 $500,000,000'],
-    homes: [['唐樓單位', '三樓，冇𨋢。大窗，新地板。返工近少少。'], ['海景公寓', '白牆，出面就係個海。'], ['山頂大宅', '成個城市喺你腳下。有泳池、有鋼琴，仲附送一隻冇人要過嘅金牛。']],
+    homes: [['唐樓單位', '三樓，冇𨋢。大窗，新地板。返工近少少。'], ['海景公寓', '白牆，出面就係個海。'], ['山頂大宅', '成個城市喺你腳下。有泳池、露台、一個泊得晒你啲車嘅車房，仲有隻冇人要過嘅金牛。']],
     desk: {
       sources: ['研究部', 'Toby，影印機同事', 'Jasper，老細個姪仔'], ranks: ['見習交易員', '初級交易員', '交易員', '高級交易員', '交易組長', '副首席交易員', '首席交易員'],
       stocks: [
@@ -888,7 +888,7 @@ const SG_YUE = (function () {
     'Pay back the debt first.': '還清債先。', 'It is already in your wardrobe.': '你衣櫃已經有呢件。',
     'Zapp scooter': 'Zapp 電動滑板車', 'Delivery moped': '送外賣綿羊仔', 'Second-hand small car': '二手細車', 'Street motorcycle': '街跑電單車', 'Red sports car': '紅色跑車', 'Racing motorcycle': '賽道電單車', 'Gold hypercar': '金色超跑',
     'By Zapp Scooters, the ZAP on your screen. The battery "gets warm".': 'Zapp 滑板車出品，即係你買賣緊嗰隻 ZAP。電池會「有少少暖」。', 'Still smells of somebody else\'s lunch.': '仲有陣人哋個午餐味。', 'One careful owner, then four others.': '一手車主好錫車，之後仲有四手。', 'Loud enough to wake the landlord.': '嘈到業主都醒。', 'No roof, two seats, no room for shopping.': '冇車頂，兩個位，放唔落餸。', 'Built for a race track. You go to the cafe on it.': '為賽道而設。你揸去茶餐廳。', 'The bank was already close. Now it is closer.': '銀行本來好近，而家仲近。',
-    'You already own this.': '你已經有呢架。', 'Your worth must cover the price.': '總身家要夠車價，銀行先肯借。', 'Pay the maintenance first.': '交咗保養費先。', 'You do not own this.': '你未有呢架。', 'Nothing to pay.': '冇嘢要交。',
+    'You already own this.': '你已經有呢架。', 'Your worth must cover the price.': '總身家要夠車價，銀行先肯借。', 'Pay the maintenance first.': '交咗保養費先。', 'One vehicle without a garage. Sell yours first.': '冇車房淨係泊到一架，賣咗你架車先。', 'You do not own this.': '你未有呢架。', 'Nothing to pay.': '冇嘢要交。',
     'Over your cash or your Nerve limit.': '超出現金或者膽量上限。', 'You have none.': '你冇揸到。',
     'You do not have that many.': '你冇咁多。', 'Pick an amount.': '揀個銀碼。', 'That is more than you owe.': '多過你爭嘅數。',
     'Unknown ability.': '冇呢個能力。', 'Already at the top.': '已經升到頂。', 'Not now.': '而家唔得。',

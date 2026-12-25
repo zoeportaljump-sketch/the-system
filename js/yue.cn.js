@@ -789,7 +789,7 @@ const SG_YUE = (function () {
     },
     missions: ['买第一股', '买卖赚到第一个 $100', '准时交房租', '赔钱的股票再抱一天', '同时持有 3 只不同股票', '猜中 THR 涨还是跌', '找到帖子里的线索', '连续 3 天赚钱', '做空赚到钱', '还清全部债务'],
     missions2: ['在银行放第一笔投资', '银行考试及格', '总身家达到 $5,000', '叫一次外卖', '在银行一天赚到 2%', '进入银行研究部', '买第一辆车', '连续 5 天赚钱', '拿到第一间房子的钥匙', '买大盘涨跌，赢一次', '见到银行主席', '在银行升职', '去微光实验室开一次盲盒', '拿到一位专业人士的电话', '总身家达到 $50,000', '出租一间房子', '请一次侦探', '房贷还清，一块钱都不欠', '开自己的投资组合', '信用评级升到 AAA', '银行单日收盘排第一', '猜中 THR 10 次', '去微光实验室问一次水晶球', '搬到山顶住', '同时拥有 3 辆车', '一晚赚到 $1,000,000', '开自己的公司', '跟买家谈价钱，谈到对方加价', '从公司拿回的钱比你投入的多', '同时出租 2 间房子', '拿到 20 个成就', '总身家达到 $500,000,000'],
-    homes: [['旧公寓', '三楼，没电梯。大窗户，新地板。上班近一点。'], ['海景公寓', '白墙，外面就是海。'], ['山顶豪宅', '整个城市在你脚下。有泳池、有钢琴，还附送一只没人要的金牛。']],
+    homes: [['旧公寓', '三楼，没电梯。大窗户，新地板。上班近一点。'], ['海景公寓', '白墙，外面就是海。'], ['山顶豪宅', '整个城市在你脚下。有泳池、阳台、停得下所有车的车库，还有一头没人要过的金牛。']],
     desk: {
       sources: ['研究部', 'Toby，复印机同事', 'Jasper，老板的侄子'], ranks: ['见习交易员', '初级交易员', '交易员', '高级交易员', '交易组长', '副首席交易员', '首席交易员'],
       stocks: [
@@ -888,7 +888,7 @@ const SG_YUE = (function () {
     'Pay back the debt first.': '先还清债务。', 'It is already in your wardrobe.': '你的衣柜已经有这件。',
     'Zapp scooter': 'Zapp 电动滑板车', 'Delivery moped': '外卖小电驴', 'Second-hand small car': '二手小车', 'Street motorcycle': '街跑摩托车', 'Red sports car': '红色跑车', 'Racing motorcycle': '赛道摩托', 'Gold hypercar': '金色超跑',
     'By Zapp Scooters, the ZAP on your screen. The battery "gets warm".': 'Zapp 滑板车出品，就是你在买卖的那只 ZAP。电池会“有点温”。', 'Still smells of somebody else\'s lunch.': '还有一点别人午餐的味道。', 'One careful owner, then four others.': '第一手车主很爱惜，之后还有四手。', 'Loud enough to wake the landlord.': '吵到房东都醒。', 'No roof, two seats, no room for shopping.': '没有车顶，两个座位，放不下菜。', 'Built for a race track. You go to the cafe on it.': '为赛道而设计。你开去茶餐厅。', 'The bank was already close. Now it is closer.': '银行本来就很近，现在更近。',
-    'You already own this.': '你已经有这辆。', 'Your worth must cover the price.': '总身家要够车价，银行才肯借。', 'Pay the maintenance first.': '先付清保养费。', 'You do not own this.': '你还没有这辆。', 'Nothing to pay.': '没有东西要付。',
+    'You already own this.': '你已经有这辆。', 'Your worth must cover the price.': '总身家要够车价，银行才肯借。', 'Pay the maintenance first.': '先付清保养费。', 'One vehicle without a garage. Sell yours first.': '没有车库只能停一辆，先卖掉你的车。', 'You do not own this.': '你还没有这辆。', 'Nothing to pay.': '没有东西要付。',
     'Over your cash or your Nerve limit.': '超出现金或胆量上限。', 'You have none.': '你没有开到。',
     'You do not have that many.': '你没有那么多。', 'Pick an amount.': '选一个金额。', 'That is more than you owe.': '比你欠的债多。',
     'Unknown ability.': '没有这个能力。', 'Already at the top.': '已经升到顶。', 'Not now.': '现在不行。',
