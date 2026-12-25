@@ -1203,7 +1203,7 @@
       const h = s.hist[t], odds = E.instinct(s, t), c = C.stocks[t], prev = h.length > 1 ? h[h.length - 2] : h[0];
       return `<button type="button" class="row" data-act="open-trade" data-t="${t}">
         <span><b>${t}</b> <span class="soft">${tr(c.kind)}</span><small>${s.pos[t] ? holding(t) : tr(c.name)}</small>
-        ${odds === null ? E.analyst(s, t) ? `<small class="odds rated">${L('Analysts: ', '分析师：')}${RATE(E.analyst(s, t).v)}</small>` : '' : `<small class="odds ${odds >= 55 ? 'up' : odds <= 45 ? 'down' : ''}">${odds >= 50 ? L(`Gut: ${odds}% up`, `直觉：${odds}% 涨`) : L(`Gut: ${100 - odds}% down`, `直觉：${100 - odds}% 跌`)}</small>`}</span>
+        ${odds === null ? E.analyst(s, t) ? `<small class="odds rated">${L('Analysts: ', '分析师：')}<b class="${rateCls(E.analyst(s, t).v)}">${RATE(E.analyst(s, t).v)}</b></small>` : '' : `<small class="odds ${odds >= 55 ? 'up' : odds <= 45 ? 'down' : ''}">${odds >= 50 ? L(`Gut: ${odds}% up`, `直觉：${odds}% 涨`) : L(`Gut: ${100 - odds}% down`, `直觉：${100 - odds}% 跌`)}</small>`}</span>
         ${spark(h)}<span class="r num"><b>${price(s.price[t])}</b><small class="${cls(s.price[t] - prev)}">${h.length > 1 ? pct(prev, s.price[t]) : L('New', '新')}</small></span></button>`;
     }).join('') + '</div>';
   }
@@ -1845,9 +1845,10 @@
     return out;
   }
   /* Analyst ratings: all a beginner has, and no loss when they go. */
+  const rateCls = v => v > 0 ? 'up' : v < 0 ? 'down' : 'flat'; // buy green, sell red, hold grey
   const RATE = v => v === 2 ? L('Strong buy', '强烈买进') : v === 1 ? L('Buy', '买进') : v === 0 ? L('Hold', '持有') : L('Sell', '卖出');
   const REASON = [['The logo is very nice.', '标志很漂亮。'], ['His mother owns some too.', '他妈妈也有买。'], ['He wrote this before lunch and was hungry.', '午餐前写的，他好饿。'], ['He tossed a coin. Twice, to be sure.', '他掷过硬币。掷了两次，很稳。'], ['The name sounds like money.', '名字听起来很有钱。'], ['He said the same yesterday. And last year.', '他昨天也是这么说。去年也是。'], ['He read half of the report. The half with pictures.', '他看了半份报告。有图的那半。'], ['His horoscope agrees.', '他今天的星座也是这么说。'], ['The other analysts said it first.', '其他分析师也是这么说。'], ['He meant another company, but it is printed now.', '他其实在讲另一间公司，不过印出来了。']];
-  const rateLine = t => { const a = E.analyst(s, t); return a ? `<p class="gut rate"><b>${L('Analysts say: ', '分析师评级：')}${RATE(a.v)}</b><small>${L('Reason: ', '理由：')}${L(...REASON[a.why])}</small><small>${L('About as good as a coin toss. Raise Market Instinct to level 1 and this is replaced by the chance itself.', '准确度跟掷硬币差不多。市场直觉升到 1 级，这个评级就会换成明天上涨的概率。')}</small></p>` : ''; };
+  const rateLine = t => { const a = E.analyst(s, t); return a ? `<p class="gut rate"><b>${L('Analysts say: ', '分析师评级：')}<span class="${rateCls(a.v)}">${RATE(a.v)}</span></b><small>${L('Reason: ', '理由：')}${L(...REASON[a.why])}</small><small>${L('About as good as a coin toss. Raise Market Instinct to level 1 and this is replaced by the chance itself.', '准确度跟掷硬币差不多。市场直觉升到 1 级，这个评级就会换成明天上涨的概率。')}</small></p>` : ''; };
   // The day the ratings go: what you had, and what you have now
   function noMoreAnalysts(old) {
     const all = E.COMPANIES.filter(x => old[x] && E.instinct(s, x) !== null), t = all.find(x => old[x].v > 0 ? E.instinct(s, x) < 45 : E.instinct(s, x) > 60) || all[0]; if (!t) return; // best shown with one they got wrong
