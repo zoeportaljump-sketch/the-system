@@ -246,7 +246,9 @@ const Engine = (function () {
   function spend(s, thing) { if (s.phase === 'free') for (const [k, n] of Object.entries(BODY[thing] || {})) s.body[k] = Math.max(0, Math.min(100, s.body[k] + n)); }
   const dayWage = (s, cents) => s.phase === 'free' ? Math.round(cents * (1 + T.fitPay * over(traitLevel(s, 'fit')))) : cents; // strong people earn more a day
   const stake = (s, n) => dull(s) ? Math.floor(n * T.dullStake) : n; // the most you may put into one deal
-  const workPay = (s, cents) => tired(s) ? Math.round(cents * T.tiredPay) : cents;
+  // Everything that comes in by itself or as a wage: work, rent, dividends and daily missions. Not what you win or lose on the market.
+  // weak: how you were when the day ended, because the night gives energy back before the rent comes
+  const fixed = (s, n, weak = tired(s)) => weak ? Math.round(n * T.tiredPay) : n, workPay = (s, cents) => fixed(s, cents);
   const level = (s, k) => Math.max(0, s.skills[k] - (hunger(s) === 2 ? 1 : 0) - (k === 'instinct' && dull(s) ? 1 : 0));
   // Points a trait needs for level n. After level 5 it never ends: 60 more for level 6, 70 more for level 7, and so on.
   const traitNeed = n => n <= 0 ? 0 : n <= 5 ? T.traitAt[n - 1] : T.traitAt[4] + (n - 5) * 55 + (n - 5) * (n - 5) * 5;
@@ -530,10 +532,10 @@ const Engine = (function () {
       pool = pool.filter(x => x !== d && !(d.life && x.life === d.life) && !(d.id === 'guess' && x.id === 'predict') && !(d.id === 'predict' && x.id === 'guess') && !(d.id === 'calm' && TRADES.includes(x.id)) && !(x.id === 'calm' && TRADES.includes(d.id)));
     }
   }
-  function payDaily(s, hit) {
+  function payDaily(s, hit, weak = tired(s)) {
     const paid = [];
     for (const d of s.daily) if (!d.done && hit[d.id]) {
-      d.done = true; s.cash += d.reward * 100; note(s, 'mission', d.reward * 100, undefined, 'd:' + d.id);
+      d.done = true; d.reward = fixed(s, d.reward, weak); s.cash += d.reward * 100; note(s, 'mission', d.reward * 100, undefined, 'd:' + d.id);
       paid.push({ id: d.id, daily: true, reward: d.reward, target: d.target });
     }
     if (paid.length && s.phase === 'play' && s.daily.length === 3 && s.daily.every(d => d.done)) { s.cash += T.newbieAll * 100; note(s, 'mission', T.newbieAll * 100, undefined, 'd:all'); paid.push({ id: 'all', daily: true, reward: T.newbieAll, target: 0 }); }
@@ -1400,12 +1402,12 @@ const Engine = (function () {
     if (!playing(s) || !s.fund || !mixOk(mix)) return no('Not now.');
     s.fund.mix = mix.slice(); return yes({});
   }
-  function fundNight(s, old, idx) { // old = yesterday's prices, idx = yesterday's index
+  function fundNight(s, old, idx, weak) { // old = yesterday's prices, idx = yesterday's index
     const f = s.fund; if (!f) return null;
     const go = { index: idxNow(s) / idx - 1, tech: (s.price.ZAP / old.ZAP + s.price.GLM / old.GLM) / 2 - 1 };
     const grow = f.mix.reduce((n, w, i) => { const x = C.funds[i]; return n + w / 100 * (x.id in go ? go[x.id] + x.grow : x.move[0] + x.move[1] * gauss(s)); }, 0);
     const was = f.v; f.v = Math.max(1, Math.round(f.v * (1 + grow)));
-    const pay = fundPays(f.mix, f.v); f.paid += pay; s.cash += pay; note(s, 'fund', pay); f.last = { move: f.v - was, pay };
+    const pay = fixed(s, fundPays(f.mix, f.v), weak); f.paid += pay; s.cash += pay; note(s, 'fund', pay); f.last = { move: f.v - was, pay };
     return f.last;
   }
 
@@ -2144,7 +2146,7 @@ const Engine = (function () {
   const workLeft = s => { const away = s.today.fund ? 0 : s.phase === 'free' && !!s.job && !s.desk.trial && !s.desk.shift && s.desk.rank > 0 && s.desk.seen !== undefined ? s.day - s.desk.seen : 0; return away < 2 ? 0 : Math.max(1, T.deskRest + 1 - away); };
   const mustWork = s => workLeft(s) === 1; // the last day to go
   function nextDay(s) {
-    const cashEve = s.cash; // to see what the night did that nobody wrote down
+    const weary = tired(s), cashEve = s.cash; // to see what the night did that nobody wrote down
     if (!playing(s)) return no('This run is over.');
     if (s.today.event && !s.today.event.done) return no('Answer the Night Owl first.');
 
@@ -2212,7 +2214,7 @@ const Engine = (function () {
       if (!r.idx.out && r.idx.pnl) dealt(s, 'IDX', 'n', x.dir * x.lev, 0, r.idx.pnl);
       if (r.idx.out) { plNote(s, 'IDX', now - s.idx.stake); dealt(s, 'IDX', 'z', x.dir * x.lev, now, now - x.stake); s.cash += now; note(s, 'trade', now); s.idx = null; }
     }
-    r.fund = fundNight(s, old, idxOld);
+    r.fund = fundNight(s, old, idxOld, weary);
     const st = s.stats;
     st.trading += r.pnl;
     if (r.pnl > st.best) { st.best = r.pnl; st.bestDay = s.day; }
@@ -2227,7 +2229,7 @@ const Engine = (function () {
       predict: !!r.thr && r.thr.right === true, profit: r.pnl > 0, three: owned >= 3, safe, calm,
       ...Object.fromEntries(COMPANIES.map(t => [t.toLowerCase(), r.moves.some(m => m.t === t && m.pnl > 0)])), two: r.moves.filter(m => m.pnl > 0).length >= 2,
       ...s.log.did, full: s.food >= 80, spirit: s.body.m >= 80, meal: !!s.log.ate, body: HABITS.some(x => (s.today.did || {})[x] > 0), bet: !!r.idx && r.idx.pnl > 0, short: r.moves.some(m => before[m.t] && shorts.includes(m.t) && m.pnl > 0)
-    });
+    }, weary); if (weary) r.weary = true;
 
     if (s.desk.trial && s.day >= s.desk.trial.end) r.trial = endTrial(s, 'late'); // the week ran out without a last shift
     if (s.phase === 'free') { const was = hunger(s); s.food = Math.max(0, s.food - foodNight(s) - (s.today.worked ? 5 : 0)); if (hunger(s) > was) r.hungry = hunger(s); for (const k of ['e', 'm']) s.body[k] = Math.min(100, s.body[k] + (was ? T.sleepHungry : T.sleepBack)); }
@@ -2243,7 +2245,7 @@ const Engine = (function () {
     });
 
     r.plans = endPlans(s);
-    r.lets = s.lets.map(id => ({ id, cash: letPay(s, id) })); for (const x of r.lets) { s.cash += x.cash; note(s, 'let', x.cash, x.id); } if (r.lets.length) s.rentUp = Math.min(T.letMost, s.rentUp + 1); // comes by itself, 5% more every day up to double
+    r.lets = s.lets.map(id => ({ id, cash: fixed(s, letPay(s, id), weary) })); for (const x of r.lets) { s.cash += x.cash; note(s, 'let', x.cash, x.id); } if (r.lets.length) s.rentUp = Math.min(T.letMost, s.rentUp + 1); // comes by itself, 5% more every day up to double
     if (s.mort && s.mort.from < s.day) r.mort = mortgageDay(s);
 
     s.rentIn--;
@@ -2407,7 +2409,7 @@ const Engine = (function () {
     T, TICKERS, COMPANIES, C, market, cleanName, NAME_MAX,
     hunger, level, traitLevel, foodNight, fitSave, deskKeep, topRank, deskShare, things, menu, feastOk, dishGains, HABITS, BODY, tired, dull, canDo, TOOLS, TOOLAT, knows, macd, rsi, vwap, deskRead, deskSigns, deskSum, deskChance, deskBoth, mustWork, workLeft, rideTimes, rideCost, deskShown, lineAt, known, canHome, hears, canLogin, readInside, comeBack, stillHere, statement, weekOf, readWire, wireSure, learned, signs, sway, analyst, taxBill, taxOn, taxed, powerBill, homeFee, powerList, powerSum, powerDue, powerTry, signPower, workPay, dayWage, traitNeed, hoursLeft, takesHour, eat: booked('food', eat, (s, id) => id), order: booked('food', order, (s, id) => id), awards, mark, tally, rideOf, ownRide, riding, rideFee, rideDue, rideOwe, rideTerms, rideRate, gift, firstPart, clearRide: booked('ride', clearRide, (s, id) => 'l:' + id), returnGift, rideBack, canWear, wearOf, hasWear, wearHue, useWear, dyeWear, buyWear: booked('wear', buyWear, (s, id) => id), buyRide: booked('ride', buyRide, (s, id) => id), rideFull, sellRide: booked('ride', sellRide, (s, id) => 's:' + id), fixRides: booked('ride', fixRides, () => 'fee'), useRide, RIDER, riderLeft, riderFree, riderPrice, riderPick, train, setAuto, chapter, allDone, fundOpen, fundWeek, fundPays, fundValue, fundPut: booked('fund', fundPut), fundTake: booked('fund', fundTake), fundMix, meet, hiding, index, busy, planRoom, deskPlace, deskOf, deskPct, deskTop, KINDS, letsValue, letRent, letPay, saveCut, mortRate, rideRate, senseGap, senseIn, idxCap, thrPart, talkLoan, talkBill, talkLet, refinance, dayPay, dayInterest, dueIn, short: booked('trade', short), shortOf: short0, moveHome: booked('home', moveHome), canStay, sellLet: booked('home', sellLet), canLet, buyLet: booked('home', buyLet),
     RULES, ruleSources, newGame, nextDay: booked('event', nextDay), choose: booked('event', choose, s => (eventOf(s) || {}).id), choiceState, eventOf, fill, scaleCash, eventCash, idxValue, idxMax, idxFree, idxLine, idxOpen: booked('trade', idxOpen), idxClose: booked('trade', idxClose),
-    buy: booked('trade', buy), close: booked('trade', close), closeAll: booked('trade', closeAll), rentPlan, sellForRent: booked('trade', sellForRent), maxAdd, thrTop, canTrade, repay: booked('debt', repay), invest: booked('plan', invest), breakPlan, creditScore, gradeOf, grade, tryLab, labFee, gearFee, gearNo, portalNo, buyPortal, sources, moved, tenOf, tenPts, tenNew, tenSay, skillPts, upFree, buyGear, canSpray, useSpray, coValue, peerValue, betNow, mkNow, mkValue, mkIn, mkBet, mkCapped, mkMost, optValue, optIn, optOf, optMost, optCan, optBuy, optDone, dtOf, dtCan, dtBuy, dtSold, dtDrop, dtEnd, dealFill, dtIn, dtValue, mkCan, mkBuy, mkDone, mkSplit, mkJoin, peerIn, peerPot, peerOpen, peerShut, peerEnd, peerMost, peerBuy, peerBet, peerFree, peerDone, coOpen, coPut, coStart, coList, coAnswer, coTv, newsOf, newsCan, newsPick, pickCost, pickCash, vivRead, coDraw, fundN, fundPx, fundMove, fundLeft, fundCan, fundBegin, fundMark, fundEnd, fundSettle, fundDeputy, fundDays, fundLocked, fundAddCan, fundOwn, fundAdd, fundTest, coBid, coTalk, coSell, coHaggle, coQuit, coLive, coStopped, hallSee, floorOpen, hallMet, hallRisk, hallCost, hallCan, hallMove: booked('co', hallMove), dineIn, dine, hallAsk, favCan, useFav, PALS, PAL_TEA, palOk, palNext, palHere, canCall, meetPal, sleuth, sleuthFee, aide, aideOn, aideFee, lawyer, lawFee, needLaw, books, bookFee, dodge, dodgeFee, phoneOn, work: booked('cafe', work), shiftPay, broke, night, shut, toEvening, noShift, access, meetChair, seeLab, missionList, startTrial: booked('test', startTrial), trialPnl, startShift, setDesk, setSize, setStop, flashPick: booked('desk', flashPick), canPlay, chipsOf, chipsLeft, deskStake, deskNext: booked('desk', deskNext), deskOdds, deskSize, deskFlat, deskPart, deskBase, deskShare, buyHome: booked('home', buyHome), homeTerms, payLoan: booked('loan', payLoan), homeCost, homeValue, upgrade: booked('skill', upgrade, (s, id) => id), skillCost, instinct,
+    buy: booked('trade', buy), close: booked('trade', close), closeAll: booked('trade', closeAll), rentPlan, sellForRent: booked('trade', sellForRent), maxAdd, thrTop, canTrade, repay: booked('debt', repay), invest: booked('plan', invest), breakPlan, creditScore, gradeOf, grade, tryLab, labFee, gearFee, gearNo, portalNo, buyPortal, sources, moved, fixed, tenOf, tenPts, tenNew, tenSay, skillPts, upFree, buyGear, canSpray, useSpray, coValue, peerValue, betNow, mkNow, mkValue, mkIn, mkBet, mkCapped, mkMost, optValue, optIn, optOf, optMost, optCan, optBuy, optDone, dtOf, dtCan, dtBuy, dtSold, dtDrop, dtEnd, dealFill, dtIn, dtValue, mkCan, mkBuy, mkDone, mkSplit, mkJoin, peerIn, peerPot, peerOpen, peerShut, peerEnd, peerMost, peerBuy, peerBet, peerFree, peerDone, coOpen, coPut, coStart, coList, coAnswer, coTv, newsOf, newsCan, newsPick, pickCost, pickCash, vivRead, coDraw, fundN, fundPx, fundMove, fundLeft, fundCan, fundBegin, fundMark, fundEnd, fundSettle, fundDeputy, fundDays, fundLocked, fundAddCan, fundOwn, fundAdd, fundTest, coBid, coTalk, coSell, coHaggle, coQuit, coLive, coStopped, hallSee, floorOpen, hallMet, hallRisk, hallCost, hallCan, hallMove: booked('co', hallMove), dineIn, dine, hallAsk, favCan, useFav, PALS, PAL_TEA, palOk, palNext, palHere, canCall, meetPal, sleuth, sleuthFee, aide, aideOn, aideFee, lawyer, lawFee, needLaw, books, bookFee, dodge, dodgeFee, phoneOn, work: booked('cafe', work), shiftPay, broke, night, shut, toEvening, noShift, access, meetChair, seeLab, missionList, startTrial: booked('test', startTrial), trialPnl, startShift, setDesk, setSize, setStop, flashPick: booked('desk', flashPick), canPlay, chipsOf, chipsLeft, deskStake, deskNext: booked('desk', deskNext), deskOdds, deskSize, deskFlat, deskPart, deskBase, deskShare, buyHome: booked('home', buyHome), homeTerms, payLoan: booked('loan', payLoan), homeCost, homeValue, upgrade: booked('skill', upgrade, (s, id) => id), skillCost, instinct,
     guess, scan, clueText, thrChance, clueLine: s => C.posts[s.thr.post.id] ? C.posts[s.thr.post.id].clueLine : null, peekText, setCreatorPost, activeMissions, deed, missionPay, homesOwned, keepPlaying,
     worth, feet, traded, locked, tied, made, posValue, capShare, rentNow, interestNow, thrPrice, thrNext, playing, serialize, parse
   };
