@@ -37,9 +37,12 @@
 
   /* ---------- saving ---------- */
   let leaving = false; // the page is about to load another save: this one must not write over it
+  const coreOf = ({ ver, mach, left, did, ...g }) => JSON.stringify(g); // the run without the notes about who opened it, when, and which hints were seen
+  let lastCore = null;
   function save() {
     if (s && window.SG_VER) s.ver = window.SG_VER; // which version played last, for the Back office
     if (leaving) return;
+    if (s) { const c = coreOf(s); if (lastCore !== null && c !== lastCore) s.mach = { d: window.SG_DEV || 'Other', t: Date.now() }; lastCore = c; } // only when something was really played: just opening the page does not count
     medal(E.awards(s));
     E.stillHere(s, Date.now());
     try { localStorage.setItem(KEY, E.serialize(s)); if (sync) sync.changed(); }
@@ -242,13 +245,21 @@
     const before = boardSent; boardSent = key;
     try { await cloud.join(s.me.name, Math.max(0, E.worth(s)), s.day); if (!joining) { await sendPage().catch(() => {}); askPage(); } await loadBoard(true); return true; } catch (e) { boardSent = before; return e; }
   }
-  const pickRun = (mine, online) => new Promise(done => { askDone = done; const row = (w, x, k) => `<button class="btn${k === 'online' ? '' : ' line2'}" data-act="pick-run" data-k="${k}">${w}<small class="num">${L('Day ', '第 ')}${x.day}${L(', ', ' 天，')}${usd(x.worth)}</small></button>`;
-    show({ html: `<p class="who">${L('TWO RUNS', '有兩局')}</p><h2>${L('Which one do you keep?', '留哪一局？')}</h2><p>${L('The other one will be gone.', '另一局會不見。')}</p>${row(L('The online one', '網路上那局'), online, 'online')}${row(L('The one on this device', '這台裝置那局'), mine, 'mine')}<button class="btn line2" data-act="close-pop">${L('Decide later', '晚點再選')}</button>`, closed: () => { askDone = null; done(null); } }); });
+  /* Two devices went on by themselves. Both runs are named after their device, the one played last is chosen, and nothing is deleted before the button below. */
+  const devName = d => ({ 'Android tablet': L('Android tablet', 'Android 平板'), Windows: L('Windows PC', 'Windows 電腦'), Linux: L('Linux PC', 'Linux 電腦'), Other: '' })[d] ?? String(d || '');
+  let two = null;
+  const drawTwo = () => { const n = two.runs.find(x => x.k === two.k), o = two.runs.find(x => x.k !== two.k);
+    pop.querySelector('.tworuns').innerHTML = two.runs.map(x => `<button type="button" role="radio" aria-checked="${x.k === two.k}" data-act="two-look" data-k="${x.k}"><i></i><span><b>${esc(x.name)}${x.k === 'mine' ? `<em>${L(' (this device)', '（這台裝置）')}</em>` : ''}</b><span class="num">${L(`Day ${x.day}, `, `第 ${x.day} 天，`)}${usd(x.worth)}</span>${x.at ? `<small class="num">${L('Last played: ', '最後玩：')}${chatDay(x.at)} ${new Date(x.at).toTimeString().slice(0, 5)}</small>` : ''}</span></button>`).join('');
+    pop.querySelector('.twogo').innerHTML = `${L(`Go on with ${esc(n.name)}`, `繼續玩 ${esc(n.name)} 那局`)}<small class="num">${L(`Deletes: ${esc(o.name)}, day ${o.day}`, `會刪除：${esc(o.name)}，第 ${o.day} 天`)}</small>`; };
+  const pickRun = (mine, online) => new Promise(done => { askDone = done; const me = devName(window.SG_DEV) || L('This device', '這台裝置'), there = online.mach ? devName(online.mach.d) : '';
+    const runs = [{ ...mine, k: 'mine', name: me }, { ...online, k: 'online', name: !there ? L('Other device', '另一台裝置') : there === me ? L(`Other ${there}`, `另一台 ${there}`) : there }].map(x => ({ ...x, at: x.mach ? x.mach.t : 0 }));
+    const best = runs[0].at && runs[1].at ? runs[1].at > runs[0].at : online.day !== mine.day ? online.day > mine.day : online.worth > mine.worth;
+    show({ html: `<p class="who">${L('YOUR TWO DEVICES DIFFER', '兩台裝置進度不同')}</p><h2>${L('Which run do you go on with?', '要繼續哪一局？')}</h2><p>${L('You played on two devices separately, and only one run can stay. Both devices will use the one you choose. The other is deleted for good.', '你在兩台裝置各自玩過，只能留一局。選了的那局，兩台裝置都會用。另一局會永久刪除。')}</p><div class="tworuns" role="radiogroup"></div><button type="button" class="btn twogo" data-act="pick-run"></button>`, run: () => { two = { runs, k: best ? 'online' : 'mine' }; drawTwo(); pop.querySelector('.tworuns [aria-checked="true"]').focus({ focusVisible: false }); }, closed: () => { askDone = null; done(null); } }); });
   function startAccount() {
     drawAccount(); if (!canSave) { if (!TEST && ONLINE.url && /^http/.test(location.protocol)) { reader = OnlineCloud(ONLINE, localStorage, location.origin + location.pathname); loadBoard(true); } return; } // the other lives only look at the rich list
     const net = OnlineCloud(window.ONLINE_TEST || ONLINE, localStorage, location.origin + location.pathname, SLOT); if (canSign) cloud = net; else reader = net;
     sync = AccountSync.create({ store: localStorage, cloud: net, ask: pickRun, now: Date.now, later: (f, ms) => setTimeout(f, ms), stopLater: t => clearTimeout(t),
-      game: { key: KEY, others: [1, 2].filter(n => n !== SLOT).map(keyOf), info: t => { const g = E.parse(t || ''); return g ? { day: g.day, worth: E.worth(g), fresh: g.day === 1 && g.phase === 'play' && g.cash === E.T.startCash && !g.done.length } : null; } },
+      game: { key: KEY, others: [1, 2].filter(n => n !== SLOT).map(keyOf), info: t => { const g = E.parse(t || ''); return g ? { day: g.day, worth: E.worth(g), mach: g.mach, fresh: g.day === 1 && g.phase === 'play' && g.cash === E.T.startCash && !g.done.length } : null; }, same: (a, b) => { const x = E.parse(a), y = E.parse(b); return !!x && !!y && coreOf(x) === coreOf(y); } },
       onChange: a => { const was = mkReady(); online = { ...a }; if (canSign) account = online; if (a.lost) toast(L('Your sign-in ran out. Please sign in once more. Your progress is safe.', '登入已過期，請再登入一次。你的進度還在。')); if (!was && mkReady() && mkOpen()) mkSync(); drawAccount(); drawBoard(); if (a.state === 'saved') sendBoard(); if (sheet.open && openSheet && openSheet.of === acctSheet) draw(); },
       onReplace: () => { leaving = true; try { if (read() === null) localStorage.removeItem(LOST); sessionStorage.removeItem(VIEW); } catch (e) { /* starts in the room */ } location.reload(); } });
     net.back().then(ok => { if (ok === false) toast(L('The sign-in did not work. Try again.', '登入沒有成功，再試一次。')); return sync.start(); }).then(() => { if (fromGoogle && !leaving && !s.me && E.playing(s)) { dropQueue(); if (pop.open) pop.close(); askMe(); askPower(); } askGoogle(); loadBoard(); chatLoad(true); peerSync(true); mkSync(false, true); bossAsk(); });
@@ -3411,7 +3422,8 @@
     'acct-in': async () => { save(); if (await sync.signIn() === false) toast(L('No connection. Try again later.', '連不上網路，晚點再試。')); },
     'acct-push': () => sync.push(), 'acct-choose': () => { sheet.close(); sync.choose(); },
     'acct-out': async () => { save(); if (!await sync.signOut()) toast(L('Not signed out: your last progress is not online yet.', '不能登出：你最新的進度還沒存到網路。')); },
-    'pick-run': d => { const f = askDone; askDone = null; pop.close(); if (f) f(d.k); },
+    'two-look': d => { two.k = d.k; drawTwo(); const b = pop.querySelector('.tworuns [aria-checked="true"]'); if (b) b.focus(); },
+    'pick-run': () => { const f = askDone; askDone = null; pop.close(); if (f) f(two.k); },
     'open-me': askMe,
     'board-ask': () => account.user ? s.me ? show({ html: `<p class="who">${L('RICHEST PLAYERS', '排行榜')}</p><h2>${L('Show yourself to everybody?', '讓所有人看到你？')}</h2><p>${L('Everybody can see: ', '人人都會看到：')}<b>${esc(s.me.name)}</b>${L(', your total worth and your day.', '、你的總身家，和玩到第幾天。')}${pagesOn ? L(' Also your page: your look and clothes, the last 30 days as a chart, home, ride, job, company and achievements. You can hide the page in Settings.', '還有你的個人頁：造型、最近 30 天走勢圖、家、車、職位、公司和成就。個人頁可以在「設定」藏起來。') : ''}</p><p>${L('Never your Google name or email. You can leave at any time.', '不會看到你的 Google 名字和電子郵件。你隨時可以退出。')}</p><button class="btn" data-act="board-join">${L('Put me on it', '上榜')}</button><button class="btn line2" data-act="close-pop">${L('No', '不上榜')}</button>` }) : askMe() : openWith(acctSheet),
     'board-join': async () => {

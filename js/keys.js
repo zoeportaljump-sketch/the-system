@@ -66,7 +66,7 @@ const Keys = (() => {
   // Which button each key presses on this screen
   function map(root) {
     const m = new Map(), put = (id, els) => { const k = keyOf(id); if (els.length && !m.has(k)) m.set(k, { id, els }); };
-    if (root.id === 'fund' || root.id === 'keys') return m;
+    if (root.id === 'fund' || root.id === 'keys' || root.querySelector('.tworuns')) return m; // no quick key where a whole run gets deleted
     const st = steps(root); for (const id of ['ok', 'less', 'more']) if (st[id]) put(id, [st[id]]);
     for (const a of ALL) if (a.sel) put(a.id, [...root.querySelectorAll(a.sel)].filter(seen));
     picks(root).slice(0, 9).forEach((els, i) => put('n' + (i + 1), els));

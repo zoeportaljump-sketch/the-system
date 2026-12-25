@@ -2323,6 +2323,7 @@ const Engine = (function () {
     if (s && typeof s === 'object') s.wear = tidyWear(s.wear);
     if (s && s.pins !== undefined) { s.pins = Array.isArray(s.pins) ? s.pins.filter(x => typeof x === 'string' && /^[0-9a-f-]{36}$/.test(x)).slice(0, 30) : []; } // funds you pinned
     if (s && s.ver !== undefined && !(Number.isSafeInteger(s.ver) && s.ver > 0 && s.ver < 1e5)) delete s.ver; // the version that saved it
+    if (s && s.mach !== undefined && !(s.mach && typeof s.mach.d === 'string' && /^[A-Za-z ]{1,20}$/.test(s.mach.d) && Number.isSafeInteger(s.mach.t) && s.mach.t > 0)) delete s.mach; // the device it was last played on, and when
     if (s && s.pub !== undefined) s.pub = !!s.pub; // others may trade while you are in a round
     if (s && s.seen === undefined) s.seen = []; // saves from before headlines were dealt like cards
     if (s && s.plans === undefined) s.plans = []; // saves from before investment plans

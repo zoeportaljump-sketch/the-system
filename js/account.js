@@ -64,7 +64,7 @@ const AccountSync = (function () {
       if (mine === row.data) { setMeta({ user: user.id, rev: row.rev, sent: mine, checked: now(), savedAt: now() }); set('saved'); return true; } // the same: nothing to load again
       if (!my) return keepOnline(row);
       const known = m.user === user.id;
-      if (known && m.sent === mine) return keepOnline(row);          // nothing new here
+      if (known && (m.sent === mine || game.same && m.sent && game.same(m.sent, mine))) return keepOnline(row);          // nothing new here
       if (known && m.rev === row.rev) return send(row.rev);          // nothing new online
       if (known && (m.tried || []).includes(mark(row.data))) return send(row.rev); // our own upload, only the answer was lost
       if (my.fresh) return keepOnline(row);                          // an untouched new run is not progress
