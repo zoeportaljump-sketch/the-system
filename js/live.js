@@ -1,7 +1,7 @@
 /* The live line: who opens a round, the price every second, and "you have mail". Only the database speaks on it (account/live.sql), players listen.
    It is a plain web socket. When it does not work, nothing breaks: the game asks every few seconds, as before. */
 const Live = X => { // X: what the game lends, see ui.js
-  const LANG = window.SG_LANG || 'yue', L = (en, yue, tw, cn) => ({ en, yue, tw, cn })[LANG], S = {}, seats = {}, topics = new Map(), off = new Set(); let ws = null, ref = 0, beat = 0, tries = 0, next = 0, hid = 0, opening = false, passAt = 0;
+  const LANG = window.SG_LANG || 'yue', L = (en, yue, tw, cn) => ({ en, yue, tw, cn })[LANG], S = {}, seats = {}, topics = new Map(), off = new Set(); const again = {}; let ws = null, ref = 0, beat = 0, tries = 0, next = 0, hid = 0, opening = false, passAt = 0;
   const esc = X.esc, secs = r => r.phase === 'soon' ? Math.max(0, Math.ceil((r.t - Date.now()) / 1000)) : Math.max(0, Math.ceil(60 - (Date.now() - r.t0) / 1000));
   const send = (topic, event, payload) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ topic, event, payload, ref: String(++ref), join_ref: topics.get(topic.slice(9)) || null })); };
   let pass = '';
@@ -9,9 +9,9 @@ const Live = X => { // X: what the game lends, see ui.js
   function leave(t) { if (!topics.has(t)) return; send('realtime:' + t, 'phx_leave', {}); topics.delete(t); }
   async function connect() {
     if (ws || opening || !X.on() || document.visibilityState !== 'visible' || Date.now() < next) return; opening = true;
-    try { const p = await X.pass(); pass = p.token; passAt = Date.now(); const w = new WebSocket(`${p.url.replace(/^http/, 'ws')}/realtime/v1/websocket?apikey=${encodeURIComponent(p.key)}&vsn=1.0.0`); ws = w; topics.clear();
+    try { const p = await X.pass(); pass = p.token; passAt = Date.now(); const w = new WebSocket(`${p.url.replace(/^http/, 'ws')}/realtime/v1/websocket?apikey=${encodeURIComponent(p.key)}&vsn=1.0.0`); ws = w; topics.clear(); for (const k in again) delete again[k]; // refused: the first caller of the day comes before the server is ready, so ask again
       w.onopen = () => { join('cc:market'); join('cc:user:' + X.uid()); for (const id in S) join('cc:fund:' + id); clearInterval(beat); beat = setInterval(() => send('phoenix', 'heartbeat', {}), 25000); };
-      w.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } const t = String(m.topic).replace(/^realtime:/, ''); if (m.event === 'phx_reply' && m.payload && m.ref === topics.get(t)) { if (m.payload.status === 'ok') { tries = 0; if (t === 'cc:market') ready(); } else topics.delete(t); } else if (m.event === 'broadcast' && m.payload) heard(t, m.payload.event, m.payload.payload || {}); };
+      w.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } const t = String(m.topic).replace(/^realtime:/, ''); if (m.event === 'phx_reply' && m.payload && m.ref === topics.get(t)) { if (m.payload.status === 'ok') { tries = 0; delete again[t]; if (t === 'cc:market') ready(); } else { topics.delete(t); const n = again[t] = (again[t] || 0) + 1; if (n < 6) setTimeout(() => { if (ws === w) join(t); }, 1500 * n); } } else if (m.event === 'broadcast' && m.payload) heard(t, m.payload.event, m.payload.payload || {}); };
       w.onclose = w.onerror = () => { if (ws !== w) return; ws = null; clearInterval(beat); topics.clear(); next = Date.now() + Math.min(60000, 2000 * 2 ** tries++); try { w.close(); } catch (x) { /* closed */ } };
     } catch (e) { next = Date.now() + Math.min(60000, 5000 * 2 ** tries++); } opening = false;
   }
