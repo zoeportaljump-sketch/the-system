@@ -22,7 +22,7 @@
   // scene: you just came in somewhere, so the first steps inside do not count as walking
   function change(long, scene) {
     const open = [...document.querySelectorAll('dialog[open]')], sheet = document.getElementById('sheet');
-    if (!next || document.visibilityState !== 'visible' || open.some(d => !long || d !== sheet || d.querySelector('.term, .odlive, [data-live]')) || !['home', 'pc', 'map', 'shop'].includes(place()) || document.body.classList.contains('gating') || !scene && document.querySelector(':is(#room, #town, #shop):is(.walking, .posing, .sleeping)')) return;
+    if (!next || document.visibilityState !== 'visible' || open.some(d => !long || d !== sheet || d.querySelector('.term, .odlive, [data-live]')) || !['home', 'pc', 'map', 'shop'].includes(place()) || document.body.classList.contains('filming') || document.body.classList.contains('gating') || !scene && document.querySelector(':is(#room, #town, #shop):is(.walking, .posing, .sleeping)')) return;
     const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !(long && !a.value) || [...document.querySelectorAll('textarea, input[type="text"]')].some(x => x.value && x.getClientRects().length)) return;
     try { const x = tries(); sessionStorage.setItem(TRIED, [next, x.v === next ? x.n + 1 : 1, Date.now()].join(':')); } catch (e) { return; } if (window.SG_SCENE) window.SG_SCENE(); location.reload();
   }
