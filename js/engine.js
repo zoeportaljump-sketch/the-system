@@ -735,16 +735,18 @@ const Engine = (function () {
     const all = C.food.filter(x => x.at === at), free = (worth(s) - tied(s)) / 100 * T.foodRich, fits = all.filter((x, i) => i < 3 || x.price <= free);
     return fits.filter((x, i) => i === 0 || i >= fits.length - 3);
   }
+  // A proper meal gives energy too. You cannot eat when you are full, so one a day about makes up for a day of work
+  const fuel = (s, x) => { for (const k in x.body || {}) s.body[k] = Math.min(100, s.body[k] + x.body[k]); };
   function eat(s, id) {
     const x = C.food.find(k => k.id === id);
     if (!playing(s)) return no('This run is over.');
     if (s.phase !== 'free' || !x || !foodAt(s, x.at)) return no('Not now.');
     if (s.food > T.foodMax - 20) return no('You are full.');
     if (s.cash < x.price * 100) return no('Not enough cash.');
-    s.cash -= x.price * 100; s.food = Math.min(T.foodMax, s.food + x.fill); s.log.ate = true; did(s, 'eat-' + id);
+    s.cash -= x.price * 100; s.food = Math.min(T.foodMax, s.food + x.fill); fuel(s, x); s.log.ate = true; did(s, 'eat-' + id);
     return yes({ fill: x.fill, price: x.price * 100, train: x.at === 'bar' ? train(s, 'bar') : null, gains: feast(s, x), missions: checkMissions(s) });
   }
-  /* Food to your door, from any screen. The only food that gives energy or spirit back during the day, so it is worth its price when a bar is low.
+  /* Food to your door, from any screen. It gives more energy and spirit than a meal you go out for, so it is worth its price when a bar is low.
      Two a day, and every sixth delivery is on the house. */
   const RIDER = C.food.filter(x => x.at === 'rider'), riderLeft = s => Math.max(0, riderDay(s) - ((s.today.did || {}).rider || 0)), riderFree = s => (s.tally.order || 0) % T.riderFree === T.riderFree - 1;
   const riderPrice = (s, x) => riderFree(s) ? 0 : Math.round(x.price * Math.max(1, Math.sqrt(worth(s) / T.riderRich))) * 100;
@@ -757,7 +759,7 @@ const Engine = (function () {
     if (s.food > T.foodMax - 20 && Object.keys(x.body || {}).every(k => s.body[k] > 90)) return no('You are full.');
     const price = riderPrice(s, x), free = riderFree(s);
     if (s.cash < price) return no('Not enough cash.');
-    s.cash -= price; s.food = Math.min(T.foodMax, s.food + x.fill); for (const k in x.body || {}) s.body[k] = Math.min(100, s.body[k] + x.body[k]);
+    s.cash -= price; s.food = Math.min(T.foodMax, s.food + x.fill); fuel(s, x);
     const n = s.today.did || (s.today.did = {}); n.rider = (n.rider || 0) + 1; tally(s, 'order'); s.log.ate = true; did(s, 'order'); did(s, 'eat-' + id);
     if (worth(s) >= 1e9 && RIDER.every(k => k.price >= x.price)) mark(s, 'bun');
     return yes({ fill: x.fill, price, free, missions: checkMissions(s) });

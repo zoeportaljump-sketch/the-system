@@ -430,9 +430,10 @@
   const BODYSAY = k => Object.entries(E.BODY[k] || {}).map(([b]) => `${BNAME[b]()} ${s.body[b]}`).join(L(', ', '，')) + L('. ', '。');
   const TASTE = { cafe: 'charm', cook: 'fit', bar: 'calm' }; // the trait each menu trains
   // Right side of the menu: what the dish adds, right above its price
-  const gives = x => { const g = E.dishGains(s, x), k = Object.keys(g); return k.length ? k.map(t => `<b class="gain">${tr(C.traits[t].name)} +${g[t]}</b>`).join('') : `<span class="gain none">${x.gain ? L('Added today', '今天加过') : L('Just food', '只有饱足')}</span>`; };
+  const gives = x => { const g = E.dishGains(s, x), k = Object.keys(g); return k.length ? k.map(t => `<b class="gain">${tr(C.traits[t].name)} +${g[t]}</b>`).join('') : x.gain ? `<span class="gain none">${L('Added today', '今天加过')}</span>` : ''; };
   const tasteLine = k => { const v = E.traitLevel(s, k); return `<p class="taste num"><b>${tr(C.traits[k].name)}${L(', level ', ' ')}${v}${L('', ' 级')}</b> ${title(v)} ${s.traits[k]} / ${E.traitNeed(v + 1)}<br>${L('Next: ', '下一级：')}${TRAIT[k](v + 1)}</p>`; };
-  const foodSheet = () => head(eatAt === 'cafe' ? L('BRD Cafe menu', 'BRD 茶餐厅菜单') : eatAt === 'bar' ? L('Bar', '酒吧') : L('Kitchen', '厨房'), L('Cash ', '现金 ') + usd(s.cash)) + (eatAt === 'cafe' ? brandBar('BRD') + brdLine() : '') + `<p>${foodWord()}${L('.', '。')}</p>${eatAt === 'cafe' ? `<button type="button" class="btn line2" style="width:100%" data-act="cafe-chat">${L('Just chat with a regular', '先不吃，跟街坊聊天')}</button>` : ''}${tasteLine(TASTE[eatAt])}` + E.menu(s, eatAt).slice().reverse().map(x => `<div class="skill dish"><div><b>${tr(x.name)}</b><div class="soft num" style="font-size:14px">${L(`Fills you by ${x.fill}%`, `加 ${x.fill}% 饱足`)}${x.fill > 100 ? L(', keeps you going for days', '，能撑很多天') : ''}</div></div><div class="num">${gives(x)}<button type="button" class="btn" data-act="eat" data-id="${x.id}" ${s.cash < x.price * 100 || !E.playing(s) ? 'disabled' : ''}>${usd(x.price * 100)}</button></div></div>`).join('') + `<p class="soft" style="font-size:14px">${L('Each place adds its bonus once a day. Better dishes appear as you get richer.', '贵东西的加分，每个地方一天算一次。身家越多，菜单越豪华。')}</p>`;
+  const dishDoes = x => `<b class="dishdo">${riderGain(x).replace(/　|, /g, '</b><b class="dishdo">')}</b>`; // energy first, then how much it fills
+  const foodSheet = () => head(eatAt === 'cafe' ? L('BRD Cafe menu', 'BRD 茶餐厅菜单') : eatAt === 'bar' ? L('Bar', '酒吧') : L('Kitchen', '厨房'), L('Cash ', '现金 ') + usd(s.cash)) + (eatAt === 'cafe' ? brandBar('BRD') + brdLine() : '') + `<p>${foodWord()}${L('.', '。')}</p>${eatAt === 'cafe' ? `<button type="button" class="btn line2" style="width:100%" data-act="cafe-chat">${L('Just chat with a regular', '先不吃，跟街坊聊天')}</button>` : ''}${tasteLine(TASTE[eatAt])}` + E.menu(s, eatAt).slice().reverse().map(x => `<div class="skill dish"><div><b>${tr(x.name)}</b><div class="soft num" style="font-size:14px">${dishDoes(x)}${x.fill > 100 ? L(', keeps you going for days', '，能撑很多天') : ''}</div></div><div class="num">${gives(x)}<button type="button" class="btn" data-act="eat" data-id="${x.id}" ${s.cash < x.price * 100 || !E.playing(s) ? 'disabled' : ''}>${usd(x.price * 100)}</button></div></div>`).join('') + `<p class="soft" style="font-size:14px">${L('Each place adds its bonus once a day. Better dishes appear as you get richer.', '贵东西的加分，每个地方一天算一次。身家越多，菜单越豪华。')}</p>`;
   // Swim, piano, bath: what an hour gives you, on the right, right above its button
   const DO = { pool: () => L('Swim', '游泳'), piano: () => L('Piano', '弹琴'), bath: () => L('Bath', '泡澡') }, TRAINS = { pool: 'fit', piano: 'charm', bath: 'calm' };
   let habitAt = 'bath';
@@ -525,7 +526,7 @@
     if (view === 'shop') shopAt === 'bank' ? Bank.draw(SHOPS.bank.words(), bankLocks(), s.job ? E.hiding(s) : [], seatOf()) : shopAt === 'intv' ? Interview.draw(SHOPS.intv.words()) : shopAt === 'glm' ? Lab.draw(SHOPS.glm.words()) : isLent(shopAt) ? Shop.lent(shopAt, SHOPS[shopAt].words(), Tenants.WHO[shopAt].look, E.night(s)) : Shop.draw(shopKey(), SHOPS[shopKey()].words(), shopAt === 'cafe' ? palHere() : '');
     const here = homeSpot(), deed = L('Owners only', '房东专用');
     Town.draw({ words: { rent: L('Old block', '老公寓'), walkup: homeName('walkup') + tenDot('walkup') + (isLent('walkup') ? `<small>Toby</small>` : ''), sea: homeName('sea') + tenDot('sea') + (isLent('sea') ? `<small>Jasper</small>` : ''), peak: homeName('peak'), [here]: L('Home', '家'), bank: L('Bank', '银行'), cafe: L('BRD Cafe', 'BRD 茶餐厅'), agent: L('Flats', '房产中介'), zap: L('ZAP Cars', 'ZAP 车行'), exch: L('Exchange', '交易所'), glm: L('GLM Lab', 'GLM 实验室') },
-      locked: Object.fromEntries(['walkup', 'sea', 'peak'].filter(x => x !== here && !isLent(x)).map(x => [x, deed]).concat(E.coOpen(s) ? [] : [['exch', LOCK + ' ' + L('Locked', '锁着')]], E.night(s) ? ['bank', 'agent', 'zap', 'glm', ...(E.coOpen(s) ? ['exch'] : [])].map(x => [x, L('Closed', '关门了')]) : [])), home: here, lets: s.lets.filter(isLent), ride: E.riding(s), bankOpen: s.phase === 'free', night: E.night(s) });
+      locked: Object.fromEntries(['walkup', 'sea', 'peak'].filter(x => x !== here && !isLent(x)).map(x => [x, deed]).concat(E.coOpen(s) ? [] : [['exch', LOCK + ' ' + L('Locked', '锁着')]], E.night(s) ? ['bank', ...(E.coOpen(s) ? ['exch'] : [])].map(x => [x, L('Closed', '关门了')]) : [])), home: here, lets: s.lets.filter(isLent), ride: E.riding(s), bankOpen: s.phase === 'free', night: E.night(s) });
     Room.draw({ words: { ...Object.fromEntries(Object.keys(THINGS).map(x => [x, THINGS[x]()[0]])), ...(s.power.on ? {} : { tv: L('TV: no power', '电视：没电') }), pc: s.power.on ? L('Computer', '电脑') : L('Computer: no power', '电脑：没电'), bed: L('Sleep', '睡觉'), door: L('Go out', '出门'), out: L('← Leave', '← 离开电脑') },
       using: view === 'pc', car: C.rides.filter(v => s.rides.own.includes(v.id) || v.id === 'sports' && E.gift(s)).map(v => v.id).join(), nopower: !s.power.on, shut: E.shut(s), night: E.night(s), look: s.home ? lookOf(s.home) : s.phase === 'free' || s.phase === 'won' ? 1 : 0, alert: !!s.today.event && !s.today.event.done && E.playing(s), trend: s.eve ? E.made(s) - s.eve : 0 });
     drawBox(); drawGate(); drawTodo();
@@ -984,7 +985,7 @@
     s.did.clock = true; save();
     show({ html: `<p class="who">${L('NEW', '新东西')}</p><h2>${L('A day has two halves now.', '一天现在分成两半。')}</h2>
       <p>${L('Daytime: trade Hong Kong stocks at the bank, or take a shift at the cafe.', '白天：去银行操作港股，或去茶餐厅上班。')}</p>
-      <p>${L('Evening: the shops close. Trade your own money at home.', '晚上：店都关了，回家用自己的钱买卖。')}</p>
+      <p>${L('Evening: the bank closes, the other shops stay open. Trade your own money at home.', '晚上：银行关门，其他店照常营业。回家用自己的钱买卖。')}</p>
       <button class="btn" data-act="close-pop">${L('Got it', '知道了')}</button>` });
   }
   function chapterTwo() {
@@ -1216,7 +1217,7 @@
   function where(id) {
     const [k, x] = id.split('-'), dish = k === 'eat' && foodOf(x);
     if (dish) return dish.at === 'cafe' ? L('At the cafe, or by phone', '去茶餐厅，或打电话叫') : dish.at === 'bar' ? L('At home, the bar', '家里的酒吧') : L('At home, the kitchen', '家里的厨房');
-    if (k === 'talk') return { street: L('Inside the cafe', '进茶餐厅找街坊'), agent: L('Daytime, the flats shop', '白天去房产中介'), boss: L('Daytime, the bank', '白天去银行'), mate: L('Daytime, walk around the bank', '白天在银行走走找他们'), chair: L('Daytime, the chairman\'s room', '白天去银行主席办公室'), glm: L('Daytime, any room of the lab', '白天去实验室，任何一个房间') }[x];
+    if (k === 'talk') return { street: L('Inside the cafe', '进茶餐厅找街坊'), agent: L('The flats shop', '去房产中介'), boss: L('Daytime, the bank', '白天去银行'), mate: L('Daytime, walk around the bank', '白天在银行走走找他们'), chair: L('Daytime, the chairman\'s room', '白天去银行主席办公室'), glm: L('Any room of the lab', '去实验室，任何一个房间') }[x];
     if (k === 'use') return ['pool', 'piano', 'bath'].includes(x) ? L('At home, takes 1 hour', '在家，做 1 次') : L('At home', '在家');
     return id === 'order' ? L('Phone, food', '电话按外卖') : id === 'work' ? L('Daytime, at the cafe', '白天去茶餐厅') : '';
   }
@@ -1254,7 +1255,7 @@
       if (m.id === 'streak') x = L('Days in a row: ', '连续天数：') + Math.min(3, s.stats.streak) + ' / 3';
       if (m.id === 'three') x = L('Owned now: ', '现在持有：') + E.TICKERS.filter(t => s.pos[t] && s.pos[t].qty > 0).length + ' / 3';
       if (m.id === 'short') x = E.level(s, 'nerve') < 3 ? L('Needs Nerve 3', '要胆量 3 级') : L('Close a short for a gain', '平空头仓位时有赚钱');
-      const c = s.co, how = { meal: L('Phone, food', '电话按外卖'), ride: L('The vehicle shop in town', '出门去车行'), idx: L('Market page: close it with a gain', '大盘那页，有赚钱的时候平仓'), box: L('Daytime: Glimmer Labs, the counter', '白天去微光实验室的柜台'), pal: L('Buy somebody a tea at the cafe', '去茶餐厅请人喝杯东西'),
+      const c = s.co, how = { meal: L('Phone, food', '电话按外卖'), ride: L('The vehicle shop in town', '出门去车行'), idx: L('Market page: close it with a gain', '大盘那页，有赚钱的时候平仓'), box: L('Glimmer Labs, the counter', '去微光实验室的柜台'), pal: L('Buy somebody a tea at the cafe', '去茶餐厅请人喝杯东西'),
         let: L('Move to a bigger home, keep the old one', '买一间大一点的，旧房子留着出租'), eye: L('Phone. Meet them at the cafe first', '打电话，要先在茶餐厅认识'), fund: L(`Opens when you are worth ${usd(E.T.fundAt)}`, `身家 ${usd(E.T.fundAt)} 就开放`), aaa: L('Now: ', '现在：') + E.grade(s), top1: L('And end it with a profit', '还要有赚钱'), ball: L('Glimmer Labs, its own room', '微光实验室，水晶球室'),
         cars: of(s.rides.own.length, 3), night: L('Best night so far: ', '最好的一晚：') + usd(Math.max(0, s.stats.best)), co1: L('At the exchange', '去交易所'), hag: L('When your company is listed', '公司上市之后'), gain: c ? up(c.took, c.put) : L('Start a company first', '要先开公司'), lets2: of(s.lets.length, 2), ach: of(Object.keys(s.ach || {}).length, 20), w500: up(E.worth(s), 5e10) };
       if (how[m.id]) x = how[m.id];
@@ -2810,9 +2811,11 @@
 
   /* ---------- the portal: bought once at the counter of Glimmer Labs, then a button on every place ---------- */
   let gating = false;
+  // Only the bank and the exchange shut at night. The cafe, the flats shop, the car shop and the lab stay open
+  const SHUTS = ['bank', 'intv', 'exch'];
   const noEntry = to => { // why you cannot walk into this place now, or ''. The front doors and the portal ask the same
     if (to === 'exch' && !E.coOpen(s)) return L('Locked. The exchange is for people with more money.', '尚未解锁。身家够才能进交易所。');
-    if (E.night(s) && to !== 'cafe' && !isLent(to)) return L('Closed for the night. Come back in the daytime.', '晚上关门了，明天白天再来。');
+    if (E.night(s) && SHUTS.includes(to)) return L('Closed for the night. Come back in the daytime.', '晚上关门了，明天白天再来。');
     if (s.phase !== 'free' && ['glm', 'bank'].includes(to)) return L('Not for people in debt.', '不招待欠债的人。'); return ''; };
   // Where it goes: [key, the building, the spot inside, name, what is there]
   const GATES = () => [
@@ -3149,7 +3152,7 @@
     'fund-save': () => after(E.fundMix(s, fMix), L('Mix changed', '组合改好了')),
     'fund-put': d => after(E.fundPut(s, fMix, +d.n), L('Put in ', '投入 ') + usd(+d.n)),
     'fund-take': d => after(E.fundTake(s, +d.n), L('Taken out: ', '拿回 ') + usd(+d.n)),
-    'to-evening': () => show({ html: `<p class="who">${L('MARKET CLOSED', '美股还没开市')}</p><h2>${L('Skip to the evening?', '直接到晚上？')}</h2><p>${s.today.worked ? L('You have worked today. The bank will close. The cafe still serves food.', '你今天上过班了。银行会关门，茶餐厅还有东西吃。') : L('You have not worked today. There is no work at night, so there is no pay today. The cafe still serves food.', '你今天还没上班。晚上没班上，今天就没工资。茶餐厅还有东西吃。')}</p><button class="btn line2" data-act="close-pop">${L('Stay in the daytime', '留在白天')}</button><button class="btn" data-act="evening-sure">${L('Go to the evening', '确定到晚上')}</button>` }),
+    'to-evening': () => show({ html: `<p class="who">${L('MARKET CLOSED', '美股还没开市')}</p><h2>${L('Skip to the evening?', '直接到晚上？')}</h2><p>${s.today.worked ? L('You have worked today. The bank will close. The other shops stay open.', '你今天上过班了。银行会关门，其他店照常营业。') : L('You have not worked today. There is no work at night, so there is no pay today. The other shops stay open.', '你今天还没上班。晚上没班上，今天就没工资。其他店照常营业。')}</p><button class="btn line2" data-act="close-pop">${L('Stay in the daytime', '留在白天')}</button><button class="btn" data-act="evening-sure">${L('Go to the evening', '确定到晚上')}</button>` }),
     'evening-sure': () => { pop.close(); const r = E.toEvening(s); after(r, L('The market is open.', '开市了。')); if (r.ok && sheet.open) openWith(openSheet); },
     'open-index': () => toPc(() => openWith(indexSheet)),
     'open-trade': d => toPc(() => openWith(tradeSheet(d.t))),
@@ -3281,7 +3284,7 @@
     'cafe-chat': () => { sheet.close(); SHOPS.cafe.talk(); },
     'eat': d => {
       const x = foodOf(d.id), r = E.eat(s, d.id); if (!r.ok) return toast(tr(r.msg));
-      sheet.close(); const got = r.missions; r.missions = got.filter(m => !m.daily); after(r); const done = [dailyLine(got), tr(x.name), '-' + usd(r.price), foodWord(), gained(r.train), ...r.gains.map(gained)].filter(Boolean).join(L('. ', '。'));
+      sheet.close(); const got = r.missions; r.missions = got.filter(m => !m.daily); after(r); const done = [dailyLine(got), tr(x.name), '-' + usd(r.price), riderGain(x), foodWord(), gained(r.train), ...r.gains.map(gained)].filter(Boolean).join(L('. ', '。'));
       const ups = () => [r.train, ...r.gains].filter((t, i, a) => t && t.up && a.findIndex(x => x && x.up && x.k === t.k) === i).forEach(titleUp);
       if (eatAt === 'cafe') { SHOPS.cafe.talk(`<p class="num">${done}</p>`); return ups(); }
       Room.use(eatAt, k => { toast(k ? L('Cooking.', '在煮了。') : done); if (!k) ups(); });
@@ -3310,7 +3313,7 @@
       if (isLent(d.to)) { shopAt = d.to; storey = 1; go('shop'); drawRoom(); Shop.put('door'); return; }
       const flat = C.homes.find(x => x.id === d.to);
       if (flat) return toast(L(`${flat.name}: ${usd(flat.price * 100)}. Buy it from the agent at the flats shop to get in.`, `${homeName(flat.id)}：${usd(flat.price * 100)}。先去房产中介找中介买了才能进。`));
-      if (E.night(s) && d.to !== 'cafe') return toast(L('Closed for the night. Come back in the daytime.', '晚上关门了。明天白天再来。'));
+      if (E.night(s) && SHUTS.includes(d.to)) return toast(L('Closed for the night. Come back in the daytime.', '晚上关门了。明天白天再来。'));
       if (d.to === 'glm' && s.phase !== 'free') return toast(L('Glimmer Labs sells only to people without debt. Clear it first.', '实验室不卖东西给欠钱的人。先还清债务。'));
       if (d.to === 'bank' && s.phase !== 'free') return toast(L('The bank does not serve people in debt. Clear it first.', '银行不接待欠钱的人。先还清债务。'));
       shopAt = d.to; storey = 1; go('shop'); drawRoom(); inside().put('door'); if (shopAt === 'exch') exchHello(); if (shopAt === 'bank' && !s.job && !s.did.ivg && !s.did.coach) { s.did.coach = 5; save(); coach.start(); }
@@ -3341,7 +3344,7 @@
     'to-bank': () => { pop.close(); s.did.coach = 5; save(); coach.start(); },
     'home-view': d => { viewing = d.id || null; openWith(agentSheet); },
     'see-agent': () => { // in the shop: over to the desk. From anywhere else: the way there
-      const there = view === 'shop' && shopAt === 'agent'; if (!there && E.night(s)) return toast(L('The flats shop is closed for the night. Go in the daytime.', '房产中介晚上关门了。明天白天再去。'));
+      const there = view === 'shop' && shopAt === 'agent';
       pop.close(); sheet.close(); if (there) return acts['shop-use']({ to: 'b' });
       if (view !== 'map') { const from = view === 'shop' ? shopAt === 'intv' ? 'bank' : shopAt : homeSpot(); go('map'); drawRoom(); Town.put(from); } acts.visit({ to: 'agent' });
     },

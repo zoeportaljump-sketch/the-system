@@ -1340,3 +1340,5 @@ body.filming { overflow: hidden; }
 @media (max-width: 759.98px), (max-height: 479.98px) { .tkt.low:has(.tin) { position: static; } .tkt.low .tin { max-height: none; overflow: visible; } }
 .app .rateup b { color: #c4a3ff; }
 :is(body[data-dark="1"]:not(.pc), body.pc:is([data-skin="black"], [data-skin="wine"], [data-skin="navy"], [data-skin="green"])) .rankbar .rkroad > span:last-child { background: rgba(255,255,255,.16); }
+
+.dishdo { display: inline-block; margin: 4px 6px 0 0; padding: 2px 8px; background: color-mix(in srgb, var(--up) 13%, var(--card)); color: var(--ink); font-size: 14px; font-weight: 600; }
