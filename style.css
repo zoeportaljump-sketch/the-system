@@ -1190,3 +1190,4 @@ button.mkowner { display: flex; align-items: center; gap: 12px; width: 100%; fon
 #sheet > .hchip { width: max-content; margin: 0 0 14px; } #sheet > .hchip > button { border-color: var(--line); background: none; color: var(--ink); } #sheet > .hchip .hmenu { right: auto; left: 0; } #sheet .hsum { display: flex; align-items: center; gap: 9px; margin: 14px 0 8px; font-size: 14px; color: var(--soft); } .hsum .hdot { margin: 0 0 0 3px; } .hwho { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 500; opacity: .85; } .hwho .hdot { margin: 0; width: 10px; height: 10px; }
 .bosson.idle { color: #d99a00; } .bosson.idle::before { background: #f0b232; }
 #sheet:has(> .hchip .hmenu) { min-height: 440px; }
+.bossmood { margin-left: 8px; padding: 2px 9px; border: 1px solid var(--line); border-radius: 9px; font-style: normal; font-size: 13px; color: var(--ink); white-space: nowrap; }
