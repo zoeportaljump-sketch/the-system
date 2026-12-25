@@ -74,7 +74,7 @@
     if (at && s.day >= at && s.day < at + 15) return; try { localStorage.setItem(K, s.day); } catch (e) { return; }
     show({ html: `<p class="who">${L('YOUR PROGRESS', '你的進度')}</p><h2>${L('Do not lose this', '別讓進度不見了')}</h2><p class="num">${L(`Day ${s.day}, ${usd(E.worth(s))}. It is only in this browser. Clear it or change phone, and it is gone.`, `第 ${s.day} 天，${usd(E.worth(s))}。目前只存在這個瀏覽器，清除資料或換手機就會全部不見。`)}</p><button class="btn" data-act="acct-in">${L('Connect Google account', '連結 Google 帳號')}<small>${L('Saved online, on every device', '自動存到網路，每台裝置都能玩')}</small></button><button class="btn line2" data-act="close-pop">${L('Later', '之後再說')}</button>` });
   }
-  /* ---------- the top ten. You are on it only after you said yes (s.me.show). ---------- */
+  /* ---------- the top ten. Everybody who signed in is on it, after one card that says so. s.me.show: true = on it, false = said no or left, nothing = not told yet. ---------- */
   let board = null, boardAt = 0, boardSent = '';
   // People from the story, so there is always somebody to compare with. Shown as characters, never as players.
   // [usual worth, how wild, how much of it moves together with the market, names, who they are]
@@ -99,7 +99,7 @@
     const el = $('board'); el.hidden = false;
     const on = account.user && s.me && s.me.show && board && board.some(r => r.me), real = board || [], cast = castNow(); onBoard = !!on;
     const rows = [...real, ...cast, ...(on ? [] : [{ worth: E.worth(s), name: s.me ? s.me.name : L('You', '你'), day: s.day, me: true, ghost: true }])].sort((a, b) => b.worth - a.worth);
-    const others = real.filter(r => !r.me), last = others.length >= 10 ? others[others.length - 1].worth : -1; // only ten players are sent, so below them your place is a guess
+    const others = real.filter(r => !r.me), last = others.length === 10 || others.length >= 100 ? others[others.length - 1].worth : -1; // the server sends 10 or 100 players at most, so below them your place is a guess
     const place = (r, i) => r.me && on ? int(r.place + cast.filter(c => c.worth > r.worth).length) : (r.me && r.worth < last ? '≈' : '') + int(i + 1);
     const line = (r, i) => `<li class="${!r.cast && !r.ghost && r.place < 4 ? 'top' + r.place + ' ' : ''}${r.me ? 'mine' : ''}${r.ghost ? ' ghost' : ''}${r.cast ? ' cast' : ''}"><b>${place(r, i)}</b><i class="pfp" data-k="${r.cast ? r.id : r.me ? 'me' : 'p' + r.place}"></i><span><button type="button" class="whois" data-act="rich-who" data-k="${r.cast ? r.id : r.me ? 'me' : 'p' + r.place}">${esc(r.name)}</button><small>${r.ghost ? L('Only you see this line', '只有你自己看得到') : r.cast ? r.role : L('Day ', '第 ') + int(r.day) + L('', ' 天')}</small></span><b>${usd(r.worth)}</b></li>`;
     el.innerHTML = `<h2>${L('Richest people', '富豪榜')}</h2><div class="list"><ol class="num">${rows.map(line).join('')}</ol>
@@ -202,7 +202,8 @@
   new MutationObserver(fitSheet).observe(sheet, { childList: true, subtree: true, attributes: true, attributeFilter: ['open', 'hidden'] }); addEventListener('resize', fitSheet);
   function fitBoard() {
     const el = $('board'), li = [...el.querySelectorAll('li')], all = el.querySelector('.all'), box = el.querySelector('.list'); if (!box || !all) return;
-    li.forEach(x => { x.hidden = false; }); all.hidden = true; if (!roomy.matches || !el.offsetHeight) return;
+    li.forEach(x => { x.hidden = false; }); all.hidden = true; if (!el.offsetHeight) return;
+    if (!roomy.matches) { if (li.length > 13) { all.hidden = false; li.forEach((x, i) => { x.hidden = i > 9 && !x.classList.contains('mine'); }); } return; }
     const over = () => box.scrollHeight > box.clientHeight + 1; if (!over()) return; all.hidden = false;
     for (let i = li.length - 1; i > 0 && over(); i--) if (!li[i].classList.contains('mine')) li[i].hidden = true;
   }
@@ -239,8 +240,20 @@
     drawBoard();
   }
   // Runs after your progress was saved online: once per new day, or when your name changed
+  // Nothing is sent before this card was closed. "No" is kept, and nobody who left is put back
+  let askedBoard = false;
+  function askBoard() {
+    if (askedBoard || coach.on || Opening.on) return; askedBoard = true;
+    show({ html: `<p class="who">${L('RICH LIST', '富豪榜')}</p><h2>${L('You are on the rich list', '你上了富豪榜')}</h2><p>${L('Everybody can see your player name, total worth and day, and your page: look, last 30 days, home, ride, job, company and achievements.', '所有人都會看到你的遊戲名、總身家和玩到第幾天，還有你的個人頁：造型、最近 30 天走勢圖、住家、車、職位、公司和成就。')}</p><p class="soft">${L('Never your Google name or email. You can leave at any time in Settings.', '不會看到你的 Google 名字和電子郵件。你隨時可以在「設定」退出。')}</p><button class="btn" data-act="close-pop">${L('Good', '好')}</button><button class="btn line2" data-act="board-no">${L('Leave me out', '不上榜')}</button>`, closed: () => { if (s.me && s.me.show === undefined && account.user) joinBoard(true); } });
+  }
+  async function joinBoard(quiet) {
+    boardSent = ''; await sync.push(); const r = await sendBoard(true);
+    if (r === true) { s.me.show = true; if (pagesOn && s.me.page === undefined) s.me.page = true; if (s.me.page) sendPage().catch(() => {}); save(); drawBoard(); }
+    else if (quiet && r.status === 422) toast(L('Please pick another name first.', '這個名字不能用，先改一個。'));
+    return r;
+  }
   async function sendBoard(joining) {
-    if (!cloud || !account.user || !s.me || !(joining || s.me.show)) return true;
+    if (!cloud || !account.user || !s.me) return true; if (!joining && s.me.show === undefined) { askBoard(); return true; } if (!(joining || s.me.show)) return true;
     const key = s.day + s.me.name; if (key === boardSent) return true;
     const before = boardSent; boardSent = key;
     try { await cloud.join(s.me.name, Math.max(0, E.worth(s)), s.day); if (!joining) { await sendPage().catch(() => {}); askPage(); } await loadBoard(true); return true; } catch (e) { boardSent = before; return e; }
@@ -3112,7 +3125,7 @@
     show({ html: `<p class="who">${L('WHO ARE YOU', '你是誰')}</p><h2>${s.me ? L('Change your name or look', '改名或改造型') : L('What should I call you?', '我該怎麼稱呼你？')}</h2>
       <div class="looks">${one('m', L('Man', '男'))}${one('f', L('Woman', '女'))}</div>
       <label for="me-name">${L(`Your name, ${E.NAME_MAX} letters at most`, `你的名字，最多 ${E.NAME_MAX} 個字`)}</label><input id="me-name" maxlength="24" autocomplete="off" enterkeyhint="done" value="${s.me ? esc(s.me.name) : ''}">
-      <p class="soft" style="font-size:14px">${L('The system can see this name. It does not have to be your real one.', '後台會看到你的遊戲名。不必用真名。')}</p><button class="btn" data-act="save-me">${L('Done', '好了')}</button>${s.me ? `<button class="btn line2" data-act="close-pop">${L('Cancel', '取消')}</button>` : ''}` });
+      <p class="soft" style="font-size:14px">${L('The owner of the game can see this name. Once you sign in it is also public on the rich list (you can leave it). Do not use your real name.', '後台會看到你的遊戲名。登入後，富豪榜會公開這個名字（可以退出）。請不要用真名。')}</p><button class="btn" data-act="save-me">${L('Done', '好了')}</button>${s.me ? `<button class="btn line2" data-act="close-pop">${L('Cancel', '取消')}</button>` : ''}` });
   }
   // A new player sees the film, gives a name, then follows the arrow. Somebody who has played before starts at once.
   function intro(then) {
@@ -3405,12 +3418,12 @@
     'open-me': askMe,
     'board-ask': () => account.user ? s.me ? show({ html: `<p class="who">${L('RICHEST PLAYERS', '排行榜')}</p><h2>${L('Show yourself to everybody?', '讓所有人看到你？')}</h2><p>${L('Everybody can see: ', '人人都會看到：')}<b>${esc(s.me.name)}</b>${L(', your total worth and your day.', '、你的總身家，和玩到第幾天。')}${pagesOn ? L(' Also your page: your look and clothes, the last 30 days as a chart, home, ride, job, company and achievements. You can hide the page in Settings.', '還有你的個人頁：造型、最近 30 天走勢圖、家、車、職位、公司和成就。個人頁可以在「設定」藏起來。') : ''}</p><p>${L('Never your Google name or email. You can leave at any time.', '不會看到你的 Google 名字和電子郵件。你隨時可以退出。')}</p><button class="btn" data-act="board-join">${L('Put me on it', '上榜')}</button><button class="btn line2" data-act="close-pop">${L('No', '不上榜')}</button>` }) : askMe() : openWith(acctSheet),
     'board-join': async () => {
-      pop.close(); boardSent = ''; await sync.push();
-      const r = await sendBoard(true); if (r === true) { s.me.show = true; if (pagesOn) { s.me.page = true; sendPage().catch(() => {}); } save(); drawBoard(); return toast(L('You are on it.', '上榜了。')); }
+      pop.close(); s.me.page = true; const r = await joinBoard(); if (r === true) { return toast(L('You are on it.', '上榜了。')); }
       toast(r.status === 422 ? L('Please pick another name first.', '這個名字不能用，先改一個。') : L('That did not work. Try again later.', '上不了榜，晚點再試。'));
     },
     'who-fund': d => { openWith(mkSheet); mk.pick = d.id; reopen(); mkSync(); }, 'rich-who': d => { richWho = d.k; openWith(whoSheet); if (mkOn && Date.now() - (mk.at || 0) > 20000) mkSync().then(() => { if (whoOpen()) { reopen(); readAll(sheet); } }); if (d.k[0] === 'p') loadPages(); }, 'bond-add': bondAdd,
     'page-show': () => setPage(!s.me.page), 'page-yes': () => pop.close(), 'page-no': () => { s.me.page = false; save(); pop.close(); draw(); },
+    'board-no': () => { s.me.show = false; save(); pop.close(); drawBoard(); },
     'board-leave': async () => { try { await cloud.leave(); } catch (e) { return toast(L('No connection. Try again later.', '連不上網路，晚點再試。')); } s.me.show = false; delete s.me.page; boardSent = ''; save(); await loadBoard(true); if (sheet.open) sheet.close(); toast(L('You are off it.', '退出了。')); },
     'pick-look': d => { look = d.k; for (const b of pop.querySelectorAll('.look')) b.setAttribute('aria-pressed', b.dataset.k === look); },
     'save-me': () => { const name = E.cleanName($('me-name').value); if (!name) { $('me-name').focus(); return toast(L('Type a name first.', '先輸入名字。')); } s.me = { ...s.me, name, look }; save(); draw(); pop.close(); sendLook(); },
