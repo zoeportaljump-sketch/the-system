@@ -1181,4 +1181,4 @@ button.mkowner { display: flex; align-items: center; gap: 12px; width: 100%; fon
 @media (min-width: 760px) and (min-height: 480px) { #sheet .whobox:has(.whoface) > .whofund { grid-column: 2; grid-row: 3; margin: 14px 0; } .whobox:has(.whofund):has(.whoface) > .duo + p.soft { grid-row: 4; } .whobox:has(.whofund):has(.whoface) .whotop { grid-row: 1 / span 4; } }
 #sheet .whotitle b { display: table; margin: 4px 0 0; padding: 3px 12px 4px; border-radius: 9px; background: linear-gradient(100deg, var(--rk), color-mix(in srgb, var(--rk) 55%, #0c0e1a)); color: #fff; font-size: 17px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); }
 @media (max-width: 379px) { #sheet .whofund { grid-template-columns: 70px minmax(0, 1fr) auto; gap: 0 10px; } .whofund .rkchip { width: 70px; height: auto; } .whofund .wp b { font-size: 21px; } .whofund .wf b { font-size: 18px; } }
-#bar.four { grid-template-columns: .85fr .95fr .7fr 1.3fr; } @media (max-width: 460px) { #bar.four { gap: 6px; } #bar.four #debt { padding: 0 4px; } }
+#bar.four { grid-template-columns: .85fr .85fr .7fr 1.4fr; } @media (max-width: 460px) { #bar.four { gap: 6px; } #bar.four #debt { padding: 0 4px; } }
