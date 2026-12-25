@@ -43,7 +43,7 @@ const World = (function () {
     }
     return { door, follow };
   };
-  return { folk, html, label, face, TIPSTER, sliders };
+  return { folk, html, label, face, paint, TIPSTER, sliders };
 })();
 
 const Town = (function () {
@@ -207,7 +207,7 @@ const Town = (function () {
 const Bank = (function () {
   const I = Iso(318, 112, 22), { at, poly, box, flat, shadow, faceY, faceX, shade } = I, folk = World.folk(I), H = 100;
   const CAM = { w: 812, h: 530, vw: 400, vh: 350 };
-  const NODE = { door: [1.3, 10.9], a: [4.2, 5], b: [6.3, 3.8], gate: [8.2, 10.2], d: [11.9, 11], r: [11.7, 3.6], c: [18, 4], 'r-door': [11.7, 7], 'c-door': [18, 7], t1: [13.4, 12.8], t2: [19.5, 7.7], p: [18.1, 13], o: [18.3, 12.5], 'o-door': [18.1, 10.4] };
+  const NODE = { door: [1.3, 10.9], a: [4.2, 5], b: [6.3, 3.8], i: [4.05, .75], gate: [8.2, 10.2], d: [11.9, 11], r: [11.7, 3.6], c: [18, 4], 'r-door': [11.7, 7], 'c-door': [18, 7], t1: [13.4, 12.8], t2: [19.5, 7.7], p: [18.1, 13], o: [18.3, 12.5], 'o-door': [18.1, 10.4] };
   // Six places where the printer guy and the nephew may stand: [where they are, where you stop]
   const HIDE = [[[11.6, 12.5], [13.4, 12.8]], [[20.7, 7.3], [19.5, 7.7]], [[8, 11.7], [6.9, 11.5]], [[1.3, 8.7], [2.6, 8.9]], [[9.7, 6.8], [10.4, 7.8]], [[16, 10.7], [14.8, 10.6]]];
   /* Where you sit, by rank: the small table by the copier, the back row, the front row, the research room for two, your own office (for two ranks),
@@ -229,7 +229,7 @@ const Bank = (function () {
   };
   const scene = Scene('shop', PLACE, 'door', 6, { route, cam: CAM });
   const area = (x, y, w, d, h) => { const l = at(x, y + d)[0], r = at(x + w, y)[0], t = at(x, y, h)[1], b = at(x + w, y + d)[1]; return [l, t, r - l, b - t]; };
-  const RECT = { door: area(0, 9.6, 1.6, 2.6, 70), a: area(1, 2.4, 2.4, 5, 50), b: area(4.8, .8, 2.8, 2.4, 70), d: area(10, 8.4, 3.6, 3, 50), r: area(9.6, .4, 4.6, 3.8, 60), c: area(16.2, .4, 5, 4, 60), o: area(17.6, 11.4, 3.8, 2.2, 58), p: area(16.9, 12.6, 1.1, 1.1, 44) };
+  const RECT = { door: area(0, 9.6, 1.6, 2.6, 70), i: area(3.3, 0, 1.5, .5, 78), a: area(1, 2.4, 2.4, 5, 50), b: area(4.8, .8, 2.8, 2.4, 70), d: area(10, 8.4, 3.6, 3, 50), r: area(9.6, .4, 4.6, 3.8, 60), c: area(16.2, .4, 5, 4, 60), o: area(17.6, 11.4, 3.8, 2.2, 58), p: area(16.9, 12.6, 1.1, 1.1, 44) };
   const tie = c => `<path d="M-3 150h6l-1 16-2 3-2-3z" fill="${c}"/>`;
   const plant = (x, y) => { const [X, Y] = at(x, y); return shadow(x - .3, y - .3, .9, .9) + `<g transform="translate(${X} ${Y})"><path d="M-8-12h16l-2 14q-6 3-12 0z" fill="#e8dcc6"/><path d="M0-12q-18-6-16-24 12 4 16 20-2-22 6-32 8 14-3 32 5-13 16-14 0 14-19 18z" fill="#3d9a68"/><path d="M0-12q-2-22 6-36 8 14-3 32z" fill="#58b983"/></g>`; };
   // Everything a room of this size covers on the screen, so a dark sheet can hide it
@@ -268,6 +268,7 @@ const Bank = (function () {
     o += faceX(0, 12, 78, I.front(38, 78, '#6b4a30'));
     o += faceX(0, 8, 90, '<rect x="-3" y="-3" width="118" height="42" fill="#5d4532"/><rect width="112" height="36" fill="#12241d"/><path class="blink" d="M6 28l14-7 12 4 16-14 14 7 14-10 26 5" fill="none" stroke="#5cf0a6" stroke-width="2.600"/>');
     o += faceY(1.6, 0, 92, '<circle cx="22" cy="22" r="20" fill="#c9a24a"/><circle cx="22" cy="22" r="15" fill="#e8c66a"/><path d="M22 12v20M27 16q-10-4-10 1t10 5-10 5" fill="none" stroke="#8a6b1e" stroke-width="2.800"/>');
+    o += faceY(3.35, 0, 74, '<rect x="-4" y="-5" width="39" height="79" fill="#5d3d28"/><rect width="31" height="74" fill="#2f6f8f"/><rect x="5" y="8" width="21" height="26" fill="#bfe6f2"/><path d="M6 32l12-22M13 33l11-20" stroke="#fff" stroke-width="2" opacity=".7"/><circle cx="25" cy="44" r="2.600" fill="#ffd66b"/>') + faceY(3.35, 0, 96, '<rect width="31" height="14" rx="3" fill="#ffd63a"/><circle cx="9" cy="6" r="2.800" fill="#15161c"/><path d="M4 12q0-4 5-4t5 4zM17 5h10M17 9h7" fill="#15161c" stroke="#15161c" stroke-width="1.400"/>'); // the interview room
     o += plant(.7, .8) + folk(1.2, 4.6, '#5a78b8', '#2a1c18', { extra: tie('#c8303f') }) + shadow(2.1, 2.7, 1.3, 5) + box(2, 2.6, 0, .95, 4.8, 26, '#8a6544') + box(1.9, 2.5, 26, 1.15, 5, 4, '#efe6d2');
     o += folk(6.4, .8, '#3b3f5c', '#8a8590', { flip: true, extra: tie('#ffc93b') }) + shadow(5, 1.4, 3, 1.5) + box(5, 1.3, 0, 2.7, 1.2, 23, '#7a5638') + box(4.9, 1.2, 23, 2.9, 1.4, 4, '#94693f') + box(5.2, 1.5, 27, .7, .5, 3, '#fff');
     o += flat(3.2, 6.4, 4.4, 5.6, '#9c3442') + flat(3.45, 6.65, 3.9, 5.1, 'none', 'stroke="#e8c66a" stroke-width="1.600"');
@@ -312,8 +313,8 @@ const Bank = (function () {
     if (el.dataset.shown !== 'bank' + places + '/' + rank) { el.dataset.shown = 'bank' + places + '/' + rank;
       const sit = (k, node, rect) => { NODE[k] = node; PLACE[k] = at(...node); RECT[k] = rect; }, mine = SEATS[rank]; sit('d', mine[0], area(...mine[1])); if (rank === 6) sit('c', SEATS[0][0], area(...SEATS[0][1])); else sit('c', ...CHAIR); if (rank === 6) sit('p', [16.9, 4.9], area(15.2, 3.4, 1.2, 1.2, 44)); else sit('p', ...PHONE);
       places.forEach((n, i) => { const [[x, y], stand] = HIDE[n], k = 't' + (i + 1); NODE[k] = stand; PLACE[k] = at(...stand); RECT[k] = area(x - .8, y - .8, 1.6, 1.6, 80); });
-      el.innerHTML = World.html(art(places, rank), CAM, Object.fromEntries(Object.entries(RECT).filter(([k]) => words[k] || k === 't1' || k === 't2')), 'shop-use'); scene.look(); scene.put('door'); } // the two who hide have no name yet, but you must be able to press them
-    World.label(el, words, locked, 'shop-use', ['door', 'a', 'b', 'd', 'r', 'c', 'o', 'p'].filter(k => words[k]));
+      el.innerHTML = World.html(art(places, rank), CAM, Object.fromEntries(Object.entries(RECT).filter(([k]) => words[k] || places.length && (k === 't1' || k === 't2'))), 'shop-use'); scene.look(); scene.put('door'); } // the two who hide have no name yet, but you must be able to press them
+    World.label(el, words, locked, 'shop-use', ['door', 'a', 'b', 'i', 'd', 'r', 'c', 'o', 'p'].filter(k => words[k]));
     for (const k of ['d', 'r', 'c', 'o']) el.classList.toggle('open-' + k, !locked[k]);
   };
   return scene;

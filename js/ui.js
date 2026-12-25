@@ -486,7 +486,7 @@
     return `<div class="skill life"><div><b>${L('Life ' + n, '人生 ' + n)}</b>${lockTag('life' + n)}<div class="soft num" style="font-size:14px">${g ? `${g.me ? esc(g.me.name) + L(', ', '，') : ''}${L('day ' + g.day, '第 ' + g.day + ' 日')}${L(', ', '，')}${usd(E.worth(g))}` : !ok ? L('Not open', '未開放') : join ? L('Connect Google to start it.', '連接 Google 先開到。') : L('Empty. Starts on day 1.', '空嘅，由第 1 日開始。')}</div></div>${now ? `<b style="text-align:center">${L('Playing', '玩緊')}</b>` : join ? `<button type="button" class="btn" data-act="${canSave ? 'acct-in' : 'to-life'}" data-n="1">${canSave ? L('Connect', '連接') : L('Life 1', '人生 1')}</button>` : `<button type="button" class="btn${g ? '' : ' line2'}" data-act="to-life" data-n="${n}" ${ok || g ? '' : 'disabled'}>${g ? L('Switch', '轉去') : L('Start', '開始')}</button>`}</div>`; }).join('')
     + `<p class="soft" style="font-size:14px">${L('Google keeps life 1 and life 2. The rich list, friends and the player market follow life 1.', 'Google 會幫你存人生 1 同人生 2。富豪榜、朋友同真人股市就跟人生 1。')}</p>`; };
 
-  const homeSpot = () => s.home || 'rent', inside = () => shopAt === 'bank' ? Bank : shopAt === 'glm' ? Lab : Shop;
+  const homeSpot = () => s.home || 'rent', inside = () => shopAt === 'bank' ? Bank : shopAt === 'intv' ? Interview : shopAt === 'glm' ? Lab : Shop;
   const seatOf = () => s.job ? s.desk.rank : 0; // where you sit in the bank, by rank
   const SEAT = [() => L('the small table by the copier', '影印機隔籬張細路枱'), () => L('the back row of the trading floor', '交易大堂後排'), () => L('the front row of the trading floor', '交易大堂前排'), () => L('Research, a room for two', '研究部，兩個人一間房'), () => L('your own office', '自己間房'), () => L('your own office', '自己間房'), () => L("the chairman's own desk", '主席個位')];
   const newSeat = k => k === 5 ? `<p><b>${L('You keep your own office.', '你繼續坐自己間房。')}</b>${L(' The chairman has started to pack boxes, just in case.', '主席已經開始執定紙箱，以防萬一。')}</p>` : `<p><b>${L('New seat: ', '新位：')}</b>${SEAT[k]()}${L('.', '。')}${k === 6 ? L(' The chairman moves to the small table by the copier.', '主席要搬去影印機隔籬張細路枱。') : ''}</p>`;
@@ -522,7 +522,7 @@
   function drawRoom() {
     document.body.className = view + (s.today.odd ? ' odd-' + s.today.odd : '');
     $('web').innerHTML = view === 'pc' ? chrome('stock') + stockHead() : '';
-    if (view === 'shop') shopAt === 'bank' ? Bank.draw(SHOPS.bank.words(), bankLocks(), E.hiding(s), seatOf()) : shopAt === 'glm' ? Lab.draw(SHOPS.glm.words()) : isLent(shopAt) ? Shop.lent(shopAt, SHOPS[shopAt].words(), Tenants.WHO[shopAt].look, E.night(s)) : Shop.draw(shopKey(), SHOPS[shopKey()].words(), shopAt === 'cafe' ? palHere() : '');
+    if (view === 'shop') shopAt === 'bank' ? Bank.draw(SHOPS.bank.words(), bankLocks(), s.job ? E.hiding(s) : [], seatOf()) : shopAt === 'intv' ? Interview.draw(SHOPS.intv.words()) : shopAt === 'glm' ? Lab.draw(SHOPS.glm.words()) : isLent(shopAt) ? Shop.lent(shopAt, SHOPS[shopAt].words(), Tenants.WHO[shopAt].look, E.night(s)) : Shop.draw(shopKey(), SHOPS[shopKey()].words(), shopAt === 'cafe' ? palHere() : '');
     const here = homeSpot(), deed = L('Owners only', '業主專用');
     Town.draw({ words: { rent: L('Old block', '舊樓'), walkup: homeName('walkup') + tenDot('walkup') + (isLent('walkup') ? `<small>Toby</small>` : ''), sea: homeName('sea') + tenDot('sea') + (isLent('sea') ? `<small>Jasper</small>` : ''), peak: homeName('peak'), [here]: L('Home', '屋企'), bank: L('Bank', '銀行'), cafe: L('BRD Cafe', 'BRD 茶餐廳'), agent: L('Flats', '地產舖'), zap: L('ZAP Cars', 'ZAP 車舖'), exch: L('Exchange', '交易所'), glm: L('GLM Lab', 'GLM 實驗室') },
       locked: Object.fromEntries(['walkup', 'sea', 'peak'].filter(x => x !== here && !isLent(x)).map(x => [x, deed]).concat(E.coOpen(s) ? [] : [['exch', LOCK + ' ' + L('Locked', '鎖住')]], E.night(s) ? ['bank', 'agent', 'zap', 'glm', ...(E.coOpen(s) ? ['exch'] : [])].map(x => [x, L('Closed', '閂咗門')]) : [])), home: here, lets: s.lets.filter(isLent), ride: E.riding(s), bankOpen: s.phase === 'free', night: E.night(s) });
@@ -536,8 +536,7 @@
     if ($('hours')) $('hours').remove();
     if (view === 'home' && s.phase === 'free' && s.home && E.playing(s)) $('room').insertAdjacentHTML('beforeend', `<button type="button" id="hours" class="num" data-act="open-life">${L(`${E.hoursLeft(s)} ${E.hoursLeft(s) === 1 ? 'activity' : 'activities'} left today`, `今日仲可以做 ${E.hoursLeft(s)} 樣活動`)}</button>`);
   }
-  const researchPop = () => { const list = (title, a) => `<p style="margin:12px 0 4px"><b>${title}</b></p>` + a.slice().sort((x, y) => y.right - x.right).map(x => `<div class="row"><span>${tr(x.name)}</span><b class="num">${x.usual ? `<small class="soft">${L('usually ', '平時 ')}${Math.round(x.usual * 100)}%</small> ` : ''}${Math.round(x.right * 100)}%</b></div>`).join('');
-    return `<p class="who">${L('RESEARCH', '研究部')}</p><h2>${L('How often is each source right?', '邊個講得準？')}</h2>${list(L('Evening news', '夜晚新聞'), C.sources)}${list(L('Trading desk tips, today only', '交易枱貼士，淨係計今日'), [{ name: C.desk.sources[0].name, right: s.desk.right[0] }])}<p>${L('Toby and Jasper never stand in the same place. Find them in the bank, and they will tell you their own number.', 'Toby 同 Jasper，日日企唔同位。喺銀行搵到佢哋，就知佢哋今日幾準。')}</p><p class="soft">${L('Under 50% means: do the opposite.', '低過 50% 即係：反轉嚟做就啱。')} ${L('The desk numbers change every day, and today they are shown next to each tip.', '交易枱嘅準確度日日都變。今日嘅會寫喺每個貼士旁邊。')}</p><button class="btn" data-act="close-pop">${L('Got it', '記住咗')}</button>`; };
+  const researchPop = () => tests.people();
   /* Inside a shop: a = left, b = right. Talk lines change with the day and give away nothing secret. */
   const say = (who, lines, more = '') => show({ html: `<p class="who">${who}</p><h2>${lines[s.day % lines.length]}</h2>${more}<button class="btn" data-act="close-pop">${L('Bye', '拜拜')}</button>`.replace('class="btn" data-act="close-pop"', more ? 'class="btn line2" data-act="close-pop"' : 'class="btn" data-act="close-pop"') });
   // No name over their heads until you have found them today
@@ -546,7 +545,7 @@
     const m = E.meet(s, i), k = rightNow(i);
     if (!m.ok) return say(L('BANK STAFF', '銀行職員'), [L('"Busy. Do you work here?"', '「好忙呀。你係咪喺度返工㗎？」')]);
     save(); drawRoom(); if (i) deed('talk-mate');
-    show({ html: `<p class="who">${World.face(i)}${tr(C.desk.sources[i].name)}</p><h2>${k >= 70 ? hot : cold}</h2><p class="num">${L('Right today: ', '今日準確度：')}<b>${k}%</b></p><p>${k >= 70 ? L('Worth listening to today. Follow the tips.', '今日信得過。跟佢買。') : k <= 45 ? L('Mostly wrong today. Do the opposite.', '今日多數錯。同佢買相反。') : L('Close to a coin flip today. Better skip.', '今日差唔多擲銀仔。唔跟好過。')}</p><button class="btn" data-act="close-pop">${L('Got it', '知道')}</button>` });
+    show({ html: `<p class="who">${World.face(i)}${tr(C.desk.sources[i].name)}</p><h2>${k >= 60 ? hot : cold}</h2><p class="num">${L('Right today: ', '今日準確度：')}<b>${k}%</b></p><p>${k >= 60 ? L('Worth listening to today. Follow the tips.', '今日信得過。跟佢買。') : k <= 40 ? L('Mostly wrong today. Do the opposite.', '今日多數錯。同佢買相反。') : L('Close to a coin flip today. Better skip.', '今日差唔多擲銀仔。唔跟好過。')}</p><button class="btn" data-act="close-pop">${L('Got it', '知道')}</button>` });
   }
   const palHere = () => E.palHere(s);
   // Everyday things that a daily mission may ask for
@@ -559,8 +558,11 @@
     exch0: { words: () => ({ a: L(`War room`, `戰室`), b: L(`Uncle Croc`, `鱷叔`), door: L(`Lift`, `升降機`) }), a: () => { show({ html: warPop() }); crocCount(); }, b: () => { openWith(crocSheet); loadBoard(); crocCount(); }, door: () => show({ html: liftPop() }) },
     exch2: { words: () => ({ b: L('Your desk', '你張枱') + (E.fundLeft(s) && !E.fundCan(s) ? ` ${E.fundLeft(s)}` : ''), a: L('Your team', '你班手足'), door: L('Lift', '升降機') }), b: () => openWith(deskSheet), a: () => show({ html: teamPop() }), door: () => show({ html: liftPop() }) },
     exch3: { words: () => ({ a: L('Dinner', '飯局'), b: L('Favour book', '人情簿'), door: L('Lift', '升降機') }), a: () => s.hall && s.hall.ask !== undefined ? show({ html: askPop() }) : openWith(dineSheet), b: () => openWith(favSheet), door: () => show({ html: liftPop() }) },
-    bank: { words: () => ({ a: L('Plans', '投資'), b: L('Manager', '經理'), d: seatOf() >= E.T.ownRoom ? L('Your office', '你間房') : L('Your desk', '你張枱'), r: L('Research', '研究部'), c: seatOf() === 6 ? L('Chairman', '主席') : L('Chairman', '主席房'), o: seatOf() === 4 || seatOf() === 5 ? '' : E.access(s, 'o') ? L('Old office', '你間舊房') : L('Private office', '獨立房'), p: E.phoneOn(s) ? L('Phone', '電話') : '', door: L('Leave', '出街'), t1: found(1), t2: found(2) }), a: () => openWith(investSheet), p: () => show({ html: officeCall() }), o: () => say(L('YOUR OLD OFFICE', '你間舊房'), [L('The plant got your room. It was promoted too.', '間房而家俾咗盆植物。佢都升咗職。')]),
-      b: () => { if (!s.job && !s.desk.trial) { shiftEnd = null; return openWith(jobSheet); } deed('talk-boss'); say(L('MS TAM, BANK MANAGER', '譚經理，銀行經理'), s.job ? [L(`"You sit at ${SEAT[seatOf()]()}. The tea is not free."`, `「你坐${SEAT[seatOf()]()}。杯茶就唔包。」`), L('"The bosses watch how much you lose, not only what you win."', '「上頭唔止睇你賺幾多，仲睇你蝕幾多。」')] : [L('"Your test desk is on the trading floor. Go."', '「你張考試枱喺交易大堂。去啦。」')], s.job ? `<p class="num">${L('Your rank: ', '你職級：')}${tr(C.desk.ranks[s.desk.rank])}</p>` : ''); },
+    intv: { words: () => tests.words(), door: () => { shopAt = 'bank'; drawRoom(); Bank.put('i'); }, d: () => { shiftEnd = null; openWith(jobSheet); }, t1: () => SHOPS.bank.t1(), t2: () => SHOPS.bank.t2(),
+      b: () => say(L('MS TAM, BANK MANAGER', '譚經理'), [L('"Ask those two first. One of them is worth it today."', '「開始之前，問吓嗰兩個人先。」'), L('"Not sure? Skip it. Nobody fails for waiting."', '「唔肯定就跳過。冇人因為等而唔合格。」')]) },
+    bank: { words: () => (!s.job ? { a: L('Plans', '投資'), b: L('Manager', '經理'), i: tests.room(), door: L('Leave', '出街') } : { a: L('Plans', '投資'), b: L('Manager', '經理'), d: seatOf() >= E.T.ownRoom ? L('Your office', '你間房') : L('Your desk', '你張枱'), r: L('Research', '研究部'), c: seatOf() === 6 ? L('Chairman', '主席') : L('Chairman', '主席房'), o: seatOf() === 4 || seatOf() === 5 ? '' : E.access(s, 'o') ? L('Old office', '你間舊房') : L('Private office', '獨立房'), p: E.phoneOn(s) ? L('Phone', '電話') : '', door: L('Leave', '出街'), t1: found(1) || '?', t2: found(2) || '?' }), a: () => openWith(investSheet), p: () => show({ html: officeCall() }), o: () => say(L('YOUR OLD OFFICE', '你間舊房'), [L('The plant got your room. It was promoted too.', '間房而家俾咗盆植物。佢都升咗職。')]),
+      b: () => { if (!s.job && !s.desk.trial) { shiftEnd = null; return openWith(jobSheet); } deed('talk-boss'); say(L('MS TAM, BANK MANAGER', '譚經理，銀行經理'), s.job ? [L(`"You sit at ${SEAT[seatOf()]()}. The tea is not free."`, `「你坐${SEAT[seatOf()]()}。杯茶就唔包。」`), L('"The bosses watch how much you lose, not only what you win."', '「上頭唔止睇你賺幾多，仲睇你蝕幾多。」')] : [L('"The desk is ready. Go to the interview room."', '「枱同電腦都準備好，去面試房啦。」')], s.job ? `<p class="num">${L('Your rank: ', '你職級：')}${tr(C.desk.ranks[s.desk.rank])}</p>` : `<button class="btn" data-act="iv-room">${L('Go to the interview room', '去面試房')}</button>`); },
+      i: () => { if (s.desk.trial) return acts['iv-room'](); shiftEnd = null; openWith(jobSheet); },
       t1: () => meet(1, L('"I saw a page I should not have seen."', '「我影印嗰陣，見到張唔應該見到嘅紙。」'), L('"Paper jam. I read nothing today."', '「今日卡紙。咩都睇唔到。」')),
       t2: () => meet(2, L('"I had dinner with my uncle. Say nothing."', '「尋晚同阿叔食飯，收到風。唔好同人講。」'), L('"Trust me. I have a feeling."', '「信我啦。我有感覺。」')),
       d: () => { Bank.sit(); shiftEnd = null; openWith(jobSheet); }, r: () => { const r = E.seeLab(s); if (!r.ok) return toast(r.msg); save(); draw(); show({ html: researchPop() }); missionPops(r.missions); },
@@ -992,7 +994,7 @@
     show({ html: `<p class="who">${L('CHAPTER 2', '第二章')}</p><h2>${L('Your room was done up', '條債還清喇！')}</h2><p>${L('Nobody bangs on the door for money now, so your landlady Mrs Fong did up your room.', '冇人再嚟拍門追數，業主方太幫你裝修返間房。')}</p>
       <div class="rooms2"><figure><img src="icons/room-before.webp" width="640" height="498" alt=""><figcaption>${L('Before', '之前')}</figcaption></figure><svg viewBox="0 0 40 24" aria-hidden="true"><path d="M3 12h31M24 3l10 9-10 9" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><figure class="now"><img src="icons/room-after.webp" width="640" height="498" alt=""><figcaption>${L('Now', '而家')}</figcaption></figure></div>
       <ul class="next2"><li><b>${L('Next: buy your own flat', '下一步：買返間自己嘅樓')}</b><span class="num">${usd(C.homes[0].price * 100)}</span></li><li><b>${L('The bank is hiring now', '銀行而家請你返工')}</b></li></ul>
-      <button class="btn" data-act="close-pop">${L('Have a look', '入去睇下')}</button>` });
+      ${E.night(s) || E.poorTrial(s) ? '' : `<button class="btn" data-act="to-bank">${L('Take me to the bank', '帶我去銀行')}</button>`}<button class="btn${E.night(s) || E.poorTrial(s) ? '' : ' line2'}" data-act="close-pop">${L('Have a look', '入去睇下')}</button>` });
   }
 
   // Chapters 3 to 7: one bank rank each. The card shows once, when nothing else is open.
@@ -1228,7 +1230,7 @@
     $('missions').innerHTML = `<h2>${two ? L(`Missions (${got} of ${list.length} done)`, `任務（完成 ${got} / ${list.length}）`) : L(`Missions (${got} of ${list.length} done)`, `任務（完成 ${got} / ${list.length}）`)}</h2><div>` + (act.length ? act.map(m => {
       let x = '';
       if (m.id === 'plan') x = L('Daytime: go out, bank, plans. From $10', '日頭出街，去銀行撳投資。最少 $10');
-      if (m.id === 'pass') x = s.desk.trial ? L('You are taking it now', '你考緊') : L('Daytime: go out, bank, manager', '日頭出街，去銀行搵經理');
+      if (m.id === 'pass') x = s.desk.trial ? L('You are taking it now', '你考緊') : L('Daytime: go out, bank, manager', '日頭出街，去銀行搵經理見工');
       if (m.id === 'w5') x = up(E.worth(s), 500000);
       if (m.id === 'w50') x = up(E.worth(s), 5000000);
       if (m.id === 'run5') x = L('Days in a row: ', '連續日數：') + of(s.stats.streak, 5);
@@ -2407,20 +2409,12 @@
         <div class="tkt low"><button type="button" class="btn go" data-act="app-ticket" aria-expanded="${appOpen}">${appOpen ? L('Close the order box ▾', '收起落單 ▾') : key === 'IDX' ? L('Bet on the index', '買賣大市指數') : L(`Trade ${key}`, `買賣 ${key}`)}</button>${appOpen ? `<div class="tin">${key === 'IDX' ? idxBox() : ticket(key)}</div>` : ''}</div></section>
       ${E.night(s) ? '' : `<section class="panel awork${home ? '' : ' lockd'}"><h3>${L('Work from home', '喺屋企開工')}<span class="num">${home ? usd(E.deskSize(s)) : ''}</span></h3>${!home ? `<p class="soft">${LOCK} ${L(`Opens at ${next}`, `升到「${next}」解鎖`)}</p>` : `<p>${L('The same shift as at the bank, without the walk.', '同喺銀行返工一樣，唔使行過去。')}</p>${callList()}${why ? `<p class="hint"><b>${tr(why)}</b></p>${answerBtn()}` : ''}<button type="button" class="btn line2" data-act="desk-start" ${why ? 'disabled' : ''}>${L('Start the shift', '開工')}<small class="num">+${usd(E.deskBase(s))}</small></button>`}</section>`}</div></div>`;
   }
+  const tests = TestPages({ s: () => s, E, C, usd, signed, cls, tr, hours: HOURS, en: () => lang === 'en', answer: () => answerBtn(), chart: (x, i, n) => deskChart(x, i, n) });
   const jobSheet = () => {
-    if (s.desk.shift) return deskBoard();
+    if (s.desk.trial && s.desk.shift) return tests.board(); if (s.desk.shift) return deskBoard();
+    if (shiftEnd && shiftEnd.trial) return tests.done(shiftEnd); if (!shiftEnd && s.desk.trial) return tests.wait(); if (!shiftEnd && !s.job) return tests.intro();
     const title = head(s.job || shiftEnd || s.desk.trial ? L('Trading desk', '交易枱') : L('Bank manager', '銀行經理'), L('Your cash ', '你現金 ') + usd(s.cash), sndBtn());
     if (shiftEnd) return shell({ level: shiftEnd.rank === undefined ? s.desk.rank : shiftEnd.rank, size: shiftEnd.size || (shiftEnd.trial ? shiftEnd.trial.size : E.deskSize(s)), trial: !!shiftEnd.trial, step: E.T.deskSlots, pnl: shiftEnd.pnl, top: shiftEnd.top, rank: `${place(shiftEnd.places)} / 100`, side: '', main: shiftBox(shiftEnd), foot: `<button type="button" class="btn go" data-act="close-sheet">${L('Done for the day', '收工')}</button>` });
-    if (s.desk.trial) return deskWait();
-    if (!s.job) {
-      const wait = s.day < s.desk.back, size = E.deskSize(s), fee = usd(E.T.trialFee), poor = s.cash < E.T.trialFee;
-      return title + `<p>${wait ? L('"You again. Give me a few days."', '「又係你？俾我冷靜幾日先。」') : L('"Everyone says they can trade. Take the test."', '「個個都話自己識炒。考個試先啦。」')}</p>
-        <div class="desk">${trialChart([0], size)}</div>
-        <p style="margin-top:12px">${L(`You get ${usd(size)} of the bank's money for ${E.T.trialDays} days. Make 10% and you are hired. Lose 10% at any moment and you fail.`, `銀行俾 ${usd(size)} 你玩 ${E.T.trialDays} 日。賺到 10% 就請你。任何時候蝕到 10% 就唔合格。`)}</p>
-        <p>${L(`The test costs ${fee}. Pass and you get it back. Fail and it is gone, and you wait ${E.T.trialWait} days.`, `報名費 ${fee}。合格退返俾你。唔合格就冇咗，仲要等 ${E.T.trialWait} 日先再考。`)}</p>
-        <p class="soft">${L('Miss a day and you lose that day. The test has no pay.', '有一日唔嚟，嗰日就蝕咗。考試期間冇人工。')}</p>
-        <button type="button" class="btn" style="width:100%" data-act="start-trial" ${wait || poor || s.debt ? 'disabled' : ''}>${wait ? L(`Try again from day ${s.desk.back}`, `第 ${s.desk.back} 日先可以再考`) : L('Take the test', '報名考試')}<small class="num">${poor && !wait ? tr('Not enough cash.') : fee}</small></button>`;
-    }
     return deskWait();
   };
   // The cafe remembers how often you came: five jobs, more pay each time
@@ -3117,7 +3111,7 @@
     missionPops(r.missions);
   }
   // The game changed to a new version while you were out: back to the same place, once. Closed by now: the street in front of it
-  window.SG_SCENE = () => { try { sessionStorage.setItem('system-game-scene', JSON.stringify([view, view === 'shop' ? shopAt : view === 'map' ? Town.at : '', storey, Date.now()])); } catch (e) { /* starts in the room */ } };
+  window.SG_SCENE = () => { try { sessionStorage.setItem('system-game-scene', JSON.stringify([view, view === 'shop' ? shopAt === 'intv' ? 'bank' : shopAt : view === 'map' ? Town.at : '', storey, Date.now()])); } catch (e) { /* starts in the room */ } };
   function backTo() {
     let x = null; try { x = JSON.parse(sessionStorage.getItem('system-game-scene')); sessionStorage.removeItem('system-game-scene'); } catch (e) { /* starts in the room */ }
     if (!Array.isArray(x) || Date.now() - x[3] > 60000 || !E.playing(s)) return; const [v, to, n] = x;
@@ -3126,7 +3120,7 @@
       else if (v === 'map' || v === 'shop') { go('map'); drawRoom(); Town.put(Town.at === to || document.querySelector(`#town [data-to="${CSS.escape(String(to))}"]`) ? to : homeSpot()); }
     } catch (e) { go('home'); drawRoom(); Room.put('mid'); }
   }
-  const coach = Coach({ s: () => s, E, home: () => homeSpot(), view: () => view, save: () => save(), en: () => lang === 'en', busy: () => Room.busy || !!document.querySelector('#room.sleep') });
+  const coach = Coach({ s: () => s, place: () => shopAt, E, home: () => homeSpot(), view: () => view, save: () => save(), en: () => lang === 'en', busy: () => Room.busy || !!document.querySelector('#room.sleep') });
   function goHome() { const from = view === 'pc' ? 'pc' : 'door'; go('home'); drawRoom(); Room.put(from); Room.walk('mid'); news(); }
   // Daytime in chapter 2: nothing can be traded at home, so nobody ends the day by accident.
   const shutBox = () => `<div class="shutbox"><p class="who">${L('MARKET CLOSED', '美股未開市')}</p><p>${L('It opens in the evening. The bank and the cafe are open now.', '夜晚先開。而家銀行同茶餐廳開緊門。')}</p><button type="button" class="btn go" data-act="to-evening">${L('Wait until evening', '等到夜晚')}<small>${L('Only the cafe stays open', '淨係茶餐廳仲開')}</small></button></div>`;
@@ -3306,14 +3300,14 @@
       if (E.night(s) && d.to !== 'cafe') return toast(L('Closed for the night. Come back in the daytime.', '夜晚閂咗門。聽日日頭再嚟。'));
       if (d.to === 'glm' && s.phase !== 'free') return toast(L('Glimmer Labs sells only to people without debt. Clear it first.', '實驗室唔賣嘢俾爭緊錢嘅人。還清債務先。'));
       if (d.to === 'bank' && s.phase !== 'free') return toast(L('The bank does not serve people in debt. Clear it first.', '銀行唔招呼爭緊錢嘅人。還清債務先。'));
-      shopAt = d.to; storey = 1; go('shop'); drawRoom(); inside().put('door'); if (shopAt === 'exch') exchHello();
+      shopAt = d.to; storey = 1; go('shop'); drawRoom(); inside().put('door'); if (shopAt === 'exch') exchHello(); if (shopAt === 'bank' && !s.job && !s.did.ivg && !s.did.coach) { s.did.coach = 5; save(); coach.start(); }
     }),
     'shop-use': d => {
       const me = SHOPS[shopKey()]; if (d.to !== 'door' && !me[d.to]) return; // nobody stands there
       if (shopAt === 'bank' && /^(d|r|c|o|t\d)$/.test(d.to) && !E.access(s, d.to[0] === 't' ? 'd' : d.to)) return Bank.walk('rco'.includes(d.to) && E.access(s, 'd') ? d.to + '-door' : 'gate', () => toast(lockedWhy(d.to[0] === 't' ? 'd' : d.to)));
       inside().walk(d.to, () => d.to === 'door' && !me.door ? acts['leave-pc']() : me[d.to]());
     },
-    'leave-pc': () => { if (view !== 'shop') return goHome(); go('map'); drawRoom(); Town.put(shopAt); },
+    'leave-pc': () => { if (view !== 'shop') return goHome(); go('map'); drawRoom(); Town.put(shopAt === 'intv' ? 'bank' : shopAt); },
     'work': () => { const r = E.work(s); after(r, r.ok && L('Shift done: +', '開完工：+') + usd(r.pay)); if (r.ok && r.up) brdUp(r.up); },
     'desk-start': () => { shiftEnd = null; deskTab = 0; after(E.startShift(s)); },
     'desk-set': d => after(E.setDesk(s, +d.i, +d.d)),
@@ -3321,12 +3315,21 @@
     'desk-stop': d => after(E.setStop(s, +d.i, +d.v, d.take === '1')),
     'desk-next': () => deskGo(E.deskNext(s)),
     flash: d => deskGo(E.flashPick(s, d.k)),
-    'start-trial': () => { shiftEnd = null; after(E.startTrial(s)); },
+    'start-trial': () => { shiftEnd = null; const r = E.startTrial(s); after(r); if (r.ok) acts['iv-room'](); },
+    'iv-room': () => { if (pop.open) pop.close(); if (sheet.open) sheet.close(); shopAt = 'intv'; storey = 1; go('shop'); drawRoom(); Interview.put('door'); },
+    'iv-home': () => { shiftEnd = null; if (sheet.open) sheet.close(); goHome(); },
+    'iv-hall': () => { shiftEnd = null; sheet.close(); shopAt = 'bank'; storey = 1; go('shop'); drawRoom(); Bank.put('gate'); if (!s.did.coach) { s.did.coach = 8; save(); coach.start(); } },
+    'iv-ask': d => { const r = E.meet(s, +d.i); if (!r.ok) return toast(r.msg); Sound.play('ok'); save(); drawRoom(); draw(); deed('talk-mate'); },
+    'iv-try': () => { tests.start(); openWith(tests.practice); }, 'iv-show': () => { tests.show(); Sound.play('good'); draw(); sheet.scrollTop = 0; }, 'iv-tried': () => { s.did.ivtry = true; save(); tests.start(); openWith(jobSheet); },
+    'iv-start': () => { tests.start(); shiftEnd = null; if (s.did.coach === 5) { delete s.did.coach; s.did.ivg = true; } after(E.startShift(s)); sheet.scrollTop = 0; },
+    'iv-pick': d => { const r = E.setDesk(s, +d.i, +d.d); if (!r.ok) return toast(r.msg); tests.set(+d.i, +d.d); Sound.play('ok'); save(); draw(); sheet.scrollTop = 0; }, 'iv-tpick': d => { tests.set(+d.i, +d.d); Sound.play('ok'); draw(); sheet.scrollTop = 0; },
+    'iv-tab': d => { if (sheet.querySelector('.ivlist')) tests.back(+d.i); else tests.tab(+d.i); draw(); }, 'iv-back': d => { tests.back(+d.i); draw(); },
+    'to-bank': () => { pop.close(); s.did.coach = 5; save(); coach.start(); },
     'home-view': d => { viewing = d.id || null; openWith(agentSheet); },
     'see-agent': () => { // in the shop: over to the desk. From anywhere else: the way there
       const there = view === 'shop' && shopAt === 'agent'; if (!there && E.night(s)) return toast(L('The flats shop is closed for the night. Go in the daytime.', '地產舖夜晚閂咗門。聽日日頭先去。'));
       pop.close(); sheet.close(); if (there) return acts['shop-use']({ to: 'b' });
-      if (view !== 'map') { const from = view === 'shop' ? shopAt : homeSpot(); go('map'); drawRoom(); Town.put(from); } acts.visit({ to: 'agent' });
+      if (view !== 'map') { const from = view === 'shop' ? shopAt === 'intv' ? 'bank' : shopAt : homeSpot(); go('map'); drawRoom(); Town.put(from); } acts.visit({ to: 'agent' });
     },
     'to-site': () => { pop.close(); dealing = true; viewing = null; openWith(agentSheet); },
     'old-home': d => { keepOld = !!d.k; draw(); },

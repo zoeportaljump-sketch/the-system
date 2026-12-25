@@ -8,6 +8,7 @@ const Coach = X => {
   // What to tap now: [selector, words, small words, which of the four parts]
   function step() {
     const s = X.s(), E = X.E; let n = go(); if (!n || !E.playing(s) || pop.open || document.body.classList.contains('filming') || X.busy()) return null;
+    if (n >= 5) return bank(s, E, n);
     const own = Object.keys(s.pos).length > 0;
     if (n === 1 && (s.today.worked || s.day > 1)) n = 2; if (n === 2 && (own || s.day > 1)) n = 3; if (n === 3 && s.day > 1) n = 4;
     if (n !== s.did.coach) { s.did.coach = n; X.save(); }
@@ -23,19 +24,32 @@ const Coach = X => {
     if (n === 3) return [...(open ? shut : home || (v === 'pc' ? ['#web .wout', L('Leave the computer', '離開電腦', '離開電腦', '离开电脑'), ''] : ['[data-act="use-bed"]', L('Tap the bed', '撳「瞓覺」', '按「睡覺」', '按“睡觉”'), L('On to the next day', '去下一日', '到下一天', '到下一天')])), 3];
     return open || v !== 'home' ? null : ['#daily', L('3 missions every day', '每日有 3 個任務', '每天有 3 個任務', '每天有 3 个任务'), L('Do them, get paid', '做完就有獎金', '完成就有獎金', '完成就有奖金'), 4];
   }
+  // Chapter 2: from your room to the first day of the bank test (5), and on the first day as staff: who to ask, and where you sit (8)
+  function bank(s, E, n) {
+    const v = X.view(), at = X.place(), open = sheet.open, shut = ['#sheet .x', L('Close this', '撳「關閉」', '按「關閉」', '按“关闭”'), '', 1], met = s.today.met;
+    const chip = (to, a, b, k) => ['#shop .chip[data-to="' + to + '"] | #shop [data-to="' + to + '"]', a, b, k], TOBY = L('Ask Toby', '問 Toby', '問 Toby', '问 Toby'), JAS = L('Ask Jasper', '問 Jasper', '問 Jasper', '问 Jasper'), WHY = L('How right is he today?', '佢今日準唔準？', '他今天準不準？', '他今天准不准？');
+    if (n === 8) { if (s.desk.shift || !s.job) { end(); return null; } if (at !== 'bank' || v !== 'shop') return null; if (open) { if (s.today.worked) s.did.seat = true; return null; } if (s.today.worked && s.did.seat) return null;
+      return !s.today.worked && !met[1] ? chip('t1', L('Find Toby', '搵 Toby', '找 Toby', '找 Toby'), L('He moves every day', '佢日日企唔同位', '他每天站不同地方', '他每天站不同地方'), 1) : !s.today.worked && !met[2] ? chip('t2', L('Find Jasper', '搵 Jasper', '找 Jasper', '找 Jasper'), L('Dark glasses', '戴黑超嗰個', '戴墨鏡的那個', '戴墨镜的那个'), 2) : chip('d', L('Your own desk', '你自己張枱', '你自己的位子', '你自己的座位'), s.today.worked ? L('Start tomorrow', '聽日返工', '明天上班', '明天上班') : L('Start work here', '喺度開工', '在這裡上班', '在这里上班'), 4); }
+    if (s.job) { end(); return null; } if (E.night(s) || !s.desk.trial && (E.poorTrial(s) || s.day < s.desk.back) || s.today.worked) return null;
+    if (v === 'home' || v === 'pc') return open ? shut : v === 'pc' ? ['#web .wout', L('Leave the computer', '離開電腦', '離開電腦', '离开电脑'), '', 1] : ['[data-act="use-door"]', L('Tap the door', '撳「出街」', '按「出門」', '按“出门”'), L('The bank is hiring', '銀行請緊人', '銀行正在徵人', '银行正在招人'), 1];
+    if (v === 'map') return open ? shut : ['#town .chip[data-to="bank"] | #town [data-to="bank"]', L('Tap the bank', '撳「銀行」', '按「銀行」', '按“银行”'), L('Pay, plus part of what you win', '有人工，仲有分紅', '有薪水，還有分紅', '有工资，还有分红'), 1];
+    if (at === 'intv') return open ? null : !met[1] ? chip('t1', TOBY, WHY, 3) : !met[2] ? chip('t2', JAS, WHY, 3) : chip('d', L('Sit down at the test desk', '坐低考試', '坐下考試', '坐下考试'), L('You can practise first', '可以試玩一次先', '可以先試玩一次', '可以先试玩一次'), 4);
+    if (at !== 'bank') return open ? shut : chip('door', L('Leave', '撳度門走', '按門離開', '按门离开'), '', 1);
+    return open ? $$('#sheet [data-act="start-trial"]') ? ['#sheet [data-act="start-trial"]', L('Sign up here', '撳呢度報名', '按這裡報名', '按这里报名'), '', 2] : shut : s.desk.trial ? chip('i', L('To the interview room', '去面試房', '去面試室', '去面试室'), '', 2) : chip('b', L('Tap "Manager"', '撳「經理」', '按「經理」', '按“经理”'), L('Ask for a job', '去見工', '去應徵', '去应聘'), 2);
+  }
   function draw() {
     const x = step(), el = x && $$(x[0]);
     if (!el) { if (box.isConnected) box.remove(); shown = ''; return; }
     const at = sheet.open ? sheet : document.body, key = x[0] + at.id, bar = document.getElementById('bar'), low = innerHeight - (sheet.open || !bar ? 0 : bar.offsetHeight);
     let r = el.getBoundingClientRect(); if (shown !== key && (r.top < 90 || r.bottom > low - 20)) { el.scrollIntoView({ block: 'center' }); r = el.getBoundingClientRect(); }
     if (box.parentNode !== at) at.append(box);
-    const pad = x[3] === 4 ? 4 : 8, l = Math.max(4, r.left - pad), t = r.top - pad, w = Math.min(innerWidth - 4, r.right + pad) - l, h = r.height + 2 * pad, mid = l + w / 2, up = t > 170, tw = Math.min(260, innerWidth - 24);
-    const html = `<div class="cring"></div><div class="ctip ${up ? 'above' : 'below'}"><b>${x[1]}</b>${x[2] ? `<small>${x[2]}</small>` : ''}${x[3] === 4 ? `<button type="button" data-coach="done">${L('Got it', '明白', '明白', '明白')}</button>` : ''}<svg viewBox="0 0 40 54" aria-hidden="true"><path d="M20 3v42M6 31l14 15 14-15" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="cfoot"><span aria-hidden="true">${[1, 2, 3, 4].map(i => `<i class="${i <= x[3] ? 'on' : ''}"></i>`).join('')}</span><button type="button" data-coach="skip">${L('Skip', '跳過教學', '跳過教學', '跳过教学')}</button></div>`;
+    const pad = x[0] === '#daily' ? 4 : 8, l = Math.max(4, r.left - pad), t = r.top - pad, w = Math.min(innerWidth - 4, r.right + pad) - l, h = r.height + 2 * pad, mid = l + w / 2, up = t > 170, tw = Math.min(260, innerWidth - 24);
+    const html = `<div class="cring"></div><div class="ctip ${up ? 'above' : 'below'}"><b>${x[1]}</b>${x[2] ? `<small>${x[2]}</small>` : ''}${x[0] === '#daily' ? `<button type="button" data-coach="done">${L('Got it', '明白', '明白', '明白')}</button>` : ''}<svg viewBox="0 0 40 54" aria-hidden="true"><path d="M20 3v42M6 31l14 15 14-15" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="cfoot"><span aria-hidden="true">${[1, 2, 3, 4].map(i => `<i class="${i <= x[3] ? 'on' : ''}"></i>`).join('')}</span><button type="button" data-coach="skip">${L('Skip', '跳過教學', '跳過教學', '跳过教学')}</button></div>`;
     if (shown !== key) { box.innerHTML = html; shown = key; }
     const st = box.style; st.setProperty('--l', l + 'px'); st.setProperty('--t', t + 'px'); st.setProperty('--w', w + 'px'); st.setProperty('--h', h + 'px'); st.setProperty('--tw', tw + 'px'); st.setProperty('--tl', Math.max(12, Math.min(innerWidth - tw - 12, mid - tw / 2)) + 'px'); st.setProperty('--ax', (mid - Math.max(12, Math.min(innerWidth - tw - 12, mid - tw / 2))) + 'px');
     box.classList.toggle('low', t + h > innerHeight - 150);
   }
-  const end = () => { const s = X.s(); delete s.did.coach; s.did.taught = true; X.save(); box.remove(); shown = ''; stop(); };
+  const end = () => { const s = X.s(); if (s.did.coach >= 5) s.did.ivg = true; delete s.did.coach; s.did.taught = true; X.save(); box.remove(); shown = ''; stop(); };
   box.addEventListener('click', e => { if (e.target.closest('[data-coach]')) { e.stopPropagation(); end(); } });
   function stop() { clearInterval(timer); timer = 0; removeEventListener('scroll', draw, true); removeEventListener('resize', draw); }
   return { start() { if (timer || !go()) return; timer = setInterval(() => (go() ? draw() : (box.remove(), stop())), 200); addEventListener('scroll', draw, true); addEventListener('resize', draw); }, get on() { return !!go(); } };
