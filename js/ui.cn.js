@@ -1260,7 +1260,7 @@
     drawAccount(); drawBoard(); $('settings').textContent = L('Settings', '设置'); $('gear').title = L('Settings', '设置'); $('gear').setAttribute('aria-label', L('Settings', '设置')); $('gear').innerHTML = `<span class="wide">${L('Settings', '设置')}</span><svg class="slim" viewBox="0 0 48 48" aria-hidden="true">${ICON.gear}</svg>`;
     $('skills').textContent = L('Abilities', '能力');
     drawPhone();
-    $('debt').textContent = s.phase === 'free' && !s.debt ? L('Invest', '投资') : L('Debt', '还债');
+    $('debt').textContent = barMarket() ? L('Market', '真人股市') : s.phase === 'free' && !s.debt ? L('Invest', '投资') : L('Debt', '还债'); $('debt').dataset.act = barMarket() ? 'mk-phone' : 'open-debt';
     drawStats(); drawRoom(); drawHold(); drawPerf(); drawFeed(); drawMarket(); drawThr(); drawMissions();
     const wait = s.today.event && !s.today.event.done;
     $('next').textContent = E.playing(s) ? (wait ? L('Answer first', '先回复') : L('Next Day', '下一天')) : L('Run summary', '看总结');
@@ -1277,6 +1277,7 @@
   /* ---------- the phone: apps you can open anywhere ---------- */
   let onPhone = false; // this sheet was opened from the phone, so it shows a way back
   const ICON = {
+    invest: '<circle cx="24" cy="30" r="12" fill="#fff"/><path d="M24 23v14M27.500 26.500c-1.500-1.500-7-1.500-7 1s7 2 7 4.700-5.500 2.600-7.200 1" fill="none" stroke="#b45309" stroke-width="2.600" stroke-linecap="round"/><path d="M24 14V5M19 9l5-5 5 5" fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>',
     boss: '<path d="M10 38h28" fill="none" stroke="#1b2540" stroke-width="3" stroke-linecap="round"/><rect x="12" y="24" width="6.500" height="10" rx="1.500" fill="#f2a900"/><rect x="20.750" y="17" width="6.500" height="17" rx="1.500" fill="#0e8a6b"/><rect x="29.500" y="10" width="6.500" height="24" rx="1.500" fill="#2b5fd0"/>',
     market: '<path d="M7 34l10-11 8 6L41 11" fill="none" stroke="#fff" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round"/><path d="M31 10h11v11" fill="none" stroke="#fff" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round"/><circle cx="17" cy="38" r="4" fill="#fff"/><circle cx="33" cy="33" r="4" fill="#fff"/>',
     lab: '<path d="M18 7h12M20 7v11L9 37c-1 3 0 5 3 5h24c3 0 4-2 3-5L28 18V7" fill="none" stroke="#fff" stroke-width="3.500" stroke-linejoin="round" stroke-linecap="round"/><path d="M14 32h20l4 7H10z" fill="#b9f3ff"/><circle cx="21" cy="27" r="2" fill="#fff"/><circle cx="27" cy="23" r="2" fill="#fff"/>',
@@ -1294,9 +1295,10 @@
     looks: '<circle cx="24" cy="18" r="12" fill="none" stroke="#fff" stroke-width="3.500"/><path d="M24 30v11M17 41h14" stroke="#fff" stroke-width="3.500" stroke-linecap="round"/><path d="M18.500 18c1-4 3-6 6-6.500" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round"/>',
     shirt: '<path d="M17 8l7 4 7-4 11 8-5 8-4-3v19H15V21l-4 3-5-8z" fill="#fff"/>'
   };
+  const barMarket = () => mkOn && SLOT < 2 && s.phase === 'free' && !s.debt; // the button at the bottom opens the player market, and the bank's plans are an app on the phone
   const APPS = () => [
     ...(chatOn || s.viv ? [['chat', '#1d9bd1', L('Message', '消息'), 'phone-chat', chatNew() || vivWaits() || !chatTold(), '', vivWaits()]] : []), ['home', '#1f8a5b', L('Homes', '地产'), 'browse-homes'], ['food', '#e2552b', L('Food', '外卖'), 'phone-food'], ['call', '#2aa84a', L('Calls', '打电话'), 'phone-calls'],
-    ...(mkOn ? [['market', '#0e8a6b', L('Players', '真人股市'), 'mk-phone']] : []),
+    ...(barMarket() ? [['invest', '#b45309', L('Invest', '投资'), 'open-invest']] : mkOn ? [['market', '#0e8a6b', L('Players', '真人股市'), 'mk-phone']] : []),
     ['bank', '#2b5fd0', L('My bank', '我的银行'), 'browse-bank'], ['power', '#ffd93b', L('Electricity', '电费'), 'open-power', !s.power.on], ['lab', '#6a5bd0', L('Failed experiment', '失败品'), 'phone-lab', !s.today.lab], ['rich', '#f2b632', L('Rich list', '富豪榜'), 'phone-rich'],
     ['car', '#7a3cf0', L('Cars', '买车'), 'browse-rides', s.rides.off], ['cup', '#c8503a', L('Achievements', '成就'), 'open-ach'], ['shirt', '#5b6172', L('Clothes', '买衣服'), 'browse-wear'], ['looks', '#c8506e', L('Beauty', '美容'), 'browse-soon', false, 'looks'], ...(s.gear.portal ? [['gate', '#0c4a45', L('Portal', '传送门'), 'portal-open']] : []), ['gear', '#8a909e', L('Settings', '设置'), 'open-settings'],
     ...(boss.yes ? [['boss', '#ffffff', L('Back office', '后台'), 'boss-phone']] : []) // only the owner has it, always the last one
@@ -3100,7 +3102,7 @@
     'open-index': () => toPc(() => openWith(indexSheet)),
     'open-trade': d => toPc(() => openWith(tradeSheet(d.t))),
     'open-skills': () => openWith(skillSheet),
-    'open-debt': (d, b) => openWith(s.phase === 'free' && !s.debt && b.id === 'debt' ? investSheet : debtSheet),
+    'open-invest': () => openWith(investSheet), 'open-debt': (d, b) => openWith(s.phase === 'free' && !s.debt && b.id === 'debt' ? investSheet : debtSheet),
     'plan-amount': d => { typed = d.n; $('plan-own').value = typed; planNotes(); },
     'ask-invest': d => { const n = typedMoney(), r = E.invest(E.parse(E.serialize(s)), d.id, n); if (r.ok) show({ html: planPaper(C.plans.find(x => x.id === d.id), n) }); else toast(r.msg); },
     'invest': d => {

@@ -11,7 +11,7 @@ const Keys = (() => {
       ['next', 'N', 'MCSD', T('Next day, next step', '下一日、下一步', '下一天、下一步', '下一天、下一步'), '#next, [data-act="desk-next"], [data-act="desk-start"], [data-act="next-sure"], [data-act="evening-sure"]'],
       ['phone', 'P', 'MCS', T('Phone', '電話', '手機', '手机'), '#phone'],
       ['skills', 'K', 'MCS', T('Abilities', '能力', '能力', '能力'), '#skills'],
-      ['money', 'I', 'MCS', T('Invest or pay debt', '投資、還債', '投資、還債', '投资、还债'), '#debt'],
+      ['money', 'I', 'MCS', T('Invest or pay debt', '投資、還債', '投資、還債', '投资、还债'), '#debt[data-act="open-debt"], [data-act="open-invest"]'],
       ['gate', 'G', 'MCS', T('Portal', '傳送門', '傳送門', '传送门'), '#gate'],
       ['routine', 'R', 'MCS', T('Daily routine', '每日日常', '每日日常', '每日日常'), '.routine[data-act]'],
       ['eat', 'E', 'MCS', T('How full you are', '飽肚同狀態', '飽足與狀態', '饱足与状态'), '.food[data-act]'],
@@ -23,7 +23,7 @@ const Keys = (() => {
       ['work', 'W', 'MC', T('Work', '開工', '上班', '上班'), '#shop[data-shown="cafe"] .spot.pc, #shop[data-shown^="bank"] .spot.at-d, #shop[data-shown^="bank"] .chip[data-to="d"], [data-act="work"], .wapp[data-act]']]],
     ['trade', T('Computer and trading', '電腦同買賣', '電腦和買賣', '电脑和买卖'), '#3ddc8f', [
       ['thr', 'T', 'C', T('Trade THR', '買賣 THR', '買賣 THR', '买卖 THR'), '#thr .btn[data-act="open-trade"]'],
-      ['market', 'M', 'C', T('Player market', '真人股市', '真人股市', '真人股市'), '#web [data-act="open-mk"]'],
+      ['market', 'M', 'MC', T('Player market', '真人股市', '真人股市', '真人股市'), '#debt[data-act="mk-phone"], #web [data-act="open-mk"]'],
       ['buy', 'B', 'S', T('Buy', '買', '買進', '买进'), '#sheet .btn.go[data-act="buy"]'],
       ['max', 'A', 'S', T('Buy as many as you can', '買到盡', '買到滿', '买到满'), '#sheet .btn.line2[data-act="buy"]'],
       ['sell', 'S', 'S', T('Sell', '賣', '賣出', '卖出'), '#sheet .btn.go[data-act="sell"], #sheet .mksellgo'],
