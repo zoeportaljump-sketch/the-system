@@ -94,7 +94,8 @@
   /* Who is playing: one rule for every page of the Back office. Signed in: the live light, see ui.js. A guest has none, his browser writes every 45 seconds while he plays */
   let kept = null, keptAt = 0;
   const since = r => num(r.ago) + (Date.now() - keptAt) / 1000, seen = r => r.p.signed === true && window.SG_SEEN && window.SG_SEEN(r.p.name) || { on: since(r) <= 120, ago: since(r) };
-  const look = async c => { const all = await c.admin('visits', { p_device: (get(STATS) || {}).id || '00000000-0000-4000-8000-000000000000' }); keptAt = Date.now(); return all; };
+  const look = async c => { const all = await c.admin('visits', { p_device: (get(STATS) || {}).id || '00000000-0000-4000-8000-000000000000' }); keptAt = Date.now(); met = all.filter(r => r.p && r.p.signed === true && r.p.name).sort((x, y) => num(x.ago) - num(y.ago)); return all; };
+  let met = []; window.SG_MET = name => { const r = met.find(r => r.p.name === name); return r ? { dev: r.p.phone ? 'phone' : 'pc', lang: r.p.lang } : null; }; // the device and language of somebody whose game is too old to send a light
   window.SG_GUESTS = async c => { const all = await look(c); return Heads.once(all.filter(r => r.p && typeof r.p === 'object' && r.p.signed === false && real(r.p.name, r.p.day, r.p.acts, r.p.traded))).filter(r => num(r.ago) <= 120).length; };
   document.addEventListener('sg-lights', () => { const n = document.querySelector('#sheet [data-visits]'); if (n && kept && n.children.length && !n.querySelector('.vfull:not([hidden])')) n.replaceChildren(...view(kept)); });
   function draw(all) {
