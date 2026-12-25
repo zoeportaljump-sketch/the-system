@@ -117,7 +117,8 @@ const Engine = (function () {
     nerveThr: 0.05, nerveThrPart: 0.005, thrPartMost: 0.15, nerveIdx: 0.02, idxCapMost: 0.7, // Nerve: more room in THR and on the index
     talkLoan: 0.04, talkLoanMost: 0.6, talkBill: 0.02, talkBillMost: 0.3, talkLet: 0.05, talkLetMost: 1, // Silver Tongue: cheaper loans, smaller electricity and wealth tax bills, tenants who pay more
     tenant: { hearts: 6, liked: 2, step: 5 }, // six hearts with a tenant = 1 ability point. The answer they like gives two hearts, the other one. A level costs one point more every five levels
-    skillMax: 40, skillFrom: 500000, skillUp: 1.8, // abilities go on after level 5: level 6 costs this many cents, every next one this many times more
+    skillMax: 40, skillFrom: 500000, skillUp: 1.8, skillEasy: [15, 1.25], // abilities go on after level 5: level 6 costs this many cents, every next one this many times more. From level 15 on the steps are smaller
+    easy: { trade: 1, work: 1, food: 0.5, most: [20, 20, 10], extra: 20 }, // each ability looks after one bar: every level after 5 takes this much off what the first deal, a shift and a night cost, 20 at most (10 for food). At level 'extra' it opens something money cannot buy
     skillPay: 0.2, skillDesk: 0.1, skillShare: 0.01, fitPay: 0.05, fitSave: 0.02, fitMore: 0.01, fitMost: 0.25, // fitness: this part of a loss on your own shares comes back, for each level
      charmMore: 0.005, calmMore: 0.5, // what each level after 5 adds
     traitAt: [5, 15, 35, 70, 120], traitDay: 3, // points for each level; one thing counts this many times a day
@@ -243,7 +244,7 @@ const Engine = (function () {
   const tired = s => s.phase === 'free' && s.body.e < T.bodyLow, dull = s => s.phase === 'free' && s.body.m < T.bodyLow;
   const canDo = (s, thing) => Object.entries(BODY[thing] || {}).every(([k, n]) => s.body[k] + n >= 0);
   const think = s => { if (!s.today.mind) { s.today.mind = true; spend(s, 'trade'); } }; // the first deal of the day tires the head, the rest are free
-  function spend(s, thing) { if (s.phase === 'free') for (const [k, n] of Object.entries(BODY[thing] || {})) s.body[k] = Math.max(0, Math.min(100, s.body[k] + n)); }
+  function spend(s, thing) { if (s.phase === 'free') for (const [k, n] of Object.entries(bodyOf(s, thing))) s.body[k] = Math.max(0, Math.min(100, s.body[k] + n)); }
   const dayWage = (s, cents) => s.phase === 'free' ? Math.round(cents * (1 + T.fitPay * over(traitLevel(s, 'fit')))) : cents; // strong people earn more a day
   const stake = (s, n) => dull(s) ? Math.floor(n * T.dullStake) : n; // the most you may put into one deal
   // Everything that comes in by itself or as a wage: work, rent, dividends and daily missions. Not what you win or lose on the market.
@@ -260,7 +261,10 @@ const Engine = (function () {
   const thrPart = s => Math.min(T.thrPartMost, T.thrPart + T.nerveThrPart * over(level(s, 'nerve')));
   const talkLoan = s => Math.min(T.talkLoanMost, T.talkLoan * over(s.skills.tongue)), talkBill = s => Math.min(T.talkBillMost, T.talkBill * over(s.skills.tongue)), talkLet = s => Math.min(T.talkLetMost, T.talkLet * over(s.skills.tongue));
   const fitSave = s => s.phase === 'free' ? Math.min(T.fitMost, T.fitSave * five(traitLevel(s, 'fit')) + T.fitMore * over(traitLevel(s, 'fit'))) : 0;
-  const foodNight = s => T.foodNight - 2 * five(traitLevel(s, 'fit'));
+  const eased = (s, k, by, most) => Math.min(most, Math.floor(by * over(s.skills[k]))), extra = (s, k) => s.skills[k] >= T.easy.extra;
+  const foodNight = s => T.foodNight - 2 * five(traitLevel(s, 'fit')) - eased(s, 'tongue', T.easy.food, T.easy.most[2]);
+  const bodyOf = (s, thing) => { const b = BODY[thing] || {}; return thing === 'trade' ? { ...b, m: b.m + eased(s, 'instinct', T.easy.trade, T.easy.most[0]) } : thing === 'work' ? { ...b, e: b.e + eased(s, 'nerve', T.easy.work, T.easy.most[1]) } : b; };
+  const dayHours = s => T.dayHours + (extra(s, 'nerve') ? 1 : 0), riderDay = s => T.riderDay + (extra(s, 'tongue') ? 1 : 0);
   const deskKeep = (s, rank = s.desk.rank) => rank ? Math.min(90, T.deskKeep[rank] + T.keepCalm * five(traitLevel(s, 'calm')) + T.calmMore * over(traitLevel(s, 'calm'))) : 0; // the last safe place, 0 = nothing to lose
   const capShare = (s, t) => t === 'THR' ? Math.min(1, T.thrCap[five(level(s, 'nerve'))] + T.nerveThr * over(level(s, 'nerve'))) : T.cap[five(level(s, 'nerve'))];
   const interestNow = s => Math.round(s.debt * T.interest / 100) * 100;
@@ -289,7 +293,7 @@ const Engine = (function () {
   function newGame(seed) {
     const s = {
       v: VERSION, seed: seed >>> 0, rng: seed >>> 0,
-      phase: 'play', day: 1,
+      phase: 'play', day: 1, fair: 0,
       cash: T.startCash, debt: T.startDebt, loan: T.startDebt,
       rent: T.rent, rentIn: T.rentEvery, rentMod: 1, strikes: 0,
       price: { THR: thrPrice(T.thrFirstViewers) }, hist: {}, base: 1000, even: 1, k: { BRD: [], ZAP: [], GLM: [], IDX: [] }, mkt: { mood: 'bull', wild: 1, fair: {}, flow: { BRD: 0, ZAP: 0, GLM: 0 } }, pos: {}, plans: [], lets: [], box: 0, credit: T.creditStart, cr: [], lab: [], gear: { spray: 0 }, pals: [], co: null, rentUp: 0, wear: bare(), rides: { own: [], use: '', in: T.rideEvery, off: false, loans: {}, gone: false }, left: 0, gigs: 0, book: [], weeks: [{ m: 0, from: 1, open: 0, v: { d: 1 }, k: {} }], job: false, home: '', mort: null,
@@ -463,7 +467,7 @@ const Engine = (function () {
 
     // A trained gut is sure about one company every few days. The dice for the day are thrown a little earlier, so prices do not get any better or worse because of it.
     if (senseGap(s) && s.day % senseGap(s) === 0) {
-      const k = pick(s, COMPANIES.filter(x => x !== t && !(today.inside && today.inside.t === x)).map(x => ({ x, w: 1 }))).x, up = rnd(s) < today.p[k];
+      const can = COMPANIES.filter(x => x !== t && !(today.inside && today.inside.t === x)), luck = pick(s, can.map(x => ({ x, w: 1 }))).x, k = extra(s, 'instinct') && can.includes(s.eye) ? s.eye : luck, up = rnd(s) < today.p[k]; // from level 20 on you say which company
       today.sense = { t: k, up }; today.p[k] = up ? 1 : 0;
     }
 
@@ -739,14 +743,14 @@ const Engine = (function () {
   }
   /* Food to your door, from any screen. The only food that gives energy or spirit back during the day, so it is worth its price when a bar is low.
      Two a day, and every sixth delivery is on the house. */
-  const RIDER = C.food.filter(x => x.at === 'rider'), riderLeft = s => Math.max(0, T.riderDay - ((s.today.did || {}).rider || 0)), riderFree = s => (s.tally.order || 0) % T.riderFree === T.riderFree - 1;
+  const RIDER = C.food.filter(x => x.at === 'rider'), riderLeft = s => Math.max(0, riderDay(s) - ((s.today.did || {}).rider || 0)), riderFree = s => (s.tally.order || 0) % T.riderFree === T.riderFree - 1;
   const riderPrice = (s, x) => riderFree(s) ? 0 : Math.round(x.price * Math.max(1, Math.sqrt(worth(s) / T.riderRich))) * 100;
   const riderPick = s => { if (s.phase !== 'free' || !playing(s) || !riderLeft(s)) return null; const e = tired(s), m = dull(s), f = hunger(s) > 0, x = RIDER.find(x => x.id === (e && m ? 'wagyu' : e || f && !m ? 'chicken' : m ? 'sweet' : '')); if (!x) return null; const y = s.cash >= riderPrice(s, x) ? x : RIDER.find(z => z.id === (e ? 'chicken' : 'sweet')); return s.cash >= riderPrice(s, y) ? y : null; }; // what helps most right now, only when something is low
   function order(s, id) {
     const x = RIDER.find(k => k.id === id);
     if (!playing(s)) return no('This run is over.');
     if (s.phase !== 'free' || !x) return no('Not now.');
-    if (!riderLeft(s)) return no('Two deliveries a day. The rider goes home now.');
+    if (!riderLeft(s)) return no('No more deliveries today. The rider goes home now.');
     if (s.food > T.foodMax - 20 && Object.keys(x.body || {}).every(k => s.body[k] > 90)) return no('You are full.');
     const price = riderPrice(s, x), free = riderFree(s);
     if (s.cash < price) return no('Not enough cash.');
@@ -763,7 +767,7 @@ const Engine = (function () {
     return Object.keys(x.gain).map(k => { const was = traitLevel(s, k); s.traits[k] += x.gain[k]; return { k, n: x.gain[k], up: traitLevel(s, k) > was }; });
   }
   const HABITS = ['pool', 'piano', 'bath']; // these take an hour each
-  const hoursLeft = s => Math.max(0, T.dayHours + (s.today.clock ? T.gear.clock.hours : 0) - (s.today.worked || s.desk.shift ? T.shiftHours : 0) - HABITS.reduce((n, k) => n + ((s.today.did || {})[k] || 0), 0) - (tired(s) ? T.tiredHours : 0));
+  const hoursLeft = s => Math.max(0, dayHours(s) + (s.today.clock ? T.gear.clock.hours : 0) - (s.today.worked || s.desk.shift ? T.shiftHours : 0) - HABITS.reduce((n, k) => n + ((s.today.did || {})[k] || 0), 0) - (tired(s) ? T.tiredHours : 0));
   // Would this use an hour, or is there nothing left to gain from it today?
   const takesHour = (s, thing) => s.phase === 'free' && HABITS.includes(thing) && things(s).includes(thing) && ((s.today.did || {})[thing] || 0) < T.traitDay;
   // What a dish would add right now. A drink at home always calms you a little.
@@ -1898,7 +1902,15 @@ const Engine = (function () {
   }
 
   const neat = n => { const p = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1); return Math.round(n / p) * p; }; // two figures, then zeros
-  const skillCost = (s, k) => { const n = s.skills[k]; return n >= T.skillMax ? null : n < 5 ? C.skills[k].cost[n] * 100 : neat(T.skillFrom * T.skillUp ** (n - 5)); };
+  const skillCost = (s, k) => { const n = s.skills[k]; return n >= T.skillMax ? null : n < 5 ? C.skills[k].cost[n] * 100 : neat(T.skillFrom * T.skillUp ** (Math.min(n, T.skillEasy[0]) - 5) * T.skillEasy[1] ** Math.max(0, n - T.skillEasy[0])); };
+  // Levels after 16 used to cost much more. Whoever paid that gets the difference back once. Levels that may have come from ability points are left out, the dearest first
+  function payBack(s) {
+    const l = []; for (const k in C.skills) for (let n = T.skillEasy[0] + 1; n < s.skills[k]; n++) l.push([neat(T.skillFrom * T.skillUp ** (n - 5)) - skillCost({ skills: { [k]: n } }, k), Math.ceil((n + 1) / T.tenant.step)]);
+    let pts = s.ten ? Math.max(0, Object.keys(s.ten).reduce((n, k) => n + (k === 'pts' ? 0 : Math.floor((+(s.ten[k] || {}).n || 0) * T.tenant.liked / T.tenant.hearts)), 0) - (+s.ten.pts || 0)) : 0, sum = 0;
+    for (const [cash, need] of l.sort((a, b) => b[0] - a[0])) if (pts >= need) pts -= need; else sum += cash;
+    s.cash += sum; s.fair = sum;
+  }
+  function setEye(s, t) { if (!extra(s, 'instinct') || t && !COMPANIES.includes(t)) return no('Not now.'); s.eye = t || ''; return yes({}); }
 
   function upgrade(s, k) {
     if (!playing(s)) return no('This run is over.');
@@ -2323,6 +2335,9 @@ const Engine = (function () {
     if (s && typeof s === 'object') s.wear = tidyWear(s.wear);
     if (s && s.pins !== undefined) { s.pins = Array.isArray(s.pins) ? s.pins.filter(x => typeof x === 'string' && /^[0-9a-f-]{36}$/.test(x)).slice(0, 30) : []; } // funds you pinned
     if (s && s.ver !== undefined && !(Number.isSafeInteger(s.ver) && s.ver > 0 && s.ver < 1e5)) delete s.ver; // the version that saved it
+    if (s && s.eye !== undefined && s.eye !== '' && !COMPANIES.includes(s.eye)) delete s.eye; // which company the sixth sense looks at
+    if (s && s.fair !== undefined && !(Number.isSafeInteger(s.fair) && s.fair >= 0)) s.fair = 0;
+    if (s && s.fair === undefined && s.skills && Object.keys(C.skills).every(k => Number.isSafeInteger(s.skills[k]) && s.skills[k] >= 0 && s.skills[k] <= T.skillMax) && Number.isSafeInteger(s.cash)) payBack(s);
     if (s && s.mach !== undefined && !(s.mach && typeof s.mach.d === 'string' && /^[A-Za-z ]{1,20}$/.test(s.mach.d) && Number.isSafeInteger(s.mach.t) && s.mach.t > 0)) delete s.mach; // the device it was last played on, and when
     if (s && s.pub !== undefined) s.pub = !!s.pub; // others may trade while you are in a round
     if (s && s.seen === undefined) s.seen = []; // saves from before headlines were dealt like cards
@@ -2412,7 +2427,7 @@ const Engine = (function () {
 
   return {
     T, TICKERS, COMPANIES, C, market, cleanName, NAME_MAX,
-    hunger, level, traitLevel, foodNight, fitSave, deskKeep, topRank, deskShare, things, menu, feastOk, dishGains, HABITS, BODY, tired, dull, canDo, TOOLS, TOOLAT, knows, macd, rsi, vwap, deskRead, deskSigns, deskSum, deskChance, deskBoth, mustWork, workLeft, rideTimes, rideCost, deskShown, lineAt, known, canHome, hears, canLogin, readInside, comeBack, stillHere, statement, weekOf, readWire, wireSure, learned, signs, sway, analyst, taxBill, taxOn, taxed, powerBill, homeFee, powerList, powerSum, powerDue, powerTry, signPower, workPay, dayWage, traitNeed, hoursLeft, takesHour, eat: booked('food', eat, (s, id) => id), order: booked('food', order, (s, id) => id), awards, mark, tally, rideOf, ownRide, riding, rideFee, rideDue, rideOwe, rideTerms, rideRate, gift, firstPart, clearRide: booked('ride', clearRide, (s, id) => 'l:' + id), returnGift, rideBack, canWear, wearOf, hasWear, wearHue, useWear, dyeWear, buyWear: booked('wear', buyWear, (s, id) => id), buyRide: booked('ride', buyRide, (s, id) => id), rideFull, sellRide: booked('ride', sellRide, (s, id) => 's:' + id), fixRides: booked('ride', fixRides, () => 'fee'), useRide, RIDER, riderLeft, riderFree, riderPrice, riderPick, train, setAuto, chapter, allDone, fundOpen, fundWeek, fundPays, fundValue, fundPut: booked('fund', fundPut), fundTake: booked('fund', fundTake), fundMix, meet, hiding, index, busy, planRoom, deskPlace, deskOf, deskPct, deskTop, KINDS, letsValue, letRent, letPay, saveCut, mortRate, rideRate, senseGap, senseIn, idxCap, thrPart, talkLoan, talkBill, talkLet, refinance, dayPay, dayInterest, dueIn, short: booked('trade', short), shortOf: short0, moveHome: booked('home', moveHome), canStay, sellLet: booked('home', sellLet), canLet, buyLet: booked('home', buyLet),
+    hunger, level, traitLevel, foodNight, bodyOf, dayHours, riderDay, extra, setEye, coTalk, fitSave, deskKeep, topRank, deskShare, things, menu, feastOk, dishGains, HABITS, BODY, tired, dull, canDo, TOOLS, TOOLAT, knows, macd, rsi, vwap, deskRead, deskSigns, deskSum, deskChance, deskBoth, mustWork, workLeft, rideTimes, rideCost, deskShown, lineAt, known, canHome, hears, canLogin, readInside, comeBack, stillHere, statement, weekOf, readWire, wireSure, learned, signs, sway, analyst, taxBill, taxOn, taxed, powerBill, homeFee, powerList, powerSum, powerDue, powerTry, signPower, workPay, dayWage, traitNeed, hoursLeft, takesHour, eat: booked('food', eat, (s, id) => id), order: booked('food', order, (s, id) => id), awards, mark, tally, rideOf, ownRide, riding, rideFee, rideDue, rideOwe, rideTerms, rideRate, gift, firstPart, clearRide: booked('ride', clearRide, (s, id) => 'l:' + id), returnGift, rideBack, canWear, wearOf, hasWear, wearHue, useWear, dyeWear, buyWear: booked('wear', buyWear, (s, id) => id), buyRide: booked('ride', buyRide, (s, id) => id), rideFull, sellRide: booked('ride', sellRide, (s, id) => 's:' + id), fixRides: booked('ride', fixRides, () => 'fee'), useRide, RIDER, riderLeft, riderFree, riderPrice, riderPick, train, setAuto, chapter, allDone, fundOpen, fundWeek, fundPays, fundValue, fundPut: booked('fund', fundPut), fundTake: booked('fund', fundTake), fundMix, meet, hiding, index, busy, planRoom, deskPlace, deskOf, deskPct, deskTop, KINDS, letsValue, letRent, letPay, saveCut, mortRate, rideRate, senseGap, senseIn, idxCap, thrPart, talkLoan, talkBill, talkLet, refinance, dayPay, dayInterest, dueIn, short: booked('trade', short), shortOf: short0, moveHome: booked('home', moveHome), canStay, sellLet: booked('home', sellLet), canLet, buyLet: booked('home', buyLet),
     RULES, ruleSources, newGame, nextDay: booked('event', nextDay), choose: booked('event', choose, s => (eventOf(s) || {}).id), choiceState, eventOf, fill, scaleCash, eventCash, idxValue, idxMax, idxFree, idxLine, idxOpen: booked('trade', idxOpen), idxClose: booked('trade', idxClose),
     buy: booked('trade', buy), close: booked('trade', close), closeAll: booked('trade', closeAll), rentPlan, sellForRent: booked('trade', sellForRent), maxAdd, thrTop, canTrade, repay: booked('debt', repay), invest: booked('plan', invest), breakPlan, creditScore, gradeOf, grade, tryLab, labFee, gearFee, gearNo, portalNo, buyPortal, sources, moved, fixed, tenOf, tenPts, tenNew, tenSay, skillPts, upFree, buyGear, canSpray, useSpray, coValue, peerValue, betNow, mkNow, mkValue, mkIn, mkBet, mkCapped, mkMost, optValue, optIn, optOf, optMost, optCan, optBuy, optDone, dtOf, dtCan, dtBuy, dtSold, dtDrop, dtEnd, dealFill, dtIn, dtValue, mkCan, mkBuy, mkDone, mkSplit, mkJoin, peerIn, peerPot, peerOpen, peerShut, peerEnd, peerMost, peerBuy, peerBet, peerFree, peerDone, coOpen, coPut, coStart, coList, coAnswer, coTv, newsOf, newsCan, newsPick, pickCost, pickCash, vivRead, coDraw, fundN, fundPx, fundMove, fundLeft, fundCan, fundBegin, fundMark, fundEnd, fundSettle, fundDeputy, fundDays, fundLocked, fundAddCan, fundOwn, fundAdd, fundTest, coBid, coTalk, coSell, coHaggle, coQuit, coLive, coStopped, hallSee, floorOpen, hallMet, hallRisk, hallCost, hallCan, hallMove: booked('co', hallMove), dineIn, dine, hallAsk, favCan, useFav, PALS, PAL_TEA, palOk, palNext, palHere, canCall, meetPal, sleuth, sleuthFee, aide, aideOn, aideFee, lawyer, lawFee, needLaw, books, bookFee, dodge, dodgeFee, phoneOn, work: booked('cafe', work), shiftPay, broke, night, shut, toEvening, noShift, access, meetChair, seeLab, missionList, startTrial: booked('test', startTrial), trialPnl, startShift, setDesk, setSize, setStop, flashPick: booked('desk', flashPick), canPlay, chipsOf, chipsLeft, deskStake, deskNext: booked('desk', deskNext), deskOdds, deskSize, deskFlat, deskPart, deskBase, deskShare, buyHome: booked('home', buyHome), homeTerms, payLoan: booked('loan', payLoan), homeCost, homeValue, upgrade: booked('skill', upgrade, (s, id) => id), skillCost, instinct,
     guess, scan, clueText, thrChance, clueLine: s => C.posts[s.thr.post.id] ? C.posts[s.thr.post.id].clueLine : null, peekText, setCreatorPost, activeMissions, deed, missionPay, homesOwned, keepPlaying,
