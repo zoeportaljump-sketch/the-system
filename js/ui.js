@@ -1965,9 +1965,8 @@
     const held = p ? L(` You already have ${share(Math.abs(p.qty) * pr)} of your worth in ${t}.`, `你已經有 ${share(Math.abs(p.qty) * pr)} 身家喺 ${t}。`) : '';
     const n = Math.min(1, max), dis = max < 1 ? 'disabled' : '';
     return `<div class="amount" data-t="${t}" data-act2="${act}" data-max="${max}" data-total="${total}" style="--at:${n / total};--ok:${max / total}">
-      <div class="nudge"><button type="button" class="btn line2" data-act="nudge" data-n="-1" aria-label="${L('One share less', '少一股')}" ${dis}>−</button>
+      <div class="sellstep"><button type="button" class="btn line2" data-act="nudge" data-n="-1" aria-label="${L('One share less', '少一股')}" ${dis}>−</button><input class="howmany num" inputmode="numeric" autocomplete="off" maxlength="15" value="${int(n)}" aria-label="${L('How many shares, type a number', '買幾多股，可以打數字')}" ${dis}><button type="button" class="btn line2" data-act="nudge" data-n="1" aria-label="${L('One share more', '多一股')}" ${dis}>+</button></div>
       <input type="range" class="range" min="0" max="${total}" step="1" value="${n}" aria-label="${L('How many shares', '買幾多股')}" ${dis}>
-      <button type="button" class="btn line2" data-act="nudge" data-n="1" aria-label="${L('One share more', '多一股')}" ${dis}>+</button></div>
       <div class="ends soft num"><span>0%</span><span>${tight ? L('Most: ', '最多 ') + usd(max * pr) : L('100% of your worth', '100% 身家')}</span></div>
       ${max < 1 ? `<p class="soft">${why}</p>` : `<p class="keys num"><span class="k1">${L('You pick', '你揀咗')}</span>${n < max || max > 1 ? `<span class="k2">${L('You can still buy', '仲買到')}</span>` : ''}${max < total ? `<span class="k3">${byCash ? L('Not enough cash', '唔夠錢') : L(`Over your limit of ${Math.round(E.capShare(s, t) * 100)}%`, `超過上限 ${Math.round(E.capShare(s, t) * 100)}%`)}</span>` : ''}</p>`}${held ? `<p class="soft">${held}</p>` : ''}
       <p class="rentnote down">${rentNote(t, n)}</p>
@@ -1977,14 +1976,14 @@
   const duoText = (t, act, n) => `${act === 'buy' ? L('Buy ', '買 ') : L('Short ', '沽空 ')}${n < 1 ? '' : shares(n)}<small class="num">${n < 1 ? '-' : price(n * s.price[t])}</small>`;
   function duoBar(t, ways) { // ways: [act, most]
     const max = Math.max(...ways.map(w => w[1])), n = Math.min(1, max), dis = max < 1 ? 'disabled' : '', cap = E.level(s, 'nerve') >= E.T.shortLevel && ways.some(w => w[0] === 'short');
-    return `<div class="amount duo" data-t="${t}" data-act2="${ways[0][0]}" data-max="${max}" data-total="${Math.max(1, max)}" style="--at:${n / Math.max(1, max)};--ok:1.2"><div class="nudge"><button type="button" class="btn line2" data-act="nudge" data-n="-1" aria-label="${L('One share less', '少一股')}" ${dis}>−</button><input type="range" class="range" min="0" max="${Math.max(1, max)}" step="1" value="${n}" aria-label="${L('How many shares', '幾多股')}" ${dis}><button type="button" class="btn line2" data-act="nudge" data-n="1" aria-label="${L('One share more', '多一股')}" ${dis}>+</button></div>
+    return `<div class="amount duo" data-t="${t}" data-act2="${ways[0][0]}" data-max="${max}" data-total="${Math.max(1, max)}" style="--at:${n / Math.max(1, max)};--ok:1.2"><div class="sellstep"><button type="button" class="btn line2" data-act="nudge" data-n="-1" aria-label="${L('One share less', '少一股')}" ${dis}>−</button><input class="howmany num" inputmode="numeric" autocomplete="off" maxlength="15" value="${int(n)}" aria-label="${L('How many shares, type a number', '幾多股，可以打數字')}" ${dis}><button type="button" class="btn line2" data-act="nudge" data-n="1" aria-label="${L('One share more', '多一股')}" ${dis}>+</button></div><input type="range" class="range" min="0" max="${Math.max(1, max)}" step="1" value="${n}" aria-label="${L('How many shares', '幾多股')}" ${dis}>
       <p class="soft num">${max < 1 ? L('No room for one more share.', '一股都加唔到。') : L(`Most ${usd(max * s.price[t])}.`, `最多 ${usd(max * s.price[t])}。`)}${cap ? L(' A short can lose only what you put in.', '沽空最多蝕晒落咗嘅錢。') : ''}</p><p class="rentnote down">${rentNote(t, n)}</p>
       <div class="gos">${ways.map(([act, m]) => `<button type="button" class="btn go ${act}" data-act="${act}" data-t="${t}" data-cap="${m}" data-n="${Math.min(n, m)}" ${m < 1 ? 'disabled' : ''}>${duoText(t, act, Math.min(n, m))}</button>`).join('')}</div></div>`;
   }
   const ofWorth = c => { const k = c / E.worth(s) * 100; return c > 0 && k < 1 ? (k < .1 ? L('under 0.1%', '唔夠 0.1%') : k.toFixed(1) + '%') : Math.round(k) + '%'; };
   function amountText(t, act, n) {
     const c = n * s.price[t], word = act === 'buy' ? L('Buy ', '買 ') : L('Short ', '沽空 ');
-    return n < 1 ? L('Drag the bar to pick an amount', '拉條滑桿揀數量')
+    return n < 1 ? L('Type a number or drag the bar', '打數字，或者拉條線')
       : `${word}${shares(n)}<small class="num">${price(c)}${L(', ', '，')}${L(ofWorth(c) + ' of your worth', '佔身家 ' + ofWorth(c))}</small>`;
   }
   // Warns while the bar moves, when the purchase would eat the rent money.
@@ -2008,9 +2007,10 @@
     const n = cents(+d.max, k); box.querySelector('.range').value = k; box.style.setProperty('--at', k / 100); go.dataset.n = n; go.disabled = !!d.off || n < +d.min; go.innerHTML = cashText(d.act2, n);
     if (d.act2 === 'fund-put' && !s.fund && $('weeks')) { $('weeks').innerHTML = fundPlot(n); if ($('mine')) $('mine').innerHTML = fundPlot(n, true); } // the bars follow your thumb
   }
-  function setAmount(box, n) { // box: with shorts unlocked there are two bars, or one bar with two buttons
+  function setAmount(box, n, typed) { // typed: the number as it stands in the box is left alone, unless it is more than you can have
+    const many = box.querySelector('.howmany'), want = n; // box: with shorts unlocked there are two bars, or one bar with two buttons
     const d = box.dataset;
-    n = Math.max(0, Math.min(+d.max, n));
+    n = Math.max(0, Math.min(+d.max, n || 0)); if (many && (!typed || want > +d.max)) many.value = int(n);
     box.querySelector('.range').value = n; // springs back when dragged into the grey part
     box.style.setProperty('--at', n / d.total);
     box.querySelector('.rentnote').textContent = rentNote(d.t, n);
@@ -2018,6 +2018,9 @@
   }
   sheet.addEventListener('input', e => { if (e.target.className === 'range') (e.target.closest('.cash') ? setCash : setAmount)(e.target.closest('.amount'), +e.target.value); });
 
+  sheet.addEventListener('input', e => { if (e.target.classList.contains('howmany')) setAmount(e.target.closest('.amount'), +e.target.value.replace(/\D/g, ''), true); });
+  sheet.addEventListener('focusin', e => { if (e.target.classList.contains('howmany')) e.target.select(); });
+  sheet.addEventListener('focusout', e => { if (e.target.classList.contains('howmany')) { const b = e.target.closest('.amount'); if (b) setAmount(b, +b.querySelector('.range').value); } });
   // Sell any number of shares: type it, or step by one. Opens on what the next bill still needs
   let sellN = { t: '', n: 0 };
   const partBack = (t, n) => { const have = Math.abs(s.pos[t].qty), v = E.posValue(s, t); return n >= have ? v : Math.floor(v * n / have); };
