@@ -5,7 +5,7 @@ const Here = X => { // X: what the game lends, see ui.js
   let mood = '', of = {}, menu = '', off = false, busy = false, again = false, touched = Date.now(), away = false, want = null, turn = 0, told = false;
   const NAME = { on: L('Online', '上線', '線上', '在线'), idle: L('Away', '離開', '離開', '离开'), busy: L('Do not disturb', '請勿打擾', '請勿打擾', '请勿打扰'), hide: L('Invisible', '隱身', '隱形', '隐身'), off: L('Offline', '離線', '離線', '离线') };
   const SAY = { on: '', idle: '', busy: L('No sound when a fund opens', '基金開市唔會響', '基金開盤不會響', '基金开盘不会响'), hide: L('Friends see you as offline', '朋友見到你離線', '朋友看到你離線', '朋友看到你离线') };
-  const UA = navigator.userAgent, DEV = /iPhone|iPod/.test(UA) ? 'iPhone' : /iPad/.test(UA) || /Macintosh/.test(UA) && navigator.maxTouchPoints > 1 ? 'iPad' : /Android/.test(UA) ? /Mobile/.test(UA) ? 'Android' : 'Android tablet' : /Windows/.test(UA) ? 'Windows' : /Macintosh/.test(UA) ? 'Mac' : /CrOS/.test(UA) ? 'Chromebook' : /Linux/.test(UA) ? 'Linux' : 'Other';
+  const UA = navigator.userAgent, SMALL = Math.min(screen.width, screen.height) < 600, DEV = /iPhone|iPod/.test(UA) || /Macintosh/.test(UA) && navigator.maxTouchPoints > 1 && SMALL ? 'iPhone' : /iPad/.test(UA) || /Macintosh/.test(UA) && navigator.maxTouchPoints > 1 ? 'iPad' : /Android/.test(UA) ? /Mobile/.test(UA) ? 'Android' : 'Android tablet' : /Windows/.test(UA) ? 'Windows' : /Macintosh/.test(UA) ? 'Mac' : /CrOS/.test(UA) ? 'Chromebook' : /Linux/.test(UA) ? 'Linux' : 'Other';
   const dot = st => `<span class="hdot h-${st === 'hide' ? 'off' : st}" role="img" aria-label="${NAME[st]}" title="${NAME[st]}"></span>`;
   const ready = () => !off && X.ready();
   async function tell(on = true) { // one call at a time, the newest one wins

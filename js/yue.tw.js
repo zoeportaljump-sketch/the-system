@@ -810,7 +810,7 @@ const SG_YUE = (function () {
     'Instant noodles, two eggs': '泡麵加兩顆蛋', 'Steak and red wine': '煎牛排配紅酒', 'Lobster dinner for one': '一人龍蝦大餐', 'A private chef cooks tonight': '私人大廚到府煮', 'A three-star kitchen moves in': '米其林三星整個廚房搬來',
     'Pineapple bun and milk tea': '菠蘿油配奶茶', 'Luncheon meat and egg noodles': '午餐肉蛋麵', 'Roast pork rice': '叉燒飯', 'The dish that is not on the menu': '菜單上沒有的那道菜', 'Whole abalone set': '原隻鮑魚套餐', 'Book the whole cafe for your colleagues': '包下整間茶餐廳，請全銀行同事吃飯',
     'Iced lemon tea and peanuts': '凍檸茶配花生', 'Cocktail and a small burger': '雞尾酒配迷你漢堡', 'Old whisky and wagyu': '陳年威士忌配和牛', 'Wine from the year you were born': '你出生那年的紅酒', 'The best bottle in the city': '全城最好的那瓶酒',
-    'Fitness': '體能', 'Elegance': '氣質', 'Calm': '定力', 'Become Head trader first.': '要先升到首席交易員。', 'You are full.': '你很飽，吃不下了。', 'Not enough hours left for a shift today.': '今天剩下的時間不夠再上一班。',
+    'Fitness': '體能', 'Elegance': '氣質', 'Calm': '定力', 'Become Head trader first.': '要先升到首席交易員。', 'You are full.': '你很飽，吃不下了。', 'Not enough hours left for a shift today.': '今天剩下的活動數不夠再上一班。',
     'Cautious': '穩健', 'Balanced': '平衡', 'Aggressive': '積極',
     'Your Nerve is too low.': '膽量不夠。',
     'The tea shop has a queue. Your share just came in.': '手搖飲店天天大排長龍。你的那份錢到了。',

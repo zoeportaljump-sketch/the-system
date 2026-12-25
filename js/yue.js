@@ -810,7 +810,7 @@ const SG_YUE = (function () {
     'Instant noodles, two eggs': '公仔麵加雙蛋', 'Steak and red wine': '煎牛扒配紅酒', 'Lobster dinner for one': '一人龍蝦大餐', 'A private chef cooks tonight': '私人大廚上門煮', 'A three-star kitchen moves in': '米芝蓮三星成個廚房搬嚟',
     'Pineapple bun and milk tea': '菠蘿油配奶茶', 'Luncheon meat and egg noodles': '餐蛋麵', 'Roast pork rice': '叉燒飯', 'The dish that is not on the menu': '餐牌冇寫嗰味餸', 'Whole abalone set': '原隻鮑魚套餐', 'Book the whole cafe for your colleagues': '包起成間茶餐廳，請全銀行同事食飯',
     'Iced lemon tea and peanuts': '凍檸茶配花生', 'Cocktail and a small burger': '雞尾酒配迷你漢堡', 'Old whisky and wagyu': '陳年威士忌配和牛', 'Wine from the year you were born': '你出世嗰年嘅紅酒', 'The best bottle in the city': '全城最正嗰支酒',
-    'Fitness': '體能', 'Elegance': '氣質', 'Calm': '定力', 'Become Head trader first.': '要先升到首席交易員。', 'You are full.': '你好飽，食唔落喇。', 'Not enough hours left for a shift today.': '今日淨低嘅時間唔夠返一更。',
+    'Fitness': '體能', 'Elegance': '氣質', 'Calm': '定力', 'Become Head trader first.': '要先升到首席交易員。', 'You are full.': '你好飽，食唔落喇。', 'Not enough hours left for a shift today.': '今日淨低嘅活動數唔夠返一更。',
     'Cautious': '穩健', 'Balanced': '平衡', 'Aggressive': '進取',
     'Your Nerve is too low.': '膽量未夠。',
     'The tea shop has a queue. Your share just came in.': '奶茶舖日日排長龍。你份錢到咗。',

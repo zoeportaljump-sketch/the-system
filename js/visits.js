@@ -91,6 +91,12 @@
     return [nav, box, b, el('p', { className: 'fbnote', textContent: T('One line per player per day, opens in Excel. The game deletes its copy after half a year, so please delete yours then too.', '每個玩家每日一行，用 Excel 開得。遊戲嗰份半年後會刪走，你份到時都記得刪。', '每個玩家每天一行，可用 Excel 開啟。遊戲那份半年後會刪除，你那份到時也請刪除。', '每个玩家每天一行，可用 Excel 打开。游戏那份半年后会删除，你那份到时也请删除。') })];
   }
   const more = n => { if (n <= 10) return ''; const b = el('button', { type: 'button', className: 'btn line2 tenmore', textContent: T(`Show more (${n - 10})`, `睇多啲（仲有 ${n - 10} 個）`, `顯示更多（還有 ${n - 10} 個）`, `显示更多（还有 ${n - 10} 个）`) }); b.dataset.act = 'more-ten'; return b; };
+  /* Who is playing: one rule for every page of the Back office. Signed in: the live light, see ui.js. A guest has none, his browser writes every 45 seconds while he plays */
+  let kept = null, keptAt = 0;
+  const since = r => num(r.ago) + (Date.now() - keptAt) / 1000, seen = r => r.p.signed === true && window.SG_SEEN && window.SG_SEEN(r.p.name) || { on: since(r) <= 120, ago: since(r) };
+  const look = async c => { const all = await c.admin('visits', { p_device: (get(STATS) || {}).id || '00000000-0000-4000-8000-000000000000' }); keptAt = Date.now(); return all; };
+  window.SG_GUESTS = async c => { const all = await look(c); return Heads.once(all.filter(r => r.p && typeof r.p === 'object' && r.p.signed === false && real(r.p.name, r.p.day, r.p.acts, r.p.traded))).filter(r => num(r.ago) <= 120).length; };
+  document.addEventListener('sg-lights', () => { const n = document.querySelector('#sheet [data-visits]'); if (n && kept && n.children.length && !n.querySelector('.vfull:not([hidden])')) n.replaceChildren(...view(kept)); });
   function draw(all) {
     const rows = all.filter(r => r.p && typeof r.p === 'object'), gone = rows.filter(r => r.ago > 3600), n = rows.length;
     if (!n) return [el('p', { textContent: T('Nobody yet. It counts from now on, not the people who played before.', '暫時冇人。由而家開始計，之前玩過嘅人計唔返。', '暫時沒人。從現在開始算，之前玩過的不算。', '暂时没人。从现在开始算，之前玩过的不算。') })];
@@ -98,7 +104,7 @@
     const G = [[1, 1], [2, 3], [4, 7], [8, 14], [15, 30], [31, 60], [61, 1e9]], where = G.map(([a, b]) => [b > 1e8 ? T(`Day ${a}+`, `第 ${a} 日後`, `第 ${a} 天後`, `第 ${a} 天后`) : a === b ? T(`Day ${a}`, `第 ${a} 日`, `第 ${a} 天`, `第 ${a} 天`) : T(`Day ${a}-${b}`, `第 ${a}-${b} 日`, `第 ${a}-${b} 天`, `第 ${a}-${b} 天`), gone.filter(r => num(r.p.day) >= a && num(r.p.day) <= b).length]);
     const why = {}; gone.forEach(r => signs(r.p).forEach(([k, name]) => { why[k] = why[k] || [name, 0]; why[k][1]++; })); const ends = {}; gone.forEach(r => { const a = Array.isArray(r.p.acts) && r.p.acts[r.p.acts.length - 1]; if (a) { const k = did([a[0], 1]); ends[k] = (ends[k] || 0) + 1; } });
     const secs = rows.map(r => num(r.p.secs)).sort((a, b) => a - b), box = (title, list, long) => list.length ? [el('h3', { textContent: title }), ...list.map(([a, b]) => bar(a, b, gone.length, long))] : [];
-    const on = rows.filter(r => num(r.ago) <= 300).length, list = [...rows].sort((a, b) => num(a.ago) - num(b.ago)).slice(0, 100);
+    const on = rows.filter(r => seen(r).on).length, list = [...rows].sort((a, b) => (seen(b).on ? 1 : 0) - (seen(a).on ? 1 : 0) || seen(a).ago - seen(b).ago).slice(0, 100);
     return [el('p', { className: 'vsum' }, el('b', { textContent: T(`${n} ${n === 1 ? 'player' : 'players'}`, `${n} 個玩家`, `${n} 個玩家`, `${n} 个玩家`) }), el('span', { className: on ? 'von' : '', textContent: on ? T(`${on} playing now`, `${on} 個玩緊`, `${on} 個正在玩`, `${on} 个正在玩`) : T('Nobody playing now', '而家冇人玩緊', '現在沒人在玩', '现在没人在玩') })),
       el('div', { className: 'vpeople ten' }, ...list.map(one)), more(list.length),
       ...box(T('The day they stopped', '停喺第幾日', '停在第幾天', '停在第几天'), gone.length ? where.filter(x => x[1]) : []), ...box(T('Signs just before', '走之前有咩跡象', '離開前的跡象', '离开前的迹象'), Object.entries(why).filter(x => x[0] !== 'none').map(x => x[1]).sort((a, b) => b[1] - a[1]), true), ...box(T('The last thing they did', '最尾做嘅嘢', '最後做的事', '最后做的事'), Object.entries(ends).sort((a, b) => b[1] - a[1]).slice(0, 6), true),
@@ -120,8 +126,8 @@
     b.onclick = () => { box.hidden = !box.hidden; b.setAttribute('aria-expanded', !box.hidden); b.textContent = box.hidden ? T('See the details', '睇詳細數據', '看詳細數據', '看详细数据') : T('Close the details', '收起', '收起', '收起'); if (!box.hidden) fill(); }; return [b, box];
   }
   // Everybody once: who, playing now or how long ago, the day and the money, the last things they did
-  const one = r => { const p = r.p, w = Array.isArray(p.days) ? p.days : [], d = w.length > 1 ? num(w[w.length - 1]) - num(w[w.length - 2]) : 0, on = num(r.ago) <= 300, known = (Array.isArray(p.acts) ? p.acts : []).filter(x => DID[String(x && x[0]).split(':')[0]]).slice(-3), odd = signs(p).filter(x => x[0] !== 'none');
-    const card = el('article', { className: on ? 'on' : '' }, el('div', { className: 'vtop' }, el('strong', { textContent: p.name }), el('span', { className: on ? 'von' : '', textContent: on ? T('Playing now', '玩緊', '正在玩', '正在玩') : ago(num(r.ago)) })),
+  const one = r => { const p = r.p, w = Array.isArray(p.days) ? p.days : [], d = w.length > 1 ? num(w[w.length - 1]) - num(w[w.length - 2]) : 0, on = seen(r).on, known = (Array.isArray(p.acts) ? p.acts : []).filter(x => DID[String(x && x[0]).split(':')[0]]).slice(-3), odd = signs(p).filter(x => x[0] !== 'none');
+    const card = el('article', { className: on ? 'on' : '' }, el('div', { className: 'vtop' }, el('strong', { textContent: p.name }), el('span', { className: on ? 'von' : '', textContent: on ? T('Playing now', '玩緊', '正在玩', '正在玩') : ago(Math.max(120, seen(r).ago)) })),
       el('p', { className: 'vmoney' }, el('b', { textContent: usd(p.worth) }), d ? el('em', { className: d > 0 ? 'up' : 'down', textContent: (d > 0 ? '+' : '') + usd(d) }) : null, el('span', { textContent: T(`Day ${num(p.day)}`, `第 ${num(p.day)} 日`, `第 ${num(p.day)} 天`, `第 ${num(p.day)} 天`) })),
       known.length ? el('p', { className: 'vdid', textContent: known.map(did).join(' → ') }) : null,
       odd.length ? el('div', {}, ...odd.map(([, name, more]) => el('span', { className: 'vtag', textContent: name + (more ? ' ' + more : '') }))) : null,
@@ -135,7 +141,7 @@
   const wait = T('One moment', '等陣', '稍等', '稍等'), down = T('Not ready. Run visits.sql in Supabase first, or try again later.', '未開到。去 Supabase 行咗 visits.sql 先，或者遲啲再試。', '還沒準備好。先在 Supabase 執行 visits.sql，或稍後再試。', '还没准备好。先在 Supabase 执行 visits.sql，或稍后再试。');
   async function show(list) {
     list.replaceChildren(el('p', { textContent: wait }));
-    try { const c = OnlineCloud(server, localStorage, ''), [all, board] = await Promise.all([c.admin('visits', { p_device: (get(STATS) || {}).id || '00000000-0000-4000-8000-000000000000' }), c.board().catch(() => [])]); nameOld(all, board); put(BOSS, 1); list.replaceChildren(...view(all)); } // this browser is the owner's: not counted from now on
+    try { const c = OnlineCloud(server, localStorage, ''), [all, board] = await Promise.all([look(c), c.board().catch(() => [])]); nameOld(all, board); kept = all; put(BOSS, 1); list.replaceChildren(...view(all)); } // this browser is the owner's: not counted from now on
     catch (e) { list.replaceChildren(el('p', { textContent: down })); }
   }
   const sheet = document.getElementById('sheet'); if (!sheet) return;
