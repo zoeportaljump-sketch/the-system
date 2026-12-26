@@ -1515,7 +1515,7 @@ const Engine = (function () {
   const trialPnl = s => s.desk.trial ? s.desk.trial.line[s.desk.trial.line.length - 1] : 0;
   function endTrial(s, state) { // state: pass, drop or late
     const x = s.desk.trial, r = { state, line: x.line, size: deskSize(s) };
-    s.desk.trial = null;
+    s.desk.trial = null; deskNote(s.desk, 'tests', { d: s.day, f: x.end - T.trialDays + 1, s: state, l: x.line.slice(0, 40), z: r.size }, 3); // for the page of the owner: the last three tests. f: the first day, z: the bank's money
     if (state === 'pass') { s.job = s.did.pass = true; s.cash += T.trialFee; note(s, 'test', T.trialFee); } else s.desk.back = s.day + T.trialWait;
     return r;
   }
@@ -1830,7 +1830,7 @@ const Engine = (function () {
   /* Away in real life. The page tells the time (ms), the rules never look at a clock. left = the last moment played.
      A clock that was turned back pays nothing until it has caught up. */
   const offFor = (s, now) => s.left ? Math.max(0, now - s.left) / 36e5 : 0;
-  const stillHere = (s, now) => { const min = Math.floor(now / 6e4); for (const b of s.book) { if (b.m === 0) b.m = min; if (b.t) b.t.forEach((x, i) => { if (x === 0) b.t[i] = min; }); } for (const l of [s.desk.shifts, s.desk.moves, s.xch && s.xch.r, s.xch && s.xch.m]) for (const x of l || []) if (!x.at) x.at = now; if (!s.left || (now > s.left && offFor(s, now) < T.offMin)) s.left = now; }; // longer than that is paid first, by comeBack
+  const stillHere = (s, now) => { const min = Math.floor(now / 6e4); for (const b of s.book) { if (b.m === 0) b.m = min; if (b.t) b.t.forEach((x, i) => { if (x === 0) b.t[i] = min; }); } for (const l of [s.desk.shifts, s.desk.moves, s.desk.tests, s.xch && s.xch.r, s.xch && s.xch.m]) for (const x of l || []) if (!x.at) x.at = now; if (!s.left || (now > s.left && offFor(s, now) < T.offMin)) s.left = now; }; // longer than that is paid first, by comeBack
   function comeBack(s, now) {
     const hours = offFor(s, now); if (!s.left) { s.left = now; return null; }
     if (!playing(s) || hours < T.offMin) return null;
@@ -2374,6 +2374,7 @@ const Engine = (function () {
       const own = { rng: s.rng }; x.k = x.hist.map(h => pastBars(own, h.length > 1 ? h : [h[0], h[0]])); delete x.stop; delete x.hit; } }
     if (s && s.did && s.desk && !s.did.chv) { s.did.chv = true; if (s.phase === 'free') s.did.chap = chapter(s); } // the chapters were put in a new order: no card for what you know already
     if (s && s.desk && s.desk.trial === undefined) s.desk.trial = null;
+    if (s && s.desk && s.desk.tests !== undefined) { const l = Array.isArray(s.desk.tests) ? s.desk.tests.filter(x => x && typeof x === 'object' && ['d', 'f', 'z'].every(k => Number.isSafeInteger(x[k]) && x[k] > 0) && ['pass', 'drop', 'late'].includes(x.s) && Array.isArray(x.l) && x.l.length && x.l.length <= 40 && x.l.every(Number.isSafeInteger)).slice(-3) : []; if (l.length) s.desk.tests = l; else delete s.desk.tests; }
     if (s) { if (s.credit === undefined) s.credit = T.creditStart; if (s.cr === undefined && Array.isArray(s.plans)) s.cr = creditPast(s); if (s.co === undefined) s.co = null; if (s.sectors !== undefined && !(Array.isArray(s.sectors) && s.sectors.length <= T.fund.tests && s.sectors.every(Number.isFinite))) delete s.sectors; if (s.co && s.co.st === 'live' && !s.co.base) s.co.base = s.co.v; if (s.viv !== undefined && !goodViv(s.viv)) delete s.viv; if (s.co && !s.viv) viv(s, 'here'); { const w = s.today && s.today.wire; if (w && w.right === undefined && s.today.p && !s.today.eye && COMPANIES.includes(w.t)) { w.right = Math.round(100 * T.wireRight); s.today.p[w.t] = w.up ? T.wireRight : 1 - T.wireRight; } } /* reports from before had a number that could fight with the chance */ if (s.lab === undefined) s.lab = []; if (s.gear === undefined) s.gear = { spray: 0 }; if (s.pals === undefined) s.pals = [['aide', s.aide], ['books', s.tax && s.tax.book], ['law', s.law], ['sleuth', s.sleuth], ['nobody', s.tax && s.tax.dodge]].filter(x => x[1]).map(x => x[0]); } // from when the office phone had every number: keep the ones you used
     if (s && s.xch !== undefined && !xchOk(s.xch)) delete s.xch; if (s && s.ten !== undefined && !tenOk(s.ten)) delete s.ten;
     if (s && s.easy !== undefined && s.easy !== 1) delete s.easy;
