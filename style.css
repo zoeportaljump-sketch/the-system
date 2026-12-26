@@ -1347,3 +1347,4 @@ body.filming { overflow: hidden; }
 
 #board li[hidden] { display: none; }
 .deal .when { margin-right: 10px; font-style: normal; color: var(--ink); white-space: nowrap; } .dayhead small { margin-left: 10px; font-weight: 400; font-size: 14px; color: var(--soft); }
+.onlist { display: inline-block; margin-left: 8px; padding: 0 8px; border: 1px solid currentColor; border-radius: 9px; color: var(--up); font: 600 12px/18px system-ui, sans-serif; vertical-align: 1px; white-space: nowrap; } .lifeact { display: grid; gap: 8px; text-align: center; } #sheet .lifeact .golist { width: 100%; margin: 0; }

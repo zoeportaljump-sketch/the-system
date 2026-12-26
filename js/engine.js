@@ -2351,6 +2351,7 @@ const Engine = (function () {
     if (s && s.thr && s.thr.count > T.thrEvery) s.thr.count = T.thrEvery; // saves from when THR moved every 5 days
     if (s && Array.isArray(s.done)) s.done = s.done.map(x => x === 'shift' ? 'plan' : x); // the cafe mission was replaced
     if (s && s.me !== undefined && !(s.me && ['m', 'f'].includes(s.me.look) && s.me.name && cleanName(s.me.name) === s.me.name)) delete s.me; // asked again
+    if (s && s.me) { if (s.me.rl !== undefined && !(Number.isSafeInteger(s.me.rl) && s.me.rl > 0)) delete s.me.rl; if (s.me.two !== undefined && s.me.two !== true) delete s.me.two; } // which life is on the rich list
     if (s && typeof s === 'object') s.wear = tidyWear(s.wear);
     if (s && s.pins !== undefined) { s.pins = Array.isArray(s.pins) ? s.pins.filter(x => typeof x === 'string' && /^[0-9a-f-]{36}$/.test(x)).slice(0, 30) : []; } // funds you pinned
     if (s && s.ver !== undefined && !(Number.isSafeInteger(s.ver) && s.ver > 0 && s.ver < 1e5)) delete s.ver; // the version that saved it

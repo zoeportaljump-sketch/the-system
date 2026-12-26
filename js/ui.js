@@ -76,6 +76,15 @@
   }
   /* ---------- the top ten. Everybody who signed in is on it, after one card that says so. s.me.show: true = on it, false = said no or left, nothing = not told yet. ---------- */
   let board = null, boardAt = 0, boardSent = '';
+  /* One account has one place on the list. Life 1 has it, until life 2 takes it over with a tap. me.rl: the minute a life took it, the newest one counts. */
+  let otherRl = null, asking = null; // the note in the other life, null: not known yet
+  const rlOf = g => (g && g.me && g.me.rl) || 0, rcOf = () => cloud || (SLOT === 2 && canSave && online.user ? reader : null), ruOf = () => account.user || (SLOT === 2 ? online.user : null);
+  const heldBy = () => !otherRl && !rlOf(s) ? 1 : rlOf(s) >= (otherRl || 0) ? SLOT : 3 - SLOT, held = () => SLOT <= 2 && heldBy() === SLOT;
+  const markMe = () => { if (board) for (const x of board) x.me = !!x.own && held(); };
+  function knowBoard() { // looks at the other life once, here and online. False: no connection, then nothing is sent
+    if (otherRl !== null) return Promise.resolve(true); if (!canSave || !online.user) return Promise.resolve(false);
+    return asking = asking || (async () => { try { const n = 3 - SLOT, r = await OnlineCloud(window.ONLINE_TEST || ONLINE, localStorage, '', n).load(); otherRl = Math.max(rlOf(peekLife(n)), r ? rlOf(E.parse(r.data)) : 0); markMe(); drawBoard(); if (sheet.open && openSheet && openSheet.of === livesSheet) draw(); return true; } catch (e) { return false; } finally { asking = null; } })();
+  }
   // People from the story, so there is always somebody to compare with. Shown as characters, never as players.
   // [usual worth, how wild, how much of it moves together with the market, names, who they are]
   const CAST = [
@@ -97,13 +106,13 @@
   let onBoard = false;
   function drawBoard() {
     const el = $('board'); el.hidden = false;
-    const on = account.user && s.me && s.me.show && board && board.some(r => r.me), real = board || [], cast = castNow(); onBoard = !!on;
+    const on = ruOf() && s.me && s.me.show && board && board.some(r => r.me), real = board || [], cast = castNow(); onBoard = !!on;
     const rows = [...real, ...cast, ...(on ? [] : [{ worth: E.worth(s), name: s.me ? s.me.name : L('You', '你'), day: s.day, me: true, ghost: true }])].sort((a, b) => b.worth - a.worth);
     const others = real.filter(r => !r.me), last = others.length === 10 || others.length >= 100 ? others[others.length - 1].worth : -1; // the server sends 10 or 100 players at most, so below them your place is a guess
     const place = (r, i) => r.me && on ? int(r.place + cast.filter(c => c.worth > r.worth).length) : (r.me && r.worth < last ? '≈' : '') + int(i + 1);
     const line = (r, i) => `<li class="${!r.cast && !r.ghost && r.place < 4 ? 'top' + r.place + ' ' : ''}${r.me ? 'mine' : ''}${r.ghost ? ' ghost' : ''}${r.cast ? ' cast' : ''}"><b>${place(r, i)}</b><i class="pfp" data-k="${r.cast ? r.id : r.me ? 'me' : 'p' + r.place}"></i><span><button type="button" class="whois" data-act="rich-who" data-k="${r.cast ? r.id : r.me ? 'me' : 'p' + r.place}">${esc(r.name)}</button><small>${r.ghost ? L('Only you see this line', '淨係你自己見到') : r.cast ? r.role : L('Day ', '第 ') + int(r.day) + L('', ' 日')}</small></span><b>${usd(r.worth)}</b></li>`;
     el.innerHTML = `<h2>${L('Richest people', '富豪榜')}</h2><div class="list"><ol class="num">${rows.map(line).join('')}</ol>
-      ${!board || !cloud || on ? '' : `<button type="button" class="btn line2" data-act="board-ask">${L('Show me to everybody', '我要上榜')}</button>`}<button type="button" class="quit all" data-act="phone-rich" hidden>${L('See all', '睇晒全部')}</button></div>`;
+      ${!board || !(cloud || rcOf()) || on ? '' : `<button type="button" class="btn line2" data-act="board-ask">${L('Show me to everybody', '我要上榜')}</button>`}<button type="button" class="quit all" data-act="phone-rich" hidden>${L('See all', '睇晒全部')}</button></div>`;
     fitBoard();
     if (sheet.open && sheet.querySelector('.richapp')) sheet.innerHTML = openSheet();
   }
@@ -126,7 +135,7 @@
     const y = E.wearOf(z[14]); on.page = y && y.slot === 'page' ? y.id : '';
     return { sex: z[0], on, hue }; };
   // The first three real players get a frame nobody can buy. It follows the place, never what a browser says
-  const TOP3 = ['', 'first', 'second', 'third'], myPlace = () => { const r = account.user && s.me && s.me.show && (board || []).find(x => x.me); return r ? +r.place : 0; };
+  const TOP3 = ['', 'first', 'second', 'third'], myPlace = () => { const r = ruOf() && s.me && s.me.show && (board || []).find(x => x.me); return r ? +r.place : 0; };
   const portrait = (on, hueOf, place) => { const c = id => id && E.wearOf(id).hue !== undefined ? C.hues[hueOf(id)] : '', frame = TOP3[place] || on.frame; return Portrait.draw({ bg: on.bg, bgHue: c(on.bg), edge: on.edge, edgeHue: c(on.edge), frame }, model(on, on.hat === 'topper' ? '-45 71 90 108' : on.hat === 'crown' ? '-43 77 86 103.2' : '-41 84 82 98.4', hueOf), TOP3[place] ? 'top3 ' + TOP3[place] : ''); };
   const facePic = (line, place = 0) => { const w = readLook(line); if (!w) return ''; const say = Object.values(w.on).filter(Boolean).map(id => (w.hue[id] === undefined ? '' : HUES()[w.hue[id]] + L(' ', '')) + tr(E.wearOf(id).name)).join(L(', ', '、'));
     return `<div class="whoface is-${w.sex}" role="img" aria-label="${w.sex === 'f' ? L('Woman', '女') : L('Man', '男')}${L(', wearing ', '，著緊')}${esc(say)}">${portrait(w.on, id => w.hue[id], place)}</div>`; };
@@ -138,14 +147,14 @@
     if (richWho[0] === 'c') { const i = +richWho.slice(1), h = castTrack(i); return { ...castNow()[i], h, from: s.day - h.length + 1, sub: L('Character', '遊戲角色'), line: L(CAST[i][5], CAST[i][6]), home: CASTLIFE[i][0], ride: CASTLIFE[i][1], job: -1, look: CASTLOOK[i] }; }
     if (richWho === 'me') { const m = myPage(), h = myTrack(400); return { name: s.me ? s.me.name : L('You', '你'), worth: E.worth(s), h, from: s.day - h.length + 1, me: true, sub: L('This is you', '呢個係你'), home: m.p_home, ride: m.p_ride, job: m.p_job, firm: m.p_firm, cups: m.p_cups, look: lookLine(), rank: myPlace() }; }
     const r = (board || []).find(x => 'p' + x.place === richWho), c = r && (pages || []).find(x => +x.place === +r.place), open = c && Array.isArray(c.points);
-    return r ? { rank: +r.place, name: r.name, worth: +r.worth, h: open ? c.points.map(Number) : null, from: open ? +c.first_day : 1, real: true, place: +r.place, bond: c ? c.bond : null, sub: L('Player, day ', '玩家，第 ') + int(r.day) + L('', ' 日'), ...(open ? { home: c.home, ride: c.ride, job: +c.job, firm: c.firm, cups: +c.cups, look: ((looks || []).find(x => +x.place === +r.place) || {}).look } : {}) } : null;
+    return r ? { rank: +r.place, name: r.name, worth: +r.worth, h: open ? c.points.map(Number) : null, from: open ? +c.first_day : 1, real: true, place: +r.place, bond: c ? c.bond : null, own: r.own, sub: (r.own ? L('Your other life, day ', '你另一個人生，第 ') : L('Player, day ', '玩家，第 ')) + int(r.day) + L('', ' 日'), ...(open ? { home: c.home, ride: c.ride, job: +c.job, firm: c.firm, cups: +c.cups, look: ((looks || []).find(x => +x.place === +r.place) || {}).look } : {}) } : null;
   };
-  const eyeBtn = () => !pagesOn || !account.user || !s.me || !s.me.show ? '' : `<button type="button" class="btn line2 wide eye" data-act="page-show" aria-pressed="${!!s.me.page}">${L('Others can see my page: ', '人哋睇到我嘅個人頁：')}${s.me.page ? L('yes', '開') : L('no', '熄')}<small>${L('Look, chart, home, ride, job, company, achievements', '造型、走勢圖、屋企、車、職位、公司、成就')}</small></button>`;
+  const eyeBtn = () => !pagesOn || !ruOf() || !held() || !s.me || !s.me.show ? '' : `<button type="button" class="btn line2 wide eye" data-act="page-show" aria-pressed="${!!s.me.page}">${L('Others can see my page: ', '人哋睇到我嘅個人頁：')}${s.me.page ? L('yes', '開') : L('no', '熄')}<small>${L('Look, chart, home, ride, job, company, achievements', '造型、走勢圖、屋企、車、職位、公司、成就')}</small></button>`;
   // Add a friend from the list. What they see is the same request as with a code
   let bondNow = {}; // what a tap just did, until the list says the same
   const bondBtn = w0 => { const now = bondNow[w0.name + '|' + w0.place], w = now && w0.bond !== 'friend' ? { ...w0, bond: now } : w0; return bondBtnOf(w); };
   const bondGrey = (icon, word) => `<button type="button" class="btn bond wait" disabled>${icon}${word}</button>`;
-  const bondBtnOf = w => SLOT > 1 || !w.real || !pagesOn || !chatOn || !pages ? '' : !account.user ? `<button type="button" class="btn bond" data-act="open-acct">${L('Sign in to add', '登入加朋友')}</button>` : w.bond === 'friend' ? `<span class="bond soft">${L('Your friend', '你朋友')} ✓</span>` : w.bond === 'busy' ? bondGrey('<i class="spin" aria-hidden="true"></i>', L('Sending', '傳送緊')) : w.bond === 'asked' ? bondGrey('✓ ', L('Pending', '等佢應承')) : w.bond === 'open' || w.bond === 'asks' ? `<button type="button" class="btn bond" data-act="bond-add">${w.bond === 'asks' ? L('Say yes', '應承做朋友') : L('+ Add friend', '+ 加朋友')}</button>` : `<span class="bond soft">${L('Does not use messages', '未開「訊息」')}</span>`;
+  const bondBtnOf = w => SLOT > 1 || w.own || !w.real || !pagesOn || !chatOn || !pages ? '' : !account.user ? `<button type="button" class="btn bond" data-act="open-acct">${L('Sign in to add', '登入加朋友')}</button>` : w.bond === 'friend' ? `<span class="bond soft">${L('Your friend', '你朋友')} ✓</span>` : w.bond === 'busy' ? bondGrey('<i class="spin" aria-hidden="true"></i>', L('Sending', '傳送緊')) : w.bond === 'asked' ? bondGrey('✓ ', L('Pending', '等佢應承')) : w.bond === 'open' || w.bond === 'asks' ? `<button type="button" class="btn bond" data-act="bond-add">${w.bond === 'asks' ? L('Say yes', '應承做朋友') : L('+ Add friend', '+ 加朋友')}</button>` : `<span class="bond soft">${L('Does not use messages', '未開「訊息」')}</span>`;
   const lifeRows = w => { const home = C.homes.find(x => x.id === w.home), ride = C.rides.find(x => x.id === w.ride), row = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
     return `<div class="wholife"><span class="pic">${Room.picture(lookOf(home ? home.id : ''))}<em>${home ? tr(home.name) : L('Rented room', '租屋')}</em></span>${ride ? `<span class="wride"><svg viewBox="-76 134 152 84" aria-hidden="true">${Town.rideArt(ride.id)}</svg><em>${tr(ride.name)}</em></span>` : ''}</div>
       ${w.cast ? '' : `<dl class="whodl">${row(L('Achievements', '成就'), `<span class="num">${Math.max(0, Math.min(C.achievements.length, w.cups || 0))}/${C.achievements.length}</span>`)}</dl>`}`; };
@@ -176,13 +185,13 @@
     chat.acting = false; await loadPages(true); chatLoad(true);
   }
   // Everybody on the list shows their page unless they hide it. Players who were on the list before are told first, and nothing is sent until they have seen that.
-  async function sendPage() { if (pagesOn && cloud && account.user && s.me && s.me.show && s.me.page) { await cloud.share(myPage()); lookSent = ''; await sendLook(); } }
+  async function sendPage() { if (pagesOn && rcOf() && ruOf() && held() && s.me && s.me.show && s.me.page) { await rcOf().share(myPage()); lookSent = ''; await sendLook(); } }
   let lookSent = '';
-  async function sendLook() { const line = lookLine(); if (line === lookSent || !(pagesOn && cloud && account.user && s.me && s.me.show && s.me.page)) return; lookSent = line; try { try { await cloud.look(line); } catch (e) { if (e.status !== 422 && e.status !== 400) throw e; await cloud.look(line.split('|').slice(0, 9).join('|')); } } catch (e) { if (e.status !== 404) lookSent = ''; } } // nothing is kept until account/looks.sql ran
-  function askPage() { if (!pagesOn || !account.user || !s.me || !s.me.show || s.me.page !== undefined || askedPage) return; askedPage = true;
+  async function sendLook() { const line = lookLine(); if (line === lookSent || !(pagesOn && rcOf() && ruOf() && held() && s.me && s.me.show && s.me.page)) return; lookSent = line; const cloud = rcOf(); try { try { await cloud.look(line); } catch (e) { if (e.status !== 422 && e.status !== 400) throw e; await cloud.look(line.split('|').slice(0, 9).join('|')); } } catch (e) { if (e.status !== 404) lookSent = ''; } } // nothing is kept until account/looks.sql ran
+  function askPage() { if (!pagesOn || !ruOf() || !s.me || !s.me.show || s.me.page !== undefined || askedPage) return; askedPage = true;
     show({ html: `<p class="who">${L('RICH LIST', '富豪榜')}</p><h2>${L('You now have a page on the list', '你喺富豪榜有個人頁喇')}</h2><p>${L('New: tap a name to see their look, last 30 days, home, ride, job, company and achievements. Others can see yours as well.', '新功能：撳個名就睇到嗰個人嘅造型、最近 30 日走勢圖、屋企、車、職位、公司同成就。人哋都會睇到你嘅。')}</p><p>${L('You can change it in Settings at any time.', '隨時可以喺「設定」改。')}</p><button class="btn" data-act="page-yes">${L('Got it', '明白')}</button><button class="btn line2" data-act="page-no">${L('Hide mine', '收埋我嗰頁')}</button>`, closed: () => { if (s.me && s.me.show && s.me.page === undefined) setPage(true); } }); }
   let askedPage = false;
-  async function setPage(on) { const was = s.me.page; s.me.page = on; save();
+  async function setPage(on) { const cloud = rcOf(), was = s.me.page; s.me.page = on; save();
     try { if (on) await sendPage(); else { await cloud.look('').catch(e => { if (e.status !== 404) throw e; }); await cloud.share(null); } pagesAt = 0; } catch (e) { s.me.page = was; save(); draw(); return toast(L('No connection. Try again later.', '連唔到線，遲啲再試。')); }
     draw(); toast(on ? L('Others can see your page.', '人哋睇到你嘅個人頁喇。') : L('Your page is hidden.', '收埋咗你嘅個人頁。')); }
   // On a computer the page never scrolls: the list shows as many people as there is room for, and always you
@@ -237,7 +246,7 @@
   async function loadBoard(now) {
     if (!(cloud || reader) || (!now && Date.now() - boardAt < 5 * 60000)) return;
     boardAt = Date.now();
-    try { const r = await (cloud || reader).board(); board = !Array.isArray(r) ? null : cloud ? r : r.map(x => ({ ...x, me: false })); } catch (e) { /* keeps the last one */ }
+    try { const r = await (cloud || reader).board(); board = !Array.isArray(r) ? null : r.map(x => ({ ...x, own: !!(x.me && rcOf()) })); markMe(); } catch (e) { /* keeps the last one */ }
     drawBoard();
   }
   // Runs after your progress was saved online: once per new day, or when your name changed
@@ -245,20 +254,27 @@
   let askedBoard = false;
   function askBoard() {
     if (askedBoard || (coach.on && s.day < 3) || Opening.on) return; // the arrow for the bank can stay on for weeks askedBoard = true; let seen = false;
-    show({ run: () => { seen = true; }, html: `<p class="who">${L('RICH LIST', '富豪榜')}</p><h2>${L('You are on the rich list', '你上咗富豪榜')}</h2><p>${L('Everybody can see your player name, total worth and day, and your page: look, last 30 days, home, ride, job, company and achievements.', '所有人都會見到你個遊戲名、總身家同玩到第幾日，仲有你嘅個人頁：造型、最近 30 日走勢圖、屋企、車、職位、公司同成就。')}</p><p class="soft">${L('Never your Google name or email. You can leave at any time in Settings.', '唔會見到你嘅 Google 名同電郵。你隨時可以喺「設定」退出。')}</p><button class="btn" data-act="close-pop">${L('Good', '好')}</button><button class="btn line2" data-act="board-no">${L('Leave me out', '唔上榜')}</button>`, closed: () => { if (!seen) { askedBoard = false; return; } if (s.me && s.me.show === undefined && account.user) joinBoard(true); } });
+    show({ run: () => { seen = true; }, html: `<p class="who">${L('RICH LIST', '富豪榜')}</p><h2>${L('You are on the rich list', '你上咗富豪榜')}</h2><p>${L('Everybody can see your player name, total worth and day, and your page: look, last 30 days, home, ride, job, company and achievements.', '所有人都會見到你個遊戲名、總身家同玩到第幾日，仲有你嘅個人頁：造型、最近 30 日走勢圖、屋企、車、職位、公司同成就。')}</p><p class="soft">${L('Never your Google name or email. You can leave at any time in Settings.', '唔會見到你嘅 Google 名同電郵。你隨時可以喺「設定」退出。')}</p><button class="btn" data-act="close-pop">${L('Good', '好')}</button><button class="btn line2" data-act="board-no">${L('Leave me out', '唔上榜')}</button>`, closed: () => { if (!seen) { askedBoard = false; return; } if (s.me && s.me.show === undefined && ruOf()) joinBoard(true); } });
   }
-  async function joinBoard(quiet) {
+  let joinBusy = false; // a save in the middle of it must not send the same line first
+  async function joinBoard(quiet) { if (joinBusy) return { status: 0 }; joinBusy = true; try { return await joinNow(quiet); } finally { joinBusy = false; } }
+  async function joinNow(quiet) {
+    const back = s.me.rl; // the other life has the place: it goes off first, so nothing of it stays behind
+    if (!quiet) { if (!await knowBoard()) return { status: 0 }; if (!held()) { try { await rcOf().leave(); } catch (e) { return e; } board = (board || []).filter(x => !x.own); s.me.rl = Math.max(Math.floor(Date.now() / 6e4), (otherRl || 0) + 1); delete s.me.two; save(); markMe(); } }
     if (quiet) { s.me.show = true; save(); } // the yes is kept: without a connection it goes out with the next save
     boardSent = ''; await sync.push(); const r = await sendBoard(true);
     if (r === true) { s.me.show = true; if (pagesOn && s.me.page === undefined) s.me.page = true; if (s.me.page) sendPage().catch(() => {}); save(); drawBoard(); }
     else if (quiet && r.status === 422) delete s.me.show, save(), toast(L('Please pick another name first.', '呢個名用唔到，改過個名先。'));
+    if (r !== true && !quiet && s.me.rl !== back) { if (back) s.me.rl = back; else delete s.me.rl; save(); markMe(); loadBoard(true); } // refused: the other life takes its place again
     return r;
   }
   async function sendBoard(joining) {
-    if (!cloud || !account.user || !s.me) return true; if (!joining && s.me.show === undefined) { askBoard(); return true; } if (!(joining || s.me.show)) return true;
+    const net = rcOf(); if (!net || !ruOf() || !s.me) return true;
+    if (!joining) { if (joinBusy || !await knowBoard() || joinBusy) return true; const two = SLOT === 1 && !held(); if (two !== !!s.me.two) { if (two) s.me.two = true; else delete s.me.two; save(); } if (!held()) return true; } // two: for the back office
+    if (!joining && s.me.show === undefined) { askBoard(); return true; } if (!(joining || s.me.show)) return true;
     const key = s.day + s.me.name; if (key === boardSent) return true;
     const before = boardSent; boardSent = key;
-    try { await cloud.join(s.me.name, Math.max(0, E.worth(s)), s.day); if (!joining) { await sendPage().catch(() => {}); askPage(); } await loadBoard(true); return true; } catch (e) { boardSent = before; return e; }
+    try { await net.join(s.me.name, Math.max(0, E.worth(s)), s.day); if (!joining) { await sendPage().catch(() => {}); askPage(); } await loadBoard(true); return true; } catch (e) { boardSent = before; return e; }
   }
   /* Two devices went on by themselves. Both runs are named after their device, the one played last is chosen, and nothing is deleted before the button below. */
   const devName = d => ({ 'Android tablet': L('Android tablet', 'Android 平板'), Windows: L('Windows PC', 'Windows 電腦'), Linux: L('Linux PC', 'Linux 電腦'), Other: '' })[d] ?? String(d || '');
@@ -497,10 +513,10 @@
   const peekLife = n => { if (n === SLOT) return s; try { return E.parse(localStorage.getItem(keyOf(n)) || ''); } catch (e) { return null; } };
   let far = {}; // a life that is online but not on this device yet: { n: text }
   async function lookFar() { if (!google || !signedIn()) return; for (const n of [1, 2]) if (n !== SLOT && !peekLife(n) && far[n] === undefined) { far[n] = null; try { const r = await OnlineCloud(window.ONLINE_TEST || ONLINE, localStorage, '', n).load(); if (r && E.parse(r.data)) { far[n] = r.data; if (sheet.open && openSheet && openSheet.of === livesSheet) draw(); } } catch (e) { delete far[n]; } } }
-  const livesSheet = () => { lookFar(); return head(L('Your lives', '你嘅人生'), L('One account has two. Switch at any time.', '每個帳戶有兩個，隨時可以轉。')) + Array.from({ length: LIVES }, (_, i) => i + 1).map(n => {
-    const g = peekLife(n) || (far[n] ? E.parse(far[n]) : null), now = n === SLOT, ok = open('life' + n), join = n === 2 && !g && google && !signedIn();
-    return `<div class="skill life"><div><b>${L('Life ' + n, '人生 ' + n)}</b>${lockTag('life' + n)}<div class="soft num" style="font-size:14px">${g ? `${g.me ? esc(g.me.name) + L(', ', '，') : ''}${L('day ' + g.day, '第 ' + g.day + ' 日')}${L(', ', '，')}${usd(E.worth(g))}` : !ok ? L('Not open', '未開放') : join ? L('Connect Google to start it.', '連接 Google 先開到。') : L('Empty. Starts on day 1.', '空嘅，由第 1 日開始。')}</div></div>${now ? `<b style="text-align:center">${L('Playing', '玩緊')}</b>` : join ? `<button type="button" class="btn" data-act="${canSave ? 'acct-in' : 'to-life'}" data-n="1">${canSave ? L('Connect', '連接') : L('Life 1', '人生 1')}</button>` : `<button type="button" class="btn${g ? '' : ' line2'}" data-act="to-life" data-n="${n}" ${ok || g ? '' : 'disabled'}>${g ? L('Switch', '轉去') : L('Start', '開始')}</button>`}</div>`; }).join('')
-    + `<p class="soft" style="font-size:14px">${L('Google keeps life 1 and life 2. The rich list, friends and the player market follow life 1.', 'Google 會幫你存人生 1 同人生 2。富豪榜、朋友同真人股市就跟人生 1。')}</p>`; };
+  const livesSheet = () => { lookFar(); knowBoard(); return head(L('Your lives', '你嘅人生'), L('One account has two. Switch at any time.', '每個帳戶有兩個，隨時可以轉。')) + Array.from({ length: LIVES }, (_, i) => i + 1).map(n => {
+    const g = peekLife(n) || (far[n] ? E.parse(far[n]) : null), now = n === SLOT, ok = open('life' + n), join = n === 2 && !g && google && !signedIn(), listed = n <= 2 && otherRl !== null && heldBy() === n && g && g.me && g.me.show;
+    return `<div class="skill life"><div><b>${L('Life ' + n, '人生 ' + n)}</b>${lockTag('life' + n)}${listed ? `<i class="onlist">${L('On the rich list', '上緊榜')}</i>` : ''}<div class="soft num" style="font-size:14px">${g ? `${g.me ? esc(g.me.name) + L(', ', '，') : ''}${L('day ' + g.day, '第 ' + g.day + ' 日')}${L(', ', '，')}${usd(E.worth(g))}` : !ok ? L('Not open', '未開放') : join ? L('Connect Google to start it.', '連接 Google 先開到。') : L('Empty. Starts on day 1.', '空嘅，由第 1 日開始。')}</div></div>${now ? `<div class="lifeact"><b style="text-align:center">${L('Playing', '玩緊')}</b>${n <= 2 && !listed && ruOf() && otherRl !== null && board ? `<button type="button" class="btn line2 golist" data-act="board-ask">${L('Put on list', '上榜')}</button>` : ''}</div>` : join ? `<button type="button" class="btn" data-act="${canSave ? 'acct-in' : 'to-life'}" data-n="1">${canSave ? L('Connect', '連接') : L('Life 1', '人生 1')}</button>` : `<button type="button" class="btn${g ? '' : ' line2'}" data-act="to-life" data-n="${n}" ${ok || g ? '' : 'disabled'}>${g ? L('Switch', '轉去') : L('Start', '開始')}</button>`}</div>`; }).join('')
+    + `<p class="soft" style="font-size:14px">${L('Google keeps life 1 and life 2. One life of each account can be on the rich list, life 1 unless you change it. Friends and the player market follow life 1.', 'Google 會幫你存人生 1 同人生 2。富豪榜每個帳戶上一個人生，預設係人生 1。朋友同真人股市就跟人生 1。')}</p>`; };
 
   const homeSpot = () => s.home || 'rent', inside = () => shopAt === 'bank' ? Bank : shopAt === 'intv' ? Interview : shopAt === 'glm' ? Lab : Shop;
   const seatOf = () => s.job ? s.desk.rank : 0; // where you sit in the bank, by rank
@@ -1521,7 +1537,7 @@
   // A bookmark on the computer at home, for the owner only. Without electricity it opens from Settings instead.
   const bossPage = inner => sitePage(inner, L('back-office / players', '後台 / 玩家'));
   // Why somebody is on the rich list or not. The list itself says who is really on it
-  const bossRich = g => { const m = g.me; return `<p class="soft">${L('Rich list: ', '富豪榜：')}${!m || !m.name ? L('no name yet, so not on it', '未起名，上唔到榜') : (board || []).some(r => r.name === m.name) ? L('on it', '上咗榜') : m.show ? L('said yes, not sent yet', '同意咗上榜，未傳到上去') : m.show === false ? L('chose to stay off', '自己揀咗唔上榜') : L('has not seen the notice (must open the new version)', '未見到上榜通知（要開返新版遊戲）')}</p>`; };
+  const bossRich = g => { const m = g.me; return `<p class="soft">${L('Rich list: ', '富豪榜：')}${!m || !m.name ? L('no name yet, so not on it', '未起名，上唔到榜') : (board || []).some(r => r.name === m.name) ? L('on it', '上咗榜') : m.two ? L('life 2 is on it', '人生 2 上緊榜') : m.show ? L('said yes, not sent yet', '同意咗上榜，未傳到上去') : m.show === false ? L('chose to stay off', '自己揀咗唔上榜') : L('has not seen the notice (must open the new version)', '未見到上榜通知（要開返新版遊戲）')}</p>`; };
   function bossSheet() {
     const p = boss.who && (boss.all || []).find(p => p.key === boss.who);
     if (p) return bossPage(`<button type="button" class="bossback" data-act="boss-back"><span aria-hidden="true">‹</span> ${L('All players', '所有玩家')}</button><h2>${bossName(p)}${bossVer(p)}</h2><p class="soft num">${p.g ? L('Day ', '第 ') + p.g.day + L('', ' 日') + L(', ', '，') : ''}${bossOn(p) ? `<span class="bosson${bossIdle(p) ? ' idle' : ''}"${bossIdle(p) ? ` data-idle="${+new Date(bossLit(p).beat)}"` : ''}>${bossIdle(p) ? idleFor(+new Date(bossLit(p).beat)) : L('Playing now', '玩緊')}</span>${bossMood(p)}`   : L('played ', '玩過：') + bossAt(bossLast(p))}</p><p class="soft num bossnow"><span>${bossSit(p).join(L(': ', '：'))}</span>${bossDev(p)}</p>` + (p.g ? bossRich(p.g) + bossNav('boss-part', boss.part, [['sum', L('Overview', '概覽')], ['paper', L('Statement', '結單')], ['bank', L('Bank', '銀行')], ['exch', L('Exchange', '交易所')], ['life', L('Life', '生活')]]) + BOSSTABS[boss.part](p, p.g) : `<p>${L('This save cannot be read.', '呢個存檔讀唔到。')}</p>`));
@@ -3427,7 +3443,7 @@
     'two-look': d => { two.k = d.k; drawTwo(); const b = pop.querySelector('.tworuns [aria-checked="true"]'); if (b) b.focus(); },
     'pick-run': () => { const f = askDone; askDone = null; pop.close(); if (f) f(two.k); },
     'open-me': askMe,
-    'board-ask': () => account.user ? s.me ? show({ html: `<p class="who">${L('RICHEST PLAYERS', '排行榜')}</p><h2>${L('Show yourself to everybody?', '俾所有人見到你？')}</h2><p>${L('Everybody can see: ', '人人都會見到：')}<b>${esc(s.me.name)}</b>${L(', your total worth and your day.', '、你嘅總身家，同玩到第幾日。')}${pagesOn ? L(' Also your page: your look and clothes, the last 30 days as a chart, home, ride, job, company and achievements. You can hide the page in Settings.', '仲有你嘅個人頁：造型、最近 30 日走勢圖、屋企、車、職位、公司同成就。個人頁可以喺「設定」收埋。') : ''}</p><p>${L('Never your Google name or email. You can leave at any time.', '唔會見到你嘅 Google 名同電郵。你隨時可以退出。')}</p><button class="btn" data-act="board-join">${L('Put me on it', '上榜')}</button><button class="btn line2" data-act="close-pop">${L('No', '唔上')}</button>` }) : askMe() : openWith(acctSheet),
+    'board-ask': () => ruOf() ? s.me ? show({ html: `<p class="who">${L('RICHEST PLAYERS', '排行榜')}</p><h2>${L('Show yourself to everybody?', '俾所有人見到你？')}</h2><p>${L('Everybody can see: ', '人人都會見到：')}<b>${esc(s.me.name)}</b>${L(', your total worth and your day.', '、你嘅總身家，同玩到第幾日。')}${pagesOn ? L(' Also your page: your look and clothes, the last 30 days as a chart, home, ride, job, company and achievements. You can hide the page in Settings.', '仲有你嘅個人頁：造型、最近 30 日走勢圖、屋企、車、職位、公司同成就。個人頁可以喺「設定」收埋。') : ''}</p>${held() ? '' : `<p><b>${L(`One account has one life on the list. Life ${heldBy()} goes off it, and this one takes its place.`, `每個帳戶得一個人生可以上榜。撳咗「上榜」，人生 ${heldBy()} 就會落榜，換成而家呢個。`)}</b></p>`}<p>${L('Never your Google name or email. You can leave at any time.', '唔會見到你嘅 Google 名同電郵。你隨時可以退出。')}</p><button class="btn" data-act="board-join">${L('Put me on it', '上榜')}</button><button class="btn line2" data-act="close-pop">${L('No', '唔上')}</button>` }) : askMe() : openWith(acctSheet),
     'board-join': async () => {
       pop.close(); s.me.page = true; const r = await joinBoard(); if (r === true) { return toast(L('You are on it.', '上咗榜喇。')); }
       toast(r.status === 422 ? L('Please pick another name first.', '呢個名用唔到，改過個名先。') : L('That did not work. Try again later.', '上唔到榜，遲啲再試。'));
@@ -3435,7 +3451,7 @@
     'who-fund': d => { openWith(mkSheet); mk.pick = d.id; reopen(); mkSync(); }, 'rich-who': d => { richWho = d.k; openWith(whoSheet); if (mkOn && Date.now() - (mk.at || 0) > 20000) mkSync().then(() => { if (whoOpen()) { reopen(); readAll(sheet); } }); if (d.k[0] === 'p') loadPages(); }, 'bond-add': bondAdd,
     'page-show': () => setPage(!s.me.page), 'page-yes': () => pop.close(), 'page-no': () => { s.me.page = false; save(); pop.close(); draw(); },
     'board-no': () => { s.me.show = false; save(); pop.close(); drawBoard(); },
-    'board-leave': async () => { try { await cloud.leave(); } catch (e) { return toast(L('No connection. Try again later.', '連唔到線，遲啲再試。')); } s.me.show = false; delete s.me.page; boardSent = ''; save(); await loadBoard(true); if (sheet.open) sheet.close(); toast(L('You are off it.', '退出咗。')); },
+    'board-leave': async () => { try { await rcOf().leave(); } catch (e) { return toast(L('No connection. Try again later.', '連唔到線，遲啲再試。')); } s.me.show = false; delete s.me.page; boardSent = ''; save(); await loadBoard(true); if (sheet.open) sheet.close(); toast(L('You are off it.', '退出咗。')); },
     'pick-look': d => { look = d.k; for (const b of pop.querySelectorAll('.look')) b.setAttribute('aria-pressed', b.dataset.k === look); },
     'save-me': () => { const name = E.cleanName($('me-name').value); if (!name) { $('me-name').focus(); return toast(L('Type a name first.', '打個名先。')); } s.me = { ...s.me, name, look }; save(); draw(); pop.close(); sendLook(); },
     'take-code': () => { if (!arriving.me && s.me) arriving.me = s.me; s = arriving; save(); try { sessionStorage.removeItem(VIEW); } catch (e) { /* starts in the room */ } location.reload(); },
