@@ -2524,6 +2524,7 @@
   function whichOne(b) {
     const y = typeof b.y === 'string' ? b.y : '', own = (o, k) => Object.prototype.hasOwnProperty.call(o, k), of = (list, id) => { const x = list.find(z => z.id === id); return x && tr(x.name); }, say = (en, zh, n) => n ? L(en, zh) + n : '';
     if (b.k === 'home' && C.homes.some(h => h.id === b.x)) return say(...(b.n < 0 ? ['Bought: ', '买房：'] : ['Sold: ', '卖房：']), homeName(b.x));
+    if (!y && b.k === 'ride') { const x = C.rides.find(z => z.price * 100 === -b.n); return x && !(x.id === 'zapp' && s.rides.own.includes('bike')) ? whichOne({ ...b, y: x.id }) : ''; } // from before the names were kept. 800 can also be the fee of the motorcycle
     if (!y) return '';
     if (b.k === 'event') return own(EVN, y) ? say('Event: ', '突发事件：', L(...EVN[y])) : '';
     if (b.k === 'mission') { const d = y.slice(0, 2) === 'd:' && y.slice(2), n = d === 'all' ? L('All three done', '三个都完成') : d === 'repay' ? L('Pay back debt', '还债') : d ? of(C.daily, d) : of(C.missions, y) || of(C.missions2, y); return say('Mission: ', '任务：', n && n.replace(/\$\{\d+\}/g, '')); }
@@ -2531,7 +2532,8 @@
     if (b.k === 'lab') return y.slice(0, 2) === 'g:' ? (own(GEARN, y.slice(2)) ? say('Lab shop: ', '实验室：', GEARN[y.slice(2)]()) : '') : say('Experiment: ', '实验品：', of(C.odd, y) || of(C.lab, y));
     if (b.k === 'food') return y === 'tea' ? L('Tea for somebody', '请喝茶') : say('Food: ', '吃饭：', of(C.food, y));
     if (b.k === 'wear') return say('Clothes: ', '买衣服：', of(C.wear, y));
-    if (b.k === 'skill') return own(C.skills, y) ? say('Upgrade: ', '升级：', tr(C.skills[y].name)) : '';
+    if (b.k === 'skill') { const [k, l] = y.split(':'); if (!own(C.skills, k)) return ''; const all = l ? [+l] : Array.from({ length: E.T.skillMax }, (_, n) => n + 1).filter(n => E.skillCost({ skills: { [k]: n - 1 } }, k) === -b.n); return say('Upgrade: ', '升级：', tr(C.skills[k].name) + (all.length === 1 ? L(` to level ${all[0]}`, `，升到 ${all[0]} 级`) : '')); } // older lines: the price tells the level
+    if (b.k === 'gig') { const [min, rich, i] = y.split(':').map(Number), list = rich ? RICHGIGS : GIGS; return Number.isFinite(min) && Number.isFinite(i) ? KIND.gig() + L(': ', '：') + L('Away ', '离开了 ') + offTime(min / 60) + (min / 60 > E.T.offHours ? L(`, paid for ${E.T.offHours} h`, `，算 ${E.T.offHours} 小时的钱`) : '') + '\n' + L(...list[i % list.length]) : ''; }
     if (b.k === 'ride') return y === 'fee' ? L('Vehicle maintenance', '车：保养费') : y[1] === ':' ? say(...(y[0] === 's' ? ['Sold: ', '卖车：'] : ['Paid off: ', '还车贷：']), of(C.rides, y.slice(2))) : say('Bought: ', '买车：', of(C.rides, y));
     return '';
   }
@@ -2553,17 +2555,22 @@
   }
   const SIDE = { co: n => n < 0 ? L('Put into your company', '把钱放进自己的公司') : L('Taken from your company', '从自己的公司拿钱'), fund: n => n < 0 ? L('Put into the portfolio', '把钱放进投资组合') : L('Back from the portfolio', '从投资组合收回'), peer: n => n < 0 ? L('Bought shares of friends', '买朋友的股票') : L('Sold shares of friends', '卖朋友的股票') };
   const twoLines = b => { // what it was, and under it which one
-    if ((b.k === 'let' || b.k === 'plan' || b.k === 'back') && b.x) { const n = b.k === 'let' ? homeName(b.x) : planName(b.x), t = b.k === 'let' ? bookName({ k: 'let' }) : KIND[b.k]().replace(/[：:\s]+$/, ''); return `<b>${t}</b><small>${n}</small>`; }
-    const w = whichOne(b) || bookName(b), m = w.match(/^(.+?)(?:：|: )(.+)$/); return m ? `<b>${esc(m[1])}</b><small>${esc(m[2])}</small>` : `<b>${esc(w)}</b>`; };
+    if (b.k === 'let' && !b.x) { const z = s.book.find(q => q.k === 'let' && q.x && q.n === b.n); if (z) b = { ...b, x: z.x }; } // older lines: the same rent is the same home
+    if (['let', 'plan', 'back', 'fee'].includes(b.k) && b.x) { const own = b.k === 'let' || b.k === 'fee', n = own ? homeName(b.x) + (b.k === 'let' && Tenants.WHO[b.x] ? L(', ', '，') + Tenants.WHO[b.x].name : '') : planName(b.x), t = own ? bookName({ k: b.k }) : KIND[b.k]().replace(/[：:\s]+$/, ''); return `<b>${t}</b><small>${n}</small>`; }
+    const w = whichOne(b) || bookName(b), m = w.match(/^(.+?)(?:：|: )([^]+)$/); return m ? `<b>${esc(m[1])}</b>${m[2].split('\n').map(x => `<small>${esc(x)}</small>`).join('')}` : `<b>${esc(w)}</b>${!b.m && ['event', 'mission', 'gig', 'ride'].includes(b.k) ? `<small>${L('No details were kept then', '当时还没有记下详情')}</small>` : ''}`; };
+  // The real time of a line, in the small print. With the date when that game day took more than one real day
+  const clockOf = m => new Date(m * 6e4).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }), dateOf = m => { const d = new Date(m * 6e4); return `${d.getDate()}/${d.getMonth() + 1}`; };
+  const daysOf = list => [...new Set(list.flatMap(b => [b.m, ...b.t || []]).filter(m => m > 0).sort((a, b) => a - b).map(dateOf))];
+  const timed = (li, m, long) => { if (!(m > 0)) return li; const w = `<i class="when">${long ? dateOf(m) + ' ' : ''}${clockOf(m)}</i>`, i = li.indexOf('</span>'), k = li.indexOf('<small>'); return k > 0 && k < i ? li.slice(0, k + 7) + w + li.slice(k + 7) : li.slice(0, i) + `<small>${w}</small>` + li.slice(i); };
   function dayList(list) {
     const good = b => Array.isArray(b.a) ? b.a.filter(a => Array.isArray(a) && DEAL[a[1]] && a.slice(2).every(Number.isFinite)) : [];
-    const rows = list.map(b => {
-      const a = good(b); if (b.k === 'trade') {
+    const long = daysOf(list).length > 1, rows = list.map(b => {
+      const a = good(b), at = z => b.t && b.t.length === b.a.length ? b.t[b.a.indexOf(z)] : 0; if (b.k === 'trade') {
         if (!a.length) return b.n ? `<li class="deal"><span><b>${b.n < 0 ? L('Stocks: bought more than sold', '买卖股票：买入多过卖出') : L('Stocks: sold more than bought', '买卖股票：卖出多过买入')}</b><small>${L('No single deals were kept that day.', '那天还没有逐笔记录。')}</small></span><span class="r">${cashWord(b.n)}</span></li>` : '';
-        const rest = b.n - a.reduce((n, z) => n + z[3], 0); return a.filter(z => z[1] !== 'n').map(z => dealRow(z)).join('') + a.filter(z => z[1] === 'n').map(z => dealRow(z)).join('') + (rest ? `<li class="deal"><span><b>${L('Other deals', '其他买卖')}</b></span><span class="r">${cashWord(rest)}</span></li>` : '');
+        const rest = b.n - a.reduce((n, z) => n + z[3], 0); return [...a.filter(z => z[1] !== 'n'), ...a.filter(z => z[1] === 'n')].map(z => timed(dealRow(z), at(z), long)).join('') + (rest ? `<li class="deal"><span><b>${L('Other deals', '其他买卖')}</b></span><span class="r">${cashWord(rest)}</span></li>` : '');
       }
-      if (b.k === 'peer' && a.length) return b.o && b.o.t ? fundTicket(a[0], b.o) : dealRow(a[0], true);
-      return SIDE[b.k] ? `<li class="deal"><span>${SIDE[b.k](b.n)}</span><span class="r">${cashWord(b.n)}</span></li>` : `<li class="deal"><span>${twoLines(b)}</span><b class="${cls(b.n)}">${bracket(b.n)}</b></li>`;
+      if (b.k === 'peer' && a.length) return timed(b.o && b.o.t ? fundTicket(a[0], b.o) : dealRow(a[0], true), b.m, long);
+      return timed(SIDE[b.k] ? `<li class="deal"><span>${SIDE[b.k](b.n)}</span><span class="r">${cashWord(b.n)}</span></li>` : `<li class="deal"><span>${twoLines(b)}</span><b class="${cls(b.n)}">${bracket(b.n)}</b></li>`, b.m, long);
     });
     return `<ul class="running num">${rows.join('')}</ul>`;
   }
@@ -2580,7 +2587,7 @@
         <p class="line end"><span>${m === now ? L('Cash now', '现在现金') : L(`Cash after day ${x.last}`, `第 ${x.last} 天结束时有现金`)}</span><b>${usd(x.close)}</b></p></div>`}
       ${m === now && s.plans.length ? `<h3>${L('Locked now', '现在锁住中')}</h3><ul class="running num">${s.plans.slice().sort((a, b) => a.day - b.day).map(k => `<li><span><b>${planName(k.id)}</b> ${usd(k.amount)}</span><span>${L(`back day ${k.day}`, `第 ${k.day} 天回来`)}</span></li>`).join('')}</ul>` : ''}
       ${m === now && s.phase === 'free' ? creditCard() : ''}
-      ${dates.length ? `<details class="daily"><summary>${L('Cash in and out, day by day', '逐日看现金进出')}</summary><p class="soft">${L('"Paid" is money you used to buy something. It is not a loss. The real result is written below it: green won, red lost.', '「付出」是买东西用掉的钱，不是亏钱。真正赚亏写在下面，绿色赚，红色亏。')}</p>${dates.map(d => `<h3>${L('Day ' + d, '第 ' + d + ' 天')}</h3>${dayList(list.filter(b => b.d === d))}`).join('')}</details>` : ''}`;
+      ${dates.length ? `<details class="daily"><summary>${L('Cash in and out, day by day', '逐日看现金进出')}</summary><p class="soft">${L('"Paid" is money you used to buy something. It is not a loss. The real result is written below it: green won, red lost.', '「付出」是买东西用掉的钱，不是亏钱。真正赚亏写在下面，绿色赚，红色亏。')}</p>${dates.map(d => { const l = list.filter(b => b.d === d), z = daysOf(l); return `<h3 class="dayhead"><span>${L('Day ' + d, '第 ' + d + ' 天')}</span>${z.length ? `<small class="num">${z[0]}${z.length > 1 ? L(' to ', ' 至 ') + z[z.length - 1] : ''}</small>` : ''}</h3>${dayList(l)}`; }).join('')}</details>` : ''}`;
   };
   let bankPart = 'ring';
   const bankSheet = () => site(`<div class="ktabs banktabs" role="group">${[['ring', L('Profit and loss', '盈亏')], ['paper', L('Weekly statement', '每周账单')]].map(([k, n]) => `<button type="button" data-act="bank-part" data-v="${k}" aria-pressed="${bankPart === k}">${n}</button>`).join('')}</div>` + (bankPart === 'ring' ? `<div class="mysrc">${srcBox(s)}</div>` : paperPage(paper, 'paper')), L('my-bank / statement', '我的银行 / 账单'));

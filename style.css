@@ -1346,3 +1346,4 @@ body.filming { overflow: hidden; }
 :is(.chip, .spot) small.ringing { display: inline-block; margin: 2px 0 0; padding: 1px 7px; background: #ffd63a; color: #15161c; font-weight: 700; animation: ringing .5s ease-in-out infinite alternate; } @keyframes ringing { to { transform: translateX(3px); } } @media (prefers-reduced-motion: reduce) { small.ringing { animation: none !important; } }
 
 #board li[hidden] { display: none; }
+.deal .when { margin-right: 10px; font-style: normal; color: var(--ink); white-space: nowrap; } .dayhead small { margin-left: 10px; font-weight: 400; font-size: 14px; color: var(--soft); }
