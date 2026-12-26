@@ -201,6 +201,7 @@ function OnlineCloud({ url, key }, store, home, life = 1) {
     async pages() { return (await call('/rest/v1/rpc/top_pages', { method: 'POST', body: {}, token: get() ? await token().catch(() => undefined) : undefined })) || []; }, // the page behind a name, see account/pages.sql
     async share(page) { await (page ? rest('rpc/share_page', { method: 'POST', body: page }) : rest('rpc/hide_page', { method: 'POST', body: {} })); },
     async look(line) { await rest('rpc/share_look', { method: 'POST', body: { p_look: line } }); }, // the picture on that page, see account/looks.sql
+    async life(n) { await rest('rpc/share_life', { method: 'POST', body: { p_life: n } }); }, // which of the two lives is on the list, see account/lives-apart.sql
     async looks() { return (await call('/rest/v1/rpc/top_looks', { method: 'POST', body: {} })) || []; },
     async people() { return +await call('/rest/v1/rpc/registered_players', { method: 'POST', body: {} }) || 0; }, // how many signed up with Google, only the number. See account/people.sql
     async cups() { return call('/rest/v1/rpc/ach_rates', { method: 'POST', body: {} }); }, // how many have each achievement, only numbers. See account/achievements.sql
