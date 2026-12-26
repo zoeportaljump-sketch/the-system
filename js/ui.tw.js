@@ -1755,7 +1755,7 @@
     if (!sheet.open) sheet.showModal();
     sheet.scrollTop = 0;
   }
-  sheet.addEventListener('close', () => { if (sheet.open) return; openSheet = null; onPhone = false; document.body.appendChild(toastEl); });
+  sheet.addEventListener('close', () => { if (sheet.open) return; openSheet = null; onPhone = false; document.body.appendChild(toastEl); if (s) lessons.due(); });
   sheet.addEventListener('click', e => { if (e.target === sheet) { const b = sheet.getBoundingClientRect(); if (e.clientY < b.top || e.clientX < b.left || e.clientX > b.right) sheet.close(); } });
   const cashLine = () => `<div class="hcash num">${L('Cash to trade', '可用現金')} <b>${usd(s.cash)}</b></div>`;
   // The sound button: top right of the page, of the computer and of the trading desk
@@ -1885,7 +1885,7 @@
   const SWITCH = { ma: 'MA10', vol: ['Volume', '交易量'], rsi: 'RSI', macd: 'MACD', fair: ['Fair price', '合理價'] };
   let chartOn; try { chartOn = JSON.parse(localStorage.getItem('system-game-charts2')); } catch (e) {} if (!chartOn || typeof chartOn !== 'object') chartOn = { ma: true, vol: true, rsi: true, macd: true, fair: true };
   const drawn = k => E.knows(s, k) && !!chartOn[k];
-  const switches = key => E.learned(s) ? `<div class="switches" role="group" aria-label="${L('Lines on the chart', '圖表顯示什麼')}">${Object.keys(SWITCH).filter(k => k !== 'fair' || key !== 'IDX').map(k => { const n = Array.isArray(SWITCH[k]) ? L(...SWITCH[k]) : SWITCH[k], ok = E.knows(s, k); return `<span><button type="button" data-act="chart-sw" data-k="${k}" ${ok ? `aria-pressed="${!!chartOn[k]}"` : 'class="shut"'}>${ok ? '' : LOCK}${n}</button>${quest(n, TOOLX[k]())}</span>`; }).join('')}</div>` : '';
+  const switches = key => E.learned(s) ? `<div class="switches" role="group" aria-label="${L('Lines on the chart', '圖表顯示什麼')}">${Object.keys(SWITCH).filter(k => k !== 'fair' || key !== 'IDX').map(k => { const n = Array.isArray(SWITCH[k]) ? L(...SWITCH[k]) : SWITCH[k], ok = E.knows(s, k); return `<span><button type="button" data-act="chart-sw" data-k="${k}" ${ok ? `aria-pressed="${!!chartOn[k]}"` : 'class="shut"'}>${ok ? '' : LOCK}${n}</button>${quest(n, TOOLX[k]() + lessons.link(k))}</span>`; }).join('')}</div>` : '';
   function panes(key, n) { // the small charts under the big one
     const all = key === 'IDX' ? E.index(s) : s.hist[key], f = v => v.toFixed(2), X = i => (i + .5) * 100 / n; let out = '';
     if (drawn('macd')) {
@@ -1920,7 +1920,7 @@
   }
   function toolBox(key, sg) {
     const n = E.learned(s), next = E.TOOLS.find(k => E.TOOLAT[k] === n + 1), mark = v => `<em class="${v > 0 ? 'yes' : v < 0 ? 'no' : ''}">${v > 0 ? L('▲ Up', '▲ 看漲') : v < 0 ? L('▼ Down', '▼ 看跌') : L('– Unclear', '– 看不出來')}</em>`;
-    const list = E.TOOLS.filter(k => sg[k]).sort((a, b) => (b === 'sum') - (a === 'sum')).map(k => `<li class="${k}"><b>${(DNAME[k] || TOOLN[k])()}</b>${quest(TOOLN[k](), `<strong>${SAYS[k](sg[k])}</strong>${TOOLX[k]()}`)}${mark(sg[k].v)}</li>`).join('');
+    const list = E.TOOLS.filter(k => sg[k]).sort((a, b) => (b === 'sum') - (a === 'sum')).map(k => `<li class="${k}"><b>${(DNAME[k] || TOOLN[k])()}</b>${quest(TOOLN[k](), `<strong>${SAYS[k](sg[k])}</strong>${TOOLX[k]()}${lessons.link(k)}`)}${mark(sg[k].v)}</li>`).join('');
     const news = list && s.today.news && s.today.news.t === key ? `<p class="hot">${L(`The public news is about ${key} today. It moves the price more than any chart. Read it on the Stocks page.`, `今天的公開新聞在講 ${key}，影響比圖表大。去「股市」那頁看。`)}</p>` : list && s.today.big[key] && E.known(s, key) ? `<p class="hot">${L(`You have a tip about ${key}. It moves the price more than any chart.`, `你收到 ${key} 的消息。消息的影響比圖表大。`)}</p>` : s.today.wire && s.today.wire.t === key ? `<p class="hot">${L(`Today's bank research is about ${key}: ${E.wireSure(s)}% ${s.today.wire.up ? 'up' : 'down'}. It has read these lines already, so trust the report, not one line alone.`, `今天的銀行研究快報在講 ${key}：${E.wireSure(s)}% ${s.today.wire.up ? '漲' : '跌'}。它已經算進下面的圖表，信快報，不要只信一條線。`)}</p>` : '';
     return `<div class="tools">${list ? `<h4>${L('What the chart says about tomorrow', '圖表怎麼看明天')}</h4>${news}<ul>${list}</ul>` : ''}${next ? `<p class="soft">${LOCK} ${L(`Next skill: ${TOOLN[next]()}. Reach ${C.desk.ranks[n + 1]} at the bank.`, `下一項技能：${TOOLN[next]()}。銀行升到「${tr(C.desk.ranks[n + 1])}」就會。`)}<br>${TOOLW[next]()}</p>` : ''}</div>`;
   }
@@ -2291,7 +2291,7 @@
   const DTIP = { ma: () => L('The orange line is the average price of the last few hours. Above it is strong, below it is weak.', '橙色線是最近幾個小時的平均價。高於它偏強，低於它偏弱。'), macd: () => L('It feels the push behind the price. An arrow marks every turn. The strongest tool.', '看價錢背後的力道。每次轉向，圖上會有箭頭。是最強的工具。'), mood: () => L('How people feel about this stock today. Green light: they like it. Red: they avoid it.', '今天大家對這檔股票的感覺。圖泛綠是看好，泛紅是看壞。'), vwap: () => L('The average price everybody paid today. Green: buyers are winning. Red: sellers are winning.', '今天所有人的平均成交價。綠色那塊是買家占上風，紅色是賣家占上風。'), rsi: () => L('0 to 100. Over 70: too hot, it often falls back. Under 30: too cold, it often bounces. When it speaks, ignore the others.', '0 到 100 分。超過 70 是漲過頭，通常會跌回來。低於 30 是跌過頭，通常會彈回來。它出聲的時候，不用理其他的。'), vol: () => L('How many shares changed hands. A move with a crowd goes on. A move with nobody turns back.', '有多少人買賣。多人跟的漲跌會繼續，沒人跟就會掉頭。') };
   function deskTools(i) {
     const all = E.deskSigns(s, i), g = deskOnly(all), keys = E.TOOLS.filter(k => all[k]), x = s.desk.shift, hs = x.k[i].map(c => c[3]), n = Math.min(hs.length, DESKN);
-    return `<div class="dt">${g.macd || g.rsi ? `<div class="strips">${['macd', 'rsi'].filter(k => g[k]).map(k => strip(k, n, hs)).join('')}</div>` : ''}<div class="dchips">${keys.map(k => { const v = g[k] ? g[k].v : 0; return `<span class="${g[k] ? 'on' : ''}"><button type="button" data-act="desk-tool" data-k="${k}" aria-pressed="${!!g[k]}">${DNAME[k]()}${g[k] ? ` <em class="${v > 0 ? 'up' : v < 0 ? 'down' : ''}">${v > 0 ? '▲' : v < 0 ? '▼' : '–'}</em>` : ''}</button>${quest(DNAME[k](), (g[k] ? `<strong>${DSAY[k](g[k])}</strong>` : '') + DTIP[k]())}</span>`; }).join('')}</div></div>`;
+    return `<div class="dt">${g.macd || g.rsi ? `<div class="strips">${['macd', 'rsi'].filter(k => g[k]).map(k => strip(k, n, hs)).join('')}</div>` : ''}<div class="dchips">${keys.map(k => { const v = g[k] ? g[k].v : 0; return `<span class="${g[k] ? 'on' : ''}"><button type="button" data-act="desk-tool" data-k="${k}" aria-pressed="${!!g[k]}">${DNAME[k]()}${g[k] ? ` <em class="${v > 0 ? 'up' : v < 0 ? 'down' : ''}">${v > 0 ? '▲' : v < 0 ? '▼' : '–'}</em>` : ''}</button>${quest(DNAME[k](), (g[k] ? `<strong>${DSAY[k](g[k])}</strong>` : '') + DTIP[k]() + lessons.link(k))}</span>`; }).join('')}</div></div>`;
   }
   function deskHelp() { // what the next promotion teaches you
     const n = E.learned(s), next = E.TOOLS.find(k => k !== 'fair' && k !== 'sum' && E.TOOLAT[k] > n);
@@ -2470,6 +2470,7 @@
         <div class="tkt low"><button type="button" class="btn go" data-act="app-ticket" aria-expanded="${appOpen}">${appOpen ? L('Close the order box ▾', '收起下單 ▾') : key === 'IDX' ? L('Bet on the index', '買賣大盤指數') : L(`Trade ${key}`, `買賣 ${key}`)}</button>${appOpen ? `<div class="tin">${key === 'IDX' ? idxBox() : ticket(key)}</div>` : ''}</div></section>
       ${E.night(s) ? '' : `<section class="panel awork${home ? '' : ' lockd'}"><h3>${L('Work from home', '在家上班')}<span class="num">${home ? usd(E.deskSize(s)) : ''}</span></h3>${!home ? `<p class="soft">${LOCK} ${L(`Opens at ${next}`, `升到「${next}」解鎖`)}</p>` : `<p>${L('The same shift as at the bank, without the walk.', '跟在銀行上班一樣，不用走過去。')}</p>${callList()}${why ? `<p class="hint"><b>${tr(why)}</b></p>${answerBtn()}` : ''}<button type="button" class="btn line2" data-act="desk-start" ${why ? 'disabled' : ''}>${L('Start the shift', '上班')}<small class="num">+${usd(E.deskBase(s))}</small></button>`}</section>`}</div></div>`;
   }
+  const lessons = Lessons({ E, en: () => lang === 'en', show, pop, play: k => Sound.play(k), save: () => save(), s: () => s });
   const tests = TestPages({ s: () => s, E, C, usd, signed, cls, tr, hours: HOURS, en: () => lang === 'en', answer: () => answerBtn(), chart: (x, i, n) => deskChart(x, i, n) });
   const jobSheet = () => {
     if (s.desk.trial && s.desk.shift) return tests.board(); if (s.desk.shift) return deskBoard();
@@ -3394,6 +3395,7 @@
     'iv-room': () => { if (pop.open) pop.close(); if (sheet.open) sheet.close(); shopAt = 'intv'; storey = 1; go('shop'); drawRoom(); Interview.put('door'); },
     'iv-home': () => { shiftEnd = null; if (sheet.open) sheet.close(); goHome(); },
     'iv-hall': () => { shiftEnd = null; sheet.close(); shopAt = 'bank'; storey = 1; go('shop'); drawRoom(); Bank.put('gate'); if (!s.did.coach) { s.did.coach = 8; save(); coach.start(); } },
+    ...lessons.acts,
     'iv-ask': d => { const r = E.meet(s, +d.i); if (!r.ok) return toast(r.msg); Sound.play('ok'); save(); drawRoom(); draw(); deed('talk-mate'); },
     'iv-try': () => { tests.start(); openWith(tests.practice); }, 'iv-show': () => { tests.show(); Sound.play('good'); draw(); sheet.scrollTop = 0; }, 'iv-tried': () => { s.did.ivtry = true; save(); tests.start(); openWith(jobSheet); },
     'iv-start': () => { tests.start(); shiftEnd = null; if (s.did.coach === 5) { delete s.did.coach; s.did.ivg = true; } after(E.startShift(s)); sheet.scrollTop = 0; },
@@ -3531,6 +3533,7 @@
   }
   if (s) medal(E.awards(s)); // what an old save already reached
   if (s) {
+    lessons.due(); // notes what you know already
     if (view === 'pc' && !s.power.on) go('home');
     draw(); if (view === 'pc') Room.put('pc'); backTo();
     if (!E.playing(s)) show({ html: summary(s.phase === 'won') });

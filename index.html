@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/app-512.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/app-180.png">
 <!-- Raise ?v= after a change, so browsers do not keep an old copy. -->
-<link rel="stylesheet" href="style.css?v=282">
+<link rel="stylesheet" href="style.css?v=283">
 </head>
 <body>
 <div id="app">
@@ -58,39 +58,40 @@
   // Taiwan and mainland Chinese have their own copy of the two files with words
   var SG_LANG = /^zh|^yue/i.test(navigator.language || '') ? 'yue' : 'en'; try { SG_LANG = localStorage.getItem('system-game-lang') || SG_LANG; } catch (e) { /* Cantonese */ }
   if (!/^(yue|en|tw|cn)$/.test(SG_LANG)) SG_LANG = 'yue';
-  function words(f) { document.write('<script src="js/' + f + (/tw|cn/.test(SG_LANG) ? '.' + SG_LANG : '') + '.js?v=282"><\/script>'); }
+  function words(f) { document.write('<script src="js/' + f + (/tw|cn/.test(SG_LANG) ? '.' + SG_LANG : '') + '.js?v=283"><\/script>'); }
 </script>
-<script src="js/content.js?v=282"></script>
+<script src="js/content.js?v=283"></script>
 <script>words('yue');</script>
-<script src="js/engine.js?v=282"></script>
-<script src="js/sound.js?v=282"></script>
-<script src="js/room.js?v=282"></script>
-<script src="js/world.js?v=282"></script>
-<script src="js/portrait.js?v=282"></script>
-<script src="js/account.js?v=282"></script>
-<script src="js/fund.js?v=282"></script>
-<script src="js/ranks.js?v=282"></script>
-<script src="js/portal.js?v=282"></script>
-<script src="js/apps.js?v=282"></script>
-<script src="js/kline.js?v=282"></script>
-<script src="js/intraday.js?v=282"></script>
-<script src="js/options.js?v=282"></script>
-<script src="js/optpage.js?v=282"></script>
-<script src="js/daypage.js?v=282"></script>
-<script src="js/live.js?v=282"></script>
-<script src="js/here.js?v=282"></script>
-<script src="js/keys.js?v=282"></script>
-<script src="js/spots.js?v=282"></script>
-<script src="js/heads.js?v=282"></script>
-<script src="js/tenants.js?v=282"></script>
-<script src="js/opening.js?v=282"></script>
-<script src="js/interview.js?v=282"></script>
-<script src="js/coach.js?v=282"></script>
+<script src="js/engine.js?v=283"></script>
+<script src="js/sound.js?v=283"></script>
+<script src="js/room.js?v=283"></script>
+<script src="js/world.js?v=283"></script>
+<script src="js/portrait.js?v=283"></script>
+<script src="js/account.js?v=283"></script>
+<script src="js/fund.js?v=283"></script>
+<script src="js/ranks.js?v=283"></script>
+<script src="js/portal.js?v=283"></script>
+<script src="js/apps.js?v=283"></script>
+<script src="js/kline.js?v=283"></script>
+<script src="js/intraday.js?v=283"></script>
+<script src="js/options.js?v=283"></script>
+<script src="js/optpage.js?v=283"></script>
+<script src="js/daypage.js?v=283"></script>
+<script src="js/live.js?v=283"></script>
+<script src="js/here.js?v=283"></script>
+<script src="js/keys.js?v=283"></script>
+<script src="js/spots.js?v=283"></script>
+<script src="js/heads.js?v=283"></script>
+<script src="js/tenants.js?v=283"></script>
+<script src="js/opening.js?v=283"></script>
+<script src="js/interview.js?v=283"></script>
+<script src="js/lessons.js?v=283"></script>
+<script src="js/coach.js?v=283"></script>
 <script>words('ui');</script>
-<script src="js/stats.js?v=282"></script>
-<script src="js/visits.js?v=282"></script>
-<script src="js/hours.js?v=282"></script>
-<script src="js/feedback.js?v=282"></script>
-<script src="js/fresh.js?v=282"></script>
+<script src="js/stats.js?v=283"></script>
+<script src="js/visits.js?v=283"></script>
+<script src="js/hours.js?v=283"></script>
+<script src="js/feedback.js?v=283"></script>
+<script src="js/fresh.js?v=283"></script>
 </body>
 </html>
