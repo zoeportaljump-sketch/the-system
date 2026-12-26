@@ -1836,7 +1836,7 @@ const Engine = (function () {
     if (!playing(s) || hours < T.offMin) return null;
     s.left = now;
     const paid = Math.min(hours, T.offHours), rich = worth(s) >= 1e8, cash = Math.floor(Math.max(0, worth(s)) * T.offRate * paid / T.offHours / 100) * 100; if (!cash) return null;
-    s.cash += cash; note(s, 'gig', cash, undefined, `${Math.floor(hours * 60)}:${rich ? 1 : 0}:${s.gigs}`);
+    s.cash += cash; note(s, 'gig', cash, undefined, String(Math.floor(hours * 60)));
     return { hours, cash, full: hours >= T.offHours, part: paid / T.offHours, rich, line: s.gigs++ };
   }
   function sellLet(s, id) {

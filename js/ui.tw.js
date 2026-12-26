@@ -2533,7 +2533,7 @@
     if (b.k === 'food') return y === 'tea' ? L('Tea for somebody', '請喝茶') : say('Food: ', '吃飯：', of(C.food, y));
     if (b.k === 'wear') return say('Clothes: ', '買衣服：', of(C.wear, y));
     if (b.k === 'skill') { const [k, l] = y.split(':'); if (!own(C.skills, k)) return ''; const all = l ? [+l] : Array.from({ length: E.T.skillMax }, (_, n) => n + 1).filter(n => E.skillCost({ skills: { [k]: n - 1 } }, k) === -b.n); return say('Upgrade: ', '升級：', tr(C.skills[k].name) + (all.length === 1 ? L(` to level ${all[0]}`, `，升到 ${all[0]} 級`) : '')); } // older lines: the price tells the level
-    if (b.k === 'gig') { const [min, rich, i] = y.split(':').map(Number), list = rich ? RICHGIGS : GIGS; return Number.isFinite(min) && Number.isFinite(i) ? KIND.gig() + L(': ', '：') + L('Away ', '離開了 ') + offTime(min / 60) + (min / 60 > E.T.offHours ? L(`, paid for ${E.T.offHours} h`, `，算 ${E.T.offHours} 小時的錢`) : '') + '\n' + L(...list[i % list.length]) : ''; }
+    if (b.k === 'gig') { const min = parseInt(y, 10); return min > 0 ? KIND.gig() + L(': ', '：') + L('Away ', '離開了 ') + offTime(min / 60) : ''; }
     if (b.k === 'ride') return y === 'fee' ? L('Vehicle maintenance', '車：保養費') : y[1] === ':' ? say(...(y[0] === 's' ? ['Sold: ', '賣車：'] : ['Paid off: ', '還車貸：']), of(C.rides, y.slice(2))) : say('Bought: ', '買車：', of(C.rides, y));
     return '';
   }
