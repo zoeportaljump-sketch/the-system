@@ -5,7 +5,7 @@ const Coach = X => {
   const box = document.createElement('div'); box.id = 'coach'; box.setAttribute('role', 'status');
   let shown = '', timer = 0, aim = null, wrong = 0;
   /* Nobody skips a part they never finished: while the arrow is up, only what it points at can be tapped (and the open sheet, and the settings at the top). Ten wrong taps in a row bring the Skip button, so a player can never get stuck. */
-  const DONE = 'system-game-taught', part = n => n < 5 ? 'a' : n === 5 ? 'b' : n === 8 ? 'c' : 'd', had = n => { try { return (localStorage.getItem(DONE) || '').includes(part(n)); } catch (e) { return false; } };
+  const DONE = 'system-game-taught', part = n => n < 5 ? 'a' : n === 5 ? 'b' : n === 8 ? 'c' : 'd', had = n => { try { return n === 7 || (localStorage.getItem(DONE) || '').includes(part(n)); } catch (e) { return false; } };
   const passed = n => { if (!had(n)) try { localStorage.setItem(DONE, (localStorage.getItem(DONE) || '') + part(n)); } catch (e) { /* shown again next time */ } };
   const fine = e => { const t = e.target; if (!aim || !box.isConnected || pop.open || wrong >= 10 || had(go()) || !t || !t.closest) return true; if (t.closest('#coach, #sheet, #pop, header, #toast, #film')) return true; const a = aim.closest('[data-to]'), b = t.closest('[data-to]'); return aim.contains(t) || t.contains(aim) && t !== document.body && t !== document.documentElement && t.closest('button, a') !== null || !!a && !!b && a.dataset.to === b.dataset.to; };
   const hold = e => { if (fine(e)) return; e.preventDefault(); e.stopImmediatePropagation(); if (++wrong >= 10) shown = ''; box.classList.remove('nudge'); void box.offsetWidth; box.classList.add('nudge'); };
@@ -21,6 +21,10 @@ const Coach = X => {
       else return ['#phone', L('You have a phone now', '你有部電話喇', '你有手機了', '你有手机了'), L('Food, homes, messages', '叫外賣、睇樓、收訊息', '叫外送、看房、收訊息', '叫外卖、看房、收消息'), 1];
     }
     if (n === 9) { passed(9); delete s.did.coach; X.save(); return null; }
+    if (n === 7) { // the bank app has just opened: shown on the computer, never in the way elsewhere
+      if (s.did.app || !E.canLogin(s)) { delete s.did.coach; X.save(); return null; }
+      return X.view() !== 'pc' || sheet.open ? null : ['#web .wapp', L('New: the bank app', '新解鎖：銀行軟件', '新解鎖：銀行軟體', '新解锁：银行软件'), L('Better charts, free for staff', '職員專用，睇到更多圖表指標', '員工專用，看得到更多圖表指標', '员工专用，看得到更多图表指标'), 4];
+    }
     if (n >= 5) return bank(s, E, n);
     const own = Object.keys(s.pos).length > 0;
     if (n === 1 && (s.today.worked || s.day > 1)) n = 2; if (n === 2 && (own || s.day > 1)) n = 3; if (n === 3 && s.day > 1) n = 4;
@@ -57,13 +61,14 @@ const Coach = X => {
     let r = el.getBoundingClientRect(); if (shown !== key && (r.top < 90 || r.bottom > low - 20)) { el.scrollIntoView({ block: 'center' }); r = el.getBoundingClientRect(); }
     if (box.parentNode !== at) at.append(box);
     const pad = x[0] === '#daily' ? 4 : 8, l = Math.max(4, r.left - pad), t = r.top - pad, w = Math.min(innerWidth - 4, r.right + pad) - l, h = r.height + 2 * pad, mid = l + w / 2, up = t > 170, tw = Math.min(260, innerWidth - 24);
-    const html = `<div class="cring"></div><div class="ctip ${up ? 'above' : 'below'}"><b>${x[1]}</b>${x[2] ? `<small>${x[2]}</small>` : ''}${x[0] === '#daily' ? `<button type="button" data-coach="done">${L('Got it', '明白', '明白', '明白')}</button>` : ''}<svg viewBox="0 0 40 54" aria-hidden="true"><path d="M20 3v42M6 31l14 15 14-15" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="cfoot"><span aria-hidden="true">${[1, 2, 3, 4].map(i => `<i class="${i <= x[3] ? 'on' : ''}"></i>`).join('')}</span>${had(go()) || wrong >= 10 ? `<button type="button" data-coach="skip">${L('Skip', '跳過教學', '跳過教學', '跳过教学')}</button>` : ''}</div>`;
+    const html = `<div class="cring"></div><div class="ctip ${up ? 'above' : 'below'}"><b>${x[1]}</b>${x[2] ? `<small>${x[2]}</small>` : ''}${x[0] === '#daily' ? `<button type="button" data-coach="done">${L('Got it', '明白', '明白', '明白')}</button>` : ''}<svg viewBox="0 0 40 54" aria-hidden="true"><path d="M20 3v42M6 31l14 15 14-15" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="cfoot"><span aria-hidden="true">${(go() === 7 ? [] : [1, 2, 3, 4]).map(i => `<i class="${i <= x[3] ? 'on' : ''}"></i>`).join('')}</span>${had(go()) || wrong >= 10 ? `<button type="button" data-coach="skip">${go() === 7 ? L('Later', '陣間先', '等一下再看', '等一下再看') : L('Skip', '跳過教學', '跳過教學', '跳过教学')}</button>` : ''}</div>`;
     if (shown !== key) { if (shown) wrong = 0; box.innerHTML = html; shown = key; }
     const st = box.style; st.setProperty('--l', l + 'px'); st.setProperty('--t', t + 'px'); st.setProperty('--w', w + 'px'); st.setProperty('--h', h + 'px'); st.setProperty('--tw', tw + 'px'); st.setProperty('--tl', Math.max(12, Math.min(innerWidth - tw - 12, mid - tw / 2)) + 'px'); st.setProperty('--ax', (mid - Math.max(12, Math.min(innerWidth - tw - 12, mid - tw / 2))) + 'px');
     box.classList.toggle('low', t + h > innerHeight - 150);
   }
+  const s7 = () => { X.s().did.app = true; };
   const end = () => { const s = X.s(); if (s.did.coach >= 5) s.did.ivg = true; delete s.did.coach; s.did.taught = true; X.save(); box.remove(); shown = ''; stop(); };
-  box.addEventListener('click', e => { const b = e.target.closest('[data-coach]'); if (b) { e.stopPropagation(); if (b.dataset.coach === 'done') passed(1); end(); } });
+  box.addEventListener('click', e => { const b = e.target.closest('[data-coach]'); if (b) { e.stopPropagation(); if (b.dataset.coach === 'done') passed(1); if (go() === 7) s7(); end(); } });
   function stop() { clearInterval(timer); timer = 0; removeEventListener('scroll', draw, true); removeEventListener('resize', draw); }
   return { start() { if (timer || !go()) return; timer = setInterval(() => (go() ? draw() : (box.remove(), stop())), 200); addEventListener('scroll', draw, true); addEventListener('resize', draw); }, get on() { return !!go(); }, passed };
 };
