@@ -102,6 +102,6 @@ const About = (() => {
     const h = prices(f, a, k), all = [...k.map(Number), +f.price], r = h.slice(1).map((p, i) => p / h[i] - 1), cell = (n, v, c = '') => `<div><span>${n}</span><b class="${c}">${v}</b></div>`, none = L('Unknown', '未有資料', '未有資料', '暂无资料');
     return `<div class="about">${analyst(h, f.id)}${holders(f, a, usd, mine)}${gut(h, lv)}${a.flow ? flow(a.flow, days, usd) : ''}<section class="abox"><h3>${L('Company facts', '公司資料', '公司資料', '公司资料')}</h3><div class="afacts num">${cell(L('Market value', '市值', '市值', '市值'), usd(whole(f, a).all))}${cell(L('Held by the owner', '老闆揸住', '老闆持有', '老板持有'), a.own === null || a.own === undefined ? none : whole(f, a).own.toFixed(1) + '%')}${cell(L('Real shareholders', '真人股東', '真人股東', '真人股东'), +f.holders)}${cell(L('Sessions', '開市時段', '開盤時段', '开盘时段'), +f.rounds)}${cell(L('Highest', '歷史最高', '歷史最高', '历史最高'), px(Math.max(...all)))}${cell(L('Lowest', '歷史最低', '歷史最低', '历史最低'), px(Math.min(...all)))}${cell(L('Sessions that rose', '升市比率', '上漲比率', '上涨比率'), r.length ? Math.round(r.filter(x => x > 0).length / r.length * 100) + '%' : none)}${cell(L('Usual move', '平均上落', '平均波動', '平均波动'), r.length ? '±' + (r.reduce((n, x) => n + Math.abs(x), 0) / r.length * 100).toFixed(1) + '%' : none)}</div></section></div>`;
   }
-  return { forecast, record, prices, page, ring, npcCount, chip, quote, px, pc, LEAST, AHEAD };
+  return { whole, forecast, record, prices, page, ring, npcCount, chip, quote, px, pc, LEAST, AHEAD };
 })();
 if (typeof module !== 'undefined') module.exports = About;
