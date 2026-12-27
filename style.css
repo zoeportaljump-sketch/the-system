@@ -1435,5 +1435,5 @@ body.filming { overflow: hidden; }
 .btabs button { white-space: nowrap; }
 @media (min-width: 760px) and (min-height: 480px) { #board .list:has(.firms) { container-type: inline-size; } #board .firms .onair { font-size: 8px; } @container (max-width: 330px) { #board .firms li span small { display: none !important; } } @container (max-width: 250px) { #board .firms li { grid-template-columns: 14px 24px minmax(0, 1fr) auto; gap: 6px; } #board .rkpic .rkchip { width: 24px; } #board .firms .fpx small { display: none !important; } } }
 @media (min-width: 760px) and (min-height: 480px) { #board .firms .onair { width: 9px; height: 9px; padding: 0; border: 0; border-radius: 50%; background: #e02d3c; font-size: 0; box-shadow: none; } }
-.rkroad p.rkend, #sheet .duo .rkroad p.rkend { margin: 6px 0 0; font-size: 13px; color: var(--soft); } .rkend b { color: var(--ink); }
+.rkroad p.rkend, #sheet .duo .rkroad p.rkend { margin: 6px 0 0; font-size: 13px; color: var(--soft); } :is(.rankbar, .rkroad) .rkend b { font: inherit; color: inherit; }
 .rankbar .rkroad .rkend { display: flex; justify-content: space-between; gap: 8px; margin: 5px 0 0; font-size: 13px; color: var(--soft); } .rankbar .rkroad .rkend span:last-child { text-align: right; }
