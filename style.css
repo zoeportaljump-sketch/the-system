@@ -1473,3 +1473,4 @@ body.filming { overflow: hidden; }
 .aring > div { align-items: start; } .mkhold em { display: inline-block; }
 @media (max-width: 460px) { .mkhold { gap: 8px 14px; flex-wrap: wrap; } .mkhold b { font-size: 17px; } }
 .bonuspop h3 { margin: 0 0 4px; font-size: 14px; color: #aeb6d0; } .bonuspop .ex :is(th, td):nth-child(2) { text-align: center; } .bonuspop td small { display: block; font-size: 13px; color: #aeb6d0; } .bonuspop table:not(.ex) td { padding: 6px 0; font-size: 14px; } .bonusbuy .bonusline { justify-content: space-between; } .bonusbuy .bonusline span { color: var(--ink); font-weight: 600; } #sheet .bonusbuy .soft { margin: 4px 0 0; font-size: 14px; } .votes b:first-child { font-size: 17px; }
+.bonusme { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 12px; padding: 9px 12px; background: rgba(255, 255, 255, .08); } .bonusme b { color: var(--glow); }
