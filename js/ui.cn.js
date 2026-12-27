@@ -221,7 +221,7 @@
   // The same for a window on top: down to three quarters. What is longer than that is a real list, and stays readable
   const kids = z => { for (const x of sheet.children) x.style.zoom = z; };
   function fitSheet() {
-    if (!sheet.open) return; kids(''); if (!roomy.matches || sheet.scrollHeight <= sheet.clientHeight + 1) return;
+    if (!sheet.open || Stake.wait(fitSheet)) return; kids(''); if (!roomy.matches || sheet.scrollHeight <= sheet.clientHeight + 1) return;
     const y = sheet.scrollTop; for (let z = 96; z >= 72; z -= 4) { kids(z / 100); if (sheet.scrollHeight <= sheet.clientHeight + 1) return; }
     kids(''); sheet.scrollTop = y;
   }
@@ -999,7 +999,7 @@
   const mkPay = () => { const max = E.mkMost(s); return mk.sum !== undefined ? Math.min(max, mk.sum) : Math.floor(max * mk.part / 10000) * 100; };
   const mkHow = () => { const c = mkPay(); return Stake.html('mk', mk.part, E.mkMost(s), usd).replace(/<b class="num">.*?<\/b>/, `<label class="mkpay num">$<input id="mk-sum" inputmode="numeric" autocomplete="off" maxlength="15" value="${int(Math.round(c / 100))}" aria-label="${L('How much, type a sum', '买多少，可以输入数字')}"></label>`); };
   const mkGoText = f => { const c = mkPay(); return c < E.T.mk.least ? L(`At least ${usd(E.T.mk.least)}`, `至少 ${usd(E.T.mk.least)}`) : `${f.busy ? L('Buy when it closes', '收盘自动买入') : L('Buy', '买入')}<small class="num">−${usd(c)}${f.busy ? L(', at the closing price, even if you leave', '，用收盘价，离开也行') : L(`, about ${int(Math.floor(c / f.price))} shares`, `，大约 ${int(Math.floor(c / f.price))} 股`)}</small>`; };
-  const mkFoot = typed => { const b = sheet.querySelector('.mkbuygo'), i = $('mk-sum'), o = sheet.querySelector('.mkright .orange'), m = sheet.querySelector('.mkright .oslide button'), f = b && mkFind(b.dataset.id), max = E.mkMost(s), c = mkPay(); if (!f) return; b.innerHTML = mkGoText(f); b.disabled = c < E.T.mk.least || mk.busy || !mkReady(); if (i && !typed) i.value = int(Math.round(c / 100)); if (o) { const k = Math.max(1, Math.min(100, Math.round(c / Math.max(1, max) * 100))); if (typed) o.value = k; o.style.setProperty('--at', (k - 1) / .99 + '%'); } if (m) m.setAttribute('aria-pressed', c >= Math.floor(max / 100) * 100); };
+  const mkFoot = typed => { const b = sheet.querySelector('.mkbuygo'), i = $('mk-sum'), o = sheet.querySelector('.mkright .orange'), m = sheet.querySelector('.mkright .oslide button'), f = b && mkFind(b.dataset.id), max = E.mkMost(s), c = mkPay(); if (!f) return; b.innerHTML = mkGoText(f); b.disabled = c < E.T.mk.least || mk.busy || !mkReady(); if (i && !typed) i.value = int(Math.round(c / 100)); if (o) { const k = Math.max(1, Math.min(100, c / Math.max(1, max) * 100)); if (typed) o.value = k; o.style.setProperty('--at', (k - 1) / .99 + '%'); } if (m) m.setAttribute('aria-pressed', c >= Math.floor(max / 100) * 100); };
   Stake.on('mk', v => { mk.part = v; delete mk.sum; mkFoot(); }, () => mkFoot());
   sheet.addEventListener('input', e => { if (e.target.id !== 'mk-sum') return; const n = +e.target.value.replace(/\D/g, ''); mk.sum = Math.max(0, n * 100); if (mk.sum > E.mkMost(s)) { mk.sum = E.mkMost(s); e.target.value = int(Math.round(mk.sum / 100)); } mkFoot(true); });
   sheet.addEventListener('focusin', e => { if (e.target.id === 'mk-sum') e.target.select(); }); sheet.addEventListener('focusout', e => { if (e.target.id === 'mk-sum') mkFoot(); });
@@ -1398,7 +1398,7 @@
     }
   }
 
-  const fill = () => { const won = sheet.querySelector(':scope > .cashin'), html = openSheet(); if (!won) { sheet.innerHTML = html; return; } for (const n of [...sheet.childNodes]) if (n !== won) n.remove(); won.insertAdjacentHTML('beforebegin', html); }, reopen = () => { const y = sheet.scrollTop; fill(); sheet.scrollTop = y; }; // the result of a sale stays on top
+  const fill = () => { const won = sheet.querySelector(':scope > .cashin'), html = openSheet(); if (!won) { sheet.innerHTML = html; return; } for (const n of [...sheet.childNodes]) if (n !== won) n.remove(); won.insertAdjacentHTML('beforebegin', html); }, reopen = () => { if (Stake.wait(reopen)) return; const y = sheet.scrollTop; fill(); sheet.scrollTop = y; }; // the result of a sale stays on top
   /* ---------- the phone: apps you can open anywhere ---------- */
   let onPhone = false; // this sheet was opened from the phone, so it shows a way back
   const ICON = {
