@@ -306,40 +306,40 @@ const SG_CONTENT = {
       { label: 'Join in: -${100}', need: 100, out: [{ w: 6, text: 'You are now in the pearl business. Results in five days.', cash: -100, later: { days: 5, cash: 170, text: 'The tea shop has a queue. Your share just came in.' } }, { w: 4, text: 'You are now in the pearl business. Results in five days.', cash: -100, later: { days: 5, cash: 40, text: 'The tea shop closed. You get back a little money and 900 straws.' } }] },
       { label: 'Offer to taste everything', out: [{ w: 1, text: 'Fourteen cups. You do not sleep.' }] }] },
 
-    { id: 'gala', rich: 40, text: 'A charity dinner for homeless pigeons. One table costs ${80}.', choices: [
+    { id: 'gala', rich: 40, to: 4000, text: 'A charity dinner for homeless pigeons. One table costs ${80}.', choices: [
       { label: 'Take a table: -${80}', need: 80, out: [{ w: 7, text: 'You sit next to a fund manager who loves pigeons. Perfect odds today.', cash: -80, odds: true }, { w: 3, text: 'You win the raffle: a toaster.', cash: -80 }] },
       { label: 'Send your best wishes', out: [{ w: 1, text: 'A pigeon looks at you all morning.' }] }] },
 
-    { id: 'painting', rich: 40, text: 'An auction house offers you a painting. It is one red dot. ${200}.', choices: [
+    { id: 'painting', rich: 40, to: 40000, text: 'An auction house offers you a painting. It is one red dot. ${200}.', choices: [
       { label: 'Buy the dot: -${200}', need: 200, out: [{ w: 5, text: 'You own a dot. A museum will call in a week, or not.', cash: -200, later: { days: 7, cash: 340, text: 'A museum bought your red dot. They cried in front of it.' } }, { w: 5, text: 'You own a dot. A museum will call in a week, or not.', cash: -200, later: { days: 7, cash: 100, text: 'The red dot was a "sold" sticker. You sell the frame.' } }] },
       { label: 'Draw your own dot', out: [{ w: 1, text: 'Yours is rounder.' }] }] },
 
-    { id: 'startup', rich: 40, text: 'Two students need ${120} for an app that reminds plants to drink water.', choices: [
+    { id: 'startup', rich: 40, to: 2000, text: 'Two students need ${120} for an app that reminds plants to drink water.', choices: [
       { label: 'Invest: -${120}', need: 120, out: [{ w: 3, text: 'They hug you. Wait a week.', cash: -120, later: { days: 7, cash: 560, text: 'Glimmer Labs bought the plant app. Nobody knows why. You get your part.' } }, { w: 7, text: 'They hug you. Wait a week.', cash: -120, later: { days: 7, cash: 0, text: 'The plant app is dead. So are the plants.' } }] },
       { label: 'Send them to the bank', out: [{ w: 1, text: 'The bank sends them to you.' }] }] },
 
-    { id: 'slip', rich: 40, text: 'A man says he slipped outside your building. His lawyer wants ${120}.', choices: [
+    { id: 'slip', rich: 40, to: 4000, text: 'A man says he slipped outside your building. His lawyer wants ${120}.', choices: [
       { label: 'Settle it: -${120}', need: 120, out: [{ w: 1, text: 'He walks away. Very well, for an injured man.', cash: -120 }] },
       { label: 'Go to court: no trading today, ${180} if you lose', need: 180, out: [{ w: 7, text: 'The video shows him practising the fall. Case closed.', lock: true }, { w: 3, text: 'The judge slipped on the same spot this morning.', cash: -180, lock: true }] },
       { label: 'Put out a yellow sign', out: [{ w: 1, text: 'He slips on the sign. His lawyer needs a week to think.' }] }] },
 
-    { id: 'cover', rich: 40, text: 'A business magazine wants you on the cover.', choices: [
+    { id: 'cover', rich: 40, cap: 4000, text: 'A business magazine wants you on the cover.', choices: [
       { label: 'Do it: no trading today', out: [{ w: 6, text: 'Readers love you. A drink brand pays for your smile.', cash: 90, lock: true }, { w: 4, text: 'Great photo. Everyone looks at your slippers.', lock: true }] },
       { label: 'Stay private', out: [{ w: 1, text: 'They put the chairman on the cover. Again.' }] }] },
 
-    { id: 'private', rich: 40, text: 'A private banker wants to look after ${200} for a week.', choices: [
+    { id: 'private', rich: 40, cap: 2000000, text: 'A private banker wants to look after ${200} for a week.', choices: [
       { label: 'Hand it over: -${200}', need: 200, out: [{ w: 5, text: 'He has a very good pen. See you in a week.', cash: -200, later: { days: 7, cash: 290, text: 'The private banker did well. He is as surprised as you.' } }, { w: 5, text: 'He has a very good pen. See you in a week.', cash: -200, later: { days: 7, cash: 140, text: 'The private banker is back with less money and a new watch.' } }] },
       { label: 'Ask what his fee is', out: [{ w: 1, text: 'He remembers another meeting.' }] }] },
 
-    { id: 'island', rich: 300, text: 'Somebody sells a small island. It is bigger at low tide. ${250}.', choices: [
+    { id: 'island', rich: 300, to: 40000, text: 'Somebody sells a small island. It is bigger at low tide. ${250}.', choices: [
       { label: 'Buy it: -${250}', need: 250, out: [{ w: 5, text: 'You own land. Sometimes.', cash: -250, later: { days: 7, cash: 430, text: 'A film crew bought your island for a pirate film.' } }, { w: 5, text: 'You own land. Sometimes.', cash: -250, later: { days: 7, cash: 150, text: 'High tide. You sell the island to a man with a submarine.' } }] },
       { label: 'Buy the postcard', out: [{ w: 1, text: 'Same view. Dry feet.' }] }] },
 
-    { id: 'club', rich: 300, text: 'The local football club is last and has no money. ${200} makes you the owner.', choices: [
+    { id: 'club', rich: 300, to: 200000, text: 'The local football club is last and has no money. ${200} makes you the owner.', choices: [
       { label: 'Save the club: -${200}', need: 200, out: [{ w: 4, text: 'The fans sing your name. They get it wrong.', cash: -200, later: { days: 7, cash: 480, text: 'Your club won three in a row. A bigger owner paid you well for it.' } }, { w: 6, text: 'The fans sing your name. They get it wrong.', cash: -200, later: { days: 7, cash: 110, text: 'Your club lost 0:7. You sold it to the goalkeeper.' } }] },
       { label: 'Buy a scarf', out: [{ w: 1, text: 'It is warm. That is more than the team can say.' }] }] },
 
-    { id: 'copy', rich: 40, text: 'A trading firm wants to copy everything you do today. They pay ${60}.', choices: [
+    { id: 'copy', rich: 40, cap: 20000, text: 'A trading firm wants to copy everything you do today. They pay ${60}.', choices: [
       { label: 'Let them watch: +${60}', out: [{ w: 1, text: 'They copy you for a day. They also copy your lunch.', cash: 60 }] },
       { label: 'Sell them yesterday: +${110}', tongue: 3, out: [{ w: 1, text: '"Very consistent," they say.', cash: 110 }] },
       { label: 'Work alone', out: [{ w: 1, text: 'They write down that you said no.' }] }] },
@@ -351,20 +351,20 @@ const SG_CONTENT = {
 ,
 
     // These change your credit rating (credit = points). probe: only at the bank, when your rating is low.
-    { id: 'surety', rich: 4, text: 'Your cousin needs a loan. The bank wants a second name on the paper. Yours.', choices: [
+    { id: 'surety', rich: 4, to: 4000, text: 'Your cousin needs a loan. The bank wants a second name on the paper. Yours.', choices: [
       { label: 'Sign it', out: [{ w: 5, text: 'The cousin pays every month. The bank likes you both.', credit: 6 }, { w: 5, text: 'The cousin moved. The bank did not. It calls you now.', credit: -12, cash: -60 }] },
       { label: 'Say no, and buy lunch: -${10}', need: 10, out: [{ w: 1, text: 'A good lunch. Still cousins.', cash: -10 }] }] },
-    { id: 'mule', rich: 4, text: 'A stranger pays ${150} if some money may "pass through" your account. Just once.', choices: [
+    { id: 'mule', rich: 4, to: 2000, text: 'A stranger pays ${150} if some money may "pass through" your account. Just once.', choices: [
       { label: 'Let it pass: +${150}', out: [{ w: 3, text: 'It passed. So did your sleep.', cash: 150, credit: -8 }, { w: 7, text: 'The bank noticed at once. It writes this down in red.', cash: 150, credit: -20 }] },
       { label: 'Report it to the bank', out: [{ w: 1, text: 'The bank thanks you with a pen, and a better file.', credit: 6 }] }] },
-    { id: 'oldcard', rich: 4, text: 'A letter about a credit card you forgot. You owe ${12}, and seven years of letters.', choices: [
+    { id: 'oldcard', rich: 4, to: 1000, text: 'A letter about a credit card you forgot. You owe ${12}, and seven years of letters.', choices: [
       { label: 'Pay it now: -${20}', need: 20, out: [{ w: 1, text: 'Paid. The letters stop. You almost miss them.', cash: -20, credit: 5 }] },
       { label: 'Throw it away', out: [{ w: 7, text: 'The next letter is red.', credit: -9 }, { w: 3, text: 'Nothing happens. The dustman knows, though.' }] },
       { label: 'Say it is not yours', tongue: 2, out: [{ w: 1, text: 'They believe you, and say sorry for the seven years.', credit: 2 }] }] },
     { id: 'income', rich: 4, text: 'The bank updates your file. "What do you earn? Roughly."', choices: [
       { label: 'Tell the truth', out: [{ w: 1, text: 'They look surprised. Then they stamp it.', credit: 5 }] },
       { label: 'Make it a bit bigger', out: [{ w: 5, text: 'Nobody checks. You get a better file.', credit: 8 }, { w: 5, text: 'Somebody checks. The word on your file is "fraud?"', credit: -16 }] }] },
-    { id: 'sofa', rich: 4, text: 'A shop sells a sofa for ${90}. "Take it today, pay in 48 small parts."', choices: [
+    { id: 'sofa', rich: 4, to: 100, text: 'A shop sells a sofa for ${90}. "Take it today, pay in 48 small parts."', choices: [
       { label: 'Pay it all: -${90}', need: 90, out: [{ w: 1, text: 'You own a sofa. The shop has never seen this before.', cash: -90, credit: 5 }] },
       { label: 'Take the 48 parts', out: [{ w: 5, text: 'You forget part nine. The bank does not.', credit: -7 }, { w: 5, text: 'You pay all 48 on time.', cash: -100, credit: 3 }] },
       { label: 'Stay on the floor', out: [{ w: 1, text: 'The floor needs no loan.' }] }] },
@@ -372,7 +372,59 @@ const SG_CONTENT = {
       { label: 'Open all your books', out: [{ w: 7, text: 'Two days of questions, no work. Then they say sorry.', credit: 10, ban: 2 }, { w: 3, text: 'They find a noodle receipt you called "research". A fine.', cash: -80, credit: 3, ban: 1 }] },
       { label: 'Pay the fine: -${150}', need: 150, out: [{ w: 1, text: 'Paid. You go back to your desk. People look.', cash: -150, credit: 4 }] },
       { label: 'Go to court (may cost ${250})', need: 250, out: [{ w: 6, text: 'You win. The judge asks for stock tips.', credit: 14 }, { w: 4, text: 'You lose. Three days without work, and a bill.', cash: -250, credit: -5, ban: 3 }] },
-      { label: 'Say you never saw them', out: [{ w: 4, text: 'It works. Nobody knows how.' }, { w: 6, text: 'They have a photo of you waving. Three days without work.', credit: -10, ban: 3 }] }] }
+      { label: 'Say you never saw them', out: [{ w: 4, text: 'It works. Nobody knows how.' }, { w: 6, text: 'They have a photo of you waving. Three days without work.', credit: -10, ban: 3 }] }] },
+    // cap: the sums stop growing there, so a dinner stays a dinner. For the really rich, by how much is free: 300 = $1.5M, 2000 = $10M, 20000 = $100M, 200000 = $1B. New ones always go at the end, saves remember the place in this list
+    { id: 'hotel', rich: 300, to: 20000, text: 'A small hotel by the sea is for sale. The ghost is included. ${240}.', choices: [
+      { label: 'Buy both: -${240}', need: 240, out: [{ w: 5, text: 'The keys are cold. Very cold.', cash: -240, later: { days: 7, cash: 400, text: 'Guests now pay extra for the ghost. You sold the hotel at the top.' } }, { w: 5, text: 'The keys are cold. Very cold.', cash: -240, later: { days: 7, cash: 130, text: 'The ghost left. So did the guests. You sold the hotel cheaply.' } }] },
+      { label: 'Stay one night first', out: [{ w: 1, text: 'Good breakfast. Somebody made it. Nobody knows who.' }] }] },
+    { id: 'film', rich: 300, to: 40000, cap: 40000, text: 'A director needs ${160} for a film about a lift. It does not move.', choices: [
+      { label: 'Pay for it: -${160}', need: 160, out: [{ w: 4, text: 'Three hours long. See you in a week.', cash: -160, later: { days: 7, cash: 390, text: 'The lift film won every prize. Critics went up and down.' } }, { w: 6, text: 'Three hours long. See you in a week.', cash: -160, later: { days: 7, cash: 80, text: 'Nobody left the cinema. The door was stuck. A small part of your money is back.' } }] },
+      { label: 'Ask for a part', out: [{ w: 1, text: 'You play the fourth floor.' }] }] },
+    { id: 'horse', rich: 300, to: 40000, text: 'A racehorse called Slow Money is for sale. ${180}.', choices: [
+      { label: 'Buy the horse: -${180}', need: 180, out: [{ w: 5, text: 'It eats your hat. A good sign, they say.', cash: -180, later: { days: 7, cash: 320, text: 'Slow Money won. The others were watching a bird. You sold it for more.' } }, { w: 5, text: 'It eats your hat. A good sign, they say.', cash: -180, later: { days: 7, cash: 90, text: 'Slow Money is still running last week\'s race. You sold your part.' } }] },
+      { label: 'Feed it a carrot', out: [{ w: 1, text: 'It nods. You have an understanding.' }] }] },
+    { id: 'judge', rich: 300, cap: 4000, text: 'A TV show wants you to judge young bosses. You must look angry.', choices: [
+      { label: 'Do it: no trading today', out: [{ w: 6, text: 'You say "no" eleven times. They pay you for each one.', cash: 90, lock: true }, { w: 4, text: 'You laughed once. They cut you out.', lock: true }] },
+      { label: 'Say you are busy', out: [{ w: 1, text: 'They book the shiny jacket man.' }] }] },
+    { id: 'yacht', rich: 2000, cap: 100000, text: 'The yacht club asks to see your yacht. You do not have one. One like that costs ${200}.', choices: [
+      { label: 'Buy one and rent it out: -${200}', need: 200, out: [{ w: 5, text: 'You are a captain now. The hat was free.', cash: -200, later: { days: 7, cash: 340, text: 'A singer rented your yacht for one song, then bought it.' } }, { w: 5, text: 'You are a captain now. The hat was free.', cash: -200, later: { days: 7, cash: 115, text: 'Seagulls live on your yacht now. They pay no rent. You sold it.' } }] },
+      { label: 'Say it is being cleaned', out: [{ w: 1, text: '"Again?" they say. You nod for a long time.' }] }] },
+    { id: 'wing', rich: 2000, cap: 100000, text: 'A museum will put your name on a new hall for ${150}. It needs something to put inside.', choices: [
+      { label: 'Pay for the hall: -${150}', need: 150, out: [{ w: 1, text: 'Your name is on the wall. The bank visited. It was impressed.', cash: -150, credit: 10 }] },
+      { label: 'Lend them your old jeans', out: [{ w: 1, text: 'There is a queue. People find them brave.' }] }] },
+    { id: 'double', rich: 2000, cap: 4000, text: 'Somebody opened a fund with your name. One letter is different.', choices: [
+      { label: 'Go to court: ${120} if you lose', need: 120, out: [{ w: 6, text: 'The judge reads both names twice. You win.', cash: 110 }, { w: 4, text: 'The judge cannot see the difference. Neither can you now.', cash: -120 }] },
+      { label: 'Put money in it, for fun: -${80}', need: 80, out: [{ w: 5, text: 'You own a part of not-you. Wait a week.', cash: -80, later: { days: 7, cash: 150, text: 'The fund with your wrong name did better than you.' } }, { w: 5, text: 'You own a part of not-you. Wait a week.', cash: -80, later: { days: 7, cash: 30, text: 'The fund with your wrong name is closed. People send you flowers.' } }] },
+      { label: 'Send a thank-you card', out: [{ w: 1, text: 'It comes back. They spelled your name right.' }] }] },
+    { id: 'nephews', rich: 2000, cap: 100, text: 'Forty people say they are your nephew. You have no brother.', choices: [
+      { label: 'Dinner for all: -${70}', need: 70, out: [{ w: 6, text: 'Number 23 works at Zapp and talks all evening. ZAP looks strong.', cash: -70, tip: { ZAP: 0.8 } }, { w: 4, text: 'They order for eighty.', cash: -70 }] },
+      { label: 'Ask for grandma\'s first name', out: [{ w: 1, text: 'Forty people look at their shoes.' }] }] },
+    { id: 'diary', rich: 2000, cap: 2000, text: 'An email: "Pay ${90} or everybody reads your diary." You have no diary.', choices: [
+      { label: 'Pay: -${90}', need: 90, out: [{ w: 1, text: 'They thank you. Now they know that you pay.', cash: -90 }] },
+      { label: 'Wait and see', out: [{ w: 7, text: 'They publish a diary. It is about a fish. It sells well.' }, { w: 3, text: 'The bank reads it too. It believes the fish is you.', credit: -5 }] },
+      { label: 'Sell them a better one: +${70}', tongue: 2, out: [{ w: 1, text: 'Chapter one: "I was born rich in spirit."', cash: 70 }] }] },
+    { id: 'airline', rich: 20000, text: 'An airline with three planes and two pilots asks for ${250}.', choices: [
+      { label: 'Buy a part: -${250}', need: 250, out: [{ w: 5, text: 'Your seat is by the window. For ever.', cash: -250, later: { days: 7, cash: 430, text: 'The airline found a third pilot. A big one bought it all.' } }, { w: 5, text: 'Your seat is by the window. For ever.', cash: -250, later: { days: 7, cash: 140, text: 'The airline is now a bus company. You get a part back.' } }] },
+      { label: 'Buy a ticket', out: [{ w: 1, text: 'Your bag had a lovely trip.' }] }] },
+    { id: 'satellite', rich: 20000, text: 'A satellite firm needs ${200}. The last one is in a field, listening to cows.', choices: [
+      { label: 'Pay for the next one: -${200}', need: 200, out: [{ w: 5, text: 'Three, two, one. Wait a week.', cash: -200, later: { days: 7, cash: 370, text: 'The satellite works. Phone companies fight to use it.' } }, { w: 5, text: 'Three, two, one. Wait a week.', cash: -200, later: { days: 7, cash: 90, text: 'The new satellite found the old one. In the same field.' } }] },
+      { label: 'Buy the field', out: [{ w: 1, text: 'The cows welcome you.' }] }] },
+    { id: 'bridge', rich: 20000, text: 'The city has no money for a bridge. Pay ${250}, and you keep the toll.', choices: [
+      { label: 'Build it: -${250}', need: 250, out: [{ w: 6, text: 'You cut a ribbon. The scissors were gold.', cash: -250, later: { days: 7, cash: 390, text: 'Everybody uses your bridge. A pension fund bought it from you.' } }, { w: 4, text: 'You cut a ribbon. The scissors were gold.', cash: -250, later: { days: 7, cash: 150, text: 'The river moved. Your bridge now crosses a car park.' } }] },
+      { label: 'Give them a boat', out: [{ w: 1, text: 'The mayor rows it himself. Badly.' }] }] },
+    { id: 'exchange', rich: 20000, text: 'The head of the exchange takes you to lunch and looks behind both shoulders.', choices: [
+      { label: 'Talk about Zapp', out: [{ w: 1, text: 'He puts his thumb down under the table. ZAP will probably fall.', tip: { ZAP: 0.22 } }] },
+      { label: 'Talk about Glimmer Labs', out: [{ w: 1, text: 'He smiles into his soup. GLM will probably rise.', tip: { GLM: 0.78 } }] },
+      { label: 'Talk about the soup', out: [{ w: 1, text: 'Two hours. You are friends now.' }] }] },
+    { id: 'rescue', rich: 200000, text: 'A small bank needs ${280} before lunch. The cook there is worried too.', choices: [
+      { label: 'Save the bank: -${280}', need: 280, out: [{ w: 5, text: 'They call you "Sir Bank". Wait a week.', cash: -280, credit: 4, later: { days: 7, cash: 480, text: 'The small bank is healthy again. It paid you back with thanks and a lot more.' } }, { w: 5, text: 'They call you "Sir Bank". Wait a week.', cash: -280, credit: 4, later: { days: 7, cash: 170, text: 'The small bank closed. You got a part, and the cook.' } }] },
+      { label: 'Save only the cook', out: [{ w: 1, text: 'Best lunch of your life.' }] }] },
+    { id: 'harbour', rich: 200000, text: 'Half of a harbour is for sale. The half with the water costs ${260}.', choices: [
+      { label: 'Buy the wet half: -${260}', need: 260, out: [{ w: 6, text: 'Every ship says hello to you. Loudly.', cash: -260, later: { days: 7, cash: 400, text: 'A shipping company wanted both halves. It paid a lot for yours.' } }, { w: 4, text: 'Every ship says hello to you. Loudly.', cash: -260, later: { days: 7, cash: 155, text: 'The ships use the other harbour. The ducks stayed. You sold your half.' } }] },
+      { label: 'Feed the ducks', out: [{ w: 1, text: 'They remember faces. This will help you one day.' }] }] },
+    { id: 'moon', rich: 200000, text: 'A man sells land on the moon. ${220}. "Quiet neighbours," he says.', choices: [
+      { label: 'Buy a crater: -${220}', need: 220, out: [{ w: 3, text: 'You get a map and a warm feeling.', cash: -220, later: { days: 7, cash: 620, text: 'A space agency landed on your crater by mistake. It paid you to stay.' } }, { w: 7, text: 'You get a map and a warm feeling.', cash: -220, later: { days: 7, cash: 60, text: 'It was a photo of a cheese. You sold the frame.' } }] },
+      { label: 'Ask how to get there', out: [{ w: 1, text: '"Two stops after the airport."' }] }] }
   ],
   /* "Failed experiment": Glimmer Labs sells what went wrong. Eight things are on the box with their real chances, the ninth is a question mark.
      p adds up to 100. odd = what can hide behind the question mark. */

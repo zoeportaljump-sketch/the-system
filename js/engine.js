@@ -287,7 +287,7 @@ const Engine = (function () {
   function eventCash(s, dollars) {
     const ev = s.today.event && C.events[s.today.event.id];
     if (!ev || !ev.rich) return scaleCash(s, dollars);
-    const v = Math.abs(dollars) * (s.today.k || ev.rich), step = v < 200 ? 5 : Math.pow(10, Math.floor(Math.log10(v)) - 1), n = Math.round(v / step) * step;
+    const v = Math.abs(dollars) * Math.min(s.today.k || ev.rich, ev.cap || Infinity), step = v < 200 ? 5 : Math.pow(10, Math.floor(Math.log10(v)) - 1), n = Math.round(v / step) * step;
     return dollars === 0 ? 0 : dollars < 0 ? -n : n;
   }
   const fill = (s, text) => text.replace(/\$\{(\d+)\}/g, (_, n) => '$' + eventCash(s, +n).toLocaleString('en-US'));
@@ -486,12 +486,14 @@ const Engine = (function () {
     if (low && rnd(s) < low) { today.event = { id: C.events.findIndex(e => e.id === 'probe'), done: false, result: null }; s.asked = s.day + T.probe.rest; }
     // Day 1 is quiet so the player can learn the screen.
     else if (s.day > 1 && rnd(s) < T.eventChance) {
-      if (!s.eventDeck.length) s.eventDeck = shuffle(s, C.events.length);
+      if (s.did.evs !== C.events.length) { s.eventDeck = []; s.did.evs = C.events.length; } // new stories came with an update: a fresh pile with all of them
+      const pile = () => { const l = s.did.evl || [], d = shuffle(s, C.events.length); return [...d.filter(i => !l.includes(i)), ...d.filter(i => l.includes(i))]; }; // the last ones you met go to the bottom
+      if (!s.eventDeck.length) s.eventDeck = pile();
       const k = today.k || 0, fits = i => { const e = C.events[i]; return !e.own && !(e.from > s.day) && (e.rich ? k >= e.rich && !(k >= e.to) : k < T.eventPoor); };
-      if (!s.eventDeck.some(fits)) s.eventDeck = shuffle(s, C.events.length); // none left for somebody like you: start the pile again
+      if (!s.eventDeck.some(fits)) s.eventDeck = pile(); // none left for somebody like you: start the pile again
       const at = s.eventDeck.findIndex(fits);
       if (at >= 0) {
-        const id = s.eventDeck.splice(at, 1)[0], ev = C.events[id];
+        const id = s.eventDeck.splice(at, 1)[0], ev = C.events[id]; s.did.evl = [...(s.did.evl || []), id].slice(-8);
         today.event = { id, done: !ev.choices, result: null };
         if (ev.auto) { today.event.result = applyOutcome(s, ev.auto); }
       }
