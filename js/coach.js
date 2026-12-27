@@ -14,7 +14,7 @@ const Coach = X => {
   // What to tap now: [selector, words, small words, which of the four parts]
   function step() {
     const s = X.s(), E = X.E; let n = go(); if (!n || !E.playing(s) || pop.open || document.body.classList.contains('filming') || X.busy()) return null;
-    if ((n === 5 || n === 9) && s.did.ph !== true) { // the phone comes with chapter 2: point at it once, then leave the player alone with it until it is closed
+    if ((n === 5 || n === 9) && (s.did.ph === 0 || s.did.ph === 1)) { // the phone comes with chapter 2: point at it once, then leave the player alone with it until it is closed
       if (s.did.ph) { if (sheet.open) return null; s.did.ph = true; X.save(); }
       else if (X.view() !== 'home') { if (n === 9) return null; }
       else if (sheet.open) { s.did.ph = 1; X.save(); return null; }
