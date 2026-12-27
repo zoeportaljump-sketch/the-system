@@ -41,7 +41,7 @@ const Engine = (function () {
     eventWorth: 5000,      // rich people get their own events: ${50} in those is 1% of your free money. today.k = free dollars / this
     eventPoor: 4,          // from this k on, the student troubles stop
     idxLev: [2, 5, 10, 20, 30], idxNerve: [0, 1, 3, 5, 10], idxNight: 0.02, // how many times the index move counts, the Nerve level that opens it, and how far the index goes on a usual night (measured: 2.2%)
-    idxCap: 0.4,          // at most this part of your worth on the index
+    idxCap: 0.1,          // at most this part of your worth on the index with no Nerve, and 1% more for every level
     idxStop: 0.1,          // closes itself when this part of the stake is left
     idxTouch: 0.3,         // the closing line: this far the wrong way, divided by the leverage. x30 = 1%. Touching it during the day is enough
     cap: [0.4, 0.55, 0.7, 0.8, 0.9, 1],
@@ -116,7 +116,7 @@ const Engine = (function () {
     foodRich: 0.01,        // meals up to this part of your free money are on the menu
     // After level 5 every ability opens something new, and it grows with what you own.
     senseGap: [[6, 7], [8, 6], [10, 5], [15, 4], [20, 3], [50, 2]], // Market Instinct: every so many days you are sure about one company. The day itself is an ordinary one, only you know which way
-    nerveThr: 0.05, nerveThrPart: 0.005, thrPartMost: 0.15, nerveIdx: 0.02, idxCapMost: 0.7, // Nerve: more room in THR and on the index
+    nerveThr: 0.05, nerveThrPart: 0.005, thrPartMost: 0.15, nerveIdx: 0.01, idxCapMost: 0.7, // Nerve: more room in THR and on the index
     talkLoan: 0.04, talkLoanMost: 0.6, talkBill: 0.02, talkBillMost: 0.3, talkLet: 0.05, talkLetMost: 1, // Silver Tongue: cheaper loans, smaller electricity and wealth tax bills, tenants who pay more
     tenant: { hearts: 6, liked: 2, step: 5 }, // six hearts with a tenant = 1 ability point. The answer they like gives two hearts, the other one. A level costs one point more every five levels
     skillMax: 100, skillFrom: 500000, skillUp: 1.8, skillEasy: [15, 1.25], skillLong: [40, 1.15], // abilities go on after level 5: level 6 costs this many cents, every next one this many times more. From level 15 on the steps are smaller, from level 40 on smaller again. There is always a next level worth having: nothing stops, it only grows slower
@@ -259,7 +259,7 @@ const Engine = (function () {
   const five = n => Math.min(5, n), over = n => Math.max(0, n - 5), slow = (n, from, step) => step * Math.max(0, n - from), big = n => Math.min(35, over(n)) + slow(n, 40, .3); // the first five levels, and the ones after. slow: what still comes after an effect has reached its quick part
   const senseGap = s => T.senseGap.reduce((g, [lv, days]) => s.skills.instinct >= lv ? days : g, 0); // 0 = not yet
   const senseIn = s => { const g = senseGap(s); return g && g - s.day % g; }; // days to the next sure one
-  const idxCap = s => Math.min(T.idxCapMost, T.idxCap + T.nerveIdx * over(level(s, 'nerve'))) + slow(level(s, 'nerve'), 20, .000625);
+  const idxCap = s => Math.min(T.idxCapMost, Math.round((T.idxCap + T.nerveIdx * level(s, 'nerve')) * 100) / 100);
   const thrPart = s => Math.min(T.thrPartMost, T.thrPart + T.nerveThrPart * over(level(s, 'nerve')));
   const talkLoan = s => Math.min(T.talkLoanMost, T.talkLoan * over(s.skills.tongue)) + slow(s.skills.tongue, 20, .003), talkBill = s => Math.min(T.talkBillMost, T.talkBill * over(s.skills.tongue)) + slow(s.skills.tongue, 20, .0025), talkLet = s => Math.min(T.talkLetMost, T.talkLet * over(s.skills.tongue)) + slow(s.skills.tongue, 25, .01);
   const fitSave = s => s.phase === 'free' ? Math.min(T.fitMost, T.fitSave * five(traitLevel(s, 'fit')) + T.fitMore * over(traitLevel(s, 'fit'))) : 0;
