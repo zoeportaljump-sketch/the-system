@@ -791,7 +791,7 @@ const Engine = (function () {
   const powerList = s => [{ id: 'power', due: powerBill(s) }, { id: 'fee', due: homeFee(s) }].filter(x => x.id === 'power' || s.home);
   const powerSum = s => powerList(s).reduce((n, x) => n + x.due, 0), powerDue = s => s.did.power ? powerSum(s) : 0;
   function powerPay(s) {
-    const due = powerDue(s), list = powerList(s), sold = sellFor(s, due);
+    const due = powerDue(s), list = powerList(s), sold = fundLast(s, due, sellFor(s, due));
     if (s.cash < due) return null;
     s.cash -= due; if (due) { const fee = Math.min(due, list.reduce((n, x) => n + (x.id === 'fee' ? x.due : 0), 0)); note(s, 'power', fee - due); note(s, 'fee', -fee, s.home || undefined); } s.did.power = true; s.power = { on: true, in: T.powerEvery, owe: 0, asked: true }; return { due, sold };
   }
@@ -805,9 +805,10 @@ const Engine = (function () {
   const taxed = s => s.phase === 'free' ? Math.max(0, worth(s) - letsValue(s) - homeValue(s) + (s.mort ? s.mort.loan : 0)) : 0;
   const taxOn = v => T.tax.reduce((n, [from, rate], i) => n + Math.max(0, Math.min(v, i + 1 < T.tax.length ? T.tax[i + 1][0] : v) - from) * rate, 0);
   const taxBill = s => Math.floor(taxOn(taxed(s)) * (1 - talkBill(s)) / 100) * 100;
-  function sellFor(s, due) { // turns things into cash until there is enough. Returns what was sold
-    const sold = [], log = { ...s.log }, had = s.did.short, sell = (k, back) => { s.cash += back; note(s, k === 'fund' ? 'fund' : 'trade', back); sold.push(k); };
-    if (s.cash < due && s.fund) sell('fund', fundOut(s, Math.min(s.fund.v, due - s.cash)));
+  // The portfolio stays: it is touched only when everything else is gone. Then only the part that is missing
+  function fundLast(s, due, sold) { if (s.cash < due && s.fund) { const back = fundOut(s, Math.min(s.fund.v, due - s.cash)); s.cash += back; note(s, 'fund', back); sold.push('fund'); } return sold; }
+  function sellFor(s, due) { // turns the index bet and stocks into cash until there is enough. Returns what was sold
+    const sold = [], log = { ...s.log }, had = s.did.short, sell = (k, back) => { s.cash += back; note(s, 'trade', back); sold.push(k); };
     if (s.cash < due && s.idx) { const back = idxValue(s); plNote(s, 'IDX', back - s.idx.stake); dealt(s, 'IDX', 'e', s.idx.dir * s.idx.lev, back, back - s.idx.stake); s.idx = null; sell('IDX', back); }
     for (const t of TICKERS.filter(x => posValue(s, x) > 0).sort((a, b) => posValue(s, b) - posValue(s, a))) {
       if (s.cash >= due) break;
@@ -1206,7 +1207,7 @@ const Engine = (function () {
     s.cash -= fee; note(s, 'tip', -fee, undefined, 'nobody'); s.tax.dodge = true;
     return yes({ fee });
   }
-  // What cash, portfolio, index and stocks cannot cover comes out of your own company. Your part gets smaller, never the price of one share, so other owners lose nothing
+  // What cash, index and stocks cannot cover comes out of your own company. Your part gets smaller, never the price of one share, so other owners lose nothing
   function taxCo(s, need) {
     const c = s.co, cash = c ? Math.min(need, Math.floor(coValue(s) * .95)) : 0; if (cash < 1 || c.v - cash < 1e4) return 0;
     const x = (c.v - cash) / c.v, own = c.own === 100 ? 100 : Math.max(.1, Math.floor((c.own * c.v - 100 * cash) / (c.v - cash) * 10 + 1e-6) / 10), cut = v => Math.max(1, Math.round(v * x));
@@ -1216,7 +1217,7 @@ const Engine = (function () {
     if (!taxBill(s)) { s.tax.in = T.taxEvery; return null; } // the clock only runs for the rich
     if (s.tax.in === T.taxEvery && !s.did.tax) { s.did.tax = true; s.tax.in--; return { first: true, due: taxBill(s) }; }
     if (--s.tax.in > 0) return s.tax.in === 1 ? { soon: true, due: taxBill(s) } : null;
-    const full = taxBill(s), trick = s.tax.book ? 'book' : !s.tax.dodge ? '' : rnd(s) < T.dodge.caught ? 'caught' : 'ok', due = trick ? Math.floor(full * (trick === 'book' ? 1 - T.book.cut : trick === 'ok' ? 1 - T.dodge.cut : 1 + T.dodge.fine) / 100) * 100 : full, sold = sellFor(s, due); if (s.cash < due && taxCo(s, due - s.cash)) sold.push('co'); delete s.tax.dodge; delete s.tax.book;
+    const full = taxBill(s), trick = s.tax.book ? 'book' : !s.tax.dodge ? '' : rnd(s) < T.dodge.caught ? 'caught' : 'ok', due = trick ? Math.floor(full * (trick === 'book' ? 1 - T.book.cut : trick === 'ok' ? 1 - T.dodge.cut : 1 + T.dodge.fine) / 100) * 100 : full, sold = sellFor(s, due); if (s.cash < due && taxCo(s, due - s.cash)) sold.push('co'); fundLast(s, due, sold); delete s.tax.dodge; delete s.tax.book;
     s.tax.in = T.taxEvery;
     const paid = Math.min(due, s.cash); // money locked in a plan cannot be taken, the office lets that part go. Your own company is not a plan: it pays
     s.cash -= paid; note(s, 'tax', -paid); addCredit(s, trick === 'caught' ? -T.creditMiss : 2, T.creditPays, trick === 'caught' ? 'taxbad' : 'tax');
