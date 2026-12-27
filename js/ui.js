@@ -104,11 +104,12 @@
   const castTrack = i => Array.from({ length: Math.min(60, s.day) }, (_, n, len = Math.min(60, s.day)) => castWorth(i, s.day - len + 1 + n));
   const castNow = () => CAST.map((c, i) => ({ worth: castWorth(i, s.day), name: L(c[3], c[4]), cast: true, id: 'c' + i, role: CASTJOB[i]() }));
   let onBoard = false;
-  /* The same place shows two lists: the richest people and, one tap away, the companies of real players by share price. It moves while an owner trades. */
-  const BTAB = 'system-game-board'; let boardTab = 'rich', boardTick = 0; try { if (localStorage.getItem(BTAB) === 'firm') boardTab = 'firm'; } catch (e) { /* the first list */ }
-  const boardTabs = () => mkOn ? `<div class="btabs" role="group" aria-label="${L('Leaderboards', '排行榜')}">${[['rich', L('Rich list', '富豪榜')], ['firm', L('Companies', '公司榜')]].map(([k, w]) => `<button type="button" data-act="board-tab" data-k="${k}" aria-pressed="${boardTab === k}">${w}</button>`).join('')}</div>` : `<h2>${L('Richest people', '富豪榜')}</h2>`;
-  const firmsUp = () => { if (!mkOn || boardTab !== 'firm' || document.visibilityState !== 'visible') return false; if (sheet.open) return !!sheet.querySelector('.richapp'); const r = $('board').getBoundingClientRect(); return r.height > 0 && r.top < innerHeight && r.bottom > 0; }; // only while somebody can see it
-  const firmTick = () => { if (boardTab !== 'firm' || boardTick) return; boardTick = setTimeout(() => { boardTick = 0; if (firmsUp()) drawBoard(); }, 700); };
+  /* The same place shows two lists: the richest people and, one tap away, the companies of real players by share price. It moves while an owner trades.
+     The companies come first each time the game opens, for everybody who can see them. */
+  let boardPick = '', boardTick = 0; const boardTab = () => !mkOn ? 'rich' : boardPick || (mkSee() ? 'firm' : 'rich');
+  const boardTabs = () => mkOn ? `<div class="btabs" role="group" aria-label="${L('Leaderboards', '排行榜')}">${[['firm', L('Companies', '公司榜')], ['rich', L('Rich list', '富豪榜')]].map(([k, w]) => `<button type="button" data-act="board-tab" data-k="${k}" aria-pressed="${boardTab() === k}">${w}</button>`).join('')}</div>` : `<h2>${L('Richest people', '富豪榜')}</h2>`;
+  const firmsUp = () => { if (!mkOn || boardTab() !== 'firm' || document.visibilityState !== 'visible') return false; if (sheet.open) return !!sheet.querySelector('.richapp'); const r = $('board').getBoundingClientRect(); return r.height > 0 && r.top < innerHeight && r.bottom > 0; }; // only while somebody can see it
+  const firmTick = () => { if (boardTab() !== 'firm' || boardTick) return; boardTick = setTimeout(() => { boardTick = 0; if (firmsUp()) drawBoard(); }, 700); };
   function firmList() {
     if (!mkSee()) return `<p class="soft">${SLOT === 2 ? L('The companies of real players are in life 1.', '真人公司喺人生 1 先有。') : L('Sign in to see the companies of real players, with live prices.', '登入就睇到真人玩家嘅公司同即時股價。')}</p>${SLOT === 2 || !canSave || online.user ? '' : `<button type="button" class="btn line2" data-act="acct-in">${L('Sign in with Google', '用 Google 登入')}</button>`}`;
     mkOld(); if (!mk.funds) { if (mk.state !== 'down' && !mk.firmAsk) { mk.firmAsk = true; setTimeout(() => mkSync(), 0); } return `<p class="soft">${mk.state === 'down' ? L('No connection. It will try again.', '連唔到線，陣間會再試。') : L('One moment', '等陣')}</p>`; }
@@ -117,7 +118,7 @@
   }
   function drawBoard() {
     const el = $('board'); el.hidden = false;
-    if (mkOn && boardTab === 'firm') {
+    if (boardTab() === 'firm') {
       const html = `${boardTabs()}<div class="list">${firmList()}<button type="button" class="quit all" data-act="phone-rich" hidden>${L('See all', '睇晒全部')}</button></div>`; if (el.dataset.was === html && el.querySelector('.btabs')) return; el.dataset.was = html; el.innerHTML = html; fitBoard(); // the same as before: nothing to draw
       if (sheet.open && sheet.querySelector('.richapp')) { const y = sheet.scrollTop; sheet.innerHTML = openSheet(); sheet.scrollTop = y; } return;
     }
@@ -838,7 +839,7 @@
   const mkKeep = () => { try { localStorage.setItem(MKLAST, JSON.stringify({ at: mk.at, funds: mk.funds.slice(0, 40) })); } catch (e) { /* no storage */ } };
   const mkOld = () => { if (mk.funds || !account.user) return; try { const x = JSON.parse(localStorage.getItem(MKLAST)); if (x && Array.isArray(x.funds) && x.funds.length) { mk.funds = x.funds.map(f => ({ ...f, busy: false })); mk.at = +x.at || 0; } } catch (e) { /* none */ } };
   const mkTurn = job => (mkLine = mkLine.then(job, job)), mkOpen = () => sheet.open && openSheet && openSheet.of === mkSheet;
-  const mkDraw = () => { if (boardTab === 'firm') drawBoard(); if (mkOpen() && (Kline.held || Intraday.held || Stake.held || document.activeElement && document.activeElement.id === 'mk-sum')) return; if (mkOpen() && !(document.activeElement && document.activeElement.id === 'mk-find')) reopen(); else if (sheet.open && openSheet && openSheet.of === deskSheet) reopen(); drawHold(); const bar = document.querySelector('.rankbar'); if (bar) bar.outerHTML = rankBar(); }; // the badge at home follows the market
+  const mkDraw = () => { if (boardTab() === 'firm') drawBoard(); if (mkOpen() && (Kline.held || Intraday.held || Stake.held || document.activeElement && document.activeElement.id === 'mk-sum')) return; if (mkOpen() && !(document.activeElement && document.activeElement.id === 'mk-find')) reopen(); else if (sheet.open && openSheet && openSheet.of === deskSheet) reopen(); drawHold(); const bar = document.querySelector('.rankbar'); if (bar) bar.outerHTML = rankBar(); }; // the badge at home follows the market
   const mkWon = (firm, x) => { toast(L(`${firm} sold: ${signed(x.won)}`, `賣咗${firm}：${signed(x.won)}`)); Sound.play(x.won > 0 ? 'good' : x.won < 0 ? 'bad' : 'coin'); };
   async function mkPush(b) { try { const body = { p_id: b.id, p_fund: b.shop, p_cost: b.cost }; let r; try { r = await cloud.market('order', body); } catch (e) { if (e.status !== 404) throw e; r = { entry: await cloud.market('buy', body) }; } const x = E.mkBet(s, b.id); if (x) { x.entry = x.now = +r.entry; x.ok = true; if (r.wait) x.wait = true; else mkDayOf(x.id); save(); cloud.market('sign', { p_id: b.id, p_who: s.me.name }).catch(() => {}); } return ''; } catch (e) { if (!refused(e)) return 'down'; E.mkDone(s, b.id, b.cost); save(); return e.code; } }
   // Your own fund goes to the table: after every session, every night and when you add money
@@ -3586,7 +3587,7 @@
     'two-look': d => { two.k = d.k; drawTwo(); const b = pop.querySelector('.tworuns [aria-checked="true"]'); if (b) b.focus(); },
     'pick-run': () => { const f = askDone; askDone = null; pop.close(); if (f) f(two.k); },
     'open-me': askMe,
-    'board-tab': d => { boardTab = d.k; try { localStorage.setItem(BTAB, d.k); } catch (e) { /* this time only */ } mk.firmAsk = false; drawBoard(); if (d.k === 'firm') { if (mkSee()) mkSync(); } else loadBoard(); },
+    'board-tab': d => { boardPick = d.k; mk.firmAsk = false; drawBoard(); if (d.k === 'firm') { if (mkSee()) mkSync(); } else loadBoard(); },
     'board-ask': () => ruOf() ? s.me ? show({ html: `<p class="who">${L('RICHEST PLAYERS', '排行榜')}</p><h2>${L('Show yourself to everybody?', '俾所有人見到你？')}</h2><p>${L('Everybody can see: ', '人人都會見到：')}<b>${esc(s.me.name)}</b>${L(', your total worth and your day.', '、你嘅總身家，同玩到第幾日。')}${pagesOn ? L(' Also your page: your look and clothes, the last 30 days as a chart, home, ride, job, company and achievements. You can hide the page in Settings.', '仲有你嘅個人頁：造型、最近 30 日走勢圖、屋企、車、職位、公司同成就。個人頁可以喺「設定」收埋。') : ''}</p>${held() ? '' : `<p><b>${L(`One account has one life on the list. Life ${heldBy()} goes off it, and this one takes its place.`, `每個帳戶得一個人生可以上榜。撳咗「上榜」，人生 ${heldBy()} 就會落榜，換成而家呢個。`)}</b></p>`}<p>${L('Never your Google name or email. You can leave at any time.', '唔會見到你嘅 Google 名同電郵。你隨時可以退出。')}</p><button class="btn" data-act="board-join">${L('Put me on it', '上榜')}</button><button class="btn line2" data-act="close-pop">${L('No', '唔上')}</button>` }) : askMe() : openWith(acctSheet),
     'board-join': async () => {
       pop.close(); s.me.page = true; const r = await joinBoard(); if (r === true) { return toast(L('You are on it.', '上咗榜喇。')); }
