@@ -1423,3 +1423,4 @@ body.filming { overflow: hidden; }
 /* Selling is red everywhere in the markets, buying is green */
 #sheet .btn:is([data-act="sell"], .mksellgo, [data-act="peer-sell"]):not(:disabled), .obtn2[data-act="opt-sell"]:not(:disabled) { background: #c22a3c; color: #fff; border-color: #c22a3c; box-shadow: none; } #sheet .btn:is([data-act="sell"], .mksellgo):not(:disabled) small { color: #fff; }
 #sheet > .aring, .aring:last-child { border-bottom: 0; }
+@media (max-width: 479.98px) { body:lang(en) .rkhero:has(.mkpin), :root:lang(en) .rkhero:has(.mkpin) { padding-bottom: 58px; } }
