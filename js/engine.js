@@ -976,9 +976,9 @@ const Engine = (function () {
   }
   /* A part of your own shares, any day, straight into the market: 5% under the price, the same as for all of it. The owner's shares carry 10 votes each, so 10% of the company is enough to stay in control. That part goes only with the whole company.
      cash: how much of your part you sell, at the price of now, in cents. */
-  /* One table of who holds what. Real players buy from the NPC holders first; when those have nothing left, the company gives out new shares, so everybody's part gets smaller and the price stays.
+  /* One table of who holds what. When a real player buys, the company gives out new shares, so everybody's part gets smaller and the price stays. What the owner sells goes to the NPC holders, so the whole stays the same and they get exactly what he let go.
      c.held: what real players hold in shares now, in cents, as the market told it. coCap: all shares together, coPart: your part of them in percent (own: another part of yours, v: another value) */
-  const coCap = (c, own = c.own, v = c.v) => v + Math.max(0, (c.held || 0) - v * (100 - own) / 100), coPart = (c, own = c.own, v = c.v) => Math.round(own * v / coCap(c, own, v) * 10) / 10;
+  const coCap = (c, v = c.v) => v + (c.held || 0), coPart = (c, own = c.own, v = c.v) => Math.round(own * v / coCap(c, v) * 10) / 10;
   const coVotes = own => T.co.votes * own / (T.co.votes * own + 100 - own); // your part of all votes
   const coCashMost = s => { const c = s.co; return !c || c.st !== 'live' || coStopped(s) ? 0 : Math.max(0, Math.floor(c.v * Math.min(fundFree(s), c.own - T.co.hold) / 100)); };
   function coCash(s, gross) {
