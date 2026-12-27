@@ -83,7 +83,7 @@ const TestPages = X => {
     const first = s.desk.trial.line.length === 1, lost = !s.today.met[1] || !s.today.met[2];
     return frame(`<h2>${L(`Test day ${n} of ${T.trialDays}`, `考試第 ${n} 日，共 ${T.trialDays} 日`, `考試第 ${n} 天，共 ${T.trialDays} 天`, `考试第 ${n} 天，共 ${T.trialDays} 天`)}</h2>${boxes(n - 1, n - 1)}${first ? '' : standing(v)}
       <h3>${L('First: who is right today?', '開始之前：今日信邊個？', '開始之前：今天信誰？', '开始之前：今天信谁？')}</h3><p>${L('They tell you which stock goes up. How right they are changes every day.', '佢哋會話你知股票升定跌，不過日日準唔準都唔同。', '他們會說股票漲還是跌，但每天準不準都不同。', '他们会说股票涨还是跌，但每天准不准都不同。')}</p>${ask(1)}${ask(2)}`,
-      (first && !s.did.ivtry ? go('iv-try', L('Try once, it does not count', '先試一次，唔計分', '先試一次，不計分', '先试一次，不计分')) + link('iv-start', L('Start the test now', '直接開始考試', '直接開始考試', '直接开始考试')) : go('iv-start', L('Start today', '開始今日考試', '開始今天的考試', '开始今天的考试'), lost ? L('You have not asked everybody yet', '你仲未問晒佢哋', '你還沒問完他們', '你还没问完他们') : '') + link('iv-try', L('Practise once', '試玩一次', '練習一次', '练习一次'))));
+      (first && !s.did.ivtry ? go('iv-try', L('Try once, it does not count', '先試一次，唔計分', '先試一次，不計分', '先试一次，不计分'))  : go('iv-start', L('Start today', '開始今日考試', '開始今天的考試', '开始今天的考试'), lost ? L('You have not asked everybody yet', '你仲未問晒佢哋', '你還沒問完他們', '你还没问完他们') : '') + link('iv-try', L('Practise once', '試玩一次', '練習一次', '练习一次'))));
   }
 
   /* One hour: three stocks, one after the other. You cannot go on before you said something about each of them. */

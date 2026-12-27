@@ -33,9 +33,23 @@ const About = (() => {
   }
   // f: the fund as the market knows it. a: { own, marks, flow }. k: every price it ever had
   const prices = (f, a, k) => { const h = (a.marks && a.marks.length > 1 ? a.marks : k).map(Number); return h.length ? [...h.slice(0, -1), +f.price] : [+f.price]; }; // the last one is the price of now
-  function page(f, a, k, days, usd) {
+  // What Market Instinct lets you read in the prices: [from level, name, what it says]. All of it is worked out from real prices
+  function reads(h) {
+    const r = h.slice(1).map((p, i) => p / h[i] - 1), near = h.slice(-11), S = h[h.length - 1], few = L('Too few sessions', '時段未夠', '時段不夠', '时段不够'), avg = r.length ? r.reduce((n, x) => n + Math.abs(x), 0) / r.length : 0;
+    const up = r[r.length - 1] >= 0; let n = 0, ok = 0; for (let i = 1; i < r.length; i++) if (r[i - 1] >= 0 === up) { n++; if (r[i] > 0) ok++; }
+    let top = h[0], fall = 0; for (const p of h) { top = Math.max(top, p); fall = Math.min(fall, p / top - 1); }
+    return [
+      [2, L('Floor and ceiling', '支持位同阻力位', '支撐與壓力', '支撑与压力'), L('Lowest and highest of the last 10 sessions', '最近 10 個時段嘅最低同最高', '最近 10 個時段的最低與最高', '最近 10 个时段的最低与最高'), r.length < 3 ? few : `${px(Math.min(...near))} – ${px(Math.max(...near))}`],
+      [4, up ? L('It just rose. And then?', '啱啱升完，跟住點？', '剛漲完，接著呢？', '刚涨完，接着呢？') : L('It just fell. And then?', '啱啱跌完，跟住點？', '剛跌完，接著呢？', '刚跌完，接着呢？'), L('How often it rose in the session after', '以前下個時段升咗幾多次', '以前下個時段漲了幾次', '以前下个时段涨了几次'), n < 3 ? few : L(`rose ${ok} of ${n} times`, `${n} 次升咗 ${ok} 次`, `${n} 次漲了 ${ok} 次`, `${n} 次涨了 ${ok} 次`)],
+      [6, L('A stop-loss that fits', '止蝕位參考', '停損參考', '止损参考'), L('Two usual moves under the price of now', '現價減兩次平均上落', '現價減兩次平均波動', '现价减两次平均波动'), r.length < 3 ? few : px(S * Math.max(.05, 1 - 2 * avg))],
+      [10, L('Worst fall', '最大跌幅', '最大跌幅', '最大跌幅'), L('From a top to the low after it', '由最高跌到之後最低', '從最高跌到之後最低', '从最高跌到之后最低'), r.length < 3 ? few : `${(fall * 100).toFixed(1)}%`]
+    ];
+  }
+  const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.400"/></svg>';
+  const gut = (h, lv) => { const l = reads(h), next = l.find(x => x[0] > lv); return `<section class="abox"><h3>${L('Your Market Instinct', '你嘅市場直覺', '你的市場直覺', '你的市场直觉')}<span class="alv num">${L(`Level ${lv}`, `${lv} 級`, `${lv} 級`, `${lv} 级`)}</span></h3><div class="agut num">${l.map(([at, n, w, v]) => `<div class="${lv >= at ? '' : 'shut'}"><span><b>${n}</b><small>${w}</small></span>${lv >= at ? `<strong>${v}</strong>` : `<em>${LOCK}${L(`Level ${at}`, `${at} 級`, `${at} 級`, `${at} 级`)}</em>`}</div>`).join('')}</div>${next ? `<button type="button" class="btn line2 cowide" data-act="go-skill" data-k="instinct">${L('Raise Market Instinct', '去升市場直覺', '去升市場直覺', '去升市场直觉')}</button>` : ''}</section>`; };
+  function page(f, a, k, days, usd, lv = 0) {
     const h = prices(f, a, k), all = [...k.map(Number), +f.price], r = h.slice(1).map((p, i) => p / h[i] - 1), cell = (n, v, c = '') => `<div><span>${n}</span><b class="${c}">${v}</b></div>`, none = L('Unknown', '未有資料', '未有資料', '暂无资料');
-    return `<div class="about">${analyst(h)}${a.flow ? flow(a.flow, days, usd) : ''}<section class="abox"><h3>${L('Company facts', '公司資料', '公司資料', '公司资料')}</h3><div class="afacts num">${cell(L('Market value', '市值', '市值', '市值'), usd(+f.worth))}${cell(L('Held by the owner', '老闆揸住', '老闆持有', '老板持有'), a.own === null || a.own === undefined ? none : a.own + '%')}${cell(L('Shareholders', '股東', '股東', '股东'), +f.holders)}${cell(L('Sessions', '開市時段', '開盤時段', '开盘时段'), +f.rounds)}${cell(L('Highest', '歷史最高', '歷史最高', '历史最高'), px(Math.max(...all)))}${cell(L('Lowest', '歷史最低', '歷史最低', '历史最低'), px(Math.min(...all)))}${cell(L('Sessions that rose', '升市比率', '上漲比率', '上涨比率'), r.length ? Math.round(r.filter(x => x > 0).length / r.length * 100) + '%' : none)}${cell(L('Usual move', '平均上落', '平均波動', '平均波动'), r.length ? '±' + (r.reduce((n, x) => n + Math.abs(x), 0) / r.length * 100).toFixed(1) + '%' : none)}</div></section></div>`;
+    return `<div class="about">${analyst(h)}${gut(h, lv)}${a.flow ? flow(a.flow, days, usd) : ''}<section class="abox"><h3>${L('Company facts', '公司資料', '公司資料', '公司资料')}</h3><div class="afacts num">${cell(L('Market value', '市值', '市值', '市值'), usd(+f.worth))}${cell(L('Held by the owner', '老闆揸住', '老闆持有', '老板持有'), a.own === null || a.own === undefined ? none : a.own + '%')}${cell(L('Shareholders', '股東', '股東', '股东'), +f.holders)}${cell(L('Sessions', '開市時段', '開盤時段', '开盘时段'), +f.rounds)}${cell(L('Highest', '歷史最高', '歷史最高', '历史最高'), px(Math.max(...all)))}${cell(L('Lowest', '歷史最低', '歷史最低', '历史最低'), px(Math.min(...all)))}${cell(L('Sessions that rose', '升市比率', '上漲比率', '上涨比率'), r.length ? Math.round(r.filter(x => x > 0).length / r.length * 100) + '%' : none)}${cell(L('Usual move', '平均上落', '平均波動', '平均波动'), r.length ? '±' + (r.reduce((n, x) => n + Math.abs(x), 0) / r.length * 100).toFixed(1) + '%' : none)}</div></section></div>`;
   }
   return { forecast, record, prices, page, chip, px, pc, LEAST, AHEAD };
 })();

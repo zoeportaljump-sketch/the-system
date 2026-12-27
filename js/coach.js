@@ -3,11 +3,24 @@ const Coach = X => {
   const LANG = window.SG_LANG || 'yue', L = (en, yue, tw, cn) => (X.en() ? en : LANG === 'tw' ? tw : LANG === 'cn' ? cn : yue);
   const sheet = document.getElementById('sheet'), pop = document.getElementById('pop'), $$ = q => { for (const k of q.split(' | ')) for (const e of document.querySelectorAll(k)) { const b = e.getBoundingClientRect(); if (b.width && b.height && !e.disabled && b.left > -8 && b.right < innerWidth + 8) return e; } return null; }; // the first one that is really on the screen from side to side: the map is wider than a phone
   const box = document.createElement('div'); box.id = 'coach'; box.setAttribute('role', 'status');
-  let shown = '', timer = 0;
+  let shown = '', timer = 0, aim = null, wrong = 0;
+  /* Nobody skips a part they never finished: while the arrow is up, only what it points at can be tapped (and the open sheet, and the settings at the top). Ten wrong taps in a row bring the Skip button, so a player can never get stuck. */
+  const DONE = 'system-game-taught', part = n => n < 5 ? 'a' : n === 5 ? 'b' : n === 8 ? 'c' : 'd', had = n => { try { return (localStorage.getItem(DONE) || '').includes(part(n)); } catch (e) { return false; } };
+  const passed = n => { if (!had(n)) try { localStorage.setItem(DONE, (localStorage.getItem(DONE) || '') + part(n)); } catch (e) { /* shown again next time */ } };
+  const fine = e => { const t = e.target; if (!aim || !box.isConnected || pop.open || wrong >= 10 || had(go()) || !t || !t.closest) return true; if (t.closest('#coach, #sheet, #pop, header, #toast, #film')) return true; const a = aim.closest('[data-to]'), b = t.closest('[data-to]'); return aim.contains(t) || t.contains(aim) && t !== document.body && t !== document.documentElement && t.closest('button, a') !== null || !!a && !!b && a.dataset.to === b.dataset.to; };
+  const hold = e => { if (fine(e)) return; e.preventDefault(); e.stopImmediatePropagation(); if (++wrong >= 10) shown = ''; box.classList.remove('nudge'); void box.offsetWidth; box.classList.add('nudge'); };
+  addEventListener('click', hold, true); addEventListener('keydown', e => { if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName) && box.isConnected && !sheet.open) hold({ target: document.body.firstElementChild, preventDefault: () => e.preventDefault(), stopImmediatePropagation: () => e.stopImmediatePropagation() }); }, true);
   const go = () => X.s() && X.s().did.coach;
   // What to tap now: [selector, words, small words, which of the four parts]
   function step() {
     const s = X.s(), E = X.E; let n = go(); if (!n || !E.playing(s) || pop.open || document.body.classList.contains('filming') || X.busy()) return null;
+    if ((n === 5 || n === 9) && s.did.ph !== true) { // the phone comes with chapter 2: point at it once, then leave the player alone with it until it is closed
+      if (s.did.ph) { if (sheet.open) return null; s.did.ph = true; X.save(); }
+      else if (X.view() !== 'home') { if (n === 9) return null; }
+      else if (sheet.open) { s.did.ph = 1; X.save(); return null; }
+      else return ['#phone', L('You have a phone now', '你有部電話喇', '你有手機了', '你有手机了'), L('Food, homes, messages', '叫外賣、睇樓、收訊息', '叫外送、看房、收訊息', '叫外卖、看房、收消息'), 1];
+    }
+    if (n === 9) { passed(9); delete s.did.coach; X.save(); return null; }
     if (n >= 5) return bank(s, E, n);
     const own = Object.keys(s.pos).length > 0;
     if (n === 1 && (s.today.worked || s.day > 1)) n = 2; if (n === 2 && (own || s.day > 1)) n = 3; if (n === 3 && s.day > 1) n = 4;
@@ -28,8 +41,8 @@ const Coach = X => {
   function bank(s, E, n) {
     const v = X.view(), at = X.place(), open = sheet.open, shut = ['#sheet .x', L('Close this', '撳「關閉」', '按「關閉」', '按“关闭”'), '', 1], met = s.today.met;
     const chip = (to, a, b, k) => ['#shop .chip[data-to="' + to + '"] | #shop [data-to="' + to + '"]', a, b, k], TOBY = L('Ask Toby', '問 Toby', '問 Toby', '问 Toby'), JAS = L('Ask Jasper', '問 Jasper', '問 Jasper', '问 Jasper'), WHY = L('How right is he today?', '佢今日準唔準？', '他今天準不準？', '他今天准不准？');
-    if (n === 8) { if (s.desk.shift || !s.job) { end(); return null; } if (at !== 'bank' || v !== 'shop') return null; if (open) { if (s.today.worked) s.did.seat = true; return null; } if (s.today.worked && s.did.seat) return null;
-      return !s.today.worked && !met[1] ? chip('t1', L('Find Toby', '搵 Toby', '找 Toby', '找 Toby'), L('He moves every day', '佢日日企唔同位', '他每天站不同地方', '他每天站不同地方'), 1) : !s.today.worked && !met[2] ? chip('t2', L('Find Jasper', '搵 Jasper', '找 Jasper', '找 Jasper'), L('Dark glasses', '戴黑超嗰個', '戴墨鏡的那個', '戴墨镜的那个'), 2) : chip('d', L('Your own desk', '你自己張枱', '你自己的位子', '你自己的座位'), s.today.worked ? L('Start tomorrow', '聽日返工', '明天上班', '明天上班') : L('Start work here', '喺度開工', '在這裡上班', '在这里上班'), 4); }
+    if (n === 8) { if (s.desk.shift || !s.job) { if (s.job) passed(8); end(); return null; } if (at !== 'bank' || v !== 'shop') return null; if (open) { if (s.today.worked) s.did.seat = true; return null; } if (s.today.worked && s.did.seat) return null;
+      return !s.today.worked && !met[0] && E.access(s, 'r') ? chip('r', L('Look in at Research', '入研究部睇吓', '去研究部看看', '去研究部看看'), L('Open to new people today', '新人今日入得', '新人今天可以進去', '新人今天可以进去'), 1) : !s.today.worked && !met[1] ? chip('t1', L('Find Toby', '搵 Toby', '找 Toby', '找 Toby'), L('He moves every day', '佢日日企唔同位', '他每天站不同地方', '他每天站不同地方'), 2) : !s.today.worked && !met[2] ? chip('t2', L('Find Jasper', '搵 Jasper', '找 Jasper', '找 Jasper'), L('Dark glasses', '戴黑超嗰個', '戴墨鏡的那個', '戴墨镜的那个'), 3) : chip('d', L('Your own desk', '你自己張枱', '你自己的位子', '你自己的座位'), s.today.worked ? L('Start tomorrow', '聽日返工', '明天上班', '明天上班') : L('Start work here', '喺度開工', '在這裡上班', '在这里上班'), 4); }
     if (s.job) { end(); return null; } if (E.night(s) || !s.desk.trial && (E.poorTrial(s) || s.day < s.desk.back) || s.today.worked) return null;
     if (v === 'home' || v === 'pc') return open ? shut : v === 'pc' ? ['#web .wout', L('Leave the computer', '離開電腦', '離開電腦', '离开电脑'), '', 1] : ['[data-act="use-door"]', L('Tap the door', '撳「出街」', '按「出門」', '按“出门”'), L('The bank is hiring', '銀行請緊人', '銀行正在徵人', '银行正在招人'), 1];
     if (v === 'map') return open ? shut : ['#town .chip[data-to="bank"] | #town [data-to="bank"]', L('Tap the bank', '撳「銀行」', '按「銀行」', '按“银行”'), L('Pay, plus part of what you win', '有人工，仲有分紅', '有薪水，還有分紅', '有工资，还有分红'), 1];
@@ -39,18 +52,18 @@ const Coach = X => {
   }
   function draw() {
     const x = step(), el = x && $$(x[0]);
-    if (!el) { if (box.isConnected) box.remove(); shown = ''; return; }
+    aim = el; if (!el) { if (box.isConnected) box.remove(); shown = ''; return; }
     const at = sheet.open ? sheet : document.body, key = x[0] + at.id, bar = document.getElementById('bar'), low = innerHeight - (sheet.open || !bar ? 0 : bar.offsetHeight);
     let r = el.getBoundingClientRect(); if (shown !== key && (r.top < 90 || r.bottom > low - 20)) { el.scrollIntoView({ block: 'center' }); r = el.getBoundingClientRect(); }
     if (box.parentNode !== at) at.append(box);
     const pad = x[0] === '#daily' ? 4 : 8, l = Math.max(4, r.left - pad), t = r.top - pad, w = Math.min(innerWidth - 4, r.right + pad) - l, h = r.height + 2 * pad, mid = l + w / 2, up = t > 170, tw = Math.min(260, innerWidth - 24);
-    const html = `<div class="cring"></div><div class="ctip ${up ? 'above' : 'below'}"><b>${x[1]}</b>${x[2] ? `<small>${x[2]}</small>` : ''}${x[0] === '#daily' ? `<button type="button" data-coach="done">${L('Got it', '明白', '明白', '明白')}</button>` : ''}<svg viewBox="0 0 40 54" aria-hidden="true"><path d="M20 3v42M6 31l14 15 14-15" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="cfoot"><span aria-hidden="true">${[1, 2, 3, 4].map(i => `<i class="${i <= x[3] ? 'on' : ''}"></i>`).join('')}</span><button type="button" data-coach="skip">${L('Skip', '跳過教學', '跳過教學', '跳过教学')}</button></div>`;
-    if (shown !== key) { box.innerHTML = html; shown = key; }
+    const html = `<div class="cring"></div><div class="ctip ${up ? 'above' : 'below'}"><b>${x[1]}</b>${x[2] ? `<small>${x[2]}</small>` : ''}${x[0] === '#daily' ? `<button type="button" data-coach="done">${L('Got it', '明白', '明白', '明白')}</button>` : ''}<svg viewBox="0 0 40 54" aria-hidden="true"><path d="M20 3v42M6 31l14 15 14-15" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="cfoot"><span aria-hidden="true">${[1, 2, 3, 4].map(i => `<i class="${i <= x[3] ? 'on' : ''}"></i>`).join('')}</span>${had(go()) || wrong >= 10 ? `<button type="button" data-coach="skip">${L('Skip', '跳過教學', '跳過教學', '跳过教学')}</button>` : ''}</div>`;
+    if (shown !== key) { if (shown) wrong = 0; box.innerHTML = html; shown = key; }
     const st = box.style; st.setProperty('--l', l + 'px'); st.setProperty('--t', t + 'px'); st.setProperty('--w', w + 'px'); st.setProperty('--h', h + 'px'); st.setProperty('--tw', tw + 'px'); st.setProperty('--tl', Math.max(12, Math.min(innerWidth - tw - 12, mid - tw / 2)) + 'px'); st.setProperty('--ax', (mid - Math.max(12, Math.min(innerWidth - tw - 12, mid - tw / 2))) + 'px');
     box.classList.toggle('low', t + h > innerHeight - 150);
   }
   const end = () => { const s = X.s(); if (s.did.coach >= 5) s.did.ivg = true; delete s.did.coach; s.did.taught = true; X.save(); box.remove(); shown = ''; stop(); };
-  box.addEventListener('click', e => { if (e.target.closest('[data-coach]')) { e.stopPropagation(); end(); } });
+  box.addEventListener('click', e => { const b = e.target.closest('[data-coach]'); if (b) { e.stopPropagation(); if (b.dataset.coach === 'done') passed(1); end(); } });
   function stop() { clearInterval(timer); timer = 0; removeEventListener('scroll', draw, true); removeEventListener('resize', draw); }
-  return { start() { if (timer || !go()) return; timer = setInterval(() => (go() ? draw() : (box.remove(), stop())), 200); addEventListener('scroll', draw, true); addEventListener('resize', draw); }, get on() { return !!go(); } };
+  return { start() { if (timer || !go()) return; timer = setInterval(() => (go() ? draw() : (box.remove(), stop())), 200); addEventListener('scroll', draw, true); addEventListener('resize', draw); }, get on() { return !!go(); }, passed };
 };
