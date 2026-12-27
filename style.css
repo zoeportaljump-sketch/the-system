@@ -1424,3 +1424,4 @@ body.filming { overflow: hidden; }
 #sheet .btn:is([data-act="sell"], .mksellgo, [data-act="peer-sell"]):not(:disabled), .obtn2[data-act="opt-sell"]:not(:disabled) { background: #c22a3c; color: #fff; border-color: #c22a3c; box-shadow: none; } #sheet .btn:is([data-act="sell"], .mksellgo):not(:disabled) small { color: #fff; }
 #sheet > .aring, .aring:last-child { border-bottom: 0; }
 @media (max-width: 479.98px) { body:lang(en) .rkhero:has(.mkpin), :root:lang(en) .rkhero:has(.mkpin) { padding-bottom: 58px; } }
+.gapnote { margin: 10px 0 0; padding: 10px 12px; border-left: 4px solid currentColor; background: var(--tint, #eef0f4); } .gapnote b { display: block; font-size: 17px; } .gapnote small { display: block; font-size: 14px; color: var(--ink); }
