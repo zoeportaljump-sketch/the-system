@@ -473,6 +473,8 @@ const Shop = (function () {
     return o + faceY(1.1, 0, 76, up ? lift(38, 76, up) : front(38, 76, door));
   }
   const close = (x = 4, y = 3, size = .78) => { const [X, Y] = at(x, y, 60); return `<circle cx="${X}" cy="${Y}" r="120" fill="url(#s-lamp)"/><g class="who"><g transform="scale(${size}) translate(0 -204)">${HERO}</g></g></svg>`; };
+  // Blinds let down halfway: the city stays in sight under them
+  const blinds = (w, h, c = '#f7f1e3') => { const n = Math.round(h * .5 / 5); return `<rect width="${w}" height="${n * 5 + 2}" fill="${shade(c, .6)}" opacity=".5"/>` + Array.from({ length: n }, (_, i) => `<rect x="1" y="${i * 5 + 3}" width="${w - 2}" height="3.700" fill="${c}"/><path d="M1 ${i * 5 + 6.7}h${w - 2}" stroke="${shade(c, .78)}" stroke-width=".7"/>`).join('') + `<rect width="${w}" height="3.500" fill="${shade(c, .9)}"/><rect x="1" y="${n * 5 + 3}" width="${w - 2}" height="3" fill="${shade(c, .82)}"/>` + [.14, .5, .86].map(k => `<path d="M${(w * k).toFixed(1)} 3v${n * 5 + 1}" stroke="${shade(c, .7)}" stroke-width=".9"/>`).join('') + `<path d="M${w - 5} 4v${n * 5 + 13}" stroke="${shade(c, .7)}" stroke-width="1"/><circle cx="${w - 5}" cy="${n * 5 + 18}" r="1.800" fill="${shade(c, .7)}"/>`; };
   const ART = {
     cafe() {
       let o = shell({ bg: '#3b2a30', left: '#dcebdc', right: '#eef5e6', floor: '#f1e8d4', line: '#7fb39a', tiles: true, trim: '#2f8a63', door: '#a8433a' });
@@ -508,12 +510,12 @@ const Shop = (function () {
       return o + close();
     },
     // Second floor: the round table. Your partners sit around the light, the city lies behind them, and the last chair is yours
-    exch2() {
+    exch2(night) {
       const man = World.folk(I), g1 = '#1fae6b', r1 = '#e5484d', ink = '#1d2433';
       let o = shell({ bg: '#1b2230', left: '#e9edf2', right: '#f4f6f9', floor: '#8d97a6', line: '#828c9c', tiles: true, trim: '#c3cad4', up: 2 });
       // the whole left side is glass: the city in the morning
-      const tower = (x, w, h, c) => `<rect x="${x}" y="${84 - h}" width="${w}" height="${h}" fill="${c}"/>` + Array.from({ length: Math.floor(h / 8) }, (_, i) => `<path d="M${x + 3} ${84 - h + 6 + i * 8}h${w - 6}" stroke="#fff" stroke-width="1.600" opacity=".5"/>`).join('');
-      o += faceX(0, 7.95, 97, `<svg width="188" height="84"><defs><linearGradient id="s-day" x2="0" y2="1"><stop stop-color="#7db9e8"/><stop offset="1" stop-color="#e4f2fb"/></linearGradient></defs><rect width="188" height="84" fill="url(#s-day)"/>${[[0, 20, 30, '#a9c3d9'], [16, 14, 52, '#86a8c6'], [34, 24, 26, '#b5cbdd'], [60, 15, 62, '#7499bb'], [79, 22, 36, '#a9c3d9'], [104, 13, 50, '#86a8c6'], [120, 24, 28, '#b5cbdd'], [146, 16, 64, '#7499bb'], [166, 24, 36, '#a9c3d9']].map(t => tower(...t)).join('')}<path d="M0 84L46 0h20L20 84zM98 84L144 0h9l-46 84z" fill="#fff" opacity=".2"/></svg>${[0, 62, 124, 186].map(x => `<rect x="${x}" width="2.400" height="86" fill="#4b5566"/>`).join('')}<rect width="189" height="2.400" fill="#4b5566"/><rect y="83" width="189" height="4" fill="#4b5566"/>`);
+      const tower = (x, w, h, c) => `<rect x="${x}" y="${84 - h}" width="${w}" height="${h}" fill="${c}"/>` + Array.from({ length: Math.floor(h / 8) }, (_, i) => `<path d="M${x + 3} ${84 - h + 6 + i * 8}h${w - 6}" stroke="${night ? '#ffd98a' : '#fff'}" stroke-width="${night ? 2 : 1.6}" ${night ? `stroke-dasharray="3 3" stroke-dashoffset="${i * 2}"` : ''} opacity="${night ? .8 : .5}"/>`).join(''), dim = c => night ? { '#a9c3d9': '#2b3568', '#86a8c6': '#38447e', '#b5cbdd': '#2f3a70', '#7499bb': '#414e8c' }[c] : c;
+      o += faceX(0, 7.95, 97, `<svg width="188" height="84"><defs><linearGradient id="s-day" x2="0" y2="1"><stop stop-color="${night ? '#141c4a' : '#7db9e8'}"/><stop offset="1" stop-color="${night ? '#4a3f7a' : '#e4f2fb'}"/></linearGradient></defs><rect width="188" height="84" fill="url(#s-day)"/>${[[0, 20, 30, '#a9c3d9'], [16, 14, 52, '#86a8c6'], [34, 24, 26, '#b5cbdd'], [60, 15, 62, '#7499bb'], [79, 22, 36, '#a9c3d9'], [104, 13, 50, '#86a8c6'], [120, 24, 28, '#b5cbdd'], [146, 16, 64, '#7499bb'], [166, 24, 36, '#a9c3d9']].map(([x, w, h, c]) => tower(x, w, h, dim(c))).join('')}<path d="M0 84L46 0h20L20 84zM98 84L144 0h9l-46 84z" fill="#fff" opacity="${night ? .06 : .2}"/></svg>${blinds(188, 84)}${[0, 62, 124, 186].map(x => `<rect x="${x}" width="2.400" height="86" fill="#4b5566"/>`).join('')}<rect width="189" height="2.400" fill="#4b5566"/><rect y="83" width="189" height="4" fill="#4b5566"/>`);
       // your desk: one long top against the wall, four live screens over it and the big one above
       const scr = (x, w, d, c) => faceY(x, .75, 60, `<rect width="${w}" height="26" rx="1.500" fill="#10151f"/><rect x="2" y="2" width="${w - 4}" height="22" fill="#1a2231"/><path d="M4 9h${w - 8}M4 16h${w - 8}" stroke="#2f3a4e" stroke-width=".8"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2.200" stroke-linejoin="round" stroke-linecap="round"/>`);
       o += faceY(3.3, 0, 100, `<rect width="110" height="31" rx="2" fill="#10151f"/><path d="M6 24L16 17 23 20 34 9 42 14 52 5 60 8" fill="none" stroke="#ffd93b" stroke-width="2.800" stroke-linejoin="round" stroke-linecap="round"/>${[[68, 5, 14, 10, g1, 1], [83, 5, 9, 10, r1, .9], [93, 5, 12, 10, g1, .55], [68, 16, 9, 10, r1, .55], [78, 16, 16, 10, g1, .8], [95, 16, 10, 10, r1, 1]].map(([x, y, w, h, c, a]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" opacity="${a}"/>`).join('')}`);
@@ -552,10 +554,10 @@ const Shop = (function () {
       return o + close(4, 3);
     },
     // Top floor: a long table over the whole city
-    exch3() {
-      const man = World.folk(I); let o = shell({ bg: '#0a0f24', left: '#22304f', right: '#2b3a5e', floor: '#e9e2d6', line: '#d6ccba', tiles: true, trim: '#c9a24a', up: 3 });
-      const tower = (x, w, h, c) => `<rect x="${x}" y="${58 - h}" width="${w}" height="${h}" fill="${c}"/>` + Array.from({ length: Math.floor(h / 8) }, (_, i) => `<path d="M${x + 3} ${58 - h + 5 + i * 8}h${w - 6}" stroke="#ffd98a" stroke-width="2" stroke-dasharray="3 3" stroke-dashoffset="${i * 2}"/>`).join('');
-      const city = (w, list) => `<svg width="${w}" height="58"><rect width="${w}" height="58" fill="#16245a"/><rect y="34" width="${w}" height="24" fill="#4a3f7a"/>${list.map(l => tower(...l)).join('')}</svg><rect width="${w}" height="58" fill="none" stroke="#c9a24a" stroke-width="3"/><path d="M${w / 2} 0v58" stroke="#c9a24a" stroke-width="2"/>`;
+    exch3(night) {
+      const man = World.folk(I); let o = shell({ bg: night ? '#0a0f24' : '#1d2a4a', left: night ? '#22304f' : '#4a5c86', right: night ? '#2b3a5e' : '#5b6e9a', floor: '#e9e2d6', line: '#d6ccba', tiles: true, trim: '#c9a24a', up: 3 });
+      const tower = (x, w, h, c) => `<rect x="${x}" y="${58 - h}" width="${w}" height="${h}" fill="${c}"/>` + Array.from({ length: Math.floor(h / 8) }, (_, i) => `<path d="M${x + 3} ${58 - h + 5 + i * 8}h${w - 6}" stroke="${night ? '#ffd98a' : '#fff'}" stroke-width="2" stroke-dasharray="3 3" stroke-dashoffset="${i * 2}" opacity="${night ? 1 : .55}"/>`).join(''), dim = c => night ? c : { '#2b3568': '#b5cbdd', '#38447e': '#86a8c6', '#414e8c': '#7499bb', '#2f3a70': '#a9c3d9' }[c];
+      const city = (w, list) => `<svg width="${w}" height="58"><rect width="${w}" height="58" fill="${night ? '#16245a' : '#7db9e8'}"/><rect y="34" width="${w}" height="24" fill="${night ? '#4a3f7a' : '#cfe6f6'}"/>${list.map(([x, w, h, c]) => tower(x, w, h, dim(c))).join('')}</svg>${blinds(w, 58, '#efe3c8')}<rect width="${w}" height="58" fill="none" stroke="#c9a24a" stroke-width="3"/><path d="M${w / 2} 0v58" stroke="#c9a24a" stroke-width="2"/>`;
       o += faceX(0, 7.4, 95, city(168, [[6, 18, 26, '#2b3568'], [28, 14, 40, '#38447e'], [46, 22, 22, '#2b3568'], [72, 16, 46, '#414e8c'], [94, 20, 30, '#2f3a70'], [118, 14, 42, '#38447e'], [138, 24, 24, '#2b3568']])) + faceY(3.7, 0, 95, city(96, [[6, 16, 30, '#2f3a70'], [26, 14, 44, '#414e8c'], [46, 18, 24, '#2b3568'], [68, 20, 36, '#38447e']]));
       const seat = (x, y, c, h, flip) => shadow(x - .4, y - .4, .9, .9) + man(x, y, c, h, { size: .78, flip });
       o += seat(1.1, 3, '#2b2f45', '#d8d4cc') + seat(1.1, 4.7, '#6a2f52', '#33231f') + shadow(1.7, 2.6, 1.9, 4.6) + box(2.2, 3, 0, .5, .5, 17, '#3a2418') + box(2.2, 6, 0, .5, .5, 17, '#3a2418') + box(1.7, 2.6, 17, 1.6, 4.4, 4, '#f7f3ea') + [3, 4.2, 5.4, 6.3].map(y => { const [X, Y] = at(2.5, y, 21); return `<ellipse cx="${X}" cy="${Y}" rx="9" ry="4.500" fill="#fff" stroke="#c9a24a" stroke-width="1.500"/><circle cx="${X + 1}" cy="${Y - 1}" r="2.500" fill="#c4563a"/>`; }).join('');
@@ -609,17 +611,17 @@ const Shop = (function () {
   };
   scene.lent = lent;
   scene.ride = done => { const b = scene.box(); b.classList.add('lifting'); scene.wait(700, () => { b.classList.remove('lifting'); done(); }); };
-  scene.draw = (which, words, guest) => {
-    const el = scene.box();
-    if (el.dataset.shown !== which) { // the bank draws in the same box
-      el.dataset.shown = which;
-      el.innerHTML = ART[which]() + ['a', 'door', 'b', 'c', 'l'].map(x => `<button type="button" class="spot ${{ a: 'bed', door: 'door', b: 'pc', c: 'new', l: 'lift' }[x]}" data-act="shop-use" data-to="${x}"><span></span></button>`).join('');
-      scene.put('door');
+  scene.draw = (which, words, guest, night) => {
+    const el = scene.box(), key = which + (night && ['exch2', 'exch3'].includes(which) ? '-n' : ''), was = el.dataset.shown || '';
+    if (was !== key) { // the bank draws in the same box
+      el.dataset.shown = key;
+      el.innerHTML = ART[which](night) + ['a', 'door', 'b', 'c', 'l'].map(x => `<button type="button" class="spot ${{ a: 'bed', door: 'door', b: 'pc', c: 'new', l: 'lift' }[x]}" data-act="shop-use" data-to="${x}"><span></span></button>`).join('');
+      scene.put(was.replace('-n', '') === which && scene.at || 'door'); // it only got dark: you stay where you are
     }
     for (const x of ['a', 'door', 'b', 'c', 'l']) { const k = el.querySelector(`[data-to="${x}"]`); k.hidden = !words[x]; k.firstElementChild.textContent = words[x] || ''; }
     scene.guest(guest);
   };
-  scene.art = k => ART[k]();
+  scene.art = (k, night) => ART[k](night);
   scene.croc = CROC;
   return scene;
 })();

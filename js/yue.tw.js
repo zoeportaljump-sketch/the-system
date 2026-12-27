@@ -828,7 +828,7 @@ const SG_YUE = (function () {
     'Your friend paid you back. With interest. Rare.': '老朋友還錢了。還有利息。罕見。',
     'Your friend sent a thumbs-up instead of money.': '老朋友沒還錢，傳了一個 👍 給你。',
     'Your friend paid up. You return the console, slightly sad.': '老朋友還清了。你交還遊戲機，有點捨不得。',
-    'One shift a day.': '一天只能上一班。', 'It is evening now. Work starts in the morning.': '現在是晚上了。明天早上才有班。', 'Too tired to trade after the cafe. Go to sleep.': '在茶餐廳做到累壞了，今晚不能買賣。去睡吧。', 'That is more than the loan.': '比你還欠的債多。', 'The bank wants a bigger down payment.': '頭期款不夠。', 'Finish your shift at the bank first.': '銀行的工作還沒下班，先做完。',
+    'One shift a day.': '一天只能上一班。', 'It is evening now. Work starts in the morning.': '現在是晚上了。明天早上才有班。', 'Too tired to trade after the cafe. Go to sleep.': '在茶餐廳做到累壞了，今晚不能買賣。去睡吧。', 'That is more than the loan.': '比你還欠的債多。', 'The bank wants a bigger down payment.': '頭期款不夠。', 'You ran your fund today. Work again tomorrow.': '今天開過盤了，明天再上班。', 'Finish your shift at the bank first.': '銀行的工作還沒下班，先做完。',
     'You already own this or better.': '你已經有這間或更好的。',
     'Pick at least $10.': '最少放 $10。', 'Too many plans at once.': '同時做太多計畫。', 'Pay off your home first.': '先還清現在這間房子的貸款。', 'Clear the debt first.': '先還清債務。',
     'One-sector fund': '單一板塊基金', 'Two-sector fund': '雙板塊基金', 'Rotation fund': '輪動基金', 'Watch one market. The easiest to run.': '只看一個板塊，最好打理。', 'Two markets at the same time.': '同時看兩個板塊。', 'Three markets at the same time. Very hard.': '一次看三個板塊，很難。', 'No rounds left today.': '今天的場次用完了', 'Your new money is locked.': '新加的錢未滿 3 天，暫時不能賣', 'Once a day.': '一天一次',

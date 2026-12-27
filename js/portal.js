@@ -1,6 +1,6 @@
 /* The portal of Glimmer Labs: the drawing, and how somebody goes in at one place and comes out at another. No game rules in here. */
 const Portal = (() => {
-  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches, wait = ms => new Promise(f => setTimeout(f, ms));
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   let n = 0;
   // Drawn around 0,0 in the middle: 100 wide, 160 high. A tall hexagon, like the honeycomb on everything the lab makes
   function art() {
@@ -21,14 +21,14 @@ const Portal = (() => {
   const run = (el, frames, ms, easing = 'ease-in-out') => el.animate(frames, { duration: ms, easing, fill: 'forwards' }).finished.catch(() => {});
   const shut = { scale: '0 .6', opacity: 0 }, open = { scale: '1 1', opacity: 1 }, thin = { scale: '0 .92', translate: '0 -8px', opacity: 1 }, whole = { scale: '1 1', translate: '0 0', opacity: 1 };
   async function leave(box) {
-    const p = put(box); if (!p || calm()) return; await run(p.ring, [shut, { scale: '1.150 1.060', opacity: 1, offset: .7 }, open], 480); await wait(120);
-    await run(p.body, [whole, { scale: '1.120 .96', translate: '0 0', opacity: 1, offset: .25 }, thin], 380, 'ease-in'); p.body.style.visibility = 'hidden'; await run(p.ring, [open, { scale: '1.200 1.080', opacity: 1, offset: .35 }, shut], 300, 'ease-in');
+    const p = put(box); if (!p || calm()) return; await run(p.ring, [shut, { scale: '1.150 1.060', opacity: 1, offset: .7 }, open], 220);
+    await run(p.body, [whole, { scale: '1.120 .96', translate: '0 0', opacity: 1, offset: .25 }, thin], 190, 'ease-in'); p.body.style.visibility = 'hidden'; await run(p.ring, [open, { scale: '1.200 1.080', opacity: 1, offset: .35 }, shut], 120, 'ease-in');
   }
   // Hidden until the portal is open, so nobody is seen before they arrive
   async function arrive(box) {
     const p = put(box); if (!p) return; if (calm()) { p.g.remove(); return; } p.body.style.visibility = 'hidden';
-    await run(p.ring, [shut, { scale: '1.150 1.060', opacity: 1, offset: .7 }, open], 420); p.body.style.visibility = ''; const a = p.body.animate([thin, { scale: '1.120 .96', translate: '0 0', opacity: 1, offset: .75 }, whole], { duration: 380, easing: 'ease-out' });
-    await a.finished.catch(() => {}); await wait(160); await run(p.ring, [open, shut], 300, 'ease-in'); p.g.remove();
+    await run(p.ring, [shut, { scale: '1.150 1.060', opacity: 1, offset: .7 }, open], 180); p.body.style.visibility = ''; const a = p.body.animate([thin, { scale: '1.120 .96', translate: '0 0', opacity: 1, offset: .75 }, whole], { duration: 200, easing: 'ease-out' });
+    await a.finished.catch(() => {}); await run(p.ring, [open, shut], 160, 'ease-in'); p.g.remove();
   }
   function clear(box) { box.querySelectorAll('.gate').forEach(g => g.remove()); const w = box.querySelector('.who'); if (w) { w.firstElementChild.style.visibility = ''; w.firstElementChild.getAnimations().forEach(a => a.cancel()); } }
   return { art, picture, leave, arrive, clear };
