@@ -1280,6 +1280,15 @@
   const worthBits = w => { const l = worthList(w);
     return [[L('Cash', '现金'), s.cash, 'cash'], ...(l.length ? l : [[L('Stocks', '股票'), 0, 'stocks']])].map(([n, v, k]) => { const was = k ? E.moved(s, k) : null, c = was > 0 ? (v / was - 1) * 100 : null, o = c === null ? 0 : Math.round(c * 10) / 10, size = Math.abs(o);
       return `<span><small>${n}${c === null ? '' : ` <em class="${cls(o)}">${o > 0 ? '+' : o < 0 ? '-' : ''}${size > 999 ? '999+' : size >= 100 ? int(Math.round(size)) : size.toFixed(1)}%</em>`}</small><b class="${cls(o)}">${usd(v)}</b></span>`; }).join(''); };
+  /* Long numbers get smaller type instead of running into each other. First the letters shrink a little, all the same, then two columns instead of three */
+  function fitStats() {
+    const w = $('stats').querySelector('.worth'), g = $('stats').querySelector('.bits'); if (!w || !w.clientWidth) return;
+    const over = (el, l) => Math.max(1, ...l.map(x => x.scrollWidth / Math.max(1, x.clientWidth))), set = (el, r, least) => el.style.setProperty('--fit', Math.max(least, Math.floor(98 / r) / 100));
+    const one = (el, l, least) => { el.style.setProperty('--fit', 1); const first = over(el, l()); for (let k = 0, r = first, all = first; k < 4 && r > 1; k++) { set(el, all, least); r = over(el, l()); all *= r; } return first; }; // some of the letters shrink less than others, so it looks again
+    w.classList.remove('two'); if (one(w, () => [w], .62) > 1.6) w.classList.add('two'); // the change goes on its own line when even small type is too wide
+    if (!g) return; g.classList.remove('pair'); const cells = () => [...g.querySelectorAll('small, b')]; if (one(g, cells, .7) > 1.17) { g.classList.add('pair'); one(g, cells, .7); }
+  }
+  new ResizeObserver(() => fitStats()).observe($('stats'));
   function drawStats() {
     document.body.dataset.look = s.me ? s.me.look : 'm'; getDressed();
     const w = E.worth(s), left = s.debt, moved = s.eve ? E.made(s) - s.eve : 0; // since last evening, repaid debt is not a loss
@@ -1292,8 +1301,8 @@
       : !s.job ? L('Goal: get a job at the bank', '去银行应聘') : `${L('Goal: ', '目标：')}${tr(C.desk.ranks[s.desk.rank + 1] || C.desk.ranks[rankTo])}`;
     const sub = !free || tr1 || chap > 7 || !s.job || s.desk.rank === E.topRank ? '' : spot ? (n => L(`Last shift: place ${n}. Top 10 and you move up`, `上一班第 ${n} 名，进前 10 名就升职`))(spot) : L('No shift yet. Top 10 and you move up', '还没上过班。排进前 10 名就升职');
     const buyNow = near && chap < 9 && !s.home ? `<button type="button" class="buynow num" data-act="browse-homes">${gap <= 0 ? L(`You can afford: ${homeName(next.id)}`, `你买得起${homeName(next.id)}`) : L(`Down payment ready: ${homeName(next.id)}`, `首付够买${homeName(next.id)}`)} ›</button>` : '';
-    $('stats').innerHTML = `
-      <div class="soft top"><span>${L(s.eve ? 'Total worth, change since yesterday' : 'Total worth', s.eve ? '总身家，跟昨天比' : '总身家')}</span><button type="button" id="cups" class="num" data-act="open-ach" aria-label="${L('Achievements', '成就')}">${CUP}${Object.keys(s.ach || {}).length}/${C.achievements.length}</button>${s.me ? `<button type="button" id="me" data-act="open-me" aria-label="${L('Change name or look: ', '改名或改造型：')}${esc(s.me.name)}">${esc(s.me.name)} <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14l1-4 8-8 3 3-8 8z" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linejoin="round"/></svg></button>` : ''}</div><div class="worth num ${cls(moved)}">${usd(w)}${s.eve ? ` <small>(${moved > 0 ? '+' : moved < 0 ? '-' : ''}${Math.abs(moved / s.eve * 100).toFixed(1)}%)</small>` : ''}</div>
+    requestAnimationFrame(fitStats); $('stats').innerHTML = `
+      <div class="soft top"><span>${L(s.eve ? 'Total worth, change since yesterday' : 'Total worth', s.eve ? '总身家，跟昨天比' : '总身家')}</span><button type="button" id="cups" class="num" data-act="open-ach" aria-label="${L('Achievements', '成就')}">${CUP}${Object.keys(s.ach || {}).length}/${C.achievements.length}</button>${s.me ? `<button type="button" id="me" data-act="open-me" aria-label="${L('Change name or look: ', '改名或改造型：')}${esc(s.me.name)}">${esc(s.me.name)} <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14l1-4 8-8 3 3-8 8z" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linejoin="round"/></svg></button>` : ''}</div><div class="worth num ${cls(moved)}">${usd(w)}${s.eve ? ` <small>(${moved > 0 ? '+' : moved < 0 ? '-' : ''}${(v => v >= 1000 ? int(Math.round(v)) : v.toFixed(1))(Math.abs(moved / s.eve * 100))}%)</small>` : ''}</div>
       <div class="num bits${worthBits(w).split('<span>').length === 5 ? ' four' : ''}">${worthBits(w)}</div>
       ${left ? debtBox() : `${free && chap === 9 ? `<div id="myrank">${rankBar()}</div>` : `<div class="chapbar num"><span class="chap">${free ? L('Chapter ' + chap, '第' + NUM[chap] + '章') : L('Debt', '债务') + ' ' + usd(left)}</span><div class="track"><i style="width:${tr1 ? Math.max(0, Math.min(100, 50 + E.trialPnl(s) / E.deskSize(s) / E.T.trialGoal * 50)) : up3 ? spot ? Math.max(4, Math.min(100, (100 - spot) / 90 * 100)) : 0 : boss ? (s.co ? s.co.st === 'book' ? 66 : 33 : 0) : 100}%"></i></div></div>`}
       <div class="split num"><span>${free ? chap === 9 ? '' : goalText : w >= left ? '' : ''}</span>
