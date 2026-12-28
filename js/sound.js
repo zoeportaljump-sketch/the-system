@@ -45,5 +45,5 @@ const Sound = (() => {
     if (!PLAY[k]) return; if (open) { if (RANK.indexOf(k) > RANK.indexOf(want)) want = k; return; }
     last = k; if (!on || document.hidden) return; try { if (ready()) { out.gain.value = TRIM[k] || 1; PLAY[k](v); } } catch (e) { /* the game goes on without sound */ }
   }
-  return { play, begin() { open = true; want = ''; }, end() { open = false; const k = want; want = ''; if (k) play(k); }, flip() { on = !on; try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) { /* until reload */ } }, get on() { return on; }, get last() { return last; }, names: Object.keys(PLAY) };
+  return { play, begin() { open = true; want = ''; }, end() { open = false; const k = want; want = ''; if (k) play(k); }, flip(to = !on) { on = to; try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) { /* until reload */ } }, get on() { return on; }, get last() { return last; }, names: Object.keys(PLAY) };
 })();

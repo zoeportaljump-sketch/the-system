@@ -3844,6 +3844,12 @@
     if (old && !newRunYet(s) && !(old.seed === s.seed && old.day > s.day)) { try { localStorage.removeItem(LOST); } catch (e) { /* later */ } }
     else if (old) { s = old; try { localStorage.removeItem(LOST); localStorage.removeItem(KEY + '-account'); } catch (e) { /* later */ } save(); }
   }
+  // Music, volume and sound effects travel with the run, so another phone or computer sounds the same. The last change wins
+  const SNDT = 'system-game-snd-t', sndNow = () => [+Music.on, Music.vol, +Sound.on]; let sndOld = '';
+  if (s) { const k = s.did.snd; let t = 0; try { t = +localStorage.getItem(SNDT) || 0; } catch (e) { /* the run decides */ }
+    if (Array.isArray(k) && k.length === 4 && k.every(Number.isFinite) && k[3] > t) { Music.set(k[1]); Music.flip(!!k[0]); Sound.flip(!!k[2]); try { localStorage.setItem(SNDT, k[3]); } catch (e) { /* asked again next time */ } } else if (t && !(k && k[3] === t)) s.did.snd = [...sndNow(), t]; sndOld = String(sndNow()); }
+  const keepSnd = () => { if (!s || leaving) return; const v = String(sndNow()); if (!sndOld) sndOld = v; if (v === sndOld) return; sndOld = v; const t = Date.now(); s.did.snd = [...sndNow(), t]; try { localStorage.setItem(SNDT, t); } catch (e) { /* in the run */ } save(); };
+  setInterval(keepSnd, 1500); addEventListener('pagehide', keepSnd); document.addEventListener('visibilitychange', () => { if (document.hidden) keepSnd(); });
   if (s && (s.me || s.day > 1 || fromGoogle)) homeCover(online1);
   if (s) medal(E.awards(s)); // what an old save already reached
   if (s) {
