@@ -1502,3 +1502,5 @@ button.boss { display: flex; align-items: center; max-width: 100%; min-height: 3
 .optlink.dhot { background: #2a1626; box-shadow: inset 0 0 0 2px #ff5145; } .dhot b { display: flex !important; align-items: center; flex-wrap: wrap; gap: 6px 12px; } .dhot .onair { font-size: 11px; }
 .aring u.bs { border-color: var(--c1); color: var(--c1); }
 #pop .gateto b .tendot { display: inline-block; width: 11px; height: 11px; margin: 0 0 0 7px; aspect-ratio: auto; background: #ff4d63; vertical-align: 1px; }
+/* The tab of everybody on air */
+.airtab { display: inline-flex; align-items: center; gap: 6px; } .airtab i { width: 9px; height: 9px; border-radius: 50%; background: #8a90a4; } .airtab.lit i { background: #ff4438; box-shadow: 0 0 8px #ff4438; animation: mklive 1.2s infinite; } .airleft { margin-left: 8px; font-style: normal; font-weight: 700; color: var(--down); } @media (prefers-reduced-motion: reduce) { .airtab.lit i { animation: none; } }
