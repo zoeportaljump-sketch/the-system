@@ -789,11 +789,11 @@ const Engine = (function () {
   }
   // A proper meal gives energy too. You cannot eat when you are full, so one a day about makes up for a day of work
   const fuel = (s, x) => { for (const k in x.body || {}) s.body[k] = Math.min(100, s.body[k] + x.body[k]); };
-  function eat(s, id) {
+  function eat(s, id, sure) { // sure: a tap by hand. The page asked first if it does nothing for you. The daily routine never eats on a full stomach
     const x = C.food.find(k => k.id === id);
     if (!playing(s)) return no('This run is over.');
     if (s.phase !== 'free' || !x || !foodAt(s, x.at)) return no('Not now.');
-    if (s.food > T.foodMax - 20) return no('You are full.');
+    if (!sure && s.food > T.foodMax - 20) return no('You are full.');
     if (s.cash < x.price * 100) return no('Not enough cash.');
     s.cash -= x.price * 100; s.food = Math.min(T.foodMax, s.food + x.fill); fuel(s, x); s.log.ate = true; did(s, 'eat-' + id);
     return yes({ fill: x.fill, price: x.price * 100, train: x.at === 'bar' ? train(s, 'bar') : null, gains: feast(s, x), missions: checkMissions(s) });
@@ -803,12 +803,12 @@ const Engine = (function () {
   const RIDER = C.food.filter(x => x.at === 'rider'), riderLeft = s => Math.max(0, riderDay(s) - ((s.today.did || {}).rider || 0)), riderFree = s => (s.tally.order || 0) % T.riderFree === T.riderFree - 1;
   const riderPrice = (s, x) => riderFree(s) ? 0 : Math.round(x.price * Math.max(1, Math.sqrt(worth(s) / T.riderRich))) * 100;
   const riderPick = s => { if (s.phase !== 'free' || !playing(s) || !riderLeft(s)) return null; const e = tired(s), m = dull(s), f = hunger(s) > 0, x = RIDER.find(x => x.id === (e && m ? (s.cash >= 20 * riderPrice(s, RIDER.find(z => z.id === 'wagyu')) ? 'wagyu' : 'shake') : e || f && !m ? 'chicken' : m ? 'sweet' : '')); if (!x) return null; const y = s.cash >= riderPrice(s, x) ? x : RIDER.find(z => z.id === (e ? 'chicken' : 'sweet')); return s.cash >= riderPrice(s, y) ? y : null; }; // what helps most right now, only when something is low
-  function order(s, id) {
+  function order(s, id, sure) {
     const x = RIDER.find(k => k.id === id);
     if (!playing(s)) return no('This run is over.');
     if (s.phase !== 'free' || !x) return no('Not now.');
     if (!riderLeft(s)) return no('No more deliveries today. The rider goes home now.');
-    if (s.food > T.foodMax - 20 && Object.keys(x.body || {}).every(k => s.body[k] > 90)) return no('You are full.');
+    if (!sure && s.food > T.foodMax - 20 && Object.keys(x.body || {}).every(k => s.body[k] > 90)) return no('You are full.');
     const price = riderPrice(s, x), free = riderFree(s);
     if (s.cash < price) return no('Not enough cash.');
     s.cash -= price; s.food = Math.min(T.foodMax, s.food + x.fill); fuel(s, x);
