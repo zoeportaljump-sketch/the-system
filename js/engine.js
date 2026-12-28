@@ -1569,7 +1569,7 @@ const Engine = (function () {
   // The day has two halves. Work happens in daylight. Your own trades happen in the evening, so the first trade ends the daylight.
   const traded = s => !!(s.done.includes('first') || Object.keys(s.pos).length || s.idx || s.log.trades || s.stats.trading || s.stats.best || s.stats.worst); // ever bought, sold or shorted anything
   const night = s => !!(s.today.worked || s.today.eve) || s.log.trades > 0;
-  const shut = s => s.phase === 'free' && !night(s); // the market at home opens in the evening
+  const shut = s => !night(s); // the market at home opens in the evening, from the first day on
   function toEvening(s) {
     if (!playing(s) || night(s)) return no('Not now.');
     if (s.desk.shift) return no('Finish your shift at the bank first.');
@@ -2127,7 +2127,7 @@ const Engine = (function () {
 
   /* ---------- missions ---------- */
   const isDone = {
-    first: s => s.did.first, p100: s => s.stats.trading >= 10000, rent: s => s.did.rent,
+    work: s => s.brd > 0, first: s => s.did.first, p100: s => s.stats.trading >= 10000, rent: s => s.did.rent,
     hold: s => s.did.hold, three: s => s.did.three, predict: s => s.did.predict, clue: s => s.did.clue,
     streak: s => s.did.streak, short: s => s.did.short, debt: s => s.debt === 0,
     plan: s => s.did.plan || s.plans.length > 0, pass: s => s.job || s.desk.rank > 0 || s.did.pass, w5: s => worth(s) >= 500000, desk: s => s.did.desk, lab: s => s.did.lab, run5: s => s.did.run5,

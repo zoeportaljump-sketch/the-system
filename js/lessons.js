@@ -89,7 +89,7 @@ const Lessons = X => { // X: { E, en, show, pop, play, save, s }
   function open(keys, isNew) { const l = keys.filter(k => T[k]); if (!l.length) return; X.show({ html: '<div class="lesson"></div>', run: () => { fresh = !!isNew; list = l; at = step = 0; said = null; draw(); } }); }
   const known = () => X.E.TOOLS.filter(k => X.E.knows(X.s(), k) && X.s().job);
   // Tools you learned and have not been shown. Somebody who had them before this existed is not stopped by them: the ? next to every tool opens the lesson
-  function due() { const s = X.s(); if (!s) return; if (!Array.isArray(s.did.les)) { s.did.les = known(); return; } const l = known().filter(k => !s.did.les.includes(k)); if (!l.length) return; s.did.les = [...s.did.les, ...l]; X.save(); open(l, true); }
+  function due() { const s = X.s(); if (!s) return; if (!Array.isArray(s.did.les)) { s.did.les = known(); return; } const l = known().filter(k => !s.did.les.includes(k)); if (!l.length) return; s.did.les = [...s.did.les, ...l]; X.save(); if (!X.old) open(l, true); }
   const acts = {
     'lesson': d => open([d.k]), 'lesson-off': () => X.pop.close(),
     'lesson-say': d => { if (said !== null) return; said = +d.i; X.play(said === T[list[at]]().q[3] ? 'good' : 'no'); const top = X.pop.scrollTop; draw(); X.pop.scrollTop = top; X.pop.querySelector('.lsaid').scrollIntoView({ block: 'nearest' }); },

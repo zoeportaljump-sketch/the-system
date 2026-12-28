@@ -1107,13 +1107,14 @@ const SG_CONTENT = {
     { id: 'clue', name: 'Find a clue hidden in a post', reward: 150 },
     { id: 'streak', name: 'Make a profit 3 days in a row', reward: 300 },
     { id: 'short', name: 'Profit from a short', reward: 400 },
-    { id: 'debt', name: 'Clear the whole debt', reward: 1000 }
+    { id: 'debt', name: 'Clear the whole debt', reward: 1000 },
+    { id: 'work', name: 'Work a shift at the cafe', reward: 50 }
   ],
   // Chapter 2. Three are open at a time, in this order.
   // ch = opens in that chapter, and the money grows with what you have built.
   // The beginner missions, all shown from day 1, in this order. The list goes away with the bank test. The other missions here are not given out any more, they stay for the names in old statements.
   // Rewards follow what a newcomer has by then: in the red until the debt is gone, about $2,600 that day, and $3,600 to $10,000 at the bank test
-  starter: ['first', 'three', 'p100', 'rent', 'streak', 'debt', 'meal', 'plan', 'w5', 'pass'],
+  starter: ['work', 'first', 'three', 'p100', 'rent', 'streak', 'debt', 'meal', 'plan', 'w5', 'pass'],
   missions2: [
     { id: 'plan', name: 'Make your first investment at the bank', reward: 200 },
     { id: 'pass', name: 'Pass the bank test', reward: 5000 },

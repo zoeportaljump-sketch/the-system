@@ -1134,15 +1134,14 @@
   const coDid = (r, good) => { if (!r.ok) return toast(tr(r.msg)); const name = coDid.name0; save(); draw(); if (r.end) soldOut(r, name); else if (good) toast(good); };
 
   // Chapter 2 opens with this card, once.
-  function clockCard() { // once, for runs already in chapter 2 when the day was split
-    if (s.phase !== 'free' || s.did.clock) return;
-    s.did.clock = true; save();
-    show({ html: `<p class="who">${L('NEW', '新东西')}</p><h2>${L('A day has two halves now.', '一天现在分成两半。')}</h2>
-      <p>${L('Daytime: trade Hong Kong stocks at the bank, or take a shift at the cafe.', '白天：去银行操作港股，或去茶餐厅上班。')}</p>
-      <p>${L('Evening: the bank closes, the other shops stay open. Trade your own money at home.', '晚上：银行关门，其他店照常营业。回家用自己的钱买卖。')}</p>
-      <button class="btn" data-act="close-pop">${L('Got it', '知道了')}</button>` });
+  function clockCard() { // once, on the first day (and once for a run that began before the first chapter had day and night)
+    if (!['play', 'free'].includes(s.phase) || s.did.clock) return;
+    s.did.clock = true; save(); if (SLOT > 1) return;
+    const yes = t => `<p><i aria-hidden="true">✓</i>${t}</p>`, not = t => `<p class="no"><i aria-hidden="true">✕</i>${t}</p>`;
+    show({ html: `<div class="halves"><section class="hday"><svg viewBox="0 0 112 112" aria-hidden="true"><circle cx="84" cy="26" r="17" fill="#fff3c4"/><path d="M8 100V52h96v48z" fill="#fff8e8"/><path d="M4 52l8-18h88l8 18z" fill="#e2433f"/><path d="M27 34h16l-3 18H22zM59 34h16l5 18H60z" fill="#fff"/><path d="M4 52a10 8 0 0 0 18 0 10 8 0 0 0 18 0 10 8 0 0 0 20 0 10 8 0 0 0 20 0 10 8 0 0 0 28 0z" fill="#c22f2c"/><path d="M16 66h40v22H16z" fill="#ffcf7a"/><path d="M68 66h24v34H68z" fill="#7a4a24"/><circle cx="87" cy="84" r="2" fill="#ffcf5a"/><path d="M28 88V78h14v6a5 5 0 0 1-5 4z" fill="#fff"/><path d="M42 80h4v5h-5" fill="none" stroke="#fff" stroke-width="2"/><path d="M32 74c-2-3 2-4 0-7M38 74c-2-3 2-4 0-7" stroke="#b5793a" stroke-width="1.6" fill="none"/></svg><div><h2>${L('Daytime', '白天')}</h2>${yes(L('Work and get paid', '上班赚工资'))}${not(L('No trading', '不能买卖股票'))}</div></section><section class="hnight"><svg viewBox="0 0 112 112" aria-hidden="true"><path d="M90 8a15 15 0 1 0 14 22A13 13 0 0 1 90 8z" fill="#ffe9a8"/><g fill="#fff" opacity=".8"><circle cx="16" cy="16" r="1.6"/><circle cx="44" cy="9" r="1.3"/><circle cx="62" cy="20" r="1.4"/></g><rect x="6" y="32" width="100" height="62" rx="6" fill="#0b0d1c" stroke="#5a62a8" stroke-width="3"/><path d="M44 94h24l4 10H40z" fill="#5a62a8"/><g stroke-width="2"><path d="M22 62v24M54 52v24M86 38v28" stroke="#39d98a"/><path d="M38 58v20M70 46v22" stroke="#ff6f7a"/></g><path d="M18 68h8v12h-8zM50 57h8v13h-8zM82 43h8v16h-8z" fill="#39d98a"/><path d="M34 62h8v10h-8zM66 51h8v10h-8z" fill="#ff6f7a"/></svg><div><h2>${L('Evening', '晚上')}</h2>${yes(L('Trade shares at home', '回家买卖股票'))}${not(L('No work', '不能上班'))}</div></section><footer><p>${L('After work it gets dark. Sleep, and it is the next day.', '下班后就天黑了。睡一觉就到第二天。')}</p><button class="btn" data-act="close-pop">${L('Got it', '明白')}</button></footer></div>` });
   }
   function chapterTwo() {
+    if (s.phase === 'play' && s.day > 1) clockCard();
     if (s.phase !== 'free') return;
     if (s.did.ch2) return clockCard();
     s.did.ch2 = s.did.clock = true; if (!s.job && !s.home) { s.did.ph = 0; if (!s.did.coach) s.did.coach = 9; } save(); coach.start(); // an old save that never saw this card needs no lesson
@@ -1381,7 +1380,7 @@
   const climPop = k => ({ html: `<div class="turn ${k}"><span class="beast">${BEAST[k]}</span><p>${L('MARKET NEWS', '大盘消息')}</p><h2>${k === 'bull' ? L('The bulls are back!', '牛市回来了！') : L('A bear market is here!', '熊市来了！')}</h2><p>${climTip(k)}${L('.', '。')}</p>${goldBtn(k)}<button class="btn" data-act="close-pop">${L('Got it', '知道了')}</button></div>` });
   function drawMarket() {
     $('shut').innerHTML = E.shut(s) ? shutBox() : '';
-    $('market').innerHTML = `<h2>${L('Market', '股市')}</h2>${climCard(true)}${!E.playing(s) || E.shut(s) || E.night(s) ? '' : `<p class="soft" style="margin:0 0 8px;font-size:14px">${L('Your first trade ends the daytime. No work after that today.', '一下单就天黑，今天就不能上班。')}</p>`}<div class="list">` + E.known3(s).map(t => {
+    $('market').innerHTML = `<h2>${L('Market', '股市')}</h2>${climCard(true)}<div class="list">` + E.known3(s).map(t => {
       const h = s.hist[t], odds = E.instinct(s, t), c = C.stocks[t], prev = h.length > 1 ? h[h.length - 2] : h[0];
       return `<button type="button" class="row" data-act="open-trade" data-t="${t}">
         <span class="cofull"><b>${t}</b> <b class="coname">${tr(c.name)}</b><small>${s.pos[t] ? holding(t) : tr(c.kind)}</small>
@@ -1438,7 +1437,7 @@
       if (m.id === 'streak') x = L('Days in a row: ', '连续天数：') + Math.min(3, s.stats.streak) + ' / 3';
       if (m.id === 'three') x = L('Owned now: ', '现在持有：') + E.TICKERS.filter(t => s.pos[t] && s.pos[t].qty > 0).length + ' / 3';
       if (m.id === 'short') x = E.level(s, 'nerve') < 3 ? L('Needs Nerve 3', '要胆量 3 级') : L('Close a short for a gain', '平空头仓位时有赚钱');
-      const c = s.co, how = { meal: L('Phone, food', '电话按外卖'), ride: L('The vehicle shop in town', '出门去车行'), idx: L('Market page: close it with a gain', '大盘那页，有赚钱的时候平仓'), box: L('Glimmer Labs, the counter', '去微光实验室的柜台'), pal: L('Pick up the phone in your own office', '接起你自己办公室的电话'),
+      const c = s.co, how = { work: L('Daytime, at the cafe', '白天去茶餐厅'), first: L('Evening, on the computer at home', '晚上回家用电脑买'), meal: L('Phone, food', '电话按外卖'), ride: L('The vehicle shop in town', '出门去车行'), idx: L('Market page: close it with a gain', '大盘那页，有赚钱的时候平仓'), box: L('Glimmer Labs, the counter', '去微光实验室的柜台'), pal: L('Pick up the phone in your own office', '接起你自己办公室的电话'),
         let: L('Move to a bigger home, keep the old one', '买一间大一点的，旧房子留着出租'), eye: L('Phone. You meet the detective at the cafe', '打电话。侦探要在茶餐厅认识'), fund: L(`Opens when you are worth ${usd(E.T.fundAt)}`, `身家 ${usd(E.T.fundAt)} 就开放`), aaa: L('Now: ', '现在：') + E.grade(s), top1: L('And end it with a profit', '还要有赚钱'), ball: L('Glimmer Labs, its own room', '微光实验室，水晶球室'),
         cars: of(s.rides.own.length, 3), night: L('Best night so far: ', '最好的一晚：') + usd(Math.max(0, s.stats.best)), co1: L('At the exchange', '去交易所'), hag: L('When your company is listed', '公司上市之后'), gain: c ? up(c.took, c.put) : L('Start a company first', '要先开公司'), lets2: of(s.lets.length, 2), ach: of(Object.keys(s.ach || {}).length, 20), w500: up(E.worth(s), 5e10) };
       if (how[m.id]) x = how[m.id]; if (E.missionWaits(s, m)) x = L('After the debt', '还清债务之后');
@@ -2707,7 +2706,7 @@
         <div class="tkt low"><button type="button" class="btn go" data-act="app-ticket" aria-expanded="${appOpen}">${appOpen ? L('Close the order box ▾', '收起下单 ▾') : key === 'IDX' ? L('Bet on the index', '买卖大盘指数') : L(`Trade ${key}`, `买卖 ${key}`)}</button>${appOpen ? `<div class="tin">${key === 'IDX' ? idxBox() : ticket(key)}</div>` : ''}</div></section>
       ${E.night(s) ? '' : `<section class="panel awork${home ? '' : ' lockd'}"><h3>${L('Work from home', '在家上班')}<span class="num">${home ? usd(E.deskSize(s)) : ''}</span></h3>${!home ? `<p class="soft">${LOCK} ${L(`Opens at ${next}`, `升到“${next}”解锁`)}</p>` : `<p>${L('The same shift as at the bank, without the walk.', '跟在银行上班一样，不用走过去。')}</p>${callList()}${why ? `<p class="hint"><b>${tr(why)}</b></p>${answerBtn()}` : ''}<button type="button" class="btn line2" data-act="desk-start" ${why ? 'disabled' : ''}>${L('Start the shift', '上班')}<small class="num">+${usd(E.deskBase(s))}</small></button>`}</section>`}</div></div>`;
   }
-  const lessons = Lessons({ E, en: () => lang === 'en', show, pop, play: k => Sound.play(k), save: () => save(), s: () => s });
+  const lessons = Lessons({ old: SLOT > 1, E, en: () => lang === 'en', show, pop, play: k => Sound.play(k), save: () => save(), s: () => s });
   const tests = TestPages({ s: () => s, E, C, usd, signed, cls, tr, hours: HOURS, en: () => lang === 'en', answer: () => answerBtn(), chart: (x, i, n) => deskChart(x, i, n) });
   const jobSheet = () => {
     if (s.desk.trial && s.desk.shift) return tests.board(); if (s.desk.shift) return deskBoard();
@@ -3445,10 +3444,11 @@
   }
   // A new player sees the film, gives a name, then follows the arrow. Somebody who has played before starts at once.
   function intro(then) {
-    if (s.me || !E.playing(s) || s.day > 1) { if (then) then(); return; }
+    if (SLOT > 1) { s.did.clock = true; s.did.ivg = true; save(); } // life 2 and later: no story, no arrows. The beginner missions stay
+    if (SLOT > 1 || s.me || !E.playing(s) || s.day > 1) { if (then) then(); return; }
     Opening.play({ langs: TONGUES.map(x => [x[0], { yue: '廣', tw: '繁', cn: '简', en: 'EN' }[x[0]]]), login: canSave && !signedIn(),
       onLang: k => { try { localStorage.setItem('system-game-lang', k); sessionStorage.setItem('system-game-hello', '1'); } catch (e) { return; } save(); leaving = true; location.reload(); },
-      onLogin: () => { Opening.stop(); acts['acct-in'](); }, done: () => { s.did.coach = 1; save(); draw(); if (then) then(); coach.start(); } });
+      onLogin: () => { Opening.stop(); acts['acct-in'](); }, done: () => { s.did.coach = 1; save(); draw(); clockCard(); if (then) then(); coach.start(); } });
   }
 
   /* ---------- taps ---------- */
@@ -3470,10 +3470,10 @@
       else if (v === 'map' || v === 'shop') { go('map'); drawRoom(); Town.put(Town.at === to || document.querySelector(`#town [data-to="${CSS.escape(String(to))}"]`) ? to : homeSpot()); }
     } catch (e) { go('home'); drawRoom(); Room.put('mid'); }
   }
-  const coach = Coach({ s: () => s, place: () => shopAt, E, home: () => homeSpot(), view: () => view, save: () => save(), en: () => lang === 'en', busy: () => Room.busy || !!document.querySelector('#room.sleep') });
+  const coach = Coach({ old: SLOT > 1, s: () => s, place: () => shopAt, E, home: () => homeSpot(), view: () => view, save: () => save(), en: () => lang === 'en', busy: () => Room.busy || !!document.querySelector('#room.sleep') });
   function goHome() { const from = view === 'pc' ? 'pc' : 'door'; go('home'); drawRoom(); Room.put(from); Room.walk('mid'); news(); }
   // Daytime in chapter 2: nothing can be traded at home, so nobody ends the day by accident.
-  const shutBox = () => `<div class="shutbox"><p class="who">${L('MARKET CLOSED', '美股还没开市')}</p><p>${L('It opens in the evening. The bank and the cafe are open now.', '晚上才开。现在银行和茶餐厅开着。')}</p><button type="button" class="btn go" data-act="to-evening">${L('Wait until evening', '等到晚上')}<small>${L('Only the cafe stays open', '只有茶餐厅还开着')}</small></button></div>`;
+  const shutBox = () => `<div class="shutbox"><p class="who">${L('MARKET CLOSED', '美股还没开市')}</p><p>${s.phase === 'free' ? L('It opens in the evening. The bank and the cafe are open now.', '晚上才开。现在银行和茶餐厅开着门。') : L('It opens in the evening. By day you can work at the cafe.', '晚上才开。白天可以去茶餐厅上班。')}</p><button type="button" class="btn go" data-act="to-evening">${L('Wait until evening', '等到晚上')}<small>${L('Only the cafe stays open', '只有茶餐厅还开着')}</small></button></div>`;
   const acts = {
     'next-chapter': () => { pop.close(); setTimeout(news); },
     'open-fund': () => { if (pop.open) pop.close(); if (view === 'map') return toast(L('Use your computer at home, or go to the bank in the daytime.', '回家用电脑，或白天去银行。')); fMix = s.fund ? s.fund.mix.slice() : fMix; openWith(fundSheet); },
@@ -3510,7 +3510,7 @@
     'next-sure': () => { pop.close(); goNext(true); },
     'sell-rent': () => { const r = E.sellForRent(s); pop.close(); if (!r.ok) return toast(r.msg); goNext(true); missionPops(r.missions); },
     starts: () => show({ html: `<div class="startpop num">${startsHtml}<button class="btn" data-act="close-pop">${L('Got it', '知道了')}</button></div>` }),
-    'use-pc': () => Room.walk('pc', () => { if (!s.power.on) return acts['open-power'](); go('pc'); drawRoom(); lotto.advert(() => view === 'pc' && !pop.open && !sheet.open && !coach.on); }),
+    'use-pc': () => Room.walk('pc', () => { if (!s.power.on) return acts['open-power'](); go('pc'); drawRoom(); lotto.fresh(); }),
     'co-pick': d => { const k = $('co-name'); if (k) coPick.name = k.value; if (d.k === 'kind') coKeep(d.v); else coPick[d.k] = +d.v; draw(); },
     'co-start': async () => { if (mkReady()) try { const h = Math.ceil(+await cloud.market('wait', {}) / 3600); if (h > 0) return toast(L(`You closed two funds. The next one can start in ${h} hours.`, `你已结束过两只基金，还要等 ${h} 小时才能开新的。`)); } catch (e) { /* not known: go on */ } if (!$('co-name') || !coPick.kind) return; const r = E.coStart(s, coPick.kind, coPick.part, $('co-name').value.trim() || firmShort(coPick.kind)); if (!r.ok) return toast(tr(r.msg)); played('co-start:' + coPick.kind); coPick.name = ''; coKeep(''); save(); draw(); openViv(); toast(L(`New contact: Vivian`, `新联系人：Vivian`)); },
     'co-list': () => { const r = E.coList(s, coPick.sell, coPick.price); if (!r.ok) return toast(tr(r.msg)); save(); draw(); openViv(); },
@@ -3686,7 +3686,7 @@
     'iv-pick': d => { const r = E.setDesk(s, +d.i, +d.d); if (!r.ok) return toast(r.msg); tests.set(+d.i, +d.d); Sound.play('ok'); save(); draw(); sheet.scrollTop = 0; }, 'iv-tpick': d => { tests.set(+d.i, +d.d); Sound.play('ok'); draw(); sheet.scrollTop = 0; },
     'iv-tab': d => { if (sheet.querySelector('.ivlist')) tests.back(+d.i); else tests.tab(+d.i); draw(); }, 'iv-back': d => { tests.back(+d.i); draw(); },
     'todo': () => show({ html: todoPop() }),
-    'to-bank': () => { pop.close(); s.did.coach = 5; save(); coach.start(); },
+    'to-bank': () => { pop.close(); s.did.coach = 5; save(); coach.start(true); },
     'home-view': d => { viewing = d.id || null; openWith(agentSheet); },
     'lot-way': () => { if (pop.open) pop.close(); if (sheet.open) sheet.close(); if (view !== 'map') { const from = view === 'shop' ? shopAt === 'intv' ? 'bank' : shopAt : homeSpot(); go('map'); drawRoom(); Town.put(from); } acts.visit({ to: 'aur' }); },
     'see-agent': () => { // in the shop: over to the desk. From anywhere else: the way there
