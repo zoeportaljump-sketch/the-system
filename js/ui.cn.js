@@ -3226,7 +3226,7 @@
     const flat = r.moves.every(m => !m.qty) && !r.idx;
     let h = `<p class="who">${L('NIGHT ' + r.day, '第 ' + r.day + ' 晚')}</p><div class="nightly">`; if (r.idle) h += r.idle.warned ? guardEnd(r.idle) : dropBox(r.idle); // first, so nobody misses it
     for (const m of r.moves) {
-      if (m.t === 'THR') continue; // left the game
+      if (m.t === 'THR' || !E.known3(s).includes(m.t)) continue; // left the game
       h += `<div class="move step num"><b>${m.t}</b><span class="${cls(m.to - m.from)}">${price(m.to)} ${pct(m.from, m.to)}</span><span class="${cls(m.pnl)}">${m.qty ? signed(m.pnl) : ''}</span></div>`;
     }
     if (r.idx) h += `<div class="move step num"><b>${L('Index', '大盘')}</b><span>${idxWord(r.idx)}</span><span class="${cls(r.idx.pnl)}">${signed(r.idx.pnl)}</span></div>${r.idx.out ? `<p class="step down">${L('The index went too far the wrong way. Your bet closed itself.', '大盘走反方向太多，你的仓位被自动平仓。')}</p>` : ''}`;
