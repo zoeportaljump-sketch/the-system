@@ -38,7 +38,7 @@ const Beauty = X => { // X: { E, C, s, usd, person(look, box), after, reopen, sh
   // The morning after: the bandage comes off
   const reveal = () => { const f = X.s().face; return `<div class="btreveal"><p class="who">${L('THE BANDAGE IS OFF', '拆紗布喇', '拆紗布了', '拆纱布了')}</p><h2>${L('Hello, new face', '新樣登場', '新面孔登場', '新面孔登场')}</h2><div class="btba"><figure>${X.person(f.was, '-41 86 82 82')}<figcaption>${L('Before', '之前', '之前', '之前')}</figcaption></figure><figure>${X.person(f.on, '-41 86 82 82')}<figcaption>${L('After', '之後', '之後', '之后')}</figcaption></figure></div><button type="button" class="btn" data-act="close-pop">${L('I look great', '靚到爆', '太好看了', '太好看了')}</button></div>`; };
   const any = l => l[Math.floor(Math.random() * l.length)];
-  return { html, start, reveal, acts: {
+  return { html, start, reveal, part: y => { const [k, v] = y.split(':'); return NAME[k] && NAME[k][v] ? name(k, v) : ''; }, acts: {
     'bt-tab': d => { tab = d.k; X.reopen(); },
     'bt-hue': d => { now = { ...now, [d.k]: +d.n }; last = ''; X.reopen(); },
     'bt-pick': d => { last = ''; if (d.k === 'extra') { const hairy = ['beard', 'stubble'], had = now.extra.includes(d.v); now = { ...now, extra: had ? now.extra.filter(x => x !== d.v) : [...now.extra.filter(x => !(hairy.includes(d.v) && hairy.includes(x))), d.v] }; } else now = { ...now, [d.k]: d.v }; X.reopen(); },

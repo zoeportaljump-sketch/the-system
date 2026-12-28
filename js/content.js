@@ -549,13 +549,8 @@ const SG_CONTENT = {
     { id: 'school', hit: 2.5, idle: -1, picks: [{ cost: 1, out: [[65, 4.5], [35, -2.5]] }, { out: [[100, -2.5]] }] },
     { id: 'lunch', hit: -3, idle: -1.5, picks: [{ cost: 2, out: [[100, 3.5]] }, { out: [[45, 4.5], [55, -4]] }, { out: [[100, -4.5]] }] }
   ],
-  // The four on the top floor of the exchange. foe: who minds when you sit next to them
-  hall: [
-    { id: 'chair', name: 'Chairman of the bank', foe: 3 },
-    { id: 'fund', name: 'Fund manager', foe: 2 },
-    { id: 'paper', name: 'Newspaper owner', foe: 1 },
-    { id: 'dog', name: 'Head watchdog', foe: 0 }
-  ],
+  // The four members of the club on the top floor of the exchange. What each of them does for you is in the engine (club)
+  hall: [{ id: 'chair', name: 'Chairman of the bank' }, { id: 'fund', name: 'Fund manager' }, { id: 'paper', name: 'Newspaper owner' }, { id: 'dog', name: 'Head watchdog' }],
   // Who comes to buy your shares. from and to: what they offer against the price on the screen
   buyers: [
     { id: 'auntie', name: 'Auntie with a red bag', n: [1, 2], from: -0.04, to: 0.12 },
