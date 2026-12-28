@@ -6,8 +6,8 @@ const Engine = (function () {
   const C = typeof SG_CONTENT !== 'undefined' ? SG_CONTENT : require('./content.js');
 
   const VERSION = 1;
-  const TICKERS = ['BRD', 'ZAP', 'GLM', 'THR'];
-  const COMPANIES = ['BRD', 'ZAP', 'GLM'];
+  const TICKERS = ['BRD', 'ZAP', 'GLM', 'HOM', 'AUR', 'THR'];
+  const COMPANIES = ['BRD', 'ZAP', 'GLM', 'HOM', 'AUR'], CORE = COMPANIES.slice(0, 3), CALM = ['BRD', 'HOM']; // CORE: the first three. They make the index, and somebody in debt knows no others. HOM pays its owners every week, AUR goes against the market
 
   /* ---------- tuning ---------- */
   const T = {
@@ -57,16 +57,18 @@ const Engine = (function () {
     // Every company has a fair price that grows with the market. The real price wanders around it and is pulled back.
     grow: { bull: 0.0095, bear: -0.0105 }, moodEnd: { bull: 0.045, bear: 0.12 }, // three days in four are bull market: about +0.45% a day, 3% a week
     fairMax: 100,          // the fair price stops growing at this many times the first price
-    size: { BRD: 0.017, ZAP: 0.1, GLM: 0.05 }, sizeNews: { BRD: 0.035, ZAP: 0.14, GLM: 0.17 }, sizeTip: { BRD: 0.18, ZAP: 0.28, GLM: 0.28 }, tipMin: { BRD: 10, ZAP: 15, GLM: 15 }, // an inside tip is rare, about once a week, but then the price jumps: never less than tipMin percent
+    size: { BRD: 0.017, ZAP: 0.1, GLM: 0.05, HOM: 0.014, AUR: 0.035 }, sizeNews: { BRD: 0.035, ZAP: 0.14, GLM: 0.17, HOM: 0.035, AUR: 0.09 }, sizeTip: { BRD: 0.18, ZAP: 0.28, GLM: 0.28, HOM: 0.16, AUR: 0.22 }, tipMin: { BRD: 10, ZAP: 15, GLM: 15, HOM: 10, AUR: 13 }, // an inside tip is rare, about once a week, but then the price jumps: never less than tipMin percent
     // a normal day's move, before wild or calm times
-    share: { BRD: 0.7, ZAP: 1, GLM: 1.1 }, // how much of the market's growth each one gets
+    share: { BRD: 0.7, ZAP: 1, GLM: 1.1, HOM: 0.45, AUR: -0.5 }, ownGrow: { AUR: 0.004 }, against: { AUR: -0.5 }, // how much of the market's growth each one gets, what one grows by itself, and who goes against the luck of the others
+    payout: { HOM: 0.012 }, payEvery: 7, // this part of the shares' worth in cash, every week, to whoever holds them that night
+    fresh: { HOM: 14, AUR: 14 }, // how often they are in the news
     weight: { BRD: 0.4, ZAP: 0.3, GLM: 0.3 }, slow: 0.45, // the index: the three count nearly the same, and it moves at a bit under half their speed. Without that a 30 times bet wins 47% a night on average, because you never lose more than the stake
     together: 0.45,        // how much of the luck is shared by all companies
-    secret: { BRD: 0.35, ZAP: 1.1, GLM: 0.35 }, // what only a good Instinct can see
-    pull: { BRD: 6, ZAP: 1.2, GLM: 1.6 },       // lean per 100% away from the fair price
-    trend: { BRD: 0.28, ZAP: 0.36, GLM: 0.42 },           // a price above its 10-day average tends to go on rising, below it to go on falling. So the line on the chart tells the truth
-    macd: { BRD: 0.2, ZAP: 0.3, GLM: 0.34 }, macdFrom: 20, // a price gaining speed tends to go on. Needs 20 days of prices
-    heat: { ZAP: 0.4, GLM: 0.4 }, // bought or sold too much: the trend stops and it tends to turn
+    secret: { BRD: 0.35, ZAP: 1.1, GLM: 0.35, HOM: 0.35, AUR: 0.5 }, // what only a good Instinct can see
+    pull: { BRD: 6, ZAP: 1.2, GLM: 1.6, HOM: 6, AUR: 2 },       // lean per 100% away from the fair price
+    trend: { BRD: 0.28, ZAP: 0.36, GLM: 0.42, HOM: 0.28, AUR: 0.36 },           // a price above its 10-day average tends to go on rising, below it to go on falling. So the line on the chart tells the truth
+    macd: { BRD: 0.2, ZAP: 0.3, GLM: 0.34, HOM: 0.2, AUR: 0.3 }, macdFrom: 20, // a price gaining speed tends to go on. Needs 20 days of prices
+    heat: { ZAP: 0.4, GLM: 0.4, AUR: 0.4 }, // bought or sold too much: the trend stops and it tends to turn
     follow: 0.3,           // a busy day tends to go on, a quiet one tends to turn back
     moveMax: 0.7, candles: 40, steps: 16,
     analystNoise: 0.3,
@@ -142,6 +144,9 @@ const Engine = (function () {
        grades = [from, name, part of all loan interest it takes away (below zero: adds), the first payment times this]. */
     creditStart: 60, creditLock: [[500000, 10], [2000000, 20], [10000000, 40]], creditPays: 85, creditMiss: 12, creditRide: 8, // paying on time lifts it no higher than creditPays
     grades: [[95, 'AAA', 1, 0.5], [80, 'AA', 0.5, 1], [70, 'A', 0.25, 1], [50, 'B', 0, 1], [30, 'C', -0.3, 1.2], [0, 'D', -0.6, 1.5]],
+    /* Margin: the bank lends you a part of what a purchase costs. times: how much you can buy for your own money, by credit rating. rate: interest a week, before the rating and Silver Tongue make it cheaper.
+       call: when what is yours falls under this part of the shares' worth, the bank sells them. */
+    margin: { times: { AAA: 2, AA: 1.8, A: 1.6, B: 1.4, C: 1.2, D: 1 }, rate: 0.02, least: 0.004, call: 0.25, steps: [1, 1.2, 1.4, 1.6, 1.8, 2] },
     probe: { C: 0.08, D: 0.2, rest: 7 }, // each morning: the chance that the bank asks questions, and the days of peace after it
     labFee: 0.003, labLeast: 20000, labUp: 40, labBack: 3, // the failed experiment: this part of your free worth, at least $200
     /* What Glimmer Labs sells over the counter. fee: a part of your free worth. The capsule: hours. The ball: days of rest, and the price moves only from..to on a night it has seen,
@@ -158,7 +163,7 @@ const Engine = (function () {
     richGoal: 1e11,        // $1,000,000,000
     lateReward: 0.005,     // a mission of a later chapter pays at least this part of what you built
     dailyMax: 500,         // and never more than this many times
-    base: { BRD: 100, ZAP: 260, GLM: 160 } // shares traded on a normal day, in thousands
+    base: { BRD: 100, ZAP: 260, GLM: 160, HOM: 90, AUR: 140 } // shares traded on a normal day, in thousands
   };
 
   /* ---------- helpers ---------- */
@@ -195,7 +200,7 @@ const Engine = (function () {
   function posValue(s, t) {
     const p = s.pos[t];
     if (!p) return 0;
-    if (p.qty > 0) return p.qty * s.price[t];
+    if (p.qty > 0) return p.loan ? Math.max(0, p.qty * s.price[t] - p.loan) : p.qty * s.price[t]; // bought with the bank's money: what you owe on it is not yours
     return Math.max(0, 2 * p.cost + p.qty * s.price[t]); // short: money behind it, plus gain or minus loss
   }
   const locked = s => s.plans.reduce((n, x) => n + x.amount, 0); // in investment plans, cannot be touched yet
@@ -229,13 +234,13 @@ const Engine = (function () {
     if (!x) return null; if (k === 'cash') return x.cash; if (k === 'fund') return Math.max(0, x.fund ? x.fund[0] + s.fund.put - x.fund[1] : s.fund.put);
     if (k === 'mk') return sum(s.mk.buys, b => x.mk[b.id] ? mkNow({ ...b, now: x.mk[b.id] }) : b.cost); if (k === 'peer') return (s.peer.own ? x.own || s.peer.own.v : 0) + sum(s.peer.buys, b => x.peer[b.id] ? betNow({ ...b, now: x.peer[b.id] }) : b.cost);
     if (k === 'co') return Math.max(0, x.co ? Math.floor((x.co[0] + s.co.put - x.co[1]) * s.co.own / 100) : Math.floor(s.co.put * s.co.own / 100));
-    return sum(TICKERS.filter(t => s.pos[t]), t => { const p = s.pos[t], [q, was] = x.at[t] || [0, 0]; return q * p.qty <= 0 ? posValue(s, t) : p.qty > 0 ? Math.min(q, p.qty) * was + Math.max(0, p.qty - q) * s.price[t] : q === p.qty ? Math.max(0, 2 * p.cost + q * was) : posValue(s, t); }) + (s.idx ? x.idx && x.idx[0] === s.idx.from ? x.idx[1] : s.idx.stake : 0);
+    return sum(TICKERS.filter(t => s.pos[t]), t => { const p = s.pos[t], [q, was] = x.at[t] || [0, 0]; return q * p.qty <= 0 ? posValue(s, t) : p.qty > 0 ? Math.max(0, Math.min(q, p.qty) * was + Math.max(0, p.qty - q) * s.price[t] - (p.loan || 0)) : q === p.qty ? Math.max(0, 2 * p.cost + q * was) : posValue(s, t); }) + (s.idx ? x.idx && x.idx[0] === s.idx.from ? x.idx[1] : s.idx.stake : 0);
   }
   const made = s => worth(s) + s.stats.repaid; // what you built so far. Paying the debt is not a loss.
   // The market: what one dollar became, split over the three companies like the index. As far back as the price history goes.
   function market(s, w = T) {
     const n = s.hist.BRD.length, m = [1];
-    for (let i = 1; i < n; i++) m.push(m[i - 1] * (1 + w.slow * COMPANIES.reduce((a, t) => a + w.weight[t] * (s.hist[t][i] / s.hist[t][i - 1] - 1), 0)));
+    for (let i = 1; i < n; i++) m.push(m[i - 1] * (1 + w.slow * CORE.reduce((a, t) => a + w.weight[t] * (s.hist[t][i] / s.hist[t][i - 1] - 1), 0)));
     return m;
   }
   // The same line in points: 1,000 on day 1. s.base remembers the level of the oldest day still kept.
@@ -300,7 +305,7 @@ const Engine = (function () {
       phase: 'play', day: 1, fair: 0, easy: 1, brd: 0,
       cash: T.startCash, debt: T.startDebt, loan: T.startDebt,
       rent: T.rent, rentIn: T.rentEvery, rentMod: 1, strikes: 0,
-      price: { THR: thrPrice(T.thrFirstViewers) }, hist: {}, base: 1000, even: 1, k: { BRD: [], ZAP: [], GLM: [], IDX: [] }, mkt: { mood: 'bull', wild: 1, fair: {}, flow: { BRD: 0, ZAP: 0, GLM: 0 } }, pos: {}, plans: [], lets: [], box: 0, credit: T.creditStart, cr: [], lab: [], gear: { spray: 0 }, pals: [], co: null, rentUp: 0, wear: bare(), rides: { own: [], use: '', in: T.rideEvery, off: false, loans: {}, gone: false }, left: 0, gigs: 0, book: [], weeks: [{ m: 0, from: 1, open: 0, v: { d: 1 }, k: {} }], job: false, home: '', mort: null,
+      price: { THR: thrPrice(T.thrFirstViewers) }, hist: {}, base: 1000, even: 1, k: Object.fromEntries([...COMPANIES, 'IDX'].map(t => [t, []])), mkt: { mood: 'bull', wild: 1, fair: {}, flow: Object.fromEntries(COMPANIES.map(t => [t, 0])) }, pos: {}, plans: [], lets: [], box: 0, credit: T.creditStart, cr: [], lab: [], gear: { spray: 0 }, pals: [], co: null, rentUp: 0, wear: bare(), rides: { own: [], use: '', in: T.rideEvery, off: false, loans: {}, gone: false }, left: 0, gigs: 0, book: [], weeks: [{ m: 0, from: 1, open: 0, v: { d: 1 }, k: {} }], job: false, home: '', mort: null,
       desk: { rank: 0, profit: 0, warn: 0, back: 0, shift: null, trial: null, places: [], best: 0, pot: 0 }, idx: null, fund: null, food: 100, traits: { fit: 0, charm: 0, calm: 0 }, body: { e: 100, m: 100 }, auto: null, power: { on: true, in: T.powerEvery, owe: 0, asked: true }, tax: { in: T.taxEvery },
       skills: { instinct: 0, nerve: 0, tongue: 0 },
       thr: { viewers: T.thrFirstViewers, usual: T.thrFirstViewers, count: T.thrEvery, deck: [], post: null, guess: null },
@@ -368,21 +373,28 @@ const Engine = (function () {
   const speed = (s, t) => { const h = s.hist[t]; return h.length < T.macdFrom ? 0 : T.macd[t] * clamp(macd(h).gap[h.length - 1] / s.price[t] / T.size[t] / 0.3, -1, 1); };
   // RSI: how much of the last 14 days' moving was up. Over 70 = bought too much, under 30 = sold too much.
   function rsi(h) { let up = 0, down = 0; for (let i = Math.max(1, h.length - 14); i < h.length; i++) { const d = h[i] - h[i - 1]; if (d > 0) up += d; else down -= d; } return up + down ? Math.round(100 * up / (up + down)) : 50; }
-  const hot = (s, t) => { if (t === 'BRD' || t === 'IDX' || s.hist[t].length < 15) return 0; const r = rsi(s.hist[t]); return r > 70 ? 1 : r < 30 ? -1 : 0; }; // the calm ones never get hot
+  const hot = (s, t) => { if (CALM.includes(t) || t === 'IDX' || s.hist[t].length < 15) return 0; const r = rsi(s.hist[t]); return r > 70 ? 1 : r < 30 ? -1 : 0; }; // the calm ones never get hot
   const trend = (s, t) => hot(s, t) ? -hot(s, t) * T.heat[t] : speed(s, t) + T.trend[t] * clamp((s.price[t] / ma10(s.hist[t]) - 1) / T.size[t] / 0.8, -1, 1);
   // Two different things move a price: what only a feeling can tell (gut), and what a chart can show. The number the player
   // sees is only the gut, so a strong chart means the real chance is higher than the number, and the game never says by how much.
   const gut = (s, t) => T.secret[t] * (2 * rnd(s) - 1);
   const usual = T.grow.bull * 0.73 + T.grow.bear * 0.27; // the ordinary drift, good and bad markets together
-  const lean = (s, t, g) => g + trend(s, t) + T.grow[bull(s)] * T.share[t] / T.size[t] + s.mkt.flow[t] - clamp(T.pull[t] * away(s, t), -1.2, 1.2);
+  const grows = (t, by) => by * T.share[t] + (T.ownGrow[t] || 0), known3 = s => s.phase === 'free' ? COMPANIES : CORE; // known3: the companies this player can trade
+  const lean = (s, t, g) => g + trend(s, t) + grows(t, T.grow[bull(s)]) / T.size[t] + s.mkt.flow[t] - clamp(T.pull[t] * away(s, t), -1.2, 1.2);
 
+  /* A company that comes to the market in a save from before: it gets a past of the same length as the others, ending at its first price. Its own dice, so nothing else in the run changes. */
+  function joins(s, t) {
+    const own = { rng: ((s.seed >>> 0) + 7919 * (COMPANIES.indexOf(t) + 1)) >>> 0 }, n = s.hist.BRD.length, end = C.stocks[t].start, h = [end]; while (h.length < n) h.unshift(Math.max(100, Math.round(h[0] / Math.exp(T.size[t] * .8 * gauss(own) + grows(t, usual)))));
+    s.hist[t] = h; s.price[t] = s.mkt.fair[t] = end; s.mkt.flow[t] = 0; s.k[t] = s.k.BRD.map((_, i) => { const j = n - s.k.BRD.length + i, a = h[Math.max(0, j - 1)], b = h[j], w = T.size[t] * .4 * Math.abs(gauss(own)); return [a, Math.round(Math.max(a, b) * (1 + w)), Math.max(1, Math.round(Math.min(a, b) * (1 - w))), Math.max(5, Math.round(T.base[t] * Math.exp(.4 * gauss(own))))]; });
+    if (s.today) { for (const [k, v] of [['p', .5], ['q', .5], ['z', gauss(own)], ['big', false]]) if (s.today[k]) s.today[k][t] = v; }
+  }
   // One night of trading, in small steps, so that each candle and the index come from the same path.
   function tradeNight(s) {
     const n = T.steps, all = Array.from({ length: n }, () => gauss(s)), wild = s.mkt.wild, idx = idxNow(s), path = {}, ref = T.together;
     for (const t of COMPANIES) {
       const sure = s.today.inside && s.today.inside.t === t ? s.today.inside.up ? 1 : -1 : 0, know = !sure && s.today.sense && s.today.sense.t === t ? s.today.sense.up ? 1 : -1 : 0, news = s.today.big[t] && !sure, size = sure ? T.sizeTip[t] : (news ? T.sizeNews : T.size)[t] * wild; let m = leanFor(s.today.p[t]);
       const gap = news ? 0.6 : 0.15; // news comes out before the market opens, so the day starts with a jump
-      const luck = all.map(g => (ref * g + Math.sqrt(1 - ref * ref) * gauss(s)) / Math.sqrt(n));
+      const tie = T.against[t] || ref, luck = all.map(g => (tie * g + Math.sqrt(1 - tie * tie) * gauss(s)) / Math.sqrt(n));
       const sum = luck.reduce((a, b) => a + b, 0); if (sure || know) m = (sure || know) * clamp(Math.abs(gauss(s)), 0.6, 1.4) - sum; if (seen(s, t)) m = (s.today.ball.up ? 1 : -1) * (T.gear.ball.from + rnd(s) * (T.gear.ball.to - T.gear.ball.from)) / size - sum; // an inside tip never lies. Sure, big and often together made people 28 times richer in a month, so it is sure and big, but rare
       const total = m + sum, scale = Math.min(1, T.moveMax / Math.max(1e-9, Math.abs(size * total)));
       const first = s.price[t]; let x = 0; const line = [];
@@ -394,11 +406,11 @@ const Engine = (function () {
       s.price[t] = close;
       s.k[t].push([c[0], Math.max(...c), Math.min(...c), vol]);
       s.mkt.flow[t] = Math.sign(close - first) * T.follow * clamp(Math.log(vol / T.base[t]) / 0.5, -1, 1);
-      s.mkt.fair[t] = Math.min(C.stocks[t].start * T.fairMax, s.mkt.fair[t] * Math.exp(T.grow[bull(s)] * T.share[t]));
+      s.mkt.fair[t] = Math.min(C.stocks[t].start * T.fairMax, s.mkt.fair[t] * Math.exp(grows(t, T.grow[bull(s)])));
       path[t] = c.map(v => v / first);
     }
-    const pts = path.BRD.map((_, i) => Math.round(100 * idx * (1 + T.slow * (COMPANIES.reduce((a, t) => a + T.weight[t] * path[t][i], 0) - 1))));
-    s.k.IDX.push([pts[0], Math.max(...pts), Math.min(...pts), Math.round(100 * COMPANIES.reduce((a, t) => a + T.weight[t] * s.k[t][s.k[t].length - 1][3] / T.base[t], 0))]);
+    const pts = path.BRD.map((_, i) => Math.round(100 * idx * (1 + T.slow * (CORE.reduce((a, t) => a + T.weight[t] * path[t][i], 0) - 1))));
+    s.k.IDX.push([pts[0], Math.max(...pts), Math.min(...pts), Math.round(100 * CORE.reduce((a, t) => a + T.weight[t] * s.k[t][s.k[t].length - 1][3] / T.base[t], 0))]);
     for (const t in s.k) if (s.k[t].length > T.candles) s.k[t].shift();
     // Calm and wild times come in waves, and so do bull and bear markets.
     s.mkt.wild = clamp(Math.exp(0.85 * Math.log(wild) + 0.14 * gauss(s) + (bull(s) === 'bear' ? 0.035 : -0.012)), 0.6, 1.7);
@@ -409,16 +421,16 @@ const Engine = (function () {
   const TOOLS = ['ma', 'vol', 'rsi', 'vwap', 'fair', 'mood', 'macd', 'sum'], TOOLAT = { ma: 0, vol: 1, rsi: 2, vwap: 3, fair: 4, mood: 5, macd: 6, sum: 6 }; // vwap is for one day only, so you use it at the desk and not at home. The strongest come last. // the rank that teaches it
   const learned = s => Math.min(6, s.desk.best || 0), knows = (s, k) => TOOLAT[k] <= learned(s);
   // How much each reading counts. A stock that is too hot or too cold beats its lines.
-  const added = (x, t) => Object.keys(x).reduce((a, k) => a + (k === 'sum' ? 0 : x[k].v * (k === 'rsi' ? 3 : k === 'fair' ? (t === 'BRD' ? 1 : 2) : k === 'mood' ? (t === 'BRD' || t === 'IDX' ? 2 : 1) : 1)), 0);
+  const added = (x, t) => Object.keys(x).reduce((a, k) => a + (k === 'sum' ? 0 : x[k].v * (k === 'rsi' ? 3 : k === 'fair' ? (CALM.includes(t) ? 1 : 2) : k === 'mood' ? (CALM.includes(t) || t === 'IDX' ? 2 : 1) : 1)), 0);
   function signs(s, t, n = learned(s)) { // the readings of the first n skills
     const h = t === 'IDX' ? index(s) : s.hist[t], out = {}; if (h.length < 3) return out;
     // RSI says nothing about the calm ones: measured, it was no better than a coin there
     const p = h[h.length - 1], rose = p >= h[h.length - 2], k = s.k[t], full = k.length ? busy(t, k[k.length - 1][3]) : true, r = rsi(h);
-    out.ma = { v: p >= ma10(h) ? 1 : -1 }; out.vol = { v: rose === full ? 1 : -1, full, rose }; out.rsi = { off: t === 'BRD' || t === 'IDX', v: t === 'IDX' ? 0 : -hot(s, t) || 0, r };
+    out.ma = { v: p >= ma10(h) ? 1 : -1 }; out.vol = { v: rose === full ? 1 : -1, full, rose }; out.rsi = { off: CALM.includes(t) || t === 'IDX', v: t === 'IDX' ? 0 : -hot(s, t) || 0, r };
     if (t !== 'IDX') { const d = s.price[t] / s.mkt.fair[t] - 1; out.fair = { v: d > .12 ? -1 : d < -.12 ? 1 : 0, d, at: Math.round(s.mkt.fair[t]) }; }
     if (h.length < T.macdFrom) out.macd = { v: 0, off: true };
     else { const g = macd(h).gap, n = g.length, v = g[n - 1] >= 0 ? 1 : -1; let ago = 1; while (ago < 4 && (g[n - 1 - ago] >= 0 ? 1 : -1) === v) ago++; out.macd = { v, cross: ago < 4 }; } // cross: it changed side in the last 3 days
-    out.mood = { v: bull(s) === 'bull' ? 1 : -1 };
+    out.mood = { v: (bull(s) === 'bull' ? 1 : -1) * (T.share[t] < 0 ? -1 : 1) };
     const sum = added(out, t); out.sum = { v: sum >= 2 ? 1 : sum <= -2 ? -1 : 0, sum };
     for (const x of TOOLS) if (TOOLAT[x] > n) delete out[x]; return out;
   }
@@ -445,10 +457,10 @@ const Engine = (function () {
     const today = { news: null, event: null, p: {}, big: {}, z: {}, lock: false, blind: false, odds: false, met: C.desk.sources.map(() => false) };
     s.today = today; s.desk.right = dayRight(s); if (s.phase === 'free') today.k = Math.round((worth(s) - tied(s) - s.debt) / T.eventWorth) / 100;
 
-    today.q = {}; for (const t of COMPANIES) { const g = gut(s, t); today.q[t] = chance(g + usual * T.share[t] / T.size[t]); today.p[t] = clamp(chance(lean(s, t, g)), 0.05, 0.95); }
+    today.q = {}; for (const t of COMPANIES) { const g = gut(s, t); today.q[t] = chance(g + grows(t, usual) / T.size[t]); today.p[t] = clamp(chance(lean(s, t, g)), 0.05, 0.95); }
     for (const t of COMPANIES) { today.big[t] = false; today.z[t] = gauss(s); }
 
-    const t = pick(s, [{ t: 'GLM', w: 65 }, { t: 'ZAP', w: 20 }, { t: 'BRD', w: 15 }]).t;
+    const t = pick(s, [{ t: 'GLM', w: 65 }, { t: 'ZAP', w: 20 }, { t: 'BRD', w: 15 }, ...(s.phase === 'free' ? Object.keys(T.fresh).map(t => ({ t, w: T.fresh[t] })) : [])]).t;
     const good = rnd(s) < 0.5 - pull(s, t);
     // Like a deck of cards: a headline comes back only after all the others of its kind were seen.
     const kind = C.news.map((n, i) => i).filter(i => C.news[i].t === t && C.news[i].up === good);
@@ -465,18 +477,18 @@ const Engine = (function () {
     if (hears(s)) s.desk.quiet = (s.desk.quiet || 0) + 1; // days since the last call. Nobody calls for the first few, and on the seventh somebody calls for sure
     if (hears(s) && s.desk.quiet >= T.insideRest && (rnd(s) < T.inside || s.desk.quiet >= T.insideWait)) {
       s.desk.quiet = 0;
-      const k = pick(s, COMPANIES.filter(x => x !== t).map(x => ({ x, w: 1 }))).x, who = Math.floor(rnd(s) * 3), up = rnd(s) < 0.5;
+      const k = pick(s, known3(s).filter(x => x !== t).map(x => ({ x, w: 1 }))).x, who = Math.floor(rnd(s) * 3), up = rnd(s) < 0.5;
       today.inside = { t: k, up, who, line: Math.floor(rnd(s) * 2), read: false }; today.p[k] = up ? 1 : 0; today.big[k] = true;
     }
 
     // A trained gut is sure about one company every few days. The dice for the day are thrown a little earlier, so prices do not get any better or worse because of it.
     if (senseGap(s) && s.day % senseGap(s) === 0) {
-      const can = COMPANIES.filter(x => x !== t && !(today.inside && today.inside.t === x)), luck = pick(s, can.map(x => ({ x, w: 1 }))).x, k = extra(s, 'instinct') && can.includes(s.eye) ? s.eye : luck, up = rnd(s) < today.p[k]; // from level 20 on you say which company
+      const can = known3(s).filter(x => x !== t && !(today.inside && today.inside.t === x)), luck = pick(s, can.map(x => ({ x, w: 1 }))).x, k = extra(s, 'instinct') && can.includes(s.eye) ? s.eye : luck, up = rnd(s) < today.p[k]; // from level 20 on you say which company
       today.sense = { t: k, up }; today.p[k] = up ? 1 : 0;
     }
 
     // Staff get a report from the bank's research about one of the other companies. It reads the same day the price will have, so nobody's prices change because of it.
-    const left = COMPANIES.filter(x => x !== t && !(today.inside && today.inside.t === x) && !(today.sense && today.sense.t === x));
+    const left = known3(s).filter(x => x !== t && !(today.inside && today.inside.t === x) && !(today.sense && today.sense.t === x));
     if (canLogin(s) && left.length) {
       const k = pick(s, left.map(x => ({ x, w: 1 }))).x, up = report(s, k, T.wireRight);
       today.wire = { t: k, up, read: false, right: Math.round(100 * (up ? today.p[k] : 1 - today.p[k])) };
@@ -619,31 +631,35 @@ const Engine = (function () {
   }
 
   const thrTop = s => Math.max(T.thrMost, Math.floor(thrPart(s) * worth(s)));
-  // Shares you may still add. dir = 1 to buy, -1 to short.
-  function maxAdd(s, t, dir) {
+  // Buying with the bank's money. The rating says how far it goes: AAA buys for twice what you have, D gets nothing
+  const marginTop = s => s.phase !== 'free' ? 1 : T.margin.times[grade(s)] || 1, marginRate = s => Math.max(T.margin.least, T.margin.rate * (1 - Math.min(.8, saveCut(s) * .5)) * (1 - talkLoan(s))), loans = s => TICKERS.reduce((n, t) => n + (s.pos[t] && s.pos[t].loan || 0), 0);
+  const marginOut = p => p.loan ? Math.ceil(p.loan / (1 - T.margin.call) / p.qty) : 0; // the price at which the bank sells
+  // Shares you may still add. dir = 1 to buy, -1 to short. x: how many times your own money
+  function maxAdd(s, t, dir, x = 1) {
     const p = s.pos[t], price = s.price[t];
-    if (canTrade(s) || price <= 0 || !COMPANIES.includes(t)) return 0;
+    if (canTrade(s) || price <= 0 || !known3(s).includes(t)) return 0;
     if (p && Math.sign(p.qty) !== dir) return 0;
     if (dir < 0 && level(s, 'nerve') < T.shortLevel) return 0;
     const limit = Math.max(Math.floor(capShare(s, t) * worth(s)), t === 'THR' ? T.thrMin : 0);
-    const room = (t === 'THR' ? Math.min(limit, thrTop(s)) : limit) - (p ? Math.abs(p.qty) * price : 0);
-    return Math.max(0, Math.floor(Math.min(room, stake(s, s.cash)) / price));
+    const room = (t === 'THR' ? Math.min(limit, thrTop(s)) : limit) - (p ? p.loan ? posValue(s, t) : Math.abs(p.qty) * price : 0);
+    if (!(x >= 1 && x <= marginTop(s) + 1e-9) || dir < 0) x = 1; let n = Math.max(0, Math.floor(Math.min(room, stake(s, s.cash)) * x / price)); while (n > 0 && Math.ceil(n * price / x) > Math.min(room, s.cash)) n--; return n;
   }
 
-  function open(s, t, n, dir) {
+  function open(s, t, n, dir, x = 1) {
     if (!COMPANIES.includes(t)) return no('Unknown stock.');
     if (!Number.isSafeInteger(n) || n < 1) return no('Pick at least 1 share.');
     const why = canTrade(s);
     if (why) return no(why);
     if (dir < 0 && level(s, 'nerve') < T.shortLevel) return no('Shorting needs Nerve 3.');
     if (s.pos[t] && Math.sign(s.pos[t].qty) !== dir) return no(dir > 0 ? 'Close your short first.' : 'Sell your shares first.');
-    if (n > maxAdd(s, t, dir)) return no('Over your cash or your Nerve limit.');
-    const cost = n * s.price[t];
+    if (x !== 1 && (dir < 0 || !(x > 1 && x <= marginTop(s) + 1e-9))) return no('Your credit rating is too low for that.');
+    if (n > maxAdd(s, t, dir, x)) return no('Over your cash or your Nerve limit.');
+    const all = n * s.price[t], cost = Math.ceil(all / x), lent = all - cost;
     s.cash -= cost;
     think(s); s.log.trades++; if (dir > 0) s.log.bought = true; if (t === s.today.news.t) s.log.news = true;
     const p = s.pos[t] || (s.pos[t] = { qty: 0, cost: 0 });
     p.qty += dir * n;
-    p.cost += cost; dealt(s, t, dir > 0 ? 'b' : 'x', n, -cost, 0);
+    p.cost += cost; if (lent) p.loan = (p.loan || 0) + lent; dealt(s, t, lent ? 'm' : dir > 0 ? 'b' : 'x', n, -cost, lent); // m: with the bank's money, the last number is what it lent
     if (dir > 0) s.did.first = true;
     if (TICKERS.filter(x => s.pos[x] && s.pos[x].qty > 0).length >= 3) s.did.three = true;
     return yes({ missions: checkMissions(s) });
@@ -671,7 +687,7 @@ const Engine = (function () {
     if (!s.idx) return no('You have none.');
     s.log.trades++; return yes({ profit: idxEnd(s), missions: checkMissions(s) });
   }
-  const buy = (s, t, n) => open(s, t, n, 1);
+  const buy = (s, t, n, x) => open(s, t, n, 1, x);
   const short = (s, t, n) => open(s, t, n, -1);
 
   function close(s, t, n) { // sells shares, or covers a short
@@ -695,14 +711,14 @@ const Engine = (function () {
     return n === have ? posValue(s, t) : Math.floor(posValue(s, t) * n / have);
   };
   function settle(s, t, n) {
-    const p = s.pos[t], have = Math.abs(p.qty), back = backFor(s, t, n);
+    const p = s.pos[t], have = Math.abs(p.qty), back = backFor(s, t, n), repaid = p.loan ? n === have ? p.loan : Math.min(p.loan, n * s.price[t] - back) : 0;
     const cost = n === have ? p.cost : Math.round(p.cost * n / have);
     const raw = back - cost, saved = raw < 0 ? Math.floor(-raw * fitSave(s)) : 0, profit = raw + saved; // fit people jump out quicker: they lose less when they sell at a loss
     s.cash += back + saved; plNote(s, t, profit); dealt(s, t, p.qty < 0 ? 'c' : 's', n, back + saved, profit);
     if (p.qty < 0 && profit > 0) s.did.short = true;
     s.log.trades++; if (profit > 0) s.log.gain = true;
     if (n === have) delete s.pos[t];
-    else { p.cost -= cost; p.qty -= Math.sign(p.qty) * n; }
+    else { p.cost -= cost; p.qty -= Math.sign(p.qty) * n; if (repaid) { p.loan -= repaid; if (p.loan <= 0) delete p.loan; } }
     return profit;
   }
 
@@ -2234,6 +2250,7 @@ const Engine = (function () {
       if (s.pos[t] && before[t] < s.pos[t].cost) losing = true;
     }
 
+    r.interest = 0; for (const t of TICKERS) { const p = s.pos[t]; if (p && p.loan) { const n = Math.ceil(p.loan * marginRate(s) / 7); p.loan += n; r.interest += n; } } // the bank's money costs something every night, added to what you owe
     const shorts = TICKERS.filter(t => s.pos[t] && s.pos[t].qty < 0), idxWas = idxValue(s);
     if (s.idx && idxWas < s.idx.stake) losing = true;
 
@@ -2267,12 +2284,13 @@ const Engine = (function () {
       const p = s.pos[t], after = posValue(s, t), pnl = after - before[t];
       r.pnl += pnl;
       r.moves.push({ t, from: old[t], to: s.price[t], qty: p ? p.qty : 0, pnl });
-      const shut = p && p.qty < 0 && after <= p.cost * T.shortStop; if (p && pnl && !shut) dealt(s, t, 'n', p.qty, 0, pnl);
+      const called = p && p.loan && after < T.margin.call * p.qty * s.price[t], shut = called || p && p.qty < 0 && after <= p.cost * T.shortStop; if (p && pnl && !shut) dealt(s, t, 'n', p.qty, 0, pnl);
       if (shut) {
-        plNote(s, t, after - p.cost); dealt(s, t, 'f', -p.qty, after, after - p.cost); s.cash += after; note(s, 'trade', after); // never below zero, so a short can only lose the money behind it
+        plNote(s, t, after - p.cost); dealt(s, t, called ? 'k' : 'f', Math.abs(p.qty), after, after - p.cost); if (called) (r.called = r.called || []).push({ t, back: after, lost: after - p.cost }); s.cash += after; note(s, 'trade', after); // never below zero, so a short can only lose the money behind it
         delete s.pos[t];
-        r.closed.push(t); mark(s, 'blown');
+        if (!called) { r.closed.push(t); mark(s, 'blown'); }
       }
+      const pays = T.payout[t] && s.day % T.payEvery === 0 && s.pos[t] && s.pos[t].qty > 0 ? Math.floor(s.pos[t].qty * s.price[t] * T.payout[t]) : 0; if (pays > 0) { s.cash += pays; note(s, 'trade', pays); plNote(s, t, pays); dealt(s, t, 'd', s.pos[t].qty, pays, pays); (r.payout = r.payout || []).push({ t, n: pays }); }
     }
 
     if (s.idx) {
@@ -2402,7 +2420,7 @@ const Engine = (function () {
     if (s && !(Number.isFinite(s.base) && s.base > 0)) s.base = 1000;
     if (s) { if (s.job === undefined) s.job = false; if (s.home === undefined || s.home === false) s.home = ''; if (s.mort === undefined) s.mort = null; if (s.lets === undefined) s.lets = []; if (s.box === undefined) s.box = 0; for (const k of ['ach', 'tally']) if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {}; for (const k in s.ach) if (!C.achievements.some(a => a.id === k) || !(s.ach[k] >= 0)) delete s.ach[k]; if (s.rides === undefined) s.rides = { own: [], use: '', in: T.rideEvery, off: false }; if (s.rides && s.rides.loans === undefined) { s.rides.loans = {}; s.rides.gone = false; } if (s.power && [4, 5, 6, 7].includes(s.power.in)) s.power.in = T.powerEvery; /* bills used to come every 7 days */ if (s.idx === undefined) s.idx = null;
       if (s.mort && s.mort.from === undefined && s.mort.loan > 0 && s.mort.rate > 0 && C.homes.some(x => x.id === s.home)) { s.mort.pay = dayPay(s.mort.loan, s.mort.rate, s.home); s.mort.missed = 0; s.mort.from = s.day + 1; } // from when it was paid by the week
-      const okA = a => a === undefined || (Array.isArray(a) && a.length <= 24 && a.every(z => Array.isArray(z) && z.length === 5 && typeof z[0] === 'string' && z[0].length <= 24 && typeof z[1] === 'string' && 'bsxcfiezn'.includes(z[1]) && z[1].length === 1 && z.slice(2).every(Number.isSafeInteger))); if (Array.isArray(s.book)) for (const x of s.book) { if (x && !okA(x.a)) delete x.a; if (x && x.o !== undefined && !(x.a && x.o && ['opt', 'dt'].includes(x.o.t) && typeof x.o.i === 'string' && ['p', 'q', 'k', 'r', 'z', 's', 'w'].every(z => x.o[z] === undefined || Number.isFinite(x.o[z])))) delete x.o; if (x && x.m !== undefined && !(Number.isSafeInteger(x.m) && x.m >= 0)) delete x.m; if (x && x.t !== undefined && !(x.a && Array.isArray(x.t) && x.t.length === x.a.length && x.t.every(Number.isSafeInteger))) delete x.t; if (x && x.y !== undefined && !(typeof x.y === 'string' && x.y.length <= 24)) delete x.y; } const ok = x => x && Number.isSafeInteger(x.d) && Number.isSafeInteger(x.n) && KINDS.includes(x.k); if (!Array.isArray(s.book) || !s.book.every(ok)) s.book = []; } // the statement is only a record, it never costs the run
+      const okA = a => a === undefined || (Array.isArray(a) && a.length <= 24 && a.every(z => Array.isArray(z) && z.length === 5 && typeof z[0] === 'string' && z[0].length <= 24 && typeof z[1] === 'string' && 'bsxcfiezndmk'.includes(z[1]) && z[1].length === 1 && z.slice(2).every(Number.isSafeInteger))); if (Array.isArray(s.book)) for (const x of s.book) { if (x && !okA(x.a)) delete x.a; if (x && x.o !== undefined && !(x.a && x.o && ['opt', 'dt'].includes(x.o.t) && typeof x.o.i === 'string' && ['p', 'q', 'k', 'r', 'z', 's', 'w'].every(z => x.o[z] === undefined || Number.isFinite(x.o[z])))) delete x.o; if (x && x.m !== undefined && !(Number.isSafeInteger(x.m) && x.m >= 0)) delete x.m; if (x && x.t !== undefined && !(x.a && Array.isArray(x.t) && x.t.length === x.a.length && x.t.every(Number.isSafeInteger))) delete x.t; if (x && x.y !== undefined && !(typeof x.y === 'string' && x.y.length <= 24)) delete x.y; } const ok = x => x && Number.isSafeInteger(x.d) && Number.isSafeInteger(x.n) && KINDS.includes(x.k); if (!Array.isArray(s.book) || !s.book.every(ok)) s.book = []; } // the statement is only a record, it never costs the run
     if (s) for (const k of ['left', 'gigs']) if (!Number.isSafeInteger(s[k]) || s[k] < 0) s[k] = 0;
     if (s && Number.isSafeInteger(s.day) && s.day > 0 && Number.isSafeInteger(s.cash) && !goodWeeks(s)) s.weeks = oldWeeks(s);
     if (s && s.desk === undefined) s.desk = { rank: 0, profit: 0, warn: 0, back: 0, shift: null, trial: null, places: [] }; // saves from before the bank desk
@@ -2427,13 +2445,14 @@ const Engine = (function () {
     if (s && s.desk && s.desk.places === undefined) { if (s.desk.rank === 2) s.desk.rank = 3; delete s.desk.log; s.desk.places = []; }
     if (s && s.desk && !(s.desk.best >= s.desk.rank)) s.desk.best = s.desk.rank; // the highest rank so far
     if (s && s.mkt === undefined && s.price) { s.mkt = { mood: 'bull', wild: 1, fair: { BRD: s.price.BRD, ZAP: s.price.ZAP, GLM: s.price.GLM }, flow: { BRD: 0, ZAP: 0, GLM: 0 } }; s.k = { BRD: [], ZAP: [], GLM: [], IDX: [] };
-      const h = s.hist, old = h && h.BRD ? h.BRD.reduce((m, x, i) => i ? m * (1 + COMPANIES.reduce((a, t) => a + h[t][i] / h[t][i - 1] - 1, 0) / 3) : m, 1) : 1; if (old > 0) s.base *= old / market(s).pop(); s.even = 1; } // from before candles, when the three counted the same in the index. Its level today stays
+      const h = s.hist, old = h && h.BRD ? h.BRD.reduce((m, x, i) => i ? m * (1 + CORE.reduce((a, t) => a + h[t][i] / h[t][i - 1] - 1, 0) / 3) : m, 1) : 1; if (old > 0) s.base *= old / market(s).pop(); s.even = 1; } // from before candles, when the three counted the same in the index. Its level today stays
     if (s && s.even !== 1 && s.hist && Array.isArray(s.hist.BRD) && s.k && Array.isArray(s.k.IDX)) { // from when BRD was 80% of the index. The level today, and every open bet, stay to the cent. The old days are drawn again
       const was = market(s, { slow: 1, weight: { BRD: .8, ZAP: .1, GLM: .1 } }).pop(), now = market(s).pop(); if (was > 0 && now > 0) s.base *= was / now;
-      const h = index(s), n = s.k.IDX.length; s.k.IDX = s.k.IDX.map((c, q) => { const d = h.length - n + q, was0 = h[d - 1], at = v => 100 * was0 * (1 + T.slow * COMPANIES.reduce((a, t) => a + T.weight[t] * (v(t) / s.hist[t][d - 1] - 1), 0)), bar = (t, x) => (s.k[t][s.k[t].length - n + q] || [])[x] || s.hist[t][d], open = at(t => bar(t, 0)), end = 100 * h[d], mid = (open + end) / 2;
+      const h = index(s), n = s.k.IDX.length; s.k.IDX = s.k.IDX.map((c, q) => { const d = h.length - n + q, was0 = h[d - 1], at = v => 100 * was0 * (1 + T.slow * CORE.reduce((a, t) => a + T.weight[t] * (v(t) / s.hist[t][d - 1] - 1), 0)), bar = (t, x) => (s.k[t][s.k[t].length - n + q] || [])[x] || s.hist[t][d], open = at(t => bar(t, 0)), end = 100 * h[d], mid = (open + end) / 2;
         return [Math.round(open), Math.round(Math.max(open, end, mid + (at(t => bar(t, 1)) - mid) * .8)), Math.round(Math.min(open, end, mid + (at(t => bar(t, 2)) - mid) * .8)), c[3]]; });
       s.even = 1;
     }
+    if (s && s.price && s.hist && s.k && s.mkt && Array.isArray(s.hist.BRD) && Array.isArray(s.k.BRD)) for (const t of COMPANIES) if (s.price[t] === undefined) joins(s, t); // a company that came later than this save
     if (s && s.body === undefined) s.body = { e: 100, m: 100 }; // from before energy and spirit
     if (s && s.power && s.did && (s.power.on || s.power.owe)) { s.did.power = true; if (s.power.owe) s.power = { on: false, in: 0, owe: 0, asked: false }; } // a bill from before contracts of a few days
     if (s && s.power === undefined) s.power = { on: false, in: 0, owe: 0, asked: false }; // from before electricity: asked to sign when the game opens
@@ -2454,7 +2473,7 @@ const Engine = (function () {
         int(s.rentIn, 1, T.rentEvery) && int(s.strikes, 0, 2) && s.rentMod > 0 && s.rentMod <= 2 &&
         ['instinct', 'nerve', 'tongue'].every(k => int(s.skills[k], 0, T.skillMax)) &&
         TICKERS.every(t => int(s.price[t], 1) && Array.isArray(s.hist[t]) && s.hist[t].length > 0 && s.hist[t].every(x => int(x, 1)) &&
-          (!s.pos[t] || (int(Math.abs(s.pos[t].qty), 1) && int(s.pos[t].cost, 0)))) &&
+          (!s.pos[t] || (int(Math.abs(s.pos[t].qty), 1) && int(s.pos[t].cost, 0) && (s.pos[t].loan === undefined || s.pos[t].qty > 0 && int(s.pos[t].loan, 1))))) &&
         ['bull', 'bear'].includes(s.mkt.mood) && s.mkt.wild >= 0.5 && s.mkt.wild <= 2 && COMPANIES.every(t => s.mkt.fair[t] > 0 && Number.isFinite(s.mkt.fair[t]) && Math.abs(s.mkt.flow[t]) <= 1) &&
         [...COMPANIES, 'IDX'].every(t => Array.isArray(s.k[t]) && s.k[t].length <= T.candles && s.k[t].length < s.hist.BRD.length && s.k[t].every(c => Array.isArray(c) && c.length === 4 && c.every(x => int(x, 1)) && c[1] >= c[2])) &&
         int(s.thr.viewers, 1) && int(s.thr.usual, 1) && (s.thr.know === undefined || int(s.thr.know, 1, C.posts.length)) && (s.thr.air === undefined || [1, -1].includes(s.thr.air)) && (s.thr.grow === undefined || (typeof s.thr.grow === 'number' && s.thr.grow >= 1 && s.thr.grow <= T.thrGrowMax)) && (s.thr.fans === undefined || (typeof s.thr.fans === 'number' && s.thr.fans >= 1 && s.thr.fans <= T.thrFansMax)) && (!s.thr.post.luck || (C.luck[s.thr.post.luck.kind] && int(s.thr.post.luck.n, 0, C.luck.up.length - 1))) && int(s.thr.count, 1, T.thrEvery) && Array.isArray(s.thr.deck) &&
@@ -2490,9 +2509,9 @@ const Engine = (function () {
   }
 
   return {
-    T, TICKERS, COMPANIES, C, market, cleanName, NAME_MAX,
+    T, TICKERS, COMPANIES, CORE, known3, C, market, cleanName, NAME_MAX,
     PHONE, phoneWaits, pickUp, CHAPRANK, poorTrial, hunger, level, traitLevel, foodNight, bodyOf, dayHours, riderDay, extra, sleepUp, big, setEye, coTalk, brdRank, cafePay, thrOpen, fitSave, deskKeep, topRank, deskShare, things, menu, feastOk, dishGains, HABITS, BODY, tired, dull, canDo, TOOLS, TOOLAT, knows, macd, rsi, vwap, deskRead, deskSigns, deskSum, deskChance, deskBoth, mustWork, workLeft, rideTimes, rideCost, deskShown, lineAt, known, canHome, hears, canLogin, readInside, comeBack, stillHere, statement, weekOf, readWire, wireSure, learned, signs, sway, analyst, taxBill, taxOn, taxed, powerBill, homeFee, powerList, powerSum, powerDue, powerTry, signPower, workPay, dayWage, traitNeed, hoursLeft, takesHour, eat: booked('food', eat, (s, id) => id), order: booked('food', order, (s, id) => id), awards, mark, tally, rideOf, ownRide, riding, rideFee, rideDue, rideOwe, rideTerms, rideRate, gift, firstPart, clearRide: booked('ride', clearRide, (s, id) => 'l:' + id), returnGift, rideBack, canWear, wearOf, hasWear, wearHue, useWear, dyeWear, buyWear: booked('wear', buyWear, (s, id) => id), buyRide: booked('ride', buyRide, (s, id) => id), rideFull, sellRide: booked('ride', sellRide, (s, id) => 's:' + id), fixRides: booked('ride', fixRides, () => 'fee'), useRide, RIDER, riderLeft, riderFree, riderPrice, riderPick, train, setAuto, chapter, allDone, fundOpen, fundWeek, fundPays, fundValue, fundPut: booked('fund', fundPut), fundTake: booked('fund', fundTake), fundMix, meet, hiding, index, busy, planRoom, deskPlace, deskOf, deskPct, deskTop, KINDS, letsValue, letRent, letPay, saveCut, mortRate, rideRate, senseGap, senseIn, idxCap, thrPart, talkLoan, talkBill, talkLet, refinance, dayPay, dayInterest, dueIn, short: booked('trade', short), shortOf: short0, moveHome: booked('home', moveHome), canStay, sellLet: booked('home', sellLet), canLet, buyLet: booked('home', buyLet),
-    RULES, ruleSources, newGame, nextDay: booked('event', nextDay), choose: booked('event', choose, s => (eventOf(s) || {}).id), choiceState, eventOf, fill, scaleCash, eventCash, idxValue, idxMax, idxFree, idxLine, idxOpen: booked('trade', idxOpen), idxClose: booked('trade', idxClose),
+    RULES, ruleSources, newGame, nextDay: booked('event', nextDay), choose: booked('event', choose, s => (eventOf(s) || {}).id), choiceState, eventOf, fill, scaleCash, eventCash, marginTop, marginRate, marginOut, loans, idxValue, idxMax, idxFree, idxLine, idxOpen: booked('trade', idxOpen), idxClose: booked('trade', idxClose),
     buy: booked('trade', buy), close: booked('trade', close), closeAll: booked('trade', closeAll), rentPlan, sellForRent: booked('trade', sellForRent), maxAdd, thrTop, canTrade, repay: booked('debt', repay), invest: booked('plan', invest), breakPlan, creditScore, gradeOf, grade, tryLab, labFee, gearFee, gearNo, portalNo, buyPortal, sources, moved, fixed, tenOf, tenPts, tenNew, tenSay, skillPts, upFree, buyGear, canSpray, useSpray, coValue, peerValue, betNow, mkNow, mkValue, mkIn, mkBet, mkCapped, mkPart, mkBonus, fundLock, coPays, kindFee, kindCan, fundKind, nameWait, fundName, mkMost, optValue, optIn, optOf, optMost, optCan, optBuy, optDone, dtOf, dtCan, dtBuy, dtSold, dtDrop, dtCut, dtJoin, dtEnd, dealFill, dtIn, dtValue, mkCan, mkBuy, mkDone, mkSplit, mkJoin, peerIn, peerPot, peerOpen, peerShut, peerEnd, peerMost, peerBuy, peerBet, peerFree, peerDone, coOpen, coPut, coStart, coList, coAnswer, coTv, newsOf, newsCan, newsPick, pickCost, pickCash, vivRead, coDraw, fundN, fundPx, fundMove, fundLeft, fundCan, fundBegin, fundMark, fundEnd, fundSettle, fundDays, fundLocked, fundFree, fundAddCan, fundOwn, fundAdd, fundTest, coBid, coTalk, coSell, coHaggle, coQuit, coCash, coCashMost, coBonus, BONUS, coFee, coCap, coPart, coLive, coStopped, hallSee, floorOpen, hallMet, hallRisk, hallCost, hallCan, hallMove: booked('co', hallMove), dineIn, dine, hallAsk, favCan, useFav, PALS, PAL_TEA, palOk, palNext, palHere, canCall, meetPal, sleuth, sleuthFee, aide, aideOn, aideFee, lawyer, lawFee, needLaw, books, bookFee, dodge, dodgeFee, phoneOn, work: booked('cafe', work), shiftPay, broke, night, shut, toEvening, noShift, access, meetChair, seeLab, missionList, startTrial: booked('test', startTrial), trialPnl, startShift, setDesk, setSize, setStop, flashPick: booked('desk', flashPick), canPlay, chipsOf, chipsLeft, deskStake, deskNext: booked('desk', deskNext), deskOdds, deskSize, deskFlat, deskPart, deskBase, deskShare, buyHome: booked('home', buyHome), homeTerms, payLoan: booked('loan', payLoan), homeCost, homeValue, upgrade: booked('skill', upgrade, (s, id) => id + ':' + ((s.skills[id] || 0) + 1)), skillCost, instinct,
     guess, scan, clueText, thrChance, clueLine: s => C.posts[s.thr.post.id] ? C.posts[s.thr.post.id].clueLine : null, peekText, setCreatorPost, activeMissions, deed, missionPay, homesOwned, keepPlaying,
     worth, feet, traded, locked, tied, made, posValue, capShare, rentNow, interestNow, thrPrice, thrNext, playing, serialize, parse

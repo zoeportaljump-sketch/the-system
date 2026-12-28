@@ -19,6 +19,8 @@ const SG_CONTENT = {
     BRD: { name: 'Breadwin Bakeries', kind: 'Steady', start: 2000 },
     ZAP: { name: 'Zapp Scooters', kind: 'Volatile', start: 1200 },
     GLM: { name: 'Glimmer Labs', kind: 'News-driven', start: 3000 },
+    HOM: { name: 'Brickwell Homes', kind: 'Pays every week', start: 4000 },
+    AUR: { name: 'Aurora Gold', kind: 'Against the market', start: 2400 },
     THR: { name: 'THR', kind: 'Follows one post', start: 0 }
   },
 
@@ -99,7 +101,27 @@ const SG_CONTENT = {
     { t: 'BRD', up: false, text: 'Butter prices rise. Breadwin spreads it thinner.' },
     { t: 'BRD', up: false, text: 'Breadwin puts raisins in everything. Customers leave.' },
     { t: 'BRD', up: false, text: 'Bakers at Breadwin want a later morning.' },
-    { t: 'BRD', up: false, text: 'A mouse is seen reviewing Breadwin.' }
+    { t: 'BRD', up: false, text: 'A mouse is seen reviewing Breadwin.' },
+    { t: 'HOM', up: true, text: 'Brickwell Homes sells a whole tower before lunch.' },
+    { t: 'HOM', up: true, text: 'Every Brickwell flat is rented out. Even the lobby.' },
+    { t: 'HOM', up: true, text: 'A new train station opens beside Brickwell land.' },
+    { t: 'HOM', up: true, text: 'Brickwell finishes a building on time. Reporters check twice.' },
+    { t: 'HOM', up: true, text: 'Interest rates fall. People look at flats again.' },
+    { t: 'HOM', up: false, text: 'A Brickwell balcony is found on the wrong side.' },
+    { t: 'HOM', up: false, text: 'Interest rates rise. Brickwell phones go quiet.' },
+    { t: 'HOM', up: false, text: 'Brickwell pool leaks into the flat below. Free swim.' },
+    { t: 'HOM', up: false, text: 'A flat of 9 square metres does not sell. Buyers hit their heads.' },
+    { t: 'HOM', up: false, text: 'Brickwell tenants ask for lifts that go up and down.' },
+    { t: 'AUR', up: true, text: 'Aurora Gold finds a new vein. The mole is promoted.' },
+    { t: 'AUR', up: true, text: 'Nervous people buy gold. Aurora buys more shovels.' },
+    { t: 'AUR', up: true, text: 'A central bank orders gold from Aurora. By the truck.' },
+    { t: 'AUR', up: true, text: 'Wedding season starts. Aurora smiles.' },
+    { t: 'AUR', up: true, text: 'Aurora digs deeper and finds even more. And a bicycle.' },
+    { t: 'AUR', up: false, text: 'Half of Aurora’s gold turns out to be yellow paint.' },
+    { t: 'AUR', up: false, text: 'Rain fills the Aurora mine. Ducks move in.' },
+    { t: 'AUR', up: false, text: 'Everybody feels fine today. Nobody wants gold.' },
+    { t: 'AUR', up: false, text: 'Aurora loses the map to its own mine.' },
+    { t: 'AUR', up: false, text: 'Aurora miners ask for lunch above the ground.' }
   ],
 
   events: [

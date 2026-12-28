@@ -29,7 +29,7 @@ const Coach = X => {
     const own = Object.keys(s.pos).length > 0;
     if (n === 1 && (s.today.worked || s.day > 1)) n = 2; if (n === 2 && (own || s.day > 1)) n = 3; if (n === 3 && s.day > 1) n = 4;
     if (n !== s.did.coach) { s.did.coach = n; X.save(); }
-    const rate = t => { const a = E.analyst(s, t); return a ? a.v : 0; }, best = E.COMPANIES.reduce((m, t) => rate(t) > rate(m) ? t : m); // never point at one the analysts want sold
+    const rate = t => { const a = E.analyst(s, t); return a ? a.v : 0; }, best = E.known3(s).reduce((m, t) => rate(t) > rate(m) ? t : m); // never point at one the analysts want sold
     const v = X.view(), open = sheet.open, shut = ['#sheet .x', L('Close this', '撳「關閉」', '按「關閉」', '按“关闭”'), ''];
     const home = v === 'shop' ? ['#shop .chip[data-to="door"] | #shop [data-to="door"]', L('Leave', '撳度門走', '按門離開', '按门离开'), ''] : v === 'map' ? ['#town .chip[data-to="' + X.home() + '"] | #town [data-to="' + X.home() + '"]', L('Go home', '返屋企', '回家', '回家'), L('Shares are bought at home', '返屋企先買到股票', '回家才能買股票', '回家才能买股票')] : null;
     if (n === 1) return [...(open ? (v === 'shop' ? ['#sheet [data-act="work"]', L('Work a shift', '撳「開工」', '按「開工」', '按“开工”'), L('Your first pay', '賺第一份人工', '賺第一份薪水', '赚第一份工资')] : shut)
