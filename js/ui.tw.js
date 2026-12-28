@@ -1353,10 +1353,20 @@
     $('feed').innerHTML = h + '</div>';
   }
 
+  /* Bull or bear: the same big sign on the stock site, on the index page, in the street and when it turns */
+  const BEAST = { bull: '<svg viewBox="0 0 96 88" aria-hidden="true"><path d="M20 34C4 32 2 14 10 4c2 12 10 17 22 17M76 34c16-2 18-20 10-30-2 12-10 17-22 17" fill="#fff3d6"/><path d="M27 36L9 41q4 11 19 9zM69 36l18 5q-4 11-19 9z" fill="#0b7a48"/><path d="M28 20q20-9 40 0l1 26-7 28q-5 10-14 10t-14-10l-7-28z" fill="#17b36c"/><path d="M39 19q9-6 18 0l-9 13z" fill="#0b7a48"/><path d="M33 40l11 5M63 40l-11 5" stroke="#06381f" stroke-width="4" stroke-linecap="round"/><circle cx="39" cy="48" r="3.500" fill="#06381f"/><circle cx="57" cy="48" r="3.500" fill="#06381f"/><ellipse cx="48" cy="70" rx="14" ry="11" fill="#c9f7df"/><path d="M42 68v3M54 68v3" stroke="#0b7a48" stroke-width="4.500" stroke-linecap="round"/><path d="M42 77q6 7 12 0" fill="none" stroke="#ffd34d" stroke-width="3.500"/></svg>',
+    bear: '<svg viewBox="0 0 96 88" aria-hidden="true"><circle cx="20" cy="21" r="14" fill="#a82436"/><circle cx="76" cy="21" r="14" fill="#a82436"/><circle cx="20" cy="21" r="7" fill="#5c0f1c"/><circle cx="76" cy="21" r="7" fill="#5c0f1c"/><path d="M48 9c25 0 37 16 37 37S70 84 48 84 11 67 11 46 23 9 48 9z" fill="#e04257"/><path d="M27 33l15 8M69 33l-15 8" stroke="#3c0811" stroke-width="5" stroke-linecap="round"/><circle cx="36" cy="46" r="4" fill="#3c0811"/><circle cx="60" cy="46" r="4" fill="#3c0811"/><ellipse cx="48" cy="64" rx="19" ry="15" fill="#ffd9d6"/><path d="M40 55h16l-8 8z" fill="#3c0811"/><path d="M36 73q12-9 24 0" fill="none" stroke="#3c0811" stroke-width="3.500" stroke-linecap="round"/><path d="M41 71l2 6 3-7M55 71l-2 6-3-7" fill="#fff"/></svg>' };
+  const climWord = k => k === 'bull' ? L('Bull market', '牛市') : L('Bear market', '熊市');
+  const climTip = k => k === 'bull' ? s.phase === 'free' ? L('Most stocks rise. Gold tends to fall', '多數股票漲，AUR 金礦多半跌') : L('Most stocks rise', '多數股票漲') : s.phase === 'free' ? L('Most stocks fall. Gold tends to rise', '多數股票跌，AUR 金礦多半漲') : L('Most stocks fall. Be careful', '多數股票跌，小心一點');
+  const climDay = c => L(`Day ${c.day}`, `第 ${c.day} 天`);
+  function climCard(act) {
+    const c = E.climate(s), ix = E.index(s), i1 = ix[ix.length - 1], i0 = ix[ix.length - 2], own = s.idx ? `${idxWord(s.idx)} <b class="${cls(E.idxValue(s) - s.idx.stake)}">${signed(E.idxValue(s) - s.idx.stake)}</b>` : '';
+    return `<${act ? 'button type="button" data-act="open-index"' : 'div'} class="clim ${c.k}"><span class="beast">${BEAST[c.k]}</span><span class="climw"><b>${climWord(c.k)}</b><small class="num">${climDay(c)} · ${L('so far ', '到現在 ')}<strong>${pct(1, 1 + c.move)}</strong></small><small>${climTip(c.k)}</small></span><span class="climi num"><span><small>${L('Market index', '大盤指數')}</small><b>${points(i1)}</b><em class="${i0 ? cls(i1 - i0) : ''}">${i0 ? pct(i0, i1) : ''}</em></span>${spark(ix)}${own ? `<small class="climown">${own}</small>` : ''}</span></${act ? 'button' : 'div'}>`;
+  }
+  const climPop = k => ({ html: `<div class="turn ${k}"><span class="beast">${BEAST[k]}</span><p>${L('MARKET NEWS', '大盤消息')}</p><h2>${k === 'bull' ? L('The bulls are back!', '牛市回來了！') : L('A bear market is here!', '熊市來了！')}</h2><p>${climTip(k)}${L('.', '。')}</p><button class="btn" data-act="close-pop">${L('Got it', '知道了')}</button></div>` });
   function drawMarket() {
     $('shut').innerHTML = E.shut(s) ? shutBox() : '';
-    const ix = E.index(s), i1 = ix[ix.length - 1], i0 = ix[ix.length - 2];
-    $('market').innerHTML = `<h2>${L('Market', '股市')}</h2><button type="button" class="row index" data-act="open-index"><span><b>${L('Market index', '大盤指數')}</b><small>${s.idx ? idxWord(s.idx) + ' ' + signed(E.idxValue(s) - s.idx.stake) : L('5 companies', '5 檔股票') + (E.idxFree(s) ? L('. You can bet on it', '。可以買') : s.phase === 'free' ? L('. Opens at Head trader', '。升到首席交易員解鎖') : '')}</small></span>${spark(ix)}<span class="r num"><b>${points(i1)}</b><small class="${i0 ? cls(i1 - i0) : ''}">${i0 ? pct(i0, i1) : L('New', '新')}</small></span></button>${!E.playing(s) || E.shut(s) || E.night(s) ? '' : `<p class="soft" style="margin:0 0 8px;font-size:14px">${L('Your first trade ends the daytime. No work after that today.', '一下單就天黑，今天就不能上班。')}</p>`}<div class="list">` + E.known3(s).map(t => {
+    $('market').innerHTML = `<h2>${L('Market', '股市')}</h2>${climCard(true)}${!E.playing(s) || E.shut(s) || E.night(s) ? '' : `<p class="soft" style="margin:0 0 8px;font-size:14px">${L('Your first trade ends the daytime. No work after that today.', '一下單就天黑，今天就不能上班。')}</p>`}<div class="list">` + E.known3(s).map(t => {
       const h = s.hist[t], odds = E.instinct(s, t), c = C.stocks[t], prev = h.length > 1 ? h[h.length - 2] : h[0];
       return `<button type="button" class="row" data-act="open-trade" data-t="${t}">
         <span class="cofull"><b>${t}</b> <b class="coname">${tr(c.name)}</b><small>${s.pos[t] ? holding(t) : tr(c.kind)}</small>
@@ -1375,7 +1385,13 @@
   }
   // Today's missions, wherever you are: a button on the picture, and the list with the place to go
   const TICK = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2.200"/><path d="M6 10.500l3 3 5.500-7" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function drawClim() { // the market in one glance, in your room and in the street
+    if ($('clim')) $('clim').remove(); const c = E.climate(s); document.body.classList.toggle('town-bull', c.k === 'bull'); document.body.classList.toggle('town-bear', c.k === 'bear'); if (!E.playing(s) || !['map', 'home'].includes(view) || s.day < 2) return;
+    $({ map: 'town', home: 'room' }[view]).insertAdjacentHTML('beforeend', `<button type="button" id="clim" class="${c.k}" data-act="clim-info"><span class="beast">${BEAST[c.k]}</span><span>${climWord(c.k)}<small class="num">${climDay(c)}</small></span></button>`);
+  }
+  const climInfo = () => { const c = E.climate(s), ix = E.index(s); return `<div class="turn ${c.k}"><span class="beast">${BEAST[c.k]}</span><h2>${climWord(c.k)}</h2><p class="num">${climDay(c)} · ${L('so far ', '到現在 ')}<b>${pct(1, 1 + c.move)}</b><br>${L('Market index ', '大盤指數 ')}<b>${points(ix[ix.length - 1])}</b></p><p>${climTip(c.k)}${L('.', '。')}</p><button class="btn" data-act="close-pop">${L('Got it', '知道了')}</button></div>`; };
   function drawTodo() {
+    drawClim();
     if ($('todo')) $('todo').remove(); const n = s.daily.length, did = s.daily.filter(d => d.done).length; if (!n || !E.playing(s) || !['map', 'shop', 'home'].includes(view)) return;
     $({ map: 'town', shop: 'shop', home: 'room' }[view]).insertAdjacentHTML('beforeend', `<button type="button" id="todo" class="num${did === n ? ' all' : ''}" data-act="todo">${TICK}${L('Missions', '任務')} <b>${did}/${n}</b></button>`);
   }
@@ -1921,7 +1937,7 @@
   const points = v => v.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const indexSheet = () => { // the three companies together
     const h = E.index(s), n = h.length;
-    return head(L('Market index', '大盤指數'), points(h[n - 1]) + (n > 1 ? ' ' + pct(h[n - 2], h[n - 1]) : '') + cashLine()) + `<div class="ixg${s.idx ? ' on' : ''}"><div class="ixbet">${idxBox()}</div><div class="ixsee">` + chart('IDX') + `<ul class="running num">${E.COMPANIES.map(t => { const k = s.hist[t]; return `<li><span><b>${t}</b> ${tr(C.stocks[t].name)}${E.known3(s).includes(t) ? '' : L(' (after your debt)', '（還清債務才能買）')}</span><b class="${k.length > 1 ? cls(k[k.length - 1] - k[k.length - 2]) : ''}">${k.length > 1 ? pct(k[k.length - 2], k[k.length - 1]) : L('New', '新')}</b></li>`; }).join('')}</ul>
+    return head(L('Market index', '大盤指數'), points(h[n - 1]) + (n > 1 ? ' ' + pct(h[n - 2], h[n - 1]) : '') + cashLine()) + `<div class="ixg${s.idx ? ' on' : ''}"><div class="ixbet">${idxBox()}</div><div class="ixsee">` + climCard() + chart('IDX') + `<ul class="running num">${E.COMPANIES.map(t => { const k = s.hist[t]; return `<li><span><b>${t}</b> ${tr(C.stocks[t].name)}${E.known3(s).includes(t) ? '' : L(' (after your debt)', '（還清債務才能買）')}</span><b class="${k.length > 1 ? cls(k[k.length - 1] - k[k.length - 2]) : ''}">${k.length > 1 ? pct(k[k.length - 2], k[k.length - 1]) : L('New', '新')}</b></li>`; }).join('')}</ul>
       <p class="soft" style="margin-top:12px">${L('Every company counts for 20%. It moves slower than they do: when all five go up 1% together, the index goes up 0.6%. It started at 1,000 on day 1. Over a long time it slowly rises, but bad weeks happen.', '五檔各占 20%。大盤動得比它們慢：五檔一起漲 1%，大盤就漲 0.6%。第 1 天是 1,000 點。長期會慢慢漲，但中間會有跌市。')}</p></div></div>`;
   };
   // The bet on the index: up or down, how many times, how much
@@ -2060,13 +2076,14 @@
     show({ html: `<p class="who">${L('MARKET INSTINCT, LEVEL 1', '市場直覺 1 級')}</p><h2>${L('Goodbye, analysts', '以後不用看分析師')}</h2><div class="swap num"><span><small>${L(`${t} before`, `${t} 之前`)}</small><s>${RATE(old[t].v)}</s></span><i>→</i><span><small>${L(`${t} now`, `${t} 現在`)}</small><b>${L(`${E.instinct(s, t)}% to rise`, `${E.instinct(s, t)}% 機率漲`)}</b></span></div><p>${L('The ratings are gone for good. They were mostly guesses. Now you see your own number for tomorrow, usually within ±18%. It gets sharper with every level.', '分析師評級已經換掉，不會再看到。他們本來就是靠猜。現在你直接看到明天上漲的機率，通常準到 ±18%，再升級會更準。')}</p><button class="btn" data-act="close-pop">${L('Much better', '好非常多')}</button>` });
   }
   const likely = v => v >= 50 ? L(`${v}% chance to rise tomorrow`, `${v}% 機率明天漲`) : L(`${100 - v}% chance to fall tomorrow`, `${100 - v}% 機率明天跌`); // the bigger side, the same way the reports say it
+  const gutCls = v => v > 50 ? 'up' : v < 50 ? 'down' : '';
   function gutLine(t, pro) { // the number is only the gut. What the chart adds is said in words, and only next to the lines
     const odds = E.instinct(s, t); if (odds === null) return rateLine(t);
-    if (s.today.sense && s.today.sense.t === t && (odds === 0 || odds === 100)) return `<p class="gut sixth"><b>${odds ? L(`Sixth sense: ${t} goes up tomorrow, 100% sure`, `第六感：${t} 明天一定漲，100% 準`) : L(`Sixth sense: ${t} goes down tomorrow, 100% sure`, `第六感：${t} 明天一定跌，100% 準`)}</b><small>${L('Sure about the way, not about how far.', '方向一定對，但是漲跌多少就不知道。')}</small></p>`;
+    if (s.today.sense && s.today.sense.t === t && (odds === 0 || odds === 100)) return `<p class="gut sixth"><b class="${gutCls(odds)}">${odds ? L(`Sixth sense: ${t} goes up tomorrow, 100% sure`, `第六感：${t} 明天一定漲，100% 準`) : L(`Sixth sense: ${t} goes down tomorrow, 100% sure`, `第六感：${t} 明天一定跌，100% 準`)}</b><small>${L('Sure about the way, not about how far.', '方向一定對，但是漲跌多少就不知道。')}</small></p>`;
     if (s.today.ball && s.today.ball.t === t) return ballLine();
-    if (E.aideOn(s)) return `<p class="gut"><b>${L('Your assistant: ', '助手算過：')}${likely(odds)}</b><small>${L('All news and charts are in this number.', '已經算進所有新聞和圖表。')}</small></p>`;
+    if (E.aideOn(s)) return `<p class="gut"><b class="${gutCls(odds)}">${L('Your assistant: ', '助手算過：')}${likely(odds)}</b><small>${L('All news and charts are in this number.', '已經算進所有新聞和圖表。')}</small></p>`;
     const way = pro ? E.sway(s, t) : 0, more = E.known(s, t) || (s.today.wire && s.today.wire.t === t && s.today.wire.read) ? L('The news is already in this number.', '已經算進今天的消息。') : !pro ? L('This is only your gut. The chart is not in it.', '這只是你的直覺，還沒算圖表。') : way > 0 ? L('This is only your gut. The chart looks strong, so a rise is likelier than that.', '這只是你的直覺。圖表偏強，就是漲的機率再高一點。') : way < 0 ? L('This is only your gut. The chart looks weak, so a fall is likelier than that.', '這只是你的直覺。圖表偏弱，就是跌的機率再高一點。') : L('This is only your gut. The chart gives no clear answer.', '這只是你的直覺。圖表就看不出來。');
-    return `<p class="gut"><b>${L('Your gut: ', '你的直覺：')}${likely(odds)}</b><small>${more}</small></p>`;
+    return `<p class="gut"><b class="${gutCls(odds)}">${L('Your gut: ', '你的直覺：')}${likely(odds)}</b><small>${more}</small></p>`;
   }
   function toolBox(key, sg) {
     const n = E.learned(s), next = E.TOOLS.find(k => E.TOOLAT[k] === n + 1), mark = v => `<em class="${v > 0 ? 'yes' : v < 0 ? 'no' : ''}">${v > 0 ? L('▲ Up', '▲ 看漲') : v < 0 ? L('▼ Down', '▼ 看跌') : L('– Unclear', '– 看不出來')}</em>`;
@@ -3048,7 +3065,7 @@
       spray: () => card('spray', L('Memory spray', '失憶噴霧'), L('Somebody at your door wants something? One spray and they forget what, even the people from Compliance.', '有人上門煩你？噴一下，對方馬上忘了來做什麼，連法遵部查你都行。'), `<p class="num">${L(`In your bag: ${s.gear.spray} of ${G.spray.most}`, `你包包裡：${s.gear.spray} / ${G.spray.most} 瓶`)}</p>${buy('spray', L('Buy one', '買一瓶'))}`) };
     return head(L('Glimmer Labs', '微光實驗室'), L('Cash ', '現金 ') + usd(s.cash)) + all[gearAt]();
   };
-  const ballLine = () => { const x = s.today.ball; return `<p class="gut sixth"><b>${x.up ? L(`Crystal ball: ${x.t} goes up tomorrow, 100% sure`, `水晶球：${x.t} 明天一定漲，100% 準`) : L(`Crystal ball: ${x.t} goes down tomorrow, 100% sure`, `水晶球：${x.t} 明天一定跌，100% 準`)}</b><small>${L('A quiet night: between 1% and 3%.', '平靜的一晚：漲跌 1% 到 3%。')}</small></p>`; };
+  const ballLine = () => { const x = s.today.ball; return `<p class="gut sixth"><b class="${x.up ? 'up' : 'down'}">${x.up ? L(`Crystal ball: ${x.t} goes up tomorrow, 100% sure`, `水晶球：${x.t} 明天一定漲，100% 準`) : L(`Crystal ball: ${x.t} goes down tomorrow, 100% sure`, `水晶球：${x.t} 明天一定跌，100% 準`)}</b><small>${L('A quiet night: between 1% and 3%.', '平靜的一晚：漲跌 1% 到 3%。')}</small></p>`; };
   /* ---------- your tenants: one talk a day, hearts, ability points ---------- */
   const tenDot = id => E.tenNew(s, id) ? `<i class="tendot" title="${L('Wants to talk', '想跟你聊天')}"></i>` : '', isLent = id => Object.prototype.hasOwnProperty.call(Tenants.WHO, id) && s.lets.includes(id);
   const heartRow = (h, fresh = 0) => `<div class="hearts" role="img" aria-label="${L(`${h} of ${E.T.tenant.hearts} hearts`, `${h} 顆心，要 ${E.T.tenant.hearts} 顆`)}">${Array.from({ length: E.T.tenant.hearts }, (_, i) => `<svg class="${i < h ? 'on' : ''}${i < h && i >= h - fresh ? ' fresh' : ''}" viewBox="0 0 32 29" aria-hidden="true"><path d="M16 28C2 18 1 12 1 8.500a7.500 7.500 0 0 1 15-2 7.500 7.500 0 0 1 15 2C31 12 30 18 16 28z"/></svg>`).join('')}<span>${L('Full: 1 ability point', '集滿送 1 點能力點')}</span></div>`;
@@ -3243,6 +3260,7 @@
     const all = r.sum ? r.sum.all : r.pnl, PART = { stocks: L('Stocks', '股票'), idx: L('Index', '大盤'), fund: L('Portfolio', '投資組合'), co: L('Company value', '公司市值'), let: L('Rent from tenants', '房租收入'), work: L('Work', '上班'), daily: L('Missions', '任務獎金'), plan: L('Bank plans', '定存利息'), event: L('Events', '事件'), ride: L('Vehicles', '車費'), tax: L('Wealth tax', '富豪稅'), rest: L('Everything else', '其他收支') };
     h += `<p class="soft step sumhead">${L('Tonight, all together', '今晚總共')}</p><div class="total step num ${cls(all)}" data-total>${all ? `<span data-count="${all}" data-from="0" data-kind="cash">${signed(all)}</span>` : '$0'}</div>
       <p class="soft step">${all > 0 ? L('You are worth more tonight.', '今晚身家增加了。') : all < 0 ? L('You are worth less tonight.', '今晚身家減少了。') : L('Not a cent moved.', '身家沒變。')}${flat ? L(' You held no stocks.', '你沒有持股。') : ''}</p>`;
+    { const c = E.climate(s); h += `<p class="climline step ${c.k}"><span class="beast">${BEAST[c.k]}</span><b>${climWord(c.k)}</b> <span class="num">${climDay(c)}</span></p>`; }
     if (r.sum && r.sum.parts.length > 1) h += `<div class="sumparts step num">${r.sum.parts.map(([k, n]) => `<span>${PART[k]}<b class="${cls(n)}">${signed(n)}</b></span>`).join('')}</div>`;
     for (const t of r.closed) h += `<p class="step down">${L(t + ' jumped. Your short closed itself.', t + ' 大漲。你的放空部位被自動平倉。')}</p>`;
     for (const x of r.called || []) h += `<p class="step down">${L(`${x.t} fell too far. The bank sold your borrowed shares and you got ${usd(x.back)} back.`, `${x.t} 跌太多，銀行強制賣出你的融資股票，你收回 ${usd(x.back)}。`)}</p>`;
@@ -3350,7 +3368,7 @@
     const from = view;
     go('home'); Room.zoom(false); // the night always starts and ends in the room
     if (from !== 'home') Room.put(from === 'pc' ? 'pc' : 'door');
-    Room.sleep(() => { reveal(x.report); missionPops(x.report.missions); morning(); askPower(); if (x.report.mort && x.report.mort.paid && !x.report.mort.left) paidOff(true); });
+    Room.sleep(() => { reveal(x.report); if (x.report.turn) show(climPop(x.report.turn)); missionPops(x.report.missions); morning(); askPower(); if (x.report.mort && x.report.mort.paid && !x.report.mort.left) paidOff(true); });
   }
 
   function newRun() {
@@ -3453,7 +3471,7 @@
       const r = E.fundName(s, x); pop.close(); mkSync(); coDid(r, r.ok ? L(`Your company is now ${x}`, `公司改名為「${x}」`) : ''); },
     'fund-kind': d => { if (!d.k) return show({ html: kindPop() }); const r = E.fundKind(s, d.k); pop.close(); mkSync(); coDid(r, r.ok ? L(`Now a ${tr(firmOf(d.k).name).toLowerCase()}`, `現在是${tr(firmOf(d.k).name)}`) : ''); },
     'fund-add': () => { const r = E.fundAdd(s, picked['fund-add']); mkSync(); coDid(r, r.ok ? L(`Added ${usd(r.cash)} of your own`, `自己加了 ${usd(r.cash)}`) : ''); }, 'team-price': () => { pop.close(); openWith(priceSheet); }, 'team-news': () => { pop.close(); openWith(newsSheet); },
-    ...peerActs, ...mkActs, ...opt.acts, ...dt.acts, ...live.acts, ...here.acts, ...lotto.acts, ...hold.acts, 'hold-open': d => { const go = () => hold.open(d.k, d.id); return d.k === 't' || d.k === 'idx' ? toPc(go) : go(); }, 'lot-open': () => { if (pop.open) pop.close(); openWith(lotSheet); lotto.sync(); }, 'co-buyers': () => openWith(buyerSheet), 'co-desk': () => openWith(coSheet),
+    ...peerActs, ...mkActs, ...opt.acts, ...dt.acts, ...live.acts, ...here.acts, ...lotto.acts, 'clim-info': () => show({ html: climInfo() }), ...hold.acts, 'hold-open': d => { const go = () => hold.open(d.k, d.id); return d.k === 't' || d.k === 'idx' ? toPc(go) : go(); }, 'lot-open': () => { if (pop.open) pop.close(); openWith(lotSheet); lotto.sync(); }, 'co-buyers': () => openWith(buyerSheet), 'co-desk': () => openWith(coSheet),
     'co-sell': d => { coName(); const r = E.coSell(s, +d.i); if (r.ok) mkSync(); coDid(r, r.ok ? L(`Sold ${r.n}% for ${usd(r.cash)}`, `賣了 ${r.n}%，收到 ${usd(r.cash)}`) : ''); },
     'co-cash': d => { const r = E.coCash(s, +d.n); if (r.ok) { Sound.play('coin'); mkSync(); } coDid(r, r.ok ? L(`Took out ${usd(r.cash)}`, `拿走了 ${usd(r.cash)}`) : ''); },
     'co-haggle': d => { const r = E.coHaggle(s, +d.i); coDid(r, r.up ? L('"Fine. A bit more."', '「好吧，加一點點。」') : L('The buyer left.', '客人走了。')); },
