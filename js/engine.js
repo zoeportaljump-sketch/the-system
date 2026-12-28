@@ -56,12 +56,12 @@ const Engine = (function () {
     rentCut: [0, 0.1, 0.18, 0.26, 0.34, 0.42],
     // The price model. A night's move (log) = day size x (lean + luck). lean decides the chance to rise: P(up) = normal(lean).
     // Every company has a fair price that grows with the market. The real price wanders around it and is pulled back.
-    grow: { bull: 0.016, bear: -0.032 }, moodEnd: { bull: 0.045, bear: 0.12 }, // three days in four are bull market: about +0.45% a day, 3% a week
+    grow: { bull: 0.023, bear: -0.049 }, moodEnd: { bull: 0.03, bear: 0.065 }, // since v300: a bull market of 26 nights and a bear market of 14, on average. Still about +0.4% a night over a long time. Before
     fairMax: 100,          // the fair price stops growing at this many times the first price
     size: { BRD: 0.017, ZAP: 0.1, GLM: 0.05, HOM: 0.014, AUR: 0.035 }, sizeNews: { BRD: 0.035, ZAP: 0.14, GLM: 0.17, HOM: 0.035, AUR: 0.09 }, sizeTip: { BRD: 0.18, ZAP: 0.28, GLM: 0.28, HOM: 0.16, AUR: 0.22 }, tipMin: { BRD: 10, ZAP: 15, GLM: 15, HOM: 10, AUR: 13 }, // an inside tip is rare, about once a week, but then the price jumps: never less than tipMin percent
     // a normal day's move, before wild or calm times
     turnSeen: 2, // a new bull or bear market is news to everybody after this many nights. Who reads the mood knows it at once
-    share: { BRD: 0.4, ZAP: 1.6, GLM: 1.4, HOM: 0.3, AUR: -0.7 }, ownGrow: { AUR: 0.004 }, against: { AUR: -0.5 }, // how much of the market's growth each one gets, what one grows by itself, and who goes against the luck of the others
+    share: { BRD: 0.38, ZAP: 1.8, GLM: 1.5, HOM: 0.3, AUR: -0.2 }, ownGrow: { AUR: 0.002 }, against: { AUR: -0.5 }, // how much of the market's growth each one gets, what one grows by itself, and who goes against the luck of the others
     payout: { HOM: 0.012 }, payEvery: 7, // this part of the shares' worth in cash, every week, to whoever holds them that night
     fresh: { HOM: 14, AUR: 14 }, // how often they are in the news
     weight: { BRD: 0.2, ZAP: 0.2, GLM: 0.2, HOM: 0.2, AUR: 0.2 }, slow: 0.6, wasIdx: { weight: { BRD: 0.4, ZAP: 0.3, GLM: 0.3 }, slow: 0.45 }, // since v300 all five count the same. wasIdx: the days before that, s.five days of the history are new. Measured: +0.50% a night as before, 3.0% up or down instead of 3.3%. Before: // the index: the three count nearly the same, and it moves at a bit under half their speed. Without that a 30 times bet wins 47% a night on average, because you never lose more than the stake
