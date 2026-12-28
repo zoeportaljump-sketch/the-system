@@ -22,7 +22,7 @@ const Screener = X => { // X: what the game lends to this page, see ui.js
     ['kind', L('Type of fund', '基金類型', '基金類型', '基金类型'), X.kinds().map(([k, w]) => [k, w, r => r.kind === k])],
     ['hold', L('Real shareholders', '真人股東', '真人股東', '真人股东'), [['0', L('None yet', '未有', '還沒有', '还没有'), r => r.hold === 0], ['1', L('1 or more', '1 個或以上', '1 位以上', '1 位以上'), r => r.hold >= 1], ['3', L('3 or more', '3 個或以上', '3 位以上', '3 位以上'), r => r.hold >= 3], ['10', L('10 or more', '10 個或以上', '10 位以上', '10 位以上'), r => r.hold >= 10]]],
     ['rounds', L('Track record', '往績', '過往紀錄', '过往记录'), [['n', L('Up to 10 sessions', '10 個時段或以下', '10 個時段以下', '10 个时段以下'), r => r.rounds <= 10], ['m', L('11 to 50 sessions', '11 至 50 個時段', '11 至 50 個時段', '11 至 50 个时段'), r => r.rounds > 10 && r.rounds <= 50], ['l', L('Over 50 sessions', '50 個時段以上', '超過 50 個時段', '超过 50 个时段'), r => r.rounds > 50]]],
-    ['live', L('Boss', '老闆動態', '老闆動態', '老板动态'), [['on', L('Trading now', '開緊市', '正在開盤', '正在开盘'), r => r.busy], ['d', L('Active in 24 hours', '24 小時內開過市', '24 小時內開過盤', '24 小时内开过盘'), r => r.busy || r.ago < 86400], ['z', L('Quiet for 3 days', '3 日冇開市', '3 天沒開盤', '3 天没开盘'), r => !r.busy && r.ago >= 259200]]]
+    ['live', L('CEO', 'CEO 動態', 'CEO 動態', 'CEO 动态'), [['on', L('Trading now', '開緊市', '正在開盤', '正在开盘'), r => r.busy], ['d', L('Active in 24 hours', '24 小時內開過市', '24 小時內開過盤', '24 小时内开过盘'), r => r.busy || r.ago < 86400], ['z', L('Quiet for 3 days', '3 日冇開市', '3 天沒開盤', '3 天没开盘'), r => !r.busy && r.ago >= 259200]]]
   ];
   // Ready lists: one tap sets the filters and the order
   const SETS = () => [

@@ -66,7 +66,7 @@ const SG_CONTENT = {
     { t: 'GLM', up: true, text: 'A big investor doubles its share of Glimmer Labs.' },
     { t: 'GLM', up: true, text: 'Glimmer Labs finds a cheaper way to make everything.' },
     { t: 'GLM', up: true, text: 'Hotel group orders Glimmer lamps for every room.' },
-    { t: 'GLM', up: true, text: 'Glimmer Labs boss smiles in public. Experts take notes.' },
+    { t: 'GLM', up: true, text: 'Glimmer Labs CEO smiles in public. Experts take notes.' },
     { t: 'GLM', up: false, text: 'Glimmer Labs factory stops. Someone unplugged it.' },
     { t: 'GLM', up: false, text: 'A big customer leaves Glimmer Labs by text message.' },
     { t: 'GLM', up: false, text: 'Glimmer Labs asks its staff to bring their own chairs.' },
