@@ -2153,9 +2153,10 @@ const Engine = (function () {
     if (homesOwned(s) === C.homes.length) s.did.estate = true;
     if (worth(s) >= T.richGoal) s.did.billion = true;
   }
-  const GONE = ['predict', 'clue', 'ten', 'guess'], missionList = s => (s.phase === 'free' ? C.missions2 : C.missions).filter(m => !GONE.includes(m.id)); // GONE: they needed THR
+  const GONE = ['predict', 'clue', 'ten', 'guess'], grown = s => s.phase === 'free' && (s.done.includes('pass') || C.starter.every(id => s.done.includes(id))), // grown: no beginner any more, the list of missions is gone
+    missionList = s => (s.phase !== 'free' ? C.missions : grown(s) ? [] : C.starter.map(id => C.missions2.find(m => m.id === id))).filter(m => !GONE.includes(m.id)); // GONE: they needed THR
   const openMissions = s => missionList(s).filter(m => !s.done.includes(m.id) && !(m.ch > Math.max(chapter(s), s.did.own ? 3 : 0)));
-  const activeMissions = s => openMissions(s).slice(0, 3); // the three on the list. After the debt the others pay too, whenever you do them
+  const activeMissions = s => openMissions(s).slice(0, s.phase === 'free' ? 4 : 3); // the three on the list. After the debt the others pay too, whenever you do them
   const missionPay = (s, m) => m.ch ? Math.max(dailyCash(s, m.reward), Math.floor(made(s) / 100 * T.lateReward / 1000) * 1000) : m.reward; // whole dollars. For the very rich half a percent of what they built
 
   // Pays every active mission that is complete. The last one, the debt, is always watched.

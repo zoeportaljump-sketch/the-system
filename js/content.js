@@ -1111,6 +1111,8 @@ const SG_CONTENT = {
   ],
   // Chapter 2. Three are open at a time, in this order.
   // ch = opens in that chapter, and the money grows with what you have built.
+  // After the debt only these four are left: they show a beginner around. They end with the bank test. The rest of the list below is not given out any more, it stays for the names in old statements
+  starter: ['meal', 'plan', 'w5', 'pass'],
   missions2: [
     { id: 'plan', name: 'Make your first investment at the bank', reward: 60 },
     { id: 'pass', name: 'Pass the bank test', reward: 150 },
