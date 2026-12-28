@@ -581,7 +581,7 @@
       <div class="skins" role="group" aria-label="${L('Page colour', '網頁底色')}">${SKINS.map(([id, c, en, yue]) => `<button type="button" data-act="skin" data-id="${id}" style="--c:${c}" aria-label="${L(en, yue)}" title="${L(en, yue)}" aria-pressed="${skin === id}"></button>`).join('')}</div></div>
       <nav class="wnav">${E.shut(s) ? '' : jump('market', L('Shares', '股票'))}${jump('side', L('My account', '我嘅戶口'))}${!s.daily.length && !E.missionList(s).length ? '' : jump(s.daily.length ? 'daily' : 'missions', L('Missions', '任務'))}</nav>
       <div class="wacct num"><span>${L('Total worth', '總身家')}<b>${usd(w)}</b></span><span class="held">${L('In positions', '持倉總值')}<b>${usd(inPos())}</b></span><span>${L('Cash', '現金')}<b>${usd(s.cash)}</b></span><span>${L('Since yesterday', '同尋日比')}<b class="${cls(d)}">${signed(d)}</b></span></div>
-      ${E.workLeft(s) ? `<div class="warn">${workWarn()}</div>` : ''}${s.strikes ? `<div class="warn">${L('You missed rent once. Miss it again and the run is over.', '你冇交過一次租。再有一次就完。')}</div>` : ''}</div>`;
+      ${(b => `<button type="button" id="lotbar" class="num" data-act="lot-open" ${b ? '' : 'hidden'}>${b}</button>`)(lotto.bar())}${E.workLeft(s) ? `<div class="warn">${workWarn()}</div>` : ''}${s.strikes ? `<div class="warn">${L('You missed rent once. Miss it again and the run is over.', '你冇交過一次租。再有一次就完。')}</div>` : ''}</div>`;
   };
   // The exchange opens for people with some money. Before that, the sign on its door says what is inside.
   const exchSign = () => `<p class="who">${L('EXCHANGE', '交易所')}</p><h2>${LOCK} ${L(`Opens at ${usd(E.T.co.from)}`, `身家到 ${usd(E.T.co.from)} 就開`)}</h2><p>${L('In here you do not buy stocks. You start your own company, put it on the exchange, and people come to you to buy.', '入到嚟唔係買股票。係你自己開公司、上市，再等客嚟同你買。')}</p><p class="num">${L('You have ', '你而家有 ')}<b>${usd(E.worth(s))}</b></p><button class="btn" data-act="close-pop">${L('Close', '關閉')}</button>`;
@@ -3506,7 +3506,7 @@
     'next': () => { if (!pop.open) goNext(false); },
     'next-sure': () => { pop.close(); goNext(true); },
     'sell-rent': () => { const r = E.sellForRent(s); pop.close(); if (!r.ok) return toast(r.msg); goNext(true); missionPops(r.missions); },
-    'use-pc': () => Room.walk('pc', () => { if (!s.power.on) return acts['open-power'](); go('pc'); drawRoom(); }),
+    'use-pc': () => Room.walk('pc', () => { if (!s.power.on) return acts['open-power'](); go('pc'); drawRoom(); lotto.advert(() => view === 'pc' && !pop.open && !sheet.open && !coach.on); }),
     'co-pick': d => { const k = $('co-name'); if (k) coPick.name = k.value; if (d.k === 'kind') coKeep(d.v); else coPick[d.k] = +d.v; draw(); },
     'co-start': async () => { if (mkReady()) try { const h = Math.ceil(+await cloud.market('wait', {}) / 3600); if (h > 0) return toast(L(`You closed two funds. The next one can start in ${h} hours.`, `你結束過兩隻基金，仲要等 ${h} 個鐘先開得新嗰隻。`)); } catch (e) { /* not known: go on */ } if (!$('co-name') || !coPick.kind) return; const r = E.coStart(s, coPick.kind, coPick.part, $('co-name').value.trim() || firmShort(coPick.kind)); if (!r.ok) return toast(tr(r.msg)); played('co-start:' + coPick.kind); coPick.name = ''; coKeep(''); save(); draw(); openViv(); toast(L(`New contact: Vivian`, `新聯絡人：Vivian`)); },
     'co-list': () => { const r = E.coList(s, coPick.sell, coPick.price); if (!r.ok) return toast(tr(r.msg)); save(); draw(); openViv(); },

@@ -1117,7 +1117,7 @@ const SG_CONTENT = {
     { id: 'plan', name: 'Make your first investment at the bank', reward: 60 },
     { id: 'pass', name: 'Pass the bank test', reward: 150 },
     { id: 'w5', name: 'Be worth $5,000', reward: 200 },
-    { id: 'meal', name: 'Have food brought to your door', reward: 10, ch: 2 },
+    { id: 'meal', name: 'Have food brought to your door', reward: 50 },
     { id: 'desk', name: 'Win 2% in one day at the bank', reward: 150 },
     { id: 'lab', name: 'Get into the research room', reward: 150 },
     { id: 'ride', name: 'Buy your first vehicle', reward: 30, ch: 2 },
