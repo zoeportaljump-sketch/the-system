@@ -150,7 +150,7 @@ const Engine = (function () {
     grades: [[95, 'AAA', 1, 0.5], [80, 'AA', 0.5, 1], [70, 'A', 0.25, 1], [50, 'B', 0, 1], [30, 'C', -0.3, 1.2], [0, 'D', -0.6, 1.5]],
     /* Margin: the bank lends you a part of what a purchase costs. times: how much you can buy for your own money, by credit rating. rate: interest a week, before the rating and Silver Tongue make it cheaper.
        call: when what is yours falls under this part of the shares' worth, the bank sells them. */
-    margin: { times: { AAA: 2, AA: 1.8, A: 1.6, B: 1.4, C: 1.2, D: 1 }, rate: 0.03, least: 0.005, call: 0.25, steps: [1, 1.2, 1.4, 1.6, 1.8, 2] },
+    margin: { times: { AAA: 2, AA: 1.8, A: 1.6, B: 1.4, C: 1.2, D: 1 }, rate: 0.03, least: 0.005, call: 0.25, steps: [1, 1.2, 1.4, 1.6, 1.8, 2], bear: { rate: 2, less: 0.2 } },
     /* Fund milestones of the abilities. fake: false rises are marked in your own session. warn: seconds before a fall you are told, at these levels. calm: a fall comes this much less often for every level after 20.
        half: a losing session of your fund counts half, once a day, twice at the second level. ceo, ceoUp: more CEO bonus, for every level after 20 and at these levels. free: no fee when you sell your own shares. open: your own new money is not locked. gear: more margin, at these levels. cheap: margin interest halves. */
     peak: { from: 20, fake: 25, warn: [30, 40, 60], calm: .01, calmMost: .6, half: [25, 40], open: 30, gear: [[20, .2], [50, .5]], cheap: 20, free: 25, ceo: .01, ceoUp: [30, 50, 80], ceoStep: .1, tax: 40, taxOff: .1, prize: .002 },
@@ -399,7 +399,7 @@ const Engine = (function () {
   function joins(s, t) {
     const own = { rng: ((s.seed >>> 0) + 7919 * (COMPANIES.indexOf(t) + 1)) >>> 0 }, n = s.hist.BRD.length, end = C.stocks[t].start, h = [end]; while (h.length < n) h.unshift(Math.max(100, Math.round(h[0] / Math.exp(T.size[t] * .8 * gauss(own) + grows(t, usual)))));
     s.hist[t] = h; s.price[t] = s.mkt.fair[t] = end; s.mkt.flow[t] = 0; s.k[t] = s.k.BRD.map((_, i) => { const j = n - s.k.BRD.length + i, a = h[Math.max(0, j - 1)], b = h[j], w = T.size[t] * .4 * Math.abs(gauss(own)); return [a, Math.round(Math.max(a, b) * (1 + w)), Math.max(1, Math.round(Math.min(a, b) * (1 - w))), Math.max(5, Math.round(T.base[t] * Math.exp(.4 * gauss(own))))]; });
-    if (s.today) { for (const [k, v] of [['p', .5], ['q', .5], ['z', gauss(own)], ['big', false]]) if (s.today[k]) s.today[k][t] = v; }
+    if (s.today) { const g = T.secret[t] * (2 * rnd(own) - 1); for (const [k, v] of [['p', clamp(chance(lean(s, t, g)), .05, .95)], ['q', chance(g + grows(t, usual) / T.size[t])], ['z', gauss(own)], ['big', false]]) if (s.today[k]) s.today[k][t] = v; }
   }
   // One night of trading, in small steps, so that each candle and the index come from the same path.
   function tradeNight(s) {
@@ -645,7 +645,7 @@ const Engine = (function () {
 
   const thrTop = s => Math.max(T.thrMost, Math.floor(thrPart(s) * worth(s)));
   // Buying with the bank's money. The rating says how far it goes: AAA buys for twice what you have, D gets nothing
-  const marginTop = s => { const x = s.phase === 'free' && T.margin.times[grade(s)] || 1; return x <= 1 ? 1 : Math.round(10 * (x + T.peak.gear.reduce((n, [lv, up]) => s.skills.nerve >= lv ? up : n, 0))) / 10; }, marginRate = s => Math.max(T.margin.least, T.margin.rate * (1 - Math.min(.8, saveCut(s) * .5)) * (1 - talkLoan(s))) * (s.skills.tongue >= T.peak.cheap ? .5 : 1), loans = s => TICKERS.reduce((n, t) => n + (s.pos[t] && s.pos[t].loan || 0), 0);
+  const marginTop = s => { const x = s.phase === 'free' && T.margin.times[grade(s)] || 1; return x <= 1 ? 1 : Math.round(10 * (x + T.peak.gear.reduce((n, [lv, up]) => s.skills.nerve >= lv ? up : n, 0) - (climate(s).k === 'bear' ? T.margin.bear.less : 0))) / 10; }, marginRate = s => Math.max(T.margin.least, T.margin.rate * (1 - Math.min(.8, saveCut(s) * .5)) * (1 - talkLoan(s))) * (s.skills.tongue >= T.peak.cheap ? .5 : 1) * (climate(s).k === 'bear' ? T.margin.bear.rate : 1), loans = s => TICKERS.reduce((n, t) => n + (s.pos[t] && s.pos[t].loan || 0), 0);
   const payRate = (p, t) => T.payout[t] ? T.payout[t] + T.payStep * Math.min(T.paySteps, p && p.wk || 0) : 0, payIn = s => (T.payEvery - s.day % T.payEvery) % T.payEvery; // nights to go: 0 = tonight
   const marginOut = p => p.loan ? Math.ceil(p.loan / (1 - T.margin.call) / p.qty) : 0; // the price at which the bank sells
   // Shares you may still add. dir = 1 to buy, -1 to short. x: how many times your own money
