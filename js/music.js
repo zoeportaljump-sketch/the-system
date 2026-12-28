@@ -1,12 +1,12 @@
-/* Background music, written for this game (five pieces in the music folder). One piece for each place; it fades over when you go somewhere else.
-   Every file holds a quarter second of its own end before the loop and of its own start after it, so the loop inside has no gap.
+/* Background music, written for this game (six pieces in the music folder). One piece for each place; it fades over when you go somewhere else.
+   Every piece comes to an end, rests for a few seconds and starts again. Only the minute of a round is cut to the clock.
    Browsers allow music only after a tap. The switch is in Settings and this device remembers it. The sound button at the top mutes everything. */
 const Music = (() => {
-  const KEY = 'system-game-music', LONG = { home: 101.05263, story: 96, croc: 83.47825, night: 103.78378, ceo: 60 }, LOUD = .42, FADE = 1.4, V = 1;
+  const KEY = 'system-game-music', LONG = { home: 120.36841, story: 115, croc: 101.69565, night: 123.27025, desk: 109.92306, ceo: 60 }, LOUD = .42, FADE = 1.4, V = 1;
   let on = true, ctx = null, now = null, want = () => '', clock = () => 0, asked = '', since = 0, tapped = false; const place = { story: 24 }; /* the melody comes in at 24: the opening film is short */ try { on = localStorage.getItem(KEY) !== '0'; } catch (e) { /* on */ }
   const url = k => `music/${k}.mp3?v=${V}`, live = () => on && tapped && Sound.on && !document.hidden;
   const at = n => n.from + (ctx.currentTime - n.t0) % LONG[n.k]; // seconds into the piece
-  function fade(n, long = FADE) { if (!n || n.gone) return; n.gone = true; if (n.k !== 'ceo') place[n.k] = at(n) % LONG[n.k]; const t = ctx.currentTime; n.g.gain.cancelScheduledValues(t); n.g.gain.setValueAtTime(n.g.gain.value, t); n.g.gain.linearRampToValueAtTime(0, t + long); try { n.src.stop(t + long + .05); } catch (e) { /* over already */ } }
+  function fade(n, long = FADE) { if (!n || n.gone) return; n.gone = true; if (n.k !== 'ceo') { const p = at(n) % LONG[n.k]; place[n.k] = p > LONG[n.k] - 18 ? 0 : p; } const t = ctx.currentTime; n.g.gain.cancelScheduledValues(t); n.g.gain.setValueAtTime(n.g.gain.value, t); n.g.gain.linearRampToValueAtTime(0, t + long); try { n.src.stop(t + long + .05); } catch (e) { /* over already */ } }
   async function start(k) {
     asked = k; since = Date.now(); const old = now; now = null; fade(old); if (!k) return;
     try {

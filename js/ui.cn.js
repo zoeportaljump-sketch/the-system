@@ -1949,7 +1949,7 @@
   // The sound button: top right of the page, of the computer and of the trading desk
   const sndWord = () => Sound.on ? L('Turn all sound off', '关闭所有声音') : L('Turn sound on', '打开声音');
   // Which piece belongs where you are.
-  Music.from(() => Opening.on ? 'story' : Fund.busy || s && dt.sec() !== null ? 'ceo' : !s ? '' : view === 'shop' && shopKey() === 'exch0' ? 'croc' : E.playing(s) && E.night(s) ? 'night' : 'home', () => Fund.busy ? Fund.sec : dt.sec() || 0); // day and night can be heard; a round has its own minute, for the CEO and for everybody who trades it
+  Music.from(() => Opening.on ? 'story' : Fund.busy || s && dt.sec() !== null ? 'ceo' : !s ? '' : view === 'shop' && shopKey() === 'exch0' ? 'croc' : s.desk.shift ? 'desk' : E.playing(s) && E.night(s) ? 'night' : 'home', () => Fund.busy ? Fund.sec : dt.sec() || 0); // day and night can be heard; a round has its own minute, for the CEO and for everybody who trades it
   const sndIcon = () => `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 7.500h3.500L10 3.500v13l-4.500-4H2z" fill="currentColor"/><path d="${Sound.on ? 'M12.800 7.200a4 4 0 0 1 0 5.600M15 4.800a7.400 7.400 0 0 1 0 10.400' : 'M13 7.500l5 5M18 7.500l-5 5'}" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></svg>`;
   const sndBtn = () => `<button type="button" class="snd" data-act="sound" title="${sndWord()}" aria-label="${sndWord()}">${sndIcon()}</button>`;
   const head = (title, sub, more = '') => `<div class="head"><div><h2>${title}</h2>${sub ? `<div class="soft num">${sub}</div>` : ''}</div>${more}<button type="button" autofocus class="x" data-act="close-sheet">${L('Close', '关闭')}</button></div>`;
@@ -3256,7 +3256,11 @@
     return day + (x.p === 1 ? end(x.win) : end(x.win) + L(' or ', ' 或 ') + end(x.lose));
   }
   const avg = x => ((x.p * x.win + (1 - x.p) * x.lose) * 700 / x.days).toFixed(1);
-  const planNotes = () => { $('plan-note').innerHTML = planNote(); for (const x of C.plans) { const el = $('back-' + x.id); if (el) el.innerHTML = planBack(x); } };
+  const planSpare = () => Math.max(0, Math.min(s.cash - E.rentNow(s), E.planRoom(s))), planShare = () => { const n = typedMoney(); return n ? L(`${+(n / Math.max(1, E.worth(s)) * 100).toFixed(1)}% of your worth`, `身家 ${+(n / Math.max(1, E.worth(s)) * 100).toFixed(1)}%`) : ''; };
+  const planPart = () => Math.max(0, Math.min(100, typedMoney() / Math.max(1, planSpare()) * 100));
+  Stake.on('plan', v => { typed = v > 0 ? String(Math.floor(planSpare() * v / 10000)) : ''; $('plan-own').value = typed; planNotes(true); }, () => planNotes());
+  // the bar, the box and the three steps of the rating always say the same sum
+  const planNotes = hand => { const x = sheet.querySelector('.planslide .orange'), v = planPart(); if (x) { if (!hand || v >= 100) x.value = v; x.style.setProperty('--at', v + '%'); x.nextElementSibling.setAttribute('aria-pressed', v >= 99.95); } if ($('plan-share')) $('plan-share').textContent = planShare(); for (const b of sheet.querySelectorAll('.planways button')) b.setAttribute('aria-pressed', !!typed && +b.dataset.n === Math.floor(typedMoney() / 100)); $('plan-note').innerHTML = planNote(); for (const x of C.plans) { const el = $('back-' + x.id); if (el) el.innerHTML = planBack(x); } };
   function planNote() {
     const n = typedMoney(), left = s.cash - n, due = E.rentNow(s);
     if (!n) return settled() ? '&nbsp;' : L(`${bill()}: ${usd(due)}, ${days(E.dueIn(s))}. Locked money cannot pay it.`, `下次${bill()} ${usd(due)}，${days(E.dueIn(s))}。锁住的钱不能用来付。`);
@@ -3284,14 +3288,15 @@
       <p class="soft">${L('A deposit: 10% more after 7 days, and it cannot lose. The points stay while the money is locked.', '存定存，7 天赚 10%，不会亏。锁定期间才有加分，到期要再存。')}</p></section>`;
   };
   const investSheet = () => {
-    const spare = Math.max(0, Math.min(s.cash - E.rentNow(s), E.planRoom(s))), q = (n, label) => `<button type="button" class="btn line2" data-act="plan-amount" data-n="${Math.floor(n / 100)}" ${n < E.T.planMin ? 'disabled' : ''}>${label}</button>`;
+    const spare = planSpare(), at = planPart(), q = ([need, add]) => { const n = Math.ceil(E.worth(s) * need / 100) * 100, g = E.gradeOf(Math.min(100, s.credit + add))[1]; return `<button type="button" class="btn line2" data-act="plan-amount" data-n="${n / 100}" aria-pressed="${!!typed && typedMoney() === n}" ${n < E.T.planMin || n > spare ? 'disabled' : ''}>${need * 100}%<small>${g}</small></button>`; };
     const web = view === 'pc' && !onPhone, wrap = h => web ? sitePage(`<h2>${L('Invest', '投资')}</h2><p class="soft num">${L('Cash ', '现金 ')}${usd(s.cash)}${s.plans.length ? L(', locked ', '，锁定 ') + usd(E.locked(s)) : ''}</p>` + h, L('grow-money', '投资')) : head(L('Bank', '银行'), L('Cash ', '现金 ') + usd(s.cash) + (s.plans.length ? L(', locked ', '，锁定 ') + usd(E.locked(s)) : '')) + h;
     return wrap((s.phase === 'free' && !s.debt ? roadCard() : '') + `<div class="invg"><div>
       ${s.debt ? `<button type="button" class="btn" style="width:100%;margin-bottom:12px" data-act="open-debt">${L('You owe money again. Pay it: ', '你又欠人钱。去还：')}${usd(s.debt)}</button>` : ''}
       ${E.fundOpen(s) ? `<div class="list">${fundRow()}</div>` : ''}<p>${L('Lock some cash away. It comes back by itself when the time is up.', '把现金锁一段时间，时间到会自动回来。')} ${L(`At most 40% of your worth: ${usd(E.planRoom(s))} more now.`, `最多锁身家四成，现在还可以放 ${usd(E.planRoom(s))}。`)}</p>
-      <label for="plan-own">${L('How much?', '投入多少？')}</label>
+      <div class="planhead"><label for="plan-own">${L('How much?', '放多少？')}</label><b class="num" id="plan-share">${planShare()}</b></div>
       <input id="plan-own" inputmode="numeric" autocomplete="off" maxlength="12" value="${esc(typed)}" placeholder="${L('At least 10', '最少 10')}">
-      <div class="three" style="margin-top:8px">${q(spare / 4, L('A quarter', '四分之一'))}${q(spare / 2, L('Half', '一半'))}${q(spare, L('Most', '最多'))}</div>
+      <div class="oslide planslide"><input type="range" class="orange" data-stake="plan" min="0" max="100" step="0.1" value="${at}" style="--at:${at}%" aria-label="${L('How much?', '放多少？')}" ${spare < E.T.planMin ? 'disabled' : ''}><button type="button" data-stake="plan" aria-pressed="${at >= 99.95}" ${spare < E.T.planMin ? 'disabled' : ''}>${L('Most', '最多')}</button></div>
+      ${E.worth(s) > 0 ? `<div class="three planways">${E.T.creditLock.map(q).join('')}</div>` : ''}
       <p class="num" id="plan-note" role="status">${planNote()}</p>` + C.plans.map(x => {
         const on = s.plans.filter(k => k.id === x.id).sort((a, b) => a.day - b.day);
         return `<div class="skill"><div><b>${tr(x.name)}</b><div style="font-size:14px">${planOdds(x)}</div><div style="font-size:14px">${GOOD[x.id]()}</div>${x.p < 1 ? `<div class="soft num" style="font-size:14px">${L('Average over many tries: ', '玩很多次，平均每 7 天赚 ')}${avg(x)}%${L(' every 7 days', '')}</div>` : ''}<div class="soft num" style="font-size:14px"><span id="back-${x.id}">${planBack(x)}</span></div></div>
