@@ -2,7 +2,7 @@
    Every file holds a quarter second of its own end before the loop and of its own start after it, so the loop inside has no gap.
    Browsers allow music only after a tap. The switch is in Settings and this device remembers it. The sound button at the top mutes everything. */
 const Music = (() => {
-  const KEY = 'system-game-music', LONG = { home: 101.05263, story: 96, croc: 83.47825, night: 106.66666, ceo: 60 }, LOUD = .42, FADE = 1.4, V = 1;
+  const KEY = 'system-game-music', LONG = { home: 101.05263, story: 96, croc: 83.47825, night: 103.78378, ceo: 60 }, LOUD = .42, FADE = 1.4, V = 1;
   let on = true, ctx = null, now = null, want = () => '', clock = () => 0, asked = '', since = 0, tapped = false; const place = { story: 24 }; /* the melody comes in at 24: the opening film is short */ try { on = localStorage.getItem(KEY) !== '0'; } catch (e) { /* on */ }
   const url = k => `music/${k}.mp3?v=${V}`, live = () => on && tapped && Sound.on && !document.hidden;
   const at = n => n.from + (ctx.currentTime - n.t0) % LONG[n.k]; // seconds into the piece
