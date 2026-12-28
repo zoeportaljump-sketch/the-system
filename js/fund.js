@@ -147,5 +147,5 @@ const Fund = (() => {
       job.on.pick = () => { o.pick(k); close(); }; };
     job = { closed: o.closed, on: { close, re: () => { out.length = 0; go(1); } } }; go(1);
   }
-  return { play, test, deal, get busy() { return !!run; }, get open() { return !!(box && box.open); } };
+  return { play, test, deal, get busy() { return !!run; }, get sec() { return run ? run.t / 10 : 0; }, get open() { return !!(box && box.open); } };
 })();

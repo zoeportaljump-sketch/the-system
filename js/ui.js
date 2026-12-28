@@ -1948,8 +1948,8 @@
   const cashLine = () => `<div class="hcash num">${L('Cash to trade', '可用現金')} <b>${usd(s.cash)}</b></div>`;
   // The sound button: top right of the page, of the computer and of the trading desk
   const sndWord = () => Sound.on ? L('Turn all sound off', '熄晒聲') : L('Turn sound on', '開返聲');
-  // Which piece belongs where you are. The trading ones are quiet on purpose
-  Music.from(() => Opening.on ? 'story' : Fund.busy ? 'ceo' : !s ? '' : sheet.open && sheet.querySelector('.dpage') ? 'day' : view === 'shop' && shopKey() === 'exch0' ? 'croc' : view === 'pc' || Fund.open ? 'night' : 'home');
+  // Which piece belongs where you are.
+  Music.from(() => Opening.on ? 'story' : Fund.busy || s && dt.sec() !== null ? 'ceo' : !s ? '' : view === 'shop' && shopKey() === 'exch0' ? 'croc' : E.playing(s) && E.night(s) ? 'night' : 'home', () => Fund.busy ? Fund.sec : dt.sec() || 0); // day and night can be heard; a round has its own minute, for the CEO and for everybody who trades it
   const sndIcon = () => `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 7.500h3.500L10 3.500v13l-4.500-4H2z" fill="currentColor"/><path d="${Sound.on ? 'M12.800 7.200a4 4 0 0 1 0 5.600M15 4.800a7.400 7.400 0 0 1 0 10.400' : 'M13 7.500l5 5M18 7.500l-5 5'}" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></svg>`;
   const sndBtn = () => `<button type="button" class="snd" data-act="sound" title="${sndWord()}" aria-label="${sndWord()}">${sndIcon()}</button>`;
   const head = (title, sub, more = '') => `<div class="head"><div><h2>${title}</h2>${sub ? `<div class="soft num">${sub}</div>` : ''}</div>${more}<button type="button" autofocus class="x" data-act="close-sheet">${L('Close', '關閉')}</button></div>`;
