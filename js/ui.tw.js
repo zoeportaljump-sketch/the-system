@@ -586,7 +586,7 @@
     $('web').innerHTML = view === 'pc' ? chrome('stock') + stockHead() : '';
     if (view === 'shop') shopAt === 'bank' ? Bank.draw(SHOPS.bank.words(), bankLocks(), s.job ? E.hiding(s) : [], seatOf()) : shopAt === 'intv' ? Interview.draw(SHOPS.intv.words()) : shopAt === 'glm' ? Lab.draw(SHOPS.glm.words()) : isLent(shopAt) ? Shop.lent(shopAt, SHOPS[shopAt].words(), Tenants.WHO[shopAt].look, E.night(s)) : Shop.draw(shopKey(), SHOPS[shopKey()].words(), shopAt === 'cafe' ? palHere() : '', E.night(s));
     const here = homeSpot(), deed = L('Owners only', '房東專用');
-    Town.draw({ words: { rent: L('Old block', '老公寓'), walkup: homeName('walkup') + tenDot('walkup') + (isLent('walkup') ? `<small>Toby</small>` : ''), sea: homeName('sea') + tenDot('sea') + (isLent('sea') ? `<small>Jasper</small>` : ''), peak: homeName('peak'), [here]: L('Home', '家'), bank: L('Bank', '銀行'), cafe: L('BRD Cafe', 'BRD 茶餐廳'), agent: L('Flats', '房仲店'), zap: L('ZAP Cars', 'ZAP 車行'), exch: L('Exchange', '交易所'), glm: L('GLM Lab', 'GLM 實驗室') },
+    Town.draw({ words: { rent: L('Old block', '老公寓'), walkup: homeName('walkup') + tenDot('walkup') + (isLent('walkup') ? `<small>Toby</small>` : ''), sea: homeName('sea') + tenDot('sea') + (isLent('sea') ? `<small>Jasper</small>` : ''), peak: homeName('peak'), [here]: L('Home', '家'), bank: L('Bank', '銀行'), cafe: L('BRD Cafe', 'BRD 茶餐廳'), agent: L('HOM Homes', 'HOM 房屋'), zap: L('ZAP Cars', 'ZAP 車行'), exch: L('Exchange', '交易所'), glm: L('GLM Lab', 'GLM 實驗室') },
       locked: Object.fromEntries(['walkup', 'sea', 'peak'].filter(x => x !== here && !isLent(x)).map(x => [x, deed]).concat(E.coOpen(s) ? [] : [['exch', LOCK + ' ' + L('Locked', '鎖著')]], E.night(s) ? ['bank', ...(E.coOpen(s) ? ['exch'] : [])].map(x => [x, L('Closed', '關門了')]) : [])), home: here, lets: s.lets.filter(isLent), ride: E.riding(s), bankOpen: s.phase === 'free', night: E.night(s) });
     Room.draw({ words: { ...Object.fromEntries(Object.keys(THINGS).map(x => [x, THINGS[x]()[0]])), ...(s.power.on ? {} : { tv: L('TV: no power', '電視：沒電') }), pc: s.power.on ? L('Computer', '電腦') + (appNew() ? L(' · New', ' · 新功能') : '') : L('Computer: no power', '電腦：沒電'), bed: L('Sleep', '睡覺'), door: L('Go out', '出門'), out: L('← Leave', '← 離開電腦') },
       using: view === 'pc', car: C.rides.filter(v => s.rides.own.includes(v.id) || v.id === 'sports' && E.gift(s)).map(v => v.id).join(), nopower: !s.power.on, shut: E.shut(s), night: E.night(s), look: s.home ? lookOf(s.home) : s.phase === 'free' || s.phase === 'won' ? 1 : 0, alert: !!s.today.event && !s.today.event.done && E.playing(s), trend: s.eve ? E.made(s) - s.eve : 0 });
@@ -1369,7 +1369,7 @@
   function where(id) {
     const [k, x] = id.split('-'), dish = k === 'eat' && foodOf(x);
     if (dish) return dish.at === 'cafe' ? L('At the cafe, or by phone', '去茶餐廳，或打電話叫') : dish.at === 'bar' ? L('At home, the bar', '家裡的酒吧') : L('At home, the kitchen', '家裡的廚房');
-    if (k === 'talk') return { street: L('Inside the cafe', '進茶餐廳找街坊'), agent: L('The flats shop', '去房仲店'), boss: L('Daytime, the bank', '白天去銀行'), mate: L('Daytime, walk around the bank', '白天在銀行走走找他們'), chair: L('Daytime, the chairman\'s room', '白天去銀行主席辦公室'), glm: L('Any room of the lab', '去實驗室，任何一個房間') }[x];
+    if (k === 'talk') return { street: L('Inside the cafe', '進茶餐廳找街坊'), agent: L('HOM Homes', '去HOM 房屋'), boss: L('Daytime, the bank', '白天去銀行'), mate: L('Daytime, walk around the bank', '白天在銀行走走找他們'), chair: L('Daytime, the chairman\'s room', '白天去銀行主席辦公室'), glm: L('Any room of the lab', '去實驗室，任何一個房間') }[x];
     if (k === 'use') return ['pool', 'piano', 'bath'].includes(x) ? L('At home, takes 1 hour', '在家，做 1 次') : L('At home', '在家');
     return id === 'order' ? L('Phone, food', '電話按外送') : id === 'work' ? L('Daytime, at the cafe', '白天去茶餐廳') : '';
   }
@@ -1401,7 +1401,7 @@
       if (m.id === 'lab') x = L('Trader rank, or Market Instinct 3', '升職，或市場直覺 3 級');
       if (m.id === 'chair') x = L(`Rank of ${C.desk.ranks[2]}, or Silver Tongue 3`, `升到「${tr(C.desk.ranks[2])}」，或口才 3 級`);
       if (m.id === 'rank') x = s.job ? L('End a bank day in the top 10 of 100', '銀行單日收盤排進前 10 名') : L('Work at the bank first', '要先進銀行工作');
-      if (m.id === 'key') x = L('See the agent at the flats shop: a down payment is enough', '去房仲店找仲介，付頭期款就行');
+      if (m.id === 'key') x = L('See the agent at HOM Homes: a down payment is enough', '去HOM 房屋找仲介，付頭期款就行');
       if (m.id === 'free') x = s.mort ? L('Left: ', '還欠：') + usd(s.mort.loan) : L('Buy a home first', '要先買房');
       if (m.id === 'p100') x = L('Profit and loss: ', '損益：') + signed(s.stats.trading);
       if (m.id === 'streak') x = L('Days in a row: ', '連續天數：') + Math.min(3, s.stats.streak) + ' / 3';
@@ -1505,7 +1505,7 @@
   const DOES = () => [
     [L('Food and body', '吃飯和身體'), [[L('Eat at the cafe', '自己去茶餐廳吃'), 'eat'], [L('Order food', '自己叫外送'), 'order'], [L('Use the kitchen', '用廚房'), 'use-thing:cook'], [L('Automatic meals', '自動吃飯'), 'auto-food'], [L('Swim, piano or bath by hand', '自己游泳、彈琴、泡澡'), 'do-habit use-thing:pool use-thing:piano use-thing:bath'], [L('Automatic swim, piano or bath', '自動游泳、彈琴、泡澡'), 'auto-habit'], [L('Train an ability', '升能力'), 'upgrade'], [L('Save the automatic routine', '儲存自動日常'), 'auto-save']]],
     [L('Investing', '投資'), [[L('Buy shares', '買股票'), 'buy'], [L('Sell shares', '賣股票'), 'sell'], [L('Bet on a fall', '放空'), 'short'], [L('Trade the market', '買大盤'), 'idx-open'], [L('Put money in the portfolio', '放錢進投資組合'), 'fund-put'], [L('Build their own ETF mix', '自己配 ETF 組合'), 'fund-own fund-step'], [L('Bank savings plans', '銀行定存'), 'invest'], [L('Buy shares of friends', '買朋友的股票'), 'peer-buy']]],
-    [L('Places', '去哪裡'), [[L('Go outside', '出門'), 'use-door'], [L('Go to the bank', '去銀行'), 'visit:bank'], [L('Go to the cafe', '去茶餐廳'), 'visit:cafe'], [L('Go to the flats shop', '去房仲店'), 'visit:agent'], [L('Look at homes online', '上網看房'), 'browse-homes'], [L('Go to Glimmer Labs', '去 GLM 實驗室'), 'visit:glm'], [L('Failed experiments', '實驗失敗品'), 'lab-go'], [L('Buy the portal', '買傳送門'), 'portal-buy'], [L('Travel by portal', '使用傳送門'), 'portal-go'], [L('Go to the car shop', '去車行'), 'visit:zap']]],
+    [L('Places', '去哪裡'), [[L('Go outside', '出門'), 'use-door'], [L('Go to the bank', '去銀行'), 'visit:bank'], [L('Go to the cafe', '去茶餐廳'), 'visit:cafe'], [L('Go to HOM Homes', '去HOM 房屋'), 'visit:agent'], [L('Look at homes online', '上網看房'), 'browse-homes'], [L('Go to Glimmer Labs', '去 GLM 實驗室'), 'visit:glm'], [L('Failed experiments', '實驗失敗品'), 'lab-go'], [L('Buy the portal', '買傳送門'), 'portal-buy'], [L('Travel by portal', '使用傳送門'), 'portal-go'], [L('Go to the car shop', '去車行'), 'visit:zap']]],
     [L('Work and missions', '工作和任務'), [[L('Work at the cafe', '茶餐廳上班'), 'work'], [L('Bank test', '考銀行試'), 'start-trial'], [L('Shift at the bank desk', '銀行交易桌上班'), 'desk-start'], [L('Use the drawing tools', '用畫圖工具'), 'desk-tool'], [L('Ask for inside tips', '打電話問內幕'), 'call-src'], [L('Answer the Night Owl', '回覆夜貓'), 'choose'], [L('Pay back the debt', '還債'), 'repay repay-own'], [L('Sleep to the next day', '睡覺過一天'), 'next-sure'], [L('Wait for the evening', '等到晚上'), 'evening-sure']]],
     [L('Exchange', '交易所'), [[L('Go to the exchange', '去交易所'), 'visit:exch'], [L('Take the lift', '搭電梯換樓層'), 'lift'], [L('Try a fund before choosing', '成立前試玩'), 'fund-test'], [L('Start a fund', '成立基金'), 'co-start'], [L('Put the fund on the market', '基金上市'), 'co-list'], [L('Trade a 60-second session', '開市（60 秒）'), 'fund-go'], [L('Put their own money in', '自己加碼'), 'fund-add'], [L('Close the fund', '結束基金'), 'co-quit'], [L('Read Vivian', '看 Vivian 訊息'), 'open-viv'], [L('Look at the fund market', '看基金市場'), 'open-mk mk-phone mk-see'], [L('Buy a player\'s fund', '買真人基金'), 'mk-buy'], [L('Sell a player\'s fund', '賣真人基金'), 'mk-sell'], [L('Ask what the badges mean', '看徽章說明'), 'rk-guide'], [L('Call about the basement', '打聽地下室'), 'croc-call']]],
     [L('Homes and cars', '房子和車'), [[L('Buy a home', '買房'), 'buy-home'], [L('Buy a flat to rent out', '買房出租'), 'buy-let'], [L('Change the home loan', '轉貸'), 'refinance'], [L('Sign the electricity contract', '簽供電合約'), 'sign-power'], [L('Buy a car or motorcycle', '買車'), 'ride-buy'], [L('Buy clothes', '買衣服'), 'wear-buy'], [L('Hire the detective', '請偵探'), 'sleuth']]],
@@ -2287,7 +2287,7 @@
   const LOGOS = () => ({ BRD: BRDLOGO, ZAP: ZAPLOGO, GLM: GLMLOGO, HOM: HOMLOGO, AUR: AURLOGO });
   const tradeSheet = t => () => {
     const h = head(`<span class="tkhead">${LOGOS()[t]}<span><b>${t}</b><small>${tr(C.stocks[t].name)}</small></span><i class="kd ${t}">${tr(C.stocks[t].kind)}</i></span>`, '') + (s.hist[t].length > 1 ? '' : `<div class="dayone num">${price(s.price[t])}</div>`);
-    const more = t === 'BRD' ? `<p class="supplier">${BRDLOGO}<span>${L('They run the cafe in town too. You can eat and work there', '街上的 BRD 茶餐廳也是它開的。可以去吃飯和上班')}</span></p>` : t === 'GLM' ? `<button type="button" class="supplier" data-act="open-power">${GLMLOGO}<span>${s.power.on ? L('They power your home too. See your contract', '你家的電也是它供應的。看合約') : L('They can power your home. See the contract', '它可以供電給你家。看合約')}</span></button>` : '';
+    const more = t === 'BRD' ? `<p class="supplier">${BRDLOGO}<span>${L('They run the cafe in town too. You can eat and work there', '街上的 BRD 茶餐廳也是它開的。可以去吃飯和上班')}</span></p>` : t === 'HOM' ? `<p class="supplier">${HOMLOGO}<span>${L('They run HOM Homes in town too. You can buy and sell homes there', '街上那間 HOM 房屋也是他們開的。可以去買房賣房')}</span></p>` : t === 'GLM' ? `<button type="button" class="supplier" data-act="open-power">${GLMLOGO}<span>${s.power.on ? L('They power your home too. See your contract', '你家的電也是它供應的。看合約') : L('They can power your home. See the contract', '它可以供電給你家。看合約')}</span></button>` : '';
     return h + `<div class="ixg"><div class="ixbet">${ticket(t)}${more}</div><div class="ixsee">${chart(t)}${gutLine(t)}</div></div>`;
   };
 
@@ -2947,9 +2947,9 @@
   const agentSheet = () => {
     const value = E.homeValue(s), worse = x => x.price * 100 < value;
     const tag = x => s.home === x.id ? L('Yours', '你家') : s.lets.includes(x.id) ? L('Rented out', '出租中') : worse(x) ? L('Buy to rent out', '可以買來出租') : L('For sale', '放售中');
-    const shop = view === 'shop' && shopAt === 'agent', site = (html, dir) => sitePage(html, !shop ? dir : dealing ? L('agent / deals', '仲介 / 買賣') : L('flats shop / model flat', '房仲店 / 樣品屋'));
+    const shop = view === 'shop' && shopAt === 'agent', site = (html, dir) => sitePage(html, !shop ? dir : dealing ? L('agent / deals', '仲介 / 買賣') : L('HOM Homes / model flat', 'HOM 房屋 / 樣品屋'));
     const ask = dealing ? '' : `<button type="button" class="btn" style="width:100%;margin-top:12px" data-act="see-agent">${s.lets.length ? L('See the agent to buy or sell', '找仲介買房或賣房') : L('See the agent to buy', '找仲介買房')}</button>`;
-    if (!viewing) return site(`<h2>${L('Find your nest', '找個窩')}</h2><p class="soft num">${dealing ? L('No agent fee. Pay a part now, the rest every day. You have ', '免佣金。先付頭期款，之後每天繳。你有 ') : L('Just looking here. Only the agent at the flats shop can buy or sell for you. You have ', '這裡只能看房。買賣要去房仲店找仲介。你有 ')}${usd(s.cash)}${L('.', '。')}</p><div class="homes">` + C.homes.map(x => `
+    if (!viewing) return site(`<h2>${L('Find your nest', '找個窩')}</h2><p class="soft num">${dealing ? L('No agent fee. Pay a part now, the rest every day. You have ', '免佣金。先付頭期款，之後每天繳。你有 ') : L('Just looking here. Only the agent at HOM Homes can buy or sell for you. You have ', '這裡只能看房。買賣要去HOM 房屋找仲介。你有 ')}${usd(s.cash)}${L('.', '。')}</p><div class="homes">` + C.homes.map(x => `
       <button type="button" class="listing" data-act="home-view" data-id="${x.id}"><span class="pic">${Room.picture(lookOf(x.id))}<em>${tag(x)}</em></span>${star(x.id)}<span class="info"><b>${tr(x.name)}</b><b class="num">${usd(x.price * 100)}</b><small class="soft num">${E.canLet(s, x.id) ? L(`Rent +${usd(E.letPay(s, x.id))} a day`, `每天收租 +${usd(E.letPay(s, x.id))}`) : x.price * 100 <= value ? '&nbsp;' : L(`From ${usd(E.homeTerms(s, x.id).least)} now`, `頭期款 ${usd(E.homeTerms(s, x.id).least)} 起`)}</small></span><span class="tags">${PERKS[x.id]().slice(0, 3).map(k => `<i>${k[0]}</i>`).join('')}</span></button>`).join('') + '</div>' + (s.mort ? `<h2 style="margin-top:18px">${L('Pay back your home loan', '還房貸')}</h2>` + loanCard() : '') + ask);
     const x = C.homes.find(k => k.id === viewing), top = `<button type="button" class="back" data-act="home-view" data-id="">${L('← All homes', '← 所有房子')}</button><div class="pic big">${Room.picture(lookOf(x.id))}</div>
       <div class="info"><h2>${tr(x.name)}</h2><b class="num">${usd(x.price * 100)}</b></div>${star(x.id)}<p>${tr(x.text)}</p>${commute(x.id)}<ul class="perks num">${[...PERKS[x.id](), ...(x.id === 'peak' ? [] : [perkOut(x)]), ...([[L(`Electricity ${usd(E.powerBill(s, x.id))}, management fee ${usd(E.homeFee(s, x.id))}`, `電費 ${usd(E.powerBill(s, x.id))}，管理費 ${usd(E.homeFee(s, x.id))}`), L(`Every ${E.T.powerEvery} days if you live here. If you rent it out, the tenant pays both.`, `自己住就每 ${E.T.powerEvery} 天付一次。出租的話，兩樣都由租客付。`)]])].map(k => `<li><b>${k[0]}</b><span>${k[1]}</span></li>`).join('')}</ul>`;
@@ -3067,7 +3067,7 @@
 
   /* ---------- the portal: bought once at the counter of Glimmer Labs, then a button on every place ---------- */
   let gating = false;
-  // Only the bank and the exchange shut at night. The cafe, the flats shop, the car shop and the lab stay open
+  // Only the bank and the exchange shut at night. The cafe, HOM Homes, the car shop and the lab stay open
   const SHUTS = ['bank', 'intv', 'exch'];
   const noEntry = to => { // why you cannot walk into this place now, or ''. The front doors and the portal ask the same
     if (to === 'exch' && !E.coOpen(s)) return L('Locked. The exchange is for people with more money.', '尚未解鎖。身家夠才能進交易所。');
@@ -3082,7 +3082,7 @@
     ...(E.floorOpen(s, 2) ? [['fund', 'exch', '2', L('Your trading room', '你的操盤室'), L('Exchange, floor 2', '交易所 2 樓')]] : []),
     ['exch', 'exch', 'door', L('Exchange', '交易所'), L('The listing hall', '上市大廳')],
     ...(E.floorOpen(s, 3) ? [['hall', 'exch', '3', L('The top table', '權貴廳'), L('Exchange, floor 3', '交易所 3 樓')]] : []),
-    ['agent', 'agent', 'door', L('Flats shop', '房仲店'), L('Buy and sell homes', '買房賣房')],
+    ['agent', 'agent', 'door', L('HOM Homes', 'HOM 房屋'), L('Buy and sell homes', '買房賣房')],
     ...s.lets.filter(isLent).map(id => [id, id, 'door', homeName(id) + tenDot(id), Tenants.WHO[id].name + (E.tenNew(s, id) ? L(' wants to talk', ' 想跟你聊聊') : L(' lives here', ' 住在這裡'))]),
     ['zap', 'zap', 'door', L('ZAP Cars', 'ZAP 車行'), L('Cars and motorcycles', '汽車和機車')],
     ['glm', 'glm', 'door', L('Glimmer Labs', '微光實驗室'), L('Where the portal was made', '傳送門就是這裡做的')]];
@@ -3582,7 +3582,7 @@
       if (d.to === 'rent') return toast(L('You used to live here. Someone else pays the rent now.', '你以前住在這裡。現在換別人付房租。'));
       if (isLent(d.to)) { shopAt = d.to; storey = 1; go('shop'); drawRoom(); Shop.put('door'); return; }
       const flat = C.homes.find(x => x.id === d.to);
-      if (flat) return toast(L(`${flat.name}: ${usd(flat.price * 100)}. Buy it from the agent at the flats shop to get in.`, `${homeName(flat.id)}：${usd(flat.price * 100)}。先去房仲店找仲介買了才能進。`));
+      if (flat) return toast(L(`${flat.name}: ${usd(flat.price * 100)}. Buy it from the agent at HOM Homes to get in.`, `${homeName(flat.id)}：${usd(flat.price * 100)}。先去HOM 房屋找仲介買了才能進。`));
       if (E.night(s) && SHUTS.includes(d.to)) return toast(L('Closed for the night. Come back in the daytime.', '晚上關門了。明天白天再來。'));
       if (d.to === 'glm' && s.phase !== 'free') return toast(L('Glimmer Labs sells only to people without debt. Clear it first.', '實驗室不賣東西給欠錢的人。先還清債務。'));
       if (d.to === 'bank' && s.phase !== 'free') return toast(L('The bank does not serve people in debt. Clear it first.', '銀行不接待欠錢的人。先還清債務。'));

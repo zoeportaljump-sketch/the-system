@@ -446,7 +446,18 @@ const SG_CONTENT = {
       { label: 'Feed the ducks', out: [{ w: 1, text: 'They remember faces. This will help you one day.' }] }] },
     { id: 'moon', rich: 200000, text: 'A man sells land on the moon. ${220}. "Quiet neighbours," he says.', choices: [
       { label: 'Buy a crater: -${220}', need: 220, out: [{ w: 3, text: 'You get a map and a warm feeling.', cash: -220, later: { days: 7, cash: 620, text: 'A space agency landed on your crater by mistake. It paid you to stay.' } }, { w: 7, text: 'You get a map and a warm feeling.', cash: -220, later: { days: 7, cash: 60, text: 'It was a photo of a cheese. You sold the frame.' } }] },
-      { label: 'Ask how to get there', out: [{ w: 1, text: '"Two stops after the airport."' }] }] }
+      { label: 'Ask how to get there', out: [{ w: 1, text: '"Two stops after the airport."' }] }] },
+    // The two later companies. late: only after the debt
+    { id: 'crane', late: true, text: 'You count the cranes over the Brickwell site. There were three. Now there are nine.', auto: { tip: { HOM: 0.85 } } },
+    { id: 'goldrush', late: true, text: 'Your aunt sells all her gold rings on the same morning. So does everybody on her street.', auto: { tip: { AUR: 0.15 } } },
+    { id: 'showflat', late: true, rich: 40, text: 'The Brickwell show flat gives free biscuits. The salesman whispers with a client.', choices: [
+      { label: 'Listen', out: [{ w: 6, text: '"The whole tower is sold. Monday we tell the papers." HOM looks strong.', tip: { HOM: 0.82 } }, { w: 4, text: '"Nobody wants the ninth floor. Or the others." HOM looks weak.', tip: { HOM: 0.18 } }] },
+      { label: 'Eat the biscuits', out: [{ w: 1, text: 'Very good biscuits. You learn nothing.' }] }] },
+    { id: 'miner', late: true, rich: 40, text: 'A miner from Aurora sits beside you on the bus. His helmet is shining.', choices: [
+      { label: 'Ask about the mine', out: [{ w: 5, text: '"We ran out of bags for the gold." AUR will probably rise.', tip: { AUR: 0.82 } }, { w: 5, text: '"We have been digging the same hole for a month." AUR will probably fall.', tip: { AUR: 0.18 } }] },
+      { label: 'Ask about the helmet', out: [{ w: 1, text: 'He polishes it every night. It is the only gold he may take home.' }] }] },
+    { id: 'storm', late: true, rich: 40, text: 'The news says "uncertain times" nine times in one minute. A queue forms outside the gold shop.', auto: { tip: { AUR: 0.86 } } },
+    { id: 'landlord', late: true, rich: 40, text: 'Two landlords argue in the lift about who has more empty flats.', auto: { tip: { HOM: 0.2 } } }
   ],
   /* "Failed experiment": Glimmer Labs sells what went wrong. Eight things are on the box with their real chances, the ninth is a question mark.
      p adds up to 100. odd = what can hide behind the question mark. */
@@ -1380,11 +1391,13 @@ const SG_CONTENT = {
     { id: 'use-air', life: 'do', name: 'Get some air on the balcony', reward: 10, free: true },
     { id: 'spirit', life: 'do', name: 'Go to bed with 80 spirit or more', reward: 10, free: true, night: true },
     { id: 'talk-street', life: 'talk', name: 'Chat with a regular at the cafe', reward: 10, free: true },
-    { id: 'talk-agent', life: 'talk', name: 'Chat with the agent at the flats shop', reward: 10, free: true },
+    { id: 'talk-agent', life: 'talk', name: 'Chat with the agent at HOM Homes', reward: 10, free: true },
     { id: 'talk-boss', life: 'talk', name: 'Chat with the bank manager', reward: 10, free: true },
     { id: 'talk-mate', life: 'talk', name: 'Find Toby or Jasper at the bank', reward: 15, free: true },
     { id: 'talk-chair', life: 'talk', name: 'Say hello to Mr Kwok, the chairman', reward: 15, free: true },
-    { id: 'talk-glm', life: 'talk', name: 'Chat with a scientist at Glimmer Labs', reward: 10, free: true }
+    { id: 'talk-glm', life: 'talk', name: 'Chat with a scientist at Glimmer Labs', reward: 10, free: true },
+    { id: 'hom', name: 'Earn money on HOM tonight', reward: 30, night: true, free: true },
+    { id: 'aur', name: 'Earn money on AUR tonight', reward: 30, night: true, free: true }
   ]
 };
 

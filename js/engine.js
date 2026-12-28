@@ -506,7 +506,7 @@ const Engine = (function () {
       if (s.did.evs !== C.events.length) { s.eventDeck = []; s.did.evs = C.events.length; } // new stories came with an update: a fresh pile with all of them
       const pile = () => { const l = s.did.evl || [], d = shuffle(s, C.events.length); return [...d.filter(i => !l.includes(i)), ...d.filter(i => l.includes(i))]; }; // the last ones you met go to the bottom
       if (!s.eventDeck.length) s.eventDeck = pile();
-      const k = today.k || 0, fits = i => { const e = C.events[i]; return !e.own && !(e.from > s.day) && (e.rich ? k >= e.rich && !(k >= e.to) : k < T.eventPoor); };
+      const k = today.k || 0, fits = i => { const e = C.events[i]; return !e.own && !(e.late && s.phase !== 'free') && !(e.from > s.day) && (e.rich ? k >= e.rich && !(k >= e.to) : k < T.eventPoor); };
       if (!s.eventDeck.some(fits)) s.eventDeck = pile(); // none left for somebody like you: start the pile again
       const at = s.eventDeck.findIndex(fits);
       if (at >= 0) {
@@ -524,7 +524,7 @@ const Engine = (function () {
     return Math.round(v / step) * step;
   }
   const repayGoal = s => Math.max(s.phase === 'play' ? 200 : 0, dailyCash(s, 100)); // always more than the mission pays
-  const TRADES = ['buy', 'gain', 'three', 'zap', 'short', 'profit', 'guess', 'news', 'glm', 'brd', 'two', 'bet']; // never on the same day as 'do not trade'
+  const TRADES = ['buy', 'gain', 'three', 'zap', 'short', 'profit', 'guess', 'news', 'glm', 'brd', 'two', 'bet', 'hom', 'aur']; // never on the same day as 'do not trade'
   // Can this everyday thing be done today, and is it worth doing? A meal never costs more than the mission pays.
   function lifeOk(s, d) {
     const [k, x] = d.id.split('-'), dish = k === 'eat' && C.food.find(f => f.id === x);

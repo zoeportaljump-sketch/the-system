@@ -577,14 +577,14 @@ const Shop = (function () {
       return o + close();
     },
     agent() {
-      let o = shell({ bg: '#1f3a5c', left: '#b9d4ea', right: '#dcebf6', floor: '#c9b08c', line: '#b59a74', tiles: false, trim: '#4b86c9', door: '#22314f' });
+      let o = shell({ bg: '#12423b', left: '#bfe0d6', right: '#e2f2ec', floor: '#c9b08c', line: '#b59a74', tiles: false, trim: '#1f7a6d', door: '#22314f' });
       const card = (x, y, c) => `<rect x="${x}" y="${y}" width="22" height="19" fill="#fff"/><rect x="${x + 2}" y="${y + 2}" width="18" height="9" fill="${c}"/><path d="M${x + 3} ${y + 15}h12" stroke="#c8303f" stroke-width="2.400"/>`;
       o += faceX(0, 6.8, 94, [0, 27, 54, 81].map((x, i) => card(x, 0, ['#8fb4de', '#f0b88a', '#9ccf88', '#c9a2d0'][i]) + card(x, 24, ['#f3d27a', '#8fd0c4', '#e49a9a', '#8fb4de'][i])).join(''));
-      o += faceY(3.8, 0, 92, '<path d="M4 20L24 3l20 17v20H4z" fill="#ffc93b"/><path d="M18 24h12v16H18z" fill="#8a5a00"/><path d="M52 12h32M52 22h32M52 32h20" stroke="#22314f" stroke-width="4"/>');
+      o += faceY(3.8, 0, 92, '<path d="M4 20L24 3l20 17v20H4z" fill="#ffc93b"/><path d="M18 24h12v16H18z" fill="#8a5a00"/><rect x="50" y="8" width="74" height="30" rx="3" fill="#14574d"/><text x="87" y="31" font-family="system-ui, sans-serif" font-weight="800" font-size="23" text-anchor="middle" fill="#ffd98a">HOM</text>');
       o += plant(.6, .9) + npc(6.2, .95, '#c8303f', '#5a3420', '<path d="M-12 118h9M-1 118h9" stroke="#1c1826" stroke-width="0"/>', true);
-      o += shadow(4.8, 1.5, 3, 1.5) + box(4.8, 1.4, 0, 2.7, 1.2, 24, '#e9edf0') + box(4.7, 1.3, 24, 2.9, 1.4, 3, '#4b86c9') + box(5, 1.5, 27, 1, .12, 18, '#23263a') + box(6.7, 1.6, 27, .6, .6, 3, '#ffc93b');
+      o += shadow(4.8, 1.5, 3, 1.5) + box(4.8, 1.4, 0, 2.7, 1.2, 24, '#e9edf0') + box(4.7, 1.3, 24, 2.9, 1.4, 3, '#1f7a6d') + box(5, 1.5, 27, 1, .12, 18, '#23263a') + box(6.7, 1.6, 27, .6, .6, 3, '#ffc93b');
       // the model flat on its table
-      o += shadow(.6, 3.6, 3, 3.6) + box(.6, 3.6, 0, 2.6, 3.2, 20, '#f3f5fa') + box(.5, 3.5, 20, 2.8, 3.4, 3, '#4b86c9') + flat(.8, 3.8, 2.2, 2.8, '#8cc27a', '', 23) + box(1.1, 4.1, 23, 1.6, 1.9, 24, '#f6efdc') + box(1, 4, 47, 1.8, 2.1, 4, '#2f7f79') +
+      o += shadow(.6, 3.6, 3, 3.6) + box(.6, 3.6, 0, 2.6, 3.2, 20, '#f3f5fa') + box(.5, 3.5, 20, 2.8, 3.4, 3, '#1f7a6d') + flat(.8, 3.8, 2.2, 2.8, '#8cc27a', '', 23) + box(1.1, 4.1, 23, 1.6, 1.9, 24, '#f6efdc') + box(1, 4, 47, 1.8, 2.1, 4, '#2f7f79') +
         faceY(1.1, 6, 47, '<rect x="4" y="5" width="13" height="12" fill="#7fc0e8"/><rect x="23" y="7" width="9" height="17" fill="#8a6544"/>') + faceX(2.7, 6, 47, '<rect x="6" y="5" width="32" height="12" fill="#7fc0e8"/><path d="M22 5v12" stroke="#f6efdc" stroke-width="2"/>');
       const [tx, ty] = at(2.7, 6.4, 23);
       o += `<circle cx="${tx}" cy="${ty - 7}" r="7" fill="#3d9a68"/><circle cx="${tx - 2}" cy="${ty - 9}" r="3" fill="#69c993"/>`;
