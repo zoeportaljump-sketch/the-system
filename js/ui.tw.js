@@ -3050,7 +3050,7 @@
     ['exch', 'exch', 'door', L('Exchange', '交易所'), L('The listing hall', '上市大廳')],
     ...(E.floorOpen(s, 3) ? [['hall', 'exch', '3', L('The top table', '權貴廳'), L('Exchange, floor 3', '交易所 3 樓')]] : []),
     ['agent', 'agent', 'door', L('Flats shop', '房仲店'), L('Buy and sell homes', '買房賣房')],
-    ...s.lets.filter(isLent).map(id => [id, id, 'door', homeName(id), Tenants.WHO[id].name + L(' lives here', ' 住這裡')]),
+    ...s.lets.filter(isLent).map(id => [id, id, 'door', homeName(id) + tenDot(id), Tenants.WHO[id].name + (E.tenNew(s, id) ? L(' wants to talk', ' 想跟你聊聊') : L(' lives here', ' 住在這裡'))]),
     ['zap', 'zap', 'door', L('ZAP Cars', 'ZAP 車行'), L('Cars and motorcycles', '汽車和機車')],
     ['glm', 'glm', 'door', L('Glimmer Labs', '微光實驗室'), L('Where the portal was made', '傳送門就是這裡做的')]];
   const gateHere = ([k, to]) => view === 'home' ? k === 'home' : view === 'shop' && (k === 'fund' ? shopAt === 'exch' && storey === 2 : k === 'hall' ? shopAt === 'exch' && storey === 3 : k === 'exch' ? shopAt === 'exch' && storey === 1 : k !== 'desk' && k !== 'home' && shopAt === to);
