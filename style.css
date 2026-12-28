@@ -1637,3 +1637,4 @@ html.boot body { opacity: 0; animation: bootin .4s 8s forwards; } html.bcover, h
 #film.thru { background: #ffe2a0; pointer-events: none; } #film .fgate.out.hold { animation: none; } #film.thru .fgate.out .fcov::after { background: radial-gradient(circle at 46% 50%, #fff6dc, #ffe2a0 60%); } #film.open { animation: fvanish .9s cubic-bezier(.3, 0, .3, 1) forwards; } #film.open.gone { animation: fvanish .9s cubic-bezier(.3, 0, .3, 1) forwards; }
 body.filming #toast { z-index: 95; }
 @media (prefers-reduced-motion: reduce) { #film .fgate.out.hold { opacity: 1; } html.booted body { animation: none; } }
+@media (max-height: 479.98px) { #film .fend.fhome { gap: 6px; bottom: calc(12px + env(safe-area-inset-bottom)); } #film .fhome .fgo2 { margin: 0; } #film .fhi :is(b, span) { display: inline; font-size: 17px; margin: 0 5px; } #film .fhi b { font-size: 19px; } }
