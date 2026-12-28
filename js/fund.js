@@ -104,7 +104,7 @@ const Fund = (() => {
   /* ---------- your own fund ---------- */
   // o: { n, name, firm, rules, start() -> { px, value(me) } or null, mark(pot), done(pot, hi, lo) -> { me, move, px, mine, h, left, par }, money(cents), closed }
   function play(o) {
-    open(); job = { mark: o.mark, closed: o.closed, on: { close, now: () => {}, go: () => { const w = o.soon && o.soon(); if (w) lobby(w); else job.on.now(); } } }; job.on.now = () => { const a = o.start(); if (!a) return close(); begin({ n: o.n, long: FULL, px: a.px, value: a.value, eyes: a.eyes, real: true, title: `${o.name}${L(', session ', '，今日第 ', '，今天第 ', '，今天第 ')}${a.at} / ${a.of}${L('', ' 個時段', ' 個時段', ' 个时段')}`, end: r => ended(o, r) }); };
+    Music.warm('ceo'); open(); job = { mark: o.mark, closed: o.closed, on: { close, now: () => {}, go: () => { const w = o.soon && o.soon(); if (w) lobby(w); else job.on.now(); } } }; job.on.now = () => { const a = o.start(); if (!a) return close(); begin({ n: o.n, long: FULL, px: a.px, value: a.value, eyes: a.eyes, real: true, title: `${o.name}${L(', session ', '，今日第 ', '，今天第 ', '，今天第 ')}${a.at} / ${a.of}${L('', ' 個時段', ' 個時段', ' 个时段')}`, end: r => ended(o, r) }); };
     if (!o.rules) return job.on.go();
     page('frules', `<h1>${L('60 seconds', '60 秒', '60 秒', '60 秒')}</h1><p class="soft">${L('Money runs from sector to sector. Be there a moment earlier.', '錢喺板塊之間走嚟走去，你要早一步跟過去。', '錢在板塊之間流來流去，你要早一步跟過去。', '钱在板块之间流来流去，你要早一步跟过去。')}</p><ol>${RULES(matchMedia('(hover:hover) and (pointer:fine)').matches).map(([p, a, b]) => `<li><svg viewBox="0 0 34 34" aria-hidden="true">${p}</svg><span><b>${a}</b> ${b}</span></li>`).join('')}</ol>${o.n > 1 ? `<h2>${L('How do you want to see it?', '你想點睇？', '你想怎麼看？', '你想怎么看？')}</h2>${viewPick(true)}<p class="soft">${L('You can switch at any time.', '開市嗰陣都可以隨時轉。', '開盤時也可以隨時切換。', '开盘时也可以随时切换。')}</p>` : ''}<div class="ffoot"><button type="button" class="fline" data-f="close">${L('Not now', '遲啲先', '晚點再說', '晚点再说')}</button><button type="button" class="fgo" data-f="go">${L('Ring the bell', '開市', '開盤', '开盘')}</button></div>`);
   }
@@ -147,5 +147,5 @@ const Fund = (() => {
       job.on.pick = () => { o.pick(k); close(); }; };
     job = { closed: o.closed, on: { close, re: () => { out.length = 0; go(1); } } }; go(1);
   }
-  return { play, test, deal, get busy() { return !!run; } };
+  return { play, test, deal, get busy() { return !!run; }, get open() { return !!(box && box.open); } };
 })();
