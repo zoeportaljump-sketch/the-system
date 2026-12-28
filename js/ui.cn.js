@@ -422,7 +422,7 @@
       <dt>${L('Best night', '最好的一晚')}</dt><dd>${st.best ? signed(st.best) + L(' (day ' + st.bestDay + ')', '（第 ' + st.bestDay + ' 天）') : L('None', '没有')}</dd>
       <dt>${L('Worst night', '最差一晚')}</dt><dd>${st.worst ? signed(st.worst) + L(' (day ' + st.worstDay + ')', '（第 ' + st.worstDay + ' 天）') : L('None', '没有')}</dd>
       <dt>${L('Rent paid', '已交房租')}</dt><dd>${usd(st.rentPaid)}</dd>
-      <dt>${L('Missions', '任务')}</dt><dd>${s.done.filter(x => C.missions.some(m => m.id === x)).length} / ${C.missions.length}</dd></dl>
+      <dt>${L('Missions', '任务')}</dt><dd>${C.starter.filter(x => s.done.includes(x)).length} / ${C.starter.length}</dd></dl>
       ${s.creator ? `<p class="soft">${L('Creator panel was used in this run.', '这局用过创作者面板。')}</p>` : ''}
       ${won ? `<button class="btn" data-act="keep">${L('Keep playing', '继续玩')}<small>${L('Chapter 2', '第二章')}</small></button>` : ''}<button class="btn${won ? ' line2' : ''}" data-act="new-run">${L('New run', '开新一局')}</button>`;
   }
@@ -1411,16 +1411,17 @@
   }
   let noteOf = () => '';
   const todoPop = () => { const did = s.daily.filter(d => d.done).length, three = s.phase === 'play' && s.daily.length === 3; return `<h2 class="todoh">${L('Missions today', '今日任务')}<span class="num">${did} / ${s.daily.length}</span></h2><ul class="todol num">${s.daily.map(d => `<li class="${d.done ? 'done' : ''}"><i aria-hidden="true">${d.done ? '✓' : ''}</i><span><b>${esc(dailyName(d))}</b><small>${noteOf(d)}</small></span><em>+$${int(d.done ? d.reward : E.fixed(s, d.reward))}</em></li>`).join('')}</ul>${three ? `<p class="num">${L(`All three: $${int(E.T.newbieAll)} more`, `全部完成再加 $${int(E.T.newbieAll)}`)}</p>` : ''}<button class="btn" data-act="close-pop">${L('Got it', '知道了')}</button>`; };
+  let startsHtml = '';
   function drawMissions() {
-    const act = E.activeMissions(s);
     const now = { guess: !!s.thr.guess, news: !!s.log.news, buy: s.log.bought, calm: s.log.trades === 0, safe: E.shortOf(s) <= 0, full: s.food >= 80, spirit: s.body.m >= 80, meal: !!s.log.ate, body: ['pool', 'piano', 'bath'].some(k => (s.today.did || {})[k]), three: E.TICKERS.filter(t => s.pos[t] && s.pos[t].qty > 0).length >= 3 };
     const note = d => d.done ? L('Done, money received', '完成了，钱已收') : d.id === 'repay' ? L('Paid today: ', '今天还了：') + usd(s.log.repaid) : where(d.id) ? where(d.id) : d.id === 'shift' ? L('Daytime, at the bank', '白天去银行上班') : now[d.id] ? L('On track. Checked tonight.', '现在达标。今晚结算。') : C.daily.find(x => x.id === d.id).night ? L('Checked tonight', '今晚结算') : L('Today only', '限今天');
     noteOf = note; const three = s.phase === 'play' && s.daily.length === 3, did = s.daily.filter(d => d.done).length;
     const novice = s.phase === 'play' && s.daily.length > 0; document.body.classList.toggle('novice', s.phase === 'play');
     const daily = novice ? `<div class="todo num"><h2>${L('Missions today', '今日任务')}<span>${did} / ${s.daily.length}</span></h2>${s.daily.map(d => `<div class="${d.done ? 'done' : ''}"><i aria-hidden="true">${d.done ? '✓' : ''}</i><span>${esc(dailyName(d))}</span><b>+$${int(d.done ? d.reward : E.fixed(s, d.reward))}</b></div>`).join('')}${three ? `<p>${L(`All three: $${int(E.T.newbieAll)} more`, `全做完再加 $${int(E.T.newbieAll)}`)}</p>` : ''}</div>` : s.daily.length ? `<h2>${L('Daily missions', '每日任务')}</h2><div>` + s.daily.map(d => `<div class="mission${d.done ? ' soft' : ''}"><span>${d.done ? '✓ ' : ''}${esc(dailyName(d))}<br><small class="soft num">${note(d)}</small></span><b>+$${int(d.done ? d.reward : E.fixed(s, d.reward))}</b></div>`).join('') + (three ? `<div class="mission bonus num${did === 3 ? ' soft' : ''}"><span>${did === 3 ? '✓ ' : ''}${L(`All three: ${did} of 3 done`, `做完三个：完成 ${did} / 3`)}<br><small class="soft">${L('Extra money to pay the debt', '额外奖金，帮你还债')}</small></span><b>+$${int(E.T.newbieAll)}</b></div>` : '') + '</div>' : '';
-    const list = E.missionList(s), got = list.filter(m => s.done.includes(m.id)).length, two = s.phase === 'free', of = (v, n) => Math.min(n, v) + ' / ' + n, up = (v, n) => usd(Math.max(0, Math.min(v, n))) + ' / ' + usd(n);
+    const list = E.missionList(s), got = list.filter(m => s.done.includes(m.id)).length, of = (v, n) => Math.min(n, v) + ' / ' + n, up = (v, n) => usd(Math.max(0, Math.min(v, n))) + ' / ' + usd(n);
     $('daily').innerHTML = daily; drawTodo();
-    $('missions').hidden = !list.length; $('missions').innerHTML = !list.length ? '' : `<h2>${two ? L(`First steps (${got} of ${list.length} done)`, `新手任务（完成 ${got} / ${list.length}）`) : L(`Missions (${got} of ${list.length} done)`, `新手任务（完成 ${got} / ${list.length}）`)}</h2><div>` + (act.length ? act.map(m => {
+    $('missions').hidden = !list.length; const rows = `<h2>${L(`Beginner missions (${got} of ${list.length} done)`, `新手任务（完成 ${got} / ${list.length}）`)}</h2><div class="starts">` + list.map(m => {
+      if (s.done.includes(m.id)) return `<div class="mission ok"><span>${esc(tr(m.name))}</span><b aria-label="${L('Done', '已完成')}">✓</b></div>`;
       let x = '';
       if (m.id === 'plan') x = L('Daytime: go out, bank, plans. From $10', '白天出门，去银行按投资。最少 $10');
       if (m.id === 'pass') x = s.desk.trial ? L('You are taking it now', '你正在考试') : L('Daytime: go out, bank, manager', '白天出门，去银行找经理应聘');
@@ -1440,9 +1441,11 @@
       const c = s.co, how = { meal: L('Phone, food', '电话按外卖'), ride: L('The vehicle shop in town', '出门去车行'), idx: L('Market page: close it with a gain', '大盘那页，有赚钱的时候平仓'), box: L('Glimmer Labs, the counter', '去微光实验室的柜台'), pal: L('Pick up the phone in your own office', '接起你自己办公室的电话'),
         let: L('Move to a bigger home, keep the old one', '买一间大一点的，旧房子留着出租'), eye: L('Phone. You meet the detective at the cafe', '打电话。侦探要在茶餐厅认识'), fund: L(`Opens when you are worth ${usd(E.T.fundAt)}`, `身家 ${usd(E.T.fundAt)} 就开放`), aaa: L('Now: ', '现在：') + E.grade(s), top1: L('And end it with a profit', '还要有赚钱'), ball: L('Glimmer Labs, its own room', '微光实验室，水晶球室'),
         cars: of(s.rides.own.length, 3), night: L('Best night so far: ', '最好的一晚：') + usd(Math.max(0, s.stats.best)), co1: L('At the exchange', '去交易所'), hag: L('When your company is listed', '公司上市之后'), gain: c ? up(c.took, c.put) : L('Start a company first', '要先开公司'), lets2: of(s.lets.length, 2), ach: of(Object.keys(s.ach || {}).length, 20), w500: up(E.worth(s), 5e10) };
-      if (how[m.id]) x = how[m.id];
-      return `<div class="mission"><span>${esc(tr(m.name))}${x ? `<br><small class="soft num">${x}</small>` : ''}</span><b>${m.reward ? '+$' + int(E.missionPay(s, m)) : L('Chapter 1', '第一章')}</b></div>`;
-    }).join('') : `<div class="mission">${L('All done. The Night Owl is almost proud.', '全部做完。夜猫差一点为你骄傲。')}</div>`) + '</div>';
+      if (how[m.id]) x = how[m.id]; if (E.missionWaits(s, m)) x = L('After the debt', '还清债务之后');
+      return `<div class="mission"><span>${esc(tr(m.name))}${x ? `<br><small class="soft num">${x}</small>` : ''}</span><b>+$${int(E.missionPay(s, m))}</b></div>`;
+    }).join('') + '</div>', next = list.find(m => !s.done.includes(m.id)); startsHtml = rows;
+    // no room for the whole list (computer, tablet on its side): one row with the next mission, and a tap shows them all
+    $('missions').innerHTML = !list.length ? '' : rows + `<button type="button" class="startrow" data-act="starts"><span><b>${L('Beginner missions', '新手任务')} ${got}/${list.length}</b><small>${next ? esc(tr(next.name)) : ''}</small></span><b>${next ? '+$' + int(E.missionPay(s, next)) : ''} ›</b></button>`;
   }
 
   function draw() {
@@ -3506,6 +3509,7 @@
     'next': () => { if (!pop.open) goNext(false); },
     'next-sure': () => { pop.close(); goNext(true); },
     'sell-rent': () => { const r = E.sellForRent(s); pop.close(); if (!r.ok) return toast(r.msg); goNext(true); missionPops(r.missions); },
+    starts: () => show({ html: `<div class="startpop num">${startsHtml}<button class="btn" data-act="close-pop">${L('Got it', '知道了')}</button></div>` }),
     'use-pc': () => Room.walk('pc', () => { if (!s.power.on) return acts['open-power'](); go('pc'); drawRoom(); lotto.advert(() => view === 'pc' && !pop.open && !sheet.open && !coach.on); }),
     'co-pick': d => { const k = $('co-name'); if (k) coPick.name = k.value; if (d.k === 'kind') coKeep(d.v); else coPick[d.k] = +d.v; draw(); },
     'co-start': async () => { if (mkReady()) try { const h = Math.ceil(+await cloud.market('wait', {}) / 3600); if (h > 0) return toast(L(`You closed two funds. The next one can start in ${h} hours.`, `你已结束过两只基金，还要等 ${h} 小时才能开新的。`)); } catch (e) { /* not known: go on */ } if (!$('co-name') || !coPick.kind) return; const r = E.coStart(s, coPick.kind, coPick.part, $('co-name').value.trim() || firmShort(coPick.kind)); if (!r.ok) return toast(tr(r.msg)); played('co-start:' + coPick.kind); coPick.name = ''; coKeep(''); save(); draw(); openViv(); toast(L(`New contact: Vivian`, `新联系人：Vivian`)); },

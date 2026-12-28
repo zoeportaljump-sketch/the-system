@@ -1099,24 +1099,25 @@ const SG_CONTENT = {
 
   missions: [
     { id: 'first', name: 'Buy your first share', reward: 50 },
-    { id: 'p100', name: 'Make your first $100 trading profit', reward: 120 },
-    { id: 'rent', name: 'Pay rent on time', reward: 100 },
+    { id: 'p100', name: 'Make your first $100 trading profit', reward: 150 },
+    { id: 'rent', name: 'Pay rent on time', reward: 200 },
     { id: 'hold', name: 'Hold a losing stock one more day', reward: 80 },
-    { id: 'three', name: 'Own 3 different stocks at once', reward: 80 },
+    { id: 'three', name: 'Own 3 different stocks at once', reward: 100 },
     { id: 'predict', name: 'Predict THR: up or down', reward: 150 },
     { id: 'clue', name: 'Find a clue hidden in a post', reward: 150 },
-    { id: 'streak', name: 'Make a profit 3 days in a row', reward: 240 },
+    { id: 'streak', name: 'Make a profit 3 days in a row', reward: 300 },
     { id: 'short', name: 'Profit from a short', reward: 400 },
-    { id: 'debt', name: 'Clear the whole debt', reward: 0 }
+    { id: 'debt', name: 'Clear the whole debt', reward: 1000 }
   ],
   // Chapter 2. Three are open at a time, in this order.
   // ch = opens in that chapter, and the money grows with what you have built.
-  // After the debt only these four are left: they show a beginner around. They end with the bank test. The rest of the list below is not given out any more, it stays for the names in old statements
-  starter: ['meal', 'plan', 'w5', 'pass'],
+  // The beginner missions, all shown from day 1, in this order. The list goes away with the bank test. The other missions here are not given out any more, they stay for the names in old statements.
+  // Rewards follow what a newcomer has by then: in the red until the debt is gone, about $2,600 that day, and $3,600 to $10,000 at the bank test
+  starter: ['first', 'three', 'p100', 'rent', 'streak', 'debt', 'meal', 'plan', 'w5', 'pass'],
   missions2: [
-    { id: 'plan', name: 'Make your first investment at the bank', reward: 60 },
-    { id: 'pass', name: 'Pass the bank test', reward: 150 },
-    { id: 'w5', name: 'Be worth $5,000', reward: 200 },
+    { id: 'plan', name: 'Make your first investment at the bank', reward: 200 },
+    { id: 'pass', name: 'Pass the bank test', reward: 5000 },
+    { id: 'w5', name: 'Be worth $5,000', reward: 500 },
     { id: 'meal', name: 'Have food brought to your door', reward: 50 },
     { id: 'desk', name: 'Win 2% in one day at the bank', reward: 150 },
     { id: 'lab', name: 'Get into the research room', reward: 150 },

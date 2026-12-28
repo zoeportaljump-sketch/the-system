@@ -552,7 +552,7 @@ const Engine = (function () {
   const did = (s, k) => { (s.log.did || (s.log.did = {}))[k] = 1; };
   function deed(s, k) { if (!playing(s) || !DEEDS.includes(k)) return []; did(s, k); return checkMissions(s); }
   function setDaily(s) {
-    const open = C.missions.filter(m => m.id !== 'debt' && !s.done.includes(m.id)).map(m => m.id);
+    const open = openMissions(s).map(m => m.id);
     const last = (s.daily || []).map(d => d.id), dice = { rng: (s.seed ^ Math.imul(s.day, 0x9E3779B1)) >>> 0 };
     const poor = s.phase === 'play'; // a beginner needs them most: three a day from day 2, whatever else is open
     const can = d => (poor ? d.id !== 'calm' : !d.debt) && !last.includes(d.id) && !open.includes(d.id) &&
@@ -565,7 +565,7 @@ const Engine = (function () {
     pool = pool.filter(d => !GONE.includes(d.id));
     const first = s.easy && s.day === 1 ? ['work', 'buy', 'safe'] : null; // the first day shows how it works
     s.daily = []; s.log = { trades: 0, bought: false, gain: false, repaid: 0 };
-    for (let n = poor ? ((s.day > 1 || first) && T.newbie ? 3 : 0) : clamp(3 - open.length, 0, 3); n > 0 && pool.length; n--) {
+    for (let n = poor ? ((s.day > 1 || first) && T.newbie ? 3 : 0) : grown(s) ? 3 : 2; n > 0 && pool.length; n--) {
       const life = pool.filter(x => x.life), rest = pool.filter(x => !x.life), from = poor ? pool : n > 1 && life.length ? life : rest.length ? rest : pool;
       const d = first ? C.daily.find(x => x.id === first[s.daily.length]) : pick(dice, from.map(x => ({ x }))).x;
       s.daily.push({ id: d.id, reward: Math.min(d.id === 'repay' ? repayGoal(s) : 1000000, Math.round(Math.max(poor ? d.reward * T.newbie : 0, dailyCash(s, d.reward)) * (1 + T.skillPay * big(s.skills.instinct)))), target: d.id === 'repay' ? repayGoal(s) : 0, done: false });
@@ -2154,9 +2154,9 @@ const Engine = (function () {
     if (worth(s) >= T.richGoal) s.did.billion = true;
   }
   const GONE = ['predict', 'clue', 'ten', 'guess'], grown = s => s.phase === 'free' && (s.done.includes('pass') || C.starter.every(id => s.done.includes(id))), // grown: no beginner any more, the list of missions is gone
-    missionList = s => (s.phase !== 'free' ? C.missions : grown(s) ? [] : C.starter.map(id => C.missions2.find(m => m.id === id))).filter(m => !GONE.includes(m.id)); // GONE: they needed THR
-  const openMissions = s => missionList(s).filter(m => !s.done.includes(m.id) && !(m.ch > Math.max(chapter(s), s.did.own ? 3 : 0)));
-  const activeMissions = s => openMissions(s).slice(0, s.phase === 'free' ? 4 : 3); // the three on the list. After the debt the others pay too, whenever you do them
+    missionList = s => grown(s) ? [] : C.starter.map(id => C.missions.find(m => m.id === id) || C.missions2.find(m => m.id === id)); // GONE: they needed THR
+  const openMissions = s => missionList(s).filter(m => !s.done.includes(m.id));
+  const LATER = ['meal', 'plan', 'w5', 'pass'], missionWaits = (s, m) => s.phase !== 'free' && LATER.includes(m.id); // these four count after the debt
   const missionPay = (s, m) => m.ch ? Math.max(dailyCash(s, m.reward), Math.floor(made(s) / 100 * T.lateReward / 1000) * 1000) : m.reward; // whole dollars. For the very rich half a percent of what they built
 
   // Pays every active mission that is complete. The last one, the debt, is always watched.
@@ -2253,15 +2253,15 @@ const Engine = (function () {
     const paid = payDaily(s, { ...s.log.did, ...Object.fromEntries(Object.keys(s.today.did || {}).map(k => ['use-' + k, true])), work: s.today.worked && s.today.tired, clue: s.thr.post.found, shift: !!s.log.shift, guess: !!s.thr.guess, news: !!s.log.news, buy: s.log.bought, gain: s.log.gain, repay: !!goal && s.log.repaid >= goal.target * 100 });
     for (let again = true; again;) {
       again = false;
-      for (const m of s.phase === 'free' ? openMissions(s) : activeMissions(s)) {
-        if (m.id !== 'debt' && isDone[m.id](s)) {
+      for (const m of openMissions(s)) {
+        if (m.id !== 'debt' && !missionWaits(s, m) && isDone[m.id](s)) {
           const pay = missionPay(s, m); s.done.push(m.id); s.cash += pay * 100; note(s, 'mission', pay * 100, undefined, m.id); paid.push({ ...m, reward: pay }); again = true;
         }
       }
     }
     if (s.debt === 0 && !s.done.includes('debt')) {
       const m = C.missions.find(x => x.id === 'debt');
-      s.done.push('debt'); paid.push(m);
+      s.done.push('debt'); s.cash += m.reward * 100; note(s, 'mission', m.reward * 100, undefined, m.id); paid.push(m);
       s.phase = 'won';
       s.end = { day: s.day, worth: worth(s) };
     }
@@ -2574,7 +2574,7 @@ const Engine = (function () {
     PHONE, phoneWaits, pickUp, CHAPRANK, poorTrial, hunger, level, traitLevel, foodNight, bodyOf, dayHours, riderDay, extra, sleepUp, big, setEye, coTalk, brdRank, cafePay, thrOpen, fitSave, deskKeep, topRank, deskShare, things, menu, feastOk, dishGains, HABITS, BODY, tired, dull, canDo, TOOLS, TOOLAT, knows, macd, rsi, vwap, deskRead, deskSigns, deskSum, deskChance, deskBoth, mustWork, workLeft, rideTimes, rideCost, deskShown, lineAt, known, canHome, hears, canLogin, readInside, comeBack, stillHere, statement, weekOf, readWire, wireSure, learned, signs, sway, analyst, taxBill, taxOn, taxed, powerBill, homeFee, powerList, powerSum, powerDue, powerTry, signPower, workPay, dayWage, traitNeed, hoursLeft, takesHour, eat: booked('food', eat, (s, id) => id), order: booked('food', order, (s, id) => id), awards, mark, tally, rideOf, ownRide, riding, rideFee, rideDue, rideOwe, rideTerms, rideRate, gift, firstPart, clearRide: booked('ride', clearRide, (s, id) => 'l:' + id), returnGift, rideBack, canWear, wearOf, hasWear, wearHue, useWear, dyeWear, buyWear: booked('wear', buyWear, (s, id) => id), buyRide: booked('ride', buyRide, (s, id) => id), rideFull, sellRide: booked('ride', sellRide, (s, id) => 's:' + id), fixRides: booked('ride', fixRides, () => 'fee'), useRide, RIDER, riderLeft, riderFree, riderPrice, riderPick, train, setAuto, chapter, allDone, fundOpen, fundWeek, fundPays, fundValue, fundPut: booked('fund', fundPut), fundTake: booked('fund', fundTake), fundMix, meet, hiding, index, busy, planRoom, deskPlace, deskOf, deskPct, deskTop, KINDS, letsValue, letRent, letPay, saveCut, mortRate, rideRate, senseGap, senseIn, idxCap, thrPart, talkLoan, talkBill, talkLet, refinance, dayPay, dayInterest, dueIn, short: booked('trade', short), shortOf: short0, moveHome: booked('home', moveHome), canStay, sellLet: booked('home', sellLet), canLet, buyLet: booked('home', buyLet),
     RULES, ruleSources, newGame, nextDay: booked('event', nextDay), choose: booked('event', choose, s => (eventOf(s) || {}).id), choiceState, eventOf, fill, scaleCash, eventCash, payRate, payIn, payOf, fundBear, canLend, marginTop, marginRate, marginOut, loans, idxValue, idxMax, idxFree, idxLine, idxOpen: booked('trade', idxOpen), idxClose: booked('trade', idxClose), idxAdd: booked('trade', idxAdd), idxCut: booked('trade', idxCut), idxMore, mark,
     goldBuy: booked('trade', goldBuy), goldSell: booked('trade', goldSell), buy: booked('trade', buy), close: booked('trade', close), closeAll: booked('trade', closeAll), rentPlan, sellForRent: booked('trade', sellForRent), maxAdd, thrTop, canTrade, repay: booked('debt', repay), invest: booked('plan', invest), breakPlan, faceBill, faceOwn, facePrice, faceBand, faceDone, faceSeen, faceBuy: booked('wear', faceBuy), lockPts, lockGap, creditScore, gradeOf, grade, tryLab, labFee, gearFee, gearNo, portalNo, buyPortal, sources, moved, fixed, tenOf, tenPts, tenNew, tenSay, skillPts, upFree, buyGear, canSpray, useSpray, coValue, peerValue, betNow, mkNow, mkValue, mkIn, mkBet, mkCapped, mkPart, mkBonus, cupFar, lotBuy, lotWin, lotSee, LOTTO, ceoMore, fundEyes, halfDay, halfLeft, fundLock, coPays, kindFee, kindCan, fundKind, nameWait, fundName, mkMost, optValue, optIn, optOf, optMost, optCan, optBuy, optDone, dtOf, dtCan, dtBuy, dtSold, dtDrop, dtCut, dtJoin, dtEnd, dealFill, dtIn, dtValue, mkCan, mkBuy, mkDone, mkSplit, mkJoin, peerIn, peerPot, peerOpen, peerShut, peerEnd, peerMost, peerBuy, peerBet, peerFree, peerDone, coOpen, coPut, coStart, coList, coAnswer, coTv, newsOf, newsCan, newsPick, pickCost, pickCash, vivRead, coDraw, fundN, fundPx, fundMove, fundLeft, fundCan, fundBegin, fundMark, fundEnd, fundSettle, fundDays, fundLocked, fundFree, fundAddCan, fundOwn, fundAdd, fundTest, coBid, coTalk, coSell, coHaggle, coQuit, coCash, coCashMost, coBonus, BONUS, coFee, coCap, coPart, coLive, coStopped, hallSee, floorOpen, hallMet, hallRisk, hallCost, hallCan, hallMove: booked('co', hallMove), dineIn, dine, hallAsk, favCan, useFav, PALS, PAL_TEA, palOk, palNext, palHere, canCall, meetPal, sleuth, sleuthFee, aide, aideOn, aideFee, lawyer, lawFee, needLaw, books, bookFee, dodge, dodgeFee, phoneOn, work: booked('cafe', work), shiftPay, broke, night, shut, toEvening, noShift, access, meetChair, seeLab, missionList, startTrial: booked('test', startTrial), trialPnl, startShift, setDesk, setSize, setStop, flashPick: booked('desk', flashPick), canPlay, chipsOf, chipsLeft, deskStake, deskNext: booked('desk', deskNext), deskOdds, deskSize, deskFlat, deskPart, deskBase, deskShare, buyHome: booked('home', buyHome), homeTerms, payLoan: booked('loan', payLoan), homeCost, homeValue, upgrade: booked('skill', upgrade, (s, id) => id + ':' + ((s.skills[id] || 0) + 1)), skillCost, instinct,
-    guess, scan, clueText, thrChance, clueLine: s => C.posts[s.thr.post.id] ? C.posts[s.thr.post.id].clueLine : null, peekText, setCreatorPost, activeMissions, deed, missionPay, homesOwned, keepPlaying,
+    guess, scan, clueText, thrChance, clueLine: s => C.posts[s.thr.post.id] ? C.posts[s.thr.post.id].clueLine : null, peekText, setCreatorPost, missionWaits, deed, missionPay, homesOwned, keepPlaying,
     worth, feet, traded, locked, tied, made, posValue, capShare, rentNow, interestNow, thrPrice, thrNext, playing, serialize, parse
   };
 })();
