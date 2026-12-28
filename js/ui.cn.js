@@ -139,7 +139,8 @@
   // How somebody looks, in one short line: m or f, then top, hat, extra, then their three colours, then the bank's money. See account/looks.sql. Anything unknown is left out.
   let looks = null;
   const CASTLOOK = ['m|suit|topper|chain|6|||||rays|goldline|palace|1||vault', 'm|shirt|straw|specs|5|||||chart||circuit|||harbour', 'f|leather||shades|4|||||dots|line|roses|7|5|sakura', 'm|hawaii|cap|shades|1|0||||city||neon|||rain', 'f|suit||specs|2|||||glow|double||4|5', 'f|shirt||specs|7|||||glow||wood|3|', 'm|tee|||5|||||glow||pearls|0||dusk', 'm|hoodie||phones|3|||||flat|dash||2|5'];
-  const lookLine = () => { const on = s.wear.on, k = ['top', 'hat', 'ext'].map(z => on[z] || ''); return [s.me && s.me.look === 'f' ? 'f' : 'm', ...k, ...k.map(id => id && E.wearOf(id).hue !== undefined ? E.wearHue(s, id) : ''), ...(s.job ? [Math.round(E.deskSize(s) / 100), Math.round((E.deskSize(s) - E.deskFlat(s)) / 100)] : ['', '']), ...picLine()].join('|'); };
+  const lookLine = () => { const on = s.wear.on, k = ['top', 'hat', 'ext'].map(z => on[z] || ''); return [s.me && s.me.look === 'f' ? 'f' : 'm', ...k, ...k.map(id => id && E.wearOf(id).hue !== undefined ? E.wearHue(s, id) : ''), ...(s.job ? [Math.round(E.deskSize(s) / 100), Math.round((E.deskSize(s) - E.deskFlat(s)) / 100)] : ['', '']), ...picLine(), ...(s.face && !Face.plain(myFace()) ? [Face.code(myFace())] : [])].join('|'); };
+  const myFace = () => ({ ...(s.face ? s.face.on : Face.FIRST), band: E.faceBand(s) }), meNow = () => ({ face: s.face && s.face.on, band: E.faceBand(s), sex: s.me && s.me.look });
   // The picture around the person: background, border, frame, and the colours of the first two. Left out when there is none
   const picLine = () => { const on = s.wear.on, hue = id => id && E.wearOf(id).hue !== undefined ? E.wearHue(s, id) : ''; return on.bg || on.edge || on.frame || on.page ? [on.bg, on.edge, on.frame, hue(on.bg), hue(on.edge), on.page] : []; };
   // Their place on the rich list, counted the same way as the list itself
@@ -147,15 +148,15 @@
   // Their listed fund: badge, place in the market, price. A tap opens it
   const whoFund = w => w.fid ? mkFind(w.fid) || null : !w.firm || w.two || w.own ? null : (mk.funds || []).find(f => w.me ? f.mine : f.who === w.name && f.firm === w.firm) || null;
   const whoCard = w => { const f = whoFund(w); if (!f) return ''; const up = f.price / +f.hist[0] - 1, px = mkAirOf(f) || f.price; return `<button type="button" class="whofund rk-${rkOf(f)}" data-act="who-fund" data-id="${f.id}">${Ranks.chip(rkOf(f), 92, f.rounds)}<span class="wf"><small>${L('', '基金市场，')}${RKN[rkOf(f)]}</small><b>${esc(f.firm)}</b><em class="num">${L(`No. ${mkSeat(f)}`, `第 ${mkSeat(f)} 名`)}</em></span><span class="wp num"><b>${mkPx(px)}</b></span><span class="wn num"><i>${L('Since listing', '上市至今')}<b>${coPct(up)}</b></i><i>${L('Sessions', '上市')}<b>${int(f.rounds)}${L('', ' 个时段')}</b></i><i>${L('Holders', '股东')}<b>${int(f.holders)}${L('', ' 人')}</b></i></span></button>`; };
-  const readLook = line => { const z = String(line || '').split('|'); if (z.length < 7 || !['m', 'f'].includes(z[0])) return null; const on = {}, hue = {};
+  const readLook = line => { const z = String(line || '').split('|'), face = z.length > 7 && /^[a-z0-9]{12}$/.test(z[z.length - 1]) ? Face.read(z.pop()) : null; if (z.length < 7 || !['m', 'f'].includes(z[0])) return null; const on = {}, hue = {};
     ['top', 'hat', 'ext'].forEach((slot, i) => { const x = E.wearOf(z[i + 1]); on[slot] = x && x.slot === slot ? x.id : slot === 'top' ? 'hoodie' : ''; const y = E.wearOf(on[slot]); if (y && y.hue !== undefined) hue[y.id] = z[i + 4] !== '' && C.hues[+z[i + 4]] ? +z[i + 4] : y.hue; }); ['bg', 'edge', 'frame'].forEach((slot, i) => { const x = E.wearOf(z[i + 9]); on[slot] = x && x.slot === slot && !x.place ? x.id : ''; if (on[slot] && x.hue !== undefined) hue[x.id] = z[i + 12] !== undefined && z[i + 12] !== '' && C.hues[+z[i + 12]] ? +z[i + 12] : x.hue; });
     const y = E.wearOf(z[14]); on.page = y && y.slot === 'page' ? y.id : '';
-    return { sex: z[0], on, hue }; };
+    return { sex: z[0], on, hue, face, band: !!face && !!face.band }; };
   // The first three real players get a frame nobody can buy. It follows the place, never what a browser says
   const TOP3 = ['', 'first', 'second', 'third'], myPlace = () => { const r = ruOf() && s.me && s.me.show && (board || []).find(x => x.me); return r ? +r.place : 0; };
-  const portrait = (on, hueOf, place) => { const c = id => id && E.wearOf(id).hue !== undefined ? C.hues[hueOf(id)] : '', frame = TOP3[place] || on.frame; return Portrait.draw({ bg: on.bg, bgHue: c(on.bg), edge: on.edge, edgeHue: c(on.edge), frame }, model(on, on.hat === 'topper' ? '-45 71 90 108' : on.hat === 'crown' ? '-43 77 86 103.2' : '-41 84 82 98.4', hueOf), TOP3[place] ? 'top3 ' + TOP3[place] : ''); };
+  const portrait = (on, hueOf, place, look = meNow()) => { const c = id => id && E.wearOf(id).hue !== undefined ? C.hues[hueOf(id)] : '', frame = TOP3[place] || on.frame; return Portrait.draw({ bg: on.bg, bgHue: c(on.bg), edge: on.edge, edgeHue: c(on.edge), frame }, model(on, on.hat === 'topper' ? '-45 71 90 108' : on.hat === 'crown' ? '-43 77 86 103.2' : '-41 84 82 98.4', hueOf, look), TOP3[place] ? 'top3 ' + TOP3[place] : ''); };
   const facePic = (line, place = 0) => { const w = readLook(line); if (!w) return ''; const say = Object.values(w.on).filter(Boolean).map(id => (w.hue[id] === undefined ? '' : HUES()[w.hue[id]] + L(' ', '')) + tr(E.wearOf(id).name)).join(L(', ', '、'));
-    return `<div class="whoface is-${w.sex}" role="img" aria-label="${w.sex === 'f' ? L('Woman', '女') : L('Man', '男')}${L(', wearing ', '，穿着')}${esc(say)}">${portrait(w.on, id => w.hue[id], place)}</div>`; };
+    return `<div class="whoface is-${w.sex}" role="img" aria-label="${w.sex === 'f' ? L('Woman', '女') : L('Man', '男')}${L(', wearing ', '，穿着')}${esc(say)}">${portrait(w.on, id => w.hue[id], place, w)}</div>`; };
   const PAGE_DAYS = 30; // how many days the online table takes for one page
   const myTrack = (n = PAGE_DAYS) => { const h = s.track.w.slice(-n); h[h.length - 1] = E.made(s); return h.map(v => Math.max(0, Math.min(1e14, Math.round(v)))); };
   const myPage = () => { const h = myTrack(), ride = E.riding(s); return { p_from: s.day - h.length + 1, p_points: h, p_home: s.home || '', p_ride: ride ? ride.id : '', p_job: s.job ? s.desk.rank : -1, p_firm: s.co ? s.co.name : '', p_cups: Object.keys(s.ach || {}).length }; };
@@ -206,7 +207,7 @@
   // Everybody on the list shows their page unless they hide it. Players who were on the list before are told first, and nothing is sent until they have seen that.
   async function sendPage() { if (pagesOn && rcOf() && ruOf() && held() && s.me && s.me.show && s.me.page) { await rcOf().share(myPage()); lookSent = ''; await sendLook(); } }
   let lookSent = '';
-  async function sendLook() { const line = lookLine(); if (line === lookSent || !(pagesOn && rcOf() && ruOf() && held() && s.me && s.me.show && s.me.page)) return; lookSent = line; const cloud = rcOf(); try { try { await cloud.look(line); } catch (e) { if (e.status !== 422 && e.status !== 400) throw e; await cloud.look(line.split('|').slice(0, 9).join('|')); } if (SLOT === 2 || s.me.rl) await cloud.life(SLOT); } catch (e) { if (e.status !== 404) lookSent = ''; } } // nothing is kept until account/looks.sql ran
+  async function sendLook() { const line = lookLine(); if (line === lookSent || !(pagesOn && rcOf() && ruOf() && held() && s.me && s.me.show && s.me.page)) return; lookSent = line; const cloud = rcOf(); try { try { await cloud.look(line); } catch (e) { if (e.status !== 422 && e.status !== 400) throw e; const bare = line.replace(/[|][a-z0-9]{12}$/, ''); try { if (bare === line) throw e; await cloud.look(bare); } catch (x) { await cloud.look(line.split('|').slice(0, 9).join('|')); } } if (SLOT === 2 || s.me.rl) await cloud.life(SLOT); } catch (e) { if (e.status !== 404) lookSent = ''; } } // nothing is kept until account/looks.sql ran
   function askPage() { if (!pagesOn || !ruOf() || !s.me || !s.me.show || s.me.page !== undefined || askedPage) return; askedPage = true;
     show({ html: `<p class="who">${L('RICH LIST', '富豪榜')}</p><h2>${L('You now have a page on the list', '你在富豪榜有个人页了')}</h2><p>${L('New: tap a name to see their look, last 30 days, home, ride, job, company and achievements. Others can see yours as well.', '新功能：按名字就看得到那个人的造型、最近 30 天走势图、家、车、职位、公司和成就。别人也会看到你的。')}</p><p>${L('You can change it in Settings at any time.', '随时可以在“设置”改。')}</p><button class="btn" data-act="page-yes">${L('Got it', '知道了')}</button><button class="btn line2" data-act="page-no">${L('Hide mine', '把我的页藏起来')}</button>`, closed: () => { if (s.me && s.me.show && s.me.page === undefined) setPage(true); } }); }
   let askedPage = false;
@@ -582,7 +583,7 @@
   // The exchange opens for people with some money. Before that, the sign on its door says what is inside.
   const exchSign = () => `<p class="who">${L('EXCHANGE', '交易所')}</p><h2>${LOCK} ${L(`Opens at ${usd(E.T.co.from)}`, `身家到 ${usd(E.T.co.from)} 就开`)}</h2><p>${L('In here you do not buy stocks. You start your own company, put it on the exchange, and people come to you to buy.', '进来不是买股票。是你自己开公司、上市，再等客人来跟你买。')}</p><p class="num">${L('You have ', '你现在有 ')}<b>${usd(E.worth(s))}</b></p><button class="btn" data-act="close-pop">${L('Close', '关闭')}</button>`;
   function drawRoom() {
-    document.body.className = view + (s.today.odd ? ' odd-' + s.today.odd : '');
+    document.body.className = view + (s.today.odd ? ' odd-' + s.today.odd : ''); if (s.face) getFaced();
     $('web').innerHTML = view === 'pc' ? chrome('stock') + stockHead() : '';
     if (view === 'shop') shopAt === 'bank' ? Bank.draw(SHOPS.bank.words(), bankLocks(), s.job ? E.hiding(s) : [], seatOf()) : shopAt === 'intv' ? Interview.draw(SHOPS.intv.words()) : shopAt === 'glm' ? Lab.draw(SHOPS.glm.words()) : isLent(shopAt) ? Shop.lent(shopAt, SHOPS[shopAt].words(), Tenants.WHO[shopAt].look, E.night(s)) : Shop.draw(shopKey(), SHOPS[shopKey()].words(), shopAt === 'cafe' ? palHere() : '', E.night(s));
     const here = homeSpot(), deed = L('Owners only', '房东专用');
@@ -1179,7 +1180,7 @@
     s.did.fund = s.did.fundseen = true; save(); drawHold();
     show({ html: `<p class="who">${L('UNLOCKED', '解锁了')}</p><h2>${L('Your own portfolio', '投资组合')}</h2><p>${L(`You are worth ${usd(E.T.fundAt)}. Put money into a mix of ETFs, and it pays you cash every night.`, `你身家超过 ${usd(E.T.fundAt)}。把钱放进一篮子 ETF，每晚自动发现金给你。`)}</p><p>${L('Pick a ready mix, or build your own. It is on your computer and at the bank.', '可以选现成方案，或自己搭配。在你的电脑或银行都找得到。')}</p>${view === 'map' ? `<button class="btn" data-act="close-pop">${L('Got it', '知道了')}</button>` : `<button class="btn" data-act="open-fund">${L('Have a look', '去看看')}</button><button class="btn line2" data-act="close-pop">${L('Later', '晚点再说')}</button>`}` });
   }
-  const news = () => { chapterCard(); fundCard(); };
+  const news = () => { faceCard(); chapterCard(); fundCard(); };
 
   /* ---------- main screen ---------- */
   function spark(h) {
@@ -1492,7 +1493,7 @@
     ...(chatOn || s.viv ? [['chat', '#1d9bd1', L('Message', '消息'), 'phone-chat', chatNew() || vivWaits() || !chatTold(), '', vivWaits()]] : []), ['home', '#1f8a5b', L('Homes', '地产'), 'browse-homes'], ['food', '#e2552b', L('Food', '外卖'), 'phone-food'], ['call', '#2aa84a', L('Calls', '打电话'), 'phone-calls'],
     ...(barMarket() ? [['invest', '#b45309', L('Invest', '投资'), 'open-invest']] : mkOn ? [['market', '#0e8a6b', L('Players', '基金市场'), 'mk-phone']] : []),
     ['bank', '#2b5fd0', L('My bank', '我的银行'), 'browse-bank'], ['power', '#ffd93b', L('Electricity', '电费'), 'open-power', !s.power.on], ['lab', '#6a5bd0', L('Failed experiment', '失败品'), 'phone-lab'], ['rich', '#f2b632', L('Rich list', '富豪榜'), 'phone-rich'],
-    ['car', '#7a3cf0', L('Cars', '买车'), 'browse-rides', s.rides.off], ['cup', '#c8503a', L('Achievements', '成就'), 'open-ach'], ['shirt', '#5b6172', L('Clothes', '买衣服'), 'browse-wear'], ...(mkOn && SLOT < 2 && s.phase === 'free' ? [['lot', '#8d1637', L('Lottery', '彩票'), 'lot-open']] : []), ['looks', '#c8506e', L('Beauty', '美容'), 'browse-soon', false, 'looks'], ['gear', '#8a909e', L('Settings', '设置'), 'open-settings'],
+    ['car', '#7a3cf0', L('Cars', '买车'), 'browse-rides', s.rides.off], ['cup', '#c8503a', L('Achievements', '成就'), 'open-ach'], ['shirt', '#5b6172', L('Clothes', '买衣服'), 'browse-wear'], ...(mkOn && SLOT < 2 && s.phase === 'free' ? [['lot', '#8d1637', L('Lottery', '彩票'), 'lot-open']] : []), ['looks', '#c8506e', L('Beauty', '美容'), 'browse-beauty'], ['gear', '#8a909e', L('Settings', '设置'), 'open-settings'],
     ...(boss.yes ? [['boss', '#ffffff', L('Back office', '后台'), 'boss-phone']] : []) // only the owner has it, always the last one
   ];
   /* Settings. Whatever cannot be undone is folded away here, then asked, then you type the day you are on. A slip of the thumb cannot do all three. */
@@ -1624,7 +1625,7 @@
     const on = g.wear.on, hue = id => E.wearHue(g, id), sex = g.me && g.me.look === 'f' ? 'f' : 'm', name = id => { const x = id && E.wearOf(id); return x ? tr(x.name) + (x.hue === undefined ? '' : ` <small class="soft">${HUES()[hue(id)]}</small>`) : ''; }, ride = C.rides.find(r => r.id === g.rides.use), more = g.rides.own.filter(id => id !== g.rides.use).map(id => C.rides.find(r => r.id === id)).filter(Boolean).map(r => tr(r.name));
     const none = `<span class="soft">${L('None', '没有')}</span>`, rows = [[L('Clothes', '衣服'), name(on.top)], [L('Hat', '帽子'), name(on.hat)], [L('Extra', '配件'), name(on.ext)], [L('Shoes', '鞋子'), on.shoe ? name(on.shoe) + (on.sole ? `<small class="soft">, ${tr(E.wearOf(on.sole).name)}</small>` : '') : ''],
       [L('Vehicle in use', '正在用的车'), ride ? tr(ride.name) : ''], [L('Other vehicles', '其他车'), more.join(L(', ', '、'))], [L('Portal', '传送门'), g.gear.portal ? L('Bought', '买了') : ''], [L('Picture', '头像'), [on.frame, on.edge, on.bg].filter(Boolean).map(id => tr(E.wearOf(id).name)).join(L(', ', '、'))], [L('Page background', '页面背景'), name(on.page)]];
-    return `<h3>${L('Wearing and using now', '现在穿的、用的')}</h3><div class="bossfit"><div class="fig is-${sex}">${model(on, undefined, hue)}</div>${facePic(line)}</div>${rows.map(([k, v]) => bossRow(k, v || none)).join('')}`;
+    return `<h3>${L('Wearing and using now', '现在穿的、用的')}</h3><div class="bossfit"><div class="fig is-${sex}">${model(on, undefined, hue, readLook(line))}</div>${facePic(line)}</div>${rows.map(([k, v]) => bossRow(k, v || none)).join('')}`;
   }
   const BOSSTABS = {
     // The exchange: their fund, every session, the money in and out, and what they bought of other players
@@ -1716,7 +1717,7 @@
   }
   /* ---------- Vivian, the listing manager of the exchange. She writes; you answer. What she knows comes from s.viv in the engine ---------- */
   const VIVLOOK = 'f|suit||specs|4||', vivDot = () => !!s.viv && s.viv.new > 0, vivWaits = () => vivDot() || !!(s.co && (s.co.ask || s.co.news)), sgn = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n) + '%';
-  const vivFace = () => { const w = readLook(VIVLOOK); return `<span class="vivface is-f" aria-hidden="true">${model(w.on, '-27 100 54 54', id => w.hue[id])}</span>`; };
+  const vivFace = () => { const w = readLook(VIVLOOK); return `<span class="vivface is-f" aria-hidden="true">${model(w.on, '-27 100 54 54', id => w.hue[id], null)}</span>`; };
   // What she asks, and what both answers do. k as in T.co.ask
   const VASK = {
     fund: x => ({ ask: L('A big overseas fund wants in, but cheaper. They bring many orders. They also like to sell on day one.', '有个海外大基金想认购，不过要便宜一点。他们下单很大，但第一天通常会卖一批。'), yes: L('Let them in', '答应他们'), no: L('No, thanks', '不用了'), does: L(`Orders ${sgn(x.n[0])}. You get ${-x.n[1]}% less per share, and the first day jumps ${Math.round(E.T.co.dump * 100)}% less.`, `订单 ${sgn(x.n[0])}。每股少收 ${-x.n[1]}%，第一天少涨 ${Math.round(E.T.co.dump * 100)}%。`) }),
@@ -2930,14 +2931,21 @@
     if (col(on.hat)) v['--wh'] = col(on.hat); if (col(on.shoe)) v['--ws'] = col(on.shoe); if (on.shoe && SOLEMARK[on.sole]) v['--wm'] = SOLEMARK[on.sole]; if (col(on.ext)) v['--wt'] = col(on.ext);
     return v;
   };
+  // Your face in every room: one hidden drawing that all of them point at (js/room.js, #me-head and #me-back)
+  function getFaced() {
+    const f = myFace(), b = document.body, on = !Face.plain(f), x = on ? Face.draw(f, s.wear.on.hat, s.me && s.me.look === 'f') : null; b.classList.toggle('newface', on); b.classList.toggle('longhair', on && x.long);
+    let d = $('medefs'); if (!d) { b.insertAdjacentHTML('beforeend', '<div id="medefs" aria-hidden="true"></div>'); d = $('medefs'); } const h = on ? `<svg width="0" height="0"><g id="me-back">${x.back}</g><g id="me-head">${x.head}</g></svg>` : ''; if (d.dataset.of !== (on ? Face.code(f) + s.wear.on.hat + (s.me && s.me.look) : '')) { d.dataset.of = on ? Face.code(f) + s.wear.on.hat + (s.me && s.me.look) : ''; d.innerHTML = h; }
+    for (const k of ['--sk', '--sk2', '--hr', '--hr2']) if (on) b.style.setProperty(k, x.css[k]); else b.style.removeProperty(k);
+  }
   function getDressed() {
+    getFaced();
     const b = document.body, v = wearVars(s.wear.on, id => E.wearHue(s, id));
     for (const k of ['top', 'hat', 'ext', 'shoe']) b.dataset[k] = s.wear.on[k]; Scene.feet = E.feet(s); b.style.setProperty('--wm', s.wear.on.shoe && SOLEMARK[s.wear.on.sole] || 'transparent'); b.style.setProperty('--feet', Math.min(1.8, Scene.feet));
     for (const k of ['a', 'b', 'c', 'd', 'k', 'l', 'h', 't', 's']) if (v['--w' + k]) b.style.setProperty('--w' + k, v['--w' + k]); else b.style.removeProperty('--w' + k);
   }
   let fitAt = 'top', fitOn = null, fitHue = {}; // the open rail, what you are trying on, and the colours you are looking at
   const fitHueOf = id => fitHue[id] === undefined ? E.wearHue(s, id) : fitHue[id];
-  const model = (on, box = '-46 78 92 140', hueOf = fitHueOf) => `<svg viewBox="${box}" class="model" style="--wa:initial;--wb:initial;--wc:initial;--wd:initial;--wk:initial;--wl:initial;--wh:initial;--wt:initial;--ws:initial;--wm:initial;${Object.entries(wearVars(on, hueOf)).map(([k, v]) => `${k}:${v}`).join(';')}" aria-hidden="true">${dressed(Object.values(on))}</svg>`;
+  const model = (on, box = '-46 78 92 140', hueOf = fitHueOf, look = meNow()) => `<svg viewBox="${box}" class="model" style="--wa:initial;--wb:initial;--wc:initial;--wd:initial;--wk:initial;--wl:initial;--wh:initial;--wt:initial;--ws:initial;--wm:initial;--sk:initial;--sk2:initial;--hr:initial;--hr2:initial;${Object.entries({ ...wearVars(on, hueOf), ...(look && !Face.plain({ ...look.face, band: look.band }) ? Face.draw({ ...look.face, band: look.band }).css : {}) }).map(([k, v]) => `${k}:${v}`).join(';')}" aria-hidden="true">${dressed(Object.values(on), look)}</svg>`;
   const HUES = () => [L('Yellow', '黄色'), L('Red', '红色'), L('Blue', '蓝色'), L('Green', '绿色'), L('Purple', '紫色'), L('White', '白色'), L('Black', '黑色'), L('Pink', '粉红色')];
   /* Everything you try on stays on, across all the shelves. The bill at the end lists it: cross out what you do not want, pay the rest at once. */
   let fitTry = {}, crossOff = []; // slot: id, and the lines crossed out on the bill
@@ -2981,6 +2989,9 @@
       return `<button type="button" class="hang${own ? '' : ' shutup'}${worn ? ' worn' : ''}${trying ? ' trying' : ''}" data-act="closet-tap" data-id="${x.id}" aria-pressed="${worn || trying}"><span>${Rail.picture(x.id, x.hue === undefined ? '' : C.hues[fitHueOf(x.id)])}${own ? '' : '<i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 0 1 8 0v2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="2.500" y="7" width="11" height="8" rx="1.500" fill="currentColor"/></svg></i>'}</span><b>${tr(x.name)}</b><small class="num">${worn ? L('Wearing', '穿着') : trying ? L('Trying on', '试穿中') : own ? L('Wear it', '穿这件') : usd(x.price * 100)}</small></button>`; };
     const rail = ([k, name]) => { const l = all.filter(x => x.slot === k), rank = x => s.wear.on[k] === x.id ? 0 : E.hasWear(s, x.id) ? 1 : 2; return `<section class="crail"><h3>${name} <small class="soft num">${l.filter(x => E.hasWear(s, x.id)).length} / ${l.length}</small></h3><div class="hangs">${l.sort((a, b) => rank(a) - rank(b) || a.price - b.price).map(piece).join('')}</div>${k === 'shoe' && on.shoe ? soleBox(on) : ''}</section>`; };
     return head(L('Wardrobe', '衣帽间'), L(`${mine} of ${all.length} are yours`, `${mine} / ${all.length} 件是你的`)) + `<div class="closet"><div class="mirror is-${s.me && s.me.look === 'f' ? 'f' : 'm'}">${model(on)}</div><div class="crails">${RAILS.map(rail).join('')}</div></div><p class="soft">${L('Tap something in colour to put it on. Locked things are not yours yet: tap one to try it on, and buy it here.', '点彩色的就能换上。锁住的还没买，点了可以试穿，喜欢就在这里买。')}</p><button type="button" class="btn line2 wide" data-act="browse-wear">${L('Picture frames, page and chat', '相框、个人页和对话框')}</button>${basket.length ? `<div class="fitbar num"><span><b>${L(`Trying ${basket.length} new ${basket.length === 1 ? 'thing' : 'things'}`, `试穿中 ${basket.length} 件`)}</b><small>${usd(fitSum(basket))}</small></span><button type="button" class="btn" data-act="open-bill">${L('See the bill', '看帐单结帐')}</button></div>` : ''}`; };
+  const beauty = Beauty({ E, C, s: () => s, usd: c => usd(c), tr: x => tr(x), person: (face, box) => { const band = !!(face && face.band); return model({ ...s.wear.on, hat: '', ext: ['scarf', 'chain'].includes(s.wear.on.ext) ? s.wear.on.ext : '' }, box, undefined, { face, band, sex: s.me && s.me.look }); }, after: r => after(r), reopen: () => reopen(), show, close: () => pop.close(), dressed: () => { getDressed(); sendLook(); } });
+  const beautySheet = () => sitePage(beauty.html(), L('mirror / beauty', '美容院 / 美容'));
+  function faceCard() { if (pop.open || !E.faceDone(s)) return; const html = beauty.reveal(); E.faceSeen(s); save(); getDressed(); sendLook(); show({ html }); } // the bandage comes off
   const wearDone = (r, msg) => { sure = ''; if (r.ok) { fitOn = null; getDressed(); sendLook(); } after(r, msg); };
   const rideDone = (r, msg) => { sure = ''; if (r.ok) drawRoom(); after(r, msg); };
   let keepOld = false; // rent out the old home instead of trading it in
@@ -3507,7 +3518,7 @@
       const r = E.fundName(s, x); pop.close(); mkSync(); coDid(r, r.ok ? L(`Your company is now ${x}`, `公司改名为「${x}」`) : ''); },
     'fund-kind': d => { if (!d.k) return show({ html: kindPop() }); const r = E.fundKind(s, d.k); pop.close(); mkSync(); coDid(r, r.ok ? L(`Now a ${tr(firmOf(d.k).name).toLowerCase()}`, `现在是${tr(firmOf(d.k).name)}`) : ''); },
     'fund-add': () => { const r = E.fundAdd(s, picked['fund-add']); mkSync(); coDid(r, r.ok ? L(`Added ${usd(r.cash)} of your own`, `自己加了 ${usd(r.cash)}`) : ''); }, 'team-price': () => { pop.close(); openWith(priceSheet); }, 'team-news': () => { pop.close(); openWith(newsSheet); },
-    ...peerActs, ...mkActs, ...opt.acts, ...dt.acts, ...live.acts, ...here.acts, ...lotto.acts, ...gold.acts, 'clim-info': () => show({ html: climInfo() }), ...hold.acts, 'hold-open': d => { const go = () => hold.open(d.k, d.id); return d.k === 't' || d.k === 'idx' ? toPc(go) : go(); }, 'lot-open': () => { if (pop.open) pop.close(); openWith(lotSheet); lotto.sync(); }, 'co-buyers': () => openWith(buyerSheet), 'co-desk': () => openWith(coSheet),
+    ...peerActs, ...mkActs, ...opt.acts, ...dt.acts, ...live.acts, ...here.acts, ...lotto.acts, ...gold.acts, ...beauty.acts, 'browse-beauty': () => { beauty.start(); openWith(beautySheet); }, 'clim-info': () => show({ html: climInfo() }), ...hold.acts, 'hold-open': d => { const go = () => hold.open(d.k, d.id); return d.k === 't' || d.k === 'idx' ? toPc(go) : go(); }, 'lot-open': () => { if (pop.open) pop.close(); openWith(lotSheet); lotto.sync(); }, 'co-buyers': () => openWith(buyerSheet), 'co-desk': () => openWith(coSheet),
     'co-sell': d => { coName(); const r = E.coSell(s, +d.i); if (r.ok) mkSync(); coDid(r, r.ok ? L(`Sold ${r.n}% for ${usd(r.cash)}`, `卖了 ${r.n}%，收到 ${usd(r.cash)}`) : ''); },
     'co-cash': d => { const r = E.coCash(s, +d.n); if (r.ok) { Sound.play('coin'); mkSync(); } coDid(r, r.ok ? L(`Took out ${usd(r.cash)}`, `拿走了 ${usd(r.cash)}`) : ''); },
     'co-haggle': d => { const r = E.coHaggle(s, +d.i); coDid(r, r.up ? L('"Fine. A bit more."', '“好吧，加一点点。”') : L('The buyer left.', '客人走了。')); },

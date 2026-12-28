@@ -83,10 +83,16 @@ const HERO = (() => {
   h = put(h, '<circle cx="-5" cy="137" r="3" fill="#e88f76" opacity=".6"/>', '<circle cx="-5" cy="137" r="3" fill="#e88f76" opacity=".6"/>' + face);
   h = put(h, '<g class="rear">', '<g class="rear">' + coat); // from behind nobody sees the tie
   h = put(h, '</g></g>\n  <g class="sweat"', '</g>' + hats + '</g>\n  <g class="sweat"');
+  h = put(h, '<g class="flip">', '<g class="flip"><use class="face1" href="#me-back"/>');
+  const A = '<circle cx="0" cy="127" r="20" fill="#f2c09a"/>', Z = '<circle cx="-5" cy="137" r="3" fill="#e88f76" opacity=".6"/>', i = h.indexOf(A), j = h.indexOf(Z) + Z.length, k = h.indexOf('<g class="rear">');
+  h = h.slice(0, i) + '<g class="face0">' + h.slice(i, j) + '</g><use class="face1" href="#me-head"/>' + h.slice(j, k) + h.slice(k).replace(/<g class="rear">[\s\S]*?<\/g><\/g>|<g class="rear">[\s\S]*$/, r => r.replace(/#33231f/g, 'var(--hr, #33231f)').replace(/#6b4a3e/g, 'var(--hr2, #6b4a3e)'));
+  h = h.replace(/#f2c09a/g, 'var(--sk, #f2c09a)').replace(/#dd9f78/g, 'var(--sk2, #dd9f78)');
   for (const [a, b] of [['#ffc93b', 'a'], ['#e5a81c', 'b'], ['#dba514', 'c'], ['#ffd766', 'd'], ['#2b3350', 'k'], ['#3a4570', 'l']]) h = h.split(a).join(`var(--w${b}, ${a})`);
   return h;
 })();
-const dressed = on => HERO.replace(/<g class="wr ([^"]*)">([\s\S]*?)<\/g>/g, (all, ids, inner) => ids.split(' ').some(x => on.includes(x.slice(3))) ? `<g>${inner}</g>` : '');
+// look: { face, band, sex }, see js/face.js. The same person with that face, drawn right into the picture
+const faced = (look, hat) => { const o = look && { ...look.face, band: look.band }; if (!look || Face.plain(o)) return HERO.replace(/<use class="face1"[^>]*>/g, ''); const x = Face.draw(o, hat, look.sex === 'f'); let h = HERO.replace('<use class="face1" href="#me-back"/>', () => x.back).replace(/<g class="face0">[\s\S]*?<\/g><use class="face1" href="#me-head"\/>/, () => x.head); const k = h.indexOf('<g class="rear">'); h = h.slice(0, k).replace(/<path class="lady"[^>]*>/g, '').replace(/<g class="lady">[\s\S]*?<\/g>/g, '') + h.slice(k); return h; };
+const dressed = (on, look) => faced(look, on.find(x => ['cap', 'beanie', 'straw', 'topper'].includes(x))).replace(/<g class="wr ([^"]*)">([\s\S]*?)<\/g>/g, (all, ids, inner) => ids.split(' ').some(x => on.includes(x.slice(3))) ? `<g>${inner}</g>` : '');
 
 /* A person who can walk between places. walk(place, done); a second tap skips to the end. */
 function Scene(boxId, PLACE, start, speed, { route, cam } = {}) {

@@ -1191,6 +1191,10 @@ const SG_CONTENT = {
   // Things to ride. price and fee in dollars, fee every 7 days. faster = times as fast as walking: a way that takes 10 seconds on foot takes 8 on the scooter, 1 in the gold car.
   // Clothes. Only how you look. hue: the colour it starts with, and you may change it for free. Without it the colour is fixed.
   hues: ['#ffc93b', '#e2433f', '#3a86c8', '#3fa66a', '#8a4fd0', '#f2f2ee', '#39404f', '#f28ab2'],
+  // The beauty app: [what, dollars, 1 = done with a knife: a day in a bandage]. Colours cost nothing. The drawings are in js/face.js, the names in js/beauty.js
+  face: { shape: [['round', 0], ['oval', 150000, 1], ['vline', 300000, 1], ['square', 150000, 1]], eyes: [['dots', 0], ['big', 120000, 1], ['phoenix', 120000, 1], ['sharp', 120000, 1], ['sleepy', 80000, 1], ['lashes', 15000], ['smile', 80000, 1]], brows: [['none', 0], ['soft', 3000], ['straight', 3000], ['sharp', 3000], ['arch', 3000]],
+    nose: [['none', 0], ['button', 60000, 1], ['high', 180000, 1], ['small', 90000, 1], ['round', 40000, 1]], mouth: [['plain', 0], ['smile', 5000], ['grin', 20000], ['lips', 60000, 1], ['smirk', 5000], ['cat', 30000, 1]], ears: [['none', 0], ['plain', 0], ['small', 50000, 1], ['elf', 250000, 1], ['stud', 8000], ['hoop', 5000]],
+    hair: [['old', 0], ['comma', 5000], ['side', 5000], ['slick', 6000], ['spiky', 6000], ['curly', 8000], ['bob', 6000], ['long', 12000], ['wavy', 15000], ['pony', 8000], ['buns', 10000]], extra: [['blush', 2000], ['freckles', 2000], ['mole', 2000], ['stubble', 3000], ['beard', 8000]] },
   wear: [
     { id: 'hoodie', slot: 'top', name: 'Hoodie', price: 0, hue: 0, text: 'The one you came in.' },
     { id: 'tee', slot: 'top', name: 'T-shirt', price: 150, hue: 5, text: 'Short sleeves. Long days.' },
