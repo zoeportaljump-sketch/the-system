@@ -586,7 +586,7 @@
     $('web').innerHTML = view === 'pc' ? chrome('stock') + stockHead() : '';
     if (view === 'shop') shopAt === 'bank' ? Bank.draw(SHOPS.bank.words(), bankLocks(), s.job ? E.hiding(s) : [], seatOf()) : shopAt === 'intv' ? Interview.draw(SHOPS.intv.words()) : shopAt === 'glm' ? Lab.draw(SHOPS.glm.words()) : isLent(shopAt) ? Shop.lent(shopAt, SHOPS[shopAt].words(), Tenants.WHO[shopAt].look, E.night(s)) : Shop.draw(shopKey(), SHOPS[shopKey()].words(), shopAt === 'cafe' ? palHere() : '', E.night(s));
     const here = homeSpot(), deed = L('Owners only', '房东专用');
-    Town.draw({ words: { rent: L('Old block', '老公寓'), walkup: homeName('walkup') + tenDot('walkup') + (isLent('walkup') ? `<small>Toby</small>` : ''), sea: homeName('sea') + tenDot('sea') + (isLent('sea') ? `<small>Jasper</small>` : ''), peak: homeName('peak'), [here]: L('Home', '家'), bank: L('Bank', '银行'), cafe: L('BRD Cafe', 'BRD 茶餐厅'), agent: L('HOM Homes', 'HOM 地产'), zap: L('ZAP Cars', 'ZAP 车行'), exch: L('Exchange', '交易所'), glm: L('GLM Lab', 'GLM 实验室') },
+    Town.draw({ words: { rent: L('Old block', '老公寓'), walkup: homeName('walkup') + tenDot('walkup') + (isLent('walkup') ? `<small>Toby</small>` : ''), sea: homeName('sea') + tenDot('sea') + (isLent('sea') ? `<small>Jasper</small>` : ''), peak: homeName('peak'), [here]: L('Home', '家'), bank: L('Bank', '银行'), cafe: L('BRD Cafe', 'BRD 茶餐厅'), agent: L('HOM Homes', 'HOM 地产'), zap: L('ZAP Cars', 'ZAP 车行'), aur: L('AUR Lottery', 'AUR 彩票站'), exch: L('Exchange', '交易所'), glm: L('GLM Lab', 'GLM 实验室') },
       locked: Object.fromEntries(['walkup', 'sea', 'peak'].filter(x => x !== here && !isLent(x)).map(x => [x, deed]).concat(E.coOpen(s) ? [] : [['exch', LOCK + ' ' + L('Locked', '锁着')]], E.night(s) ? ['bank', ...(E.coOpen(s) ? ['exch'] : [])].map(x => [x, L('Closed', '关门了')]) : [])), home: here, lets: s.lets.filter(isLent), ride: E.riding(s), bankOpen: s.phase === 'free', night: E.night(s) });
     Room.draw({ words: { ...Object.fromEntries(Object.keys(THINGS).map(x => [x, THINGS[x]()[0]])), ...(s.power.on ? {} : { tv: L('TV: no power', '电视：没电') }), pc: s.power.on ? L('Computer', '电脑') + (appNew() ? L(' · New', ' · 新功能') : '') : L('Computer: no power', '电脑：没电'), bed: L('Sleep', '睡觉'), door: L('Go out', '出门'), out: L('← Leave', '← 离开电脑') },
       using: view === 'pc', car: C.rides.filter(v => s.rides.own.includes(v.id) || v.id === 'sports' && E.gift(s)).map(v => v.id).join(), nopower: !s.power.on, shut: E.shut(s), night: E.night(s), look: s.home ? lookOf(s.home) : s.phase === 'free' || s.phase === 'won' ? 1 : 0, alert: !!s.today.event && !s.today.event.done && E.playing(s), trend: s.eve ? E.made(s) - s.eve : 0 });
@@ -641,6 +641,7 @@
       b: () => labTalk('ball', L('BALL ROOM', '水晶球室'), [L('"It is always right. It just hates drama."', '“它每次都对。不过它很讨厌大场面。”'), L('"I asked it about lunch. It said noodles. It was noodles."', '“我问它午餐吃什么，它说面。真的是面。”')]),
       m: () => labTalk('spray', L('MEMORY ROOM', '记忆室'), [L('"Hello! Who are you? Hello! Who are you?"', '“你好！你是哪位？你好！你是哪位？”'), L('"We tested it on the boss. He thinks he works here."', '“我们在老板身上试过。他以为自己在这里打工。”')]) },
     zap: { words: () => ({ a: L('Motorcycles', '摩托车'), b: L('Cars', '汽车'), door: L('Leave', '出门') }), a: () => { sure = ''; openWith(() => rideSheet('two')); }, b: () => { sure = ''; openWith(() => rideSheet('car')); } },
+    aur: { words: () => ({ a: L('The pool', '看奖池'), b: L('Buy tickets', '买彩票'), door: L('Leave', '出门') }), a: () => acts['lot-open'](), b: () => acts['lot-open']() },
     agent: { words: () => ({ a: L('Model flat', '样板房'), b: L('Agent', '中介'), door: L('Leave', '出门') }), a: () => { viewing = null; dealing = false; openWith(agentSheet); },
       b: () => { deed('talk-agent'); say(L('KELVIN, YOUR AGENT', 'Kelvin，房产中介'), s.home ? [L('"Best customer I ever had. The only one, too."', '“你是我最好的客人。也是唯一一个。”'), L('"Buying or selling? Every paper goes through my hands. I washed them."', '“买还是卖？所有文件都要经过我的手。我洗过手了。”')] : [
         L('"Rent goes up every week. The price on that model does not."', '“房租每星期涨，那间的价钱就不会。”'),
@@ -1157,7 +1158,7 @@
       <p><b>${L(`Goal: become ${tr(C.desk.ranks[k])}.`, `目标：在银行升到${tr(C.desk.ranks[k])}。`)}</b></p>
       <p class="num">${L(`End one bank day in the top ${top} of 100, with a profit. Then the bank gives you ${usd(E.deskFlat(s, k))} to trade.`, `在银行单日收盘排进前 ${top} 名，又有赚钱，就升职。之后银行给 ${usd(E.deskFlat(s, k))} 让你操盘。`)}</p>
       <p class="num">${L(`Pay: ${usd(E.deskBase(s, k))} a shift.`, `工资：每班 ${usd(E.deskBase(s, k))}。`)}</p>
-      ${k === 2 ? `<p>${L('It also opens the chairman\'s office.', '还能进主席办公室。')}</p>` : k === E.T.insideRank ? `<p>${L('People also start telling you things.', '还开始有人给你内幕消息。')}</p>` : k >= E.T.homeRank ? `<p>${L('You may also work from home.', '还可以在家上班。')}</p>` : ''}
+      ${k === 2 ? `<p>${L('It also opens the chairman\'s office. And the bank now lends you money to buy stocks.', '还能进主席办公室。银行也开始借钱给你买股票（融资）。')}</p>` : k === E.T.insideRank ? `<p>${L('People also start telling you things.', '还开始有人给你内幕消息。')}</p>` : k >= E.T.homeRank ? `<p>${L('You may also work from home.', '还可以在家上班。')}</p>` : ''}
       <button class="btn" data-act="close-pop">${L('Start Chapter ' + n, '开始第' + NUM[n] + '章')}</button>` });
   }
   const NUM = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
@@ -1278,7 +1279,7 @@
   const worthList = w => [[L('Stocks', '股票'), w - s.cash - E.tied(s) - E.fundValue(s), 'stocks'], [L('Fund investments', '基金投资'), E.mkValue(s), 'mk'], [L('Options', '期权'), E.optValue(s), 'opt'], [L('Day trades', '日内交易'), E.dtValue(s), 'dt'], [L('Portfolio', '组合'), E.fundValue(s), 'fund'], [L('Company', '公司'), E.coValue(s), 'co'], [L('Friends', '朋友股票'), E.peerValue(s), 'peer'], [L('Locked', '锁着'), E.locked(s)], [L('Homes', '房子'), E.homeValue(s) + E.letsValue(s), 'homes'], [L('Home loan', '房贷'), s.mort ? -s.mort.loan : 0], [L('Car loan', '车贷'), -E.rideOwe(s)], [L('Rent waiting', '房租'), s.box]].filter(x => x[1]);
   const worthBits = w => { const l = worthList(w);
     return [[L('Cash', '现金'), s.cash, 'cash'], ...(l.length ? l : [[L('Stocks', '股票'), 0, 'stocks']])].map(([n, v, k]) => { const was = k ? E.moved(s, k) : null, c = was > 0 ? (v / was - 1) * 100 : null, o = c === null ? 0 : Math.round(c * 10) / 10, size = Math.abs(o);
-      return `<span><small>${n}${c === null ? '' : ` <em class="${cls(o)}">${o > 0 ? '+' : o < 0 ? '-' : ''}${size >= 100 ? int(Math.round(size)) : size.toFixed(1)}%</em>`}</small><b class="${cls(o)}">${usd(v)}</b></span>`; }).join(''); };
+      return `<span><small>${n}${c === null ? '' : ` <em class="${cls(o)}">${o > 0 ? '+' : o < 0 ? '-' : ''}${size > 999 ? '999+' : size >= 100 ? int(Math.round(size)) : size.toFixed(1)}%</em>`}</small><b class="${cls(o)}">${usd(v)}</b></span>`; }).join(''); };
   function drawStats() {
     document.body.dataset.look = s.me ? s.me.look : 'm'; getDressed();
     const w = E.worth(s), left = s.debt, moved = s.eve ? E.made(s) - s.eve : 0; // since last evening, repaid debt is not a loss
@@ -1385,9 +1386,8 @@
   }
   // Today's missions, wherever you are: a button on the picture, and the list with the place to go
   const TICK = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2.200"/><path d="M6 10.500l3 3 5.500-7" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  function drawClim() { // the market in one glance, in your room and in the street
-    if ($('clim')) $('clim').remove(); const c = E.climate(s); document.body.classList.toggle('town-bull', c.k === 'bull'); document.body.classList.toggle('town-bear', c.k === 'bear'); if (!E.playing(s) || !['map', 'home'].includes(view) || s.day < 2) return;
-    $({ map: 'town', home: 'room' }[view]).insertAdjacentHTML('beforeend', `<button type="button" id="clim" class="${c.k}" data-act="clim-info"><span class="beast">${BEAST[c.k]}</span><span>${climWord(c.k)}<small class="num">${climDay(c)}</small></span></button>`);
+  function drawClim() { // the lights of the exchange in the street follow the market. The sign itself is only on the market page
+    const c = E.climate(s); document.body.classList.toggle('town-bull', c.k === 'bull'); document.body.classList.toggle('town-bear', c.k === 'bear');
   }
   const climInfo = () => { const c = E.climate(s), ix = E.index(s); return `<div class="turn ${c.k}"><span class="beast">${BEAST[c.k]}</span><h2>${climWord(c.k)}</h2><p class="num">${climDay(c)} · ${L('so far ', '到现在 ')}<b>${pct(1, 1 + c.move)}</b><br>${L('Market index ', '大盘指数 ')}<b>${points(ix[ix.length - 1])}</b></p><p>${climTip(c.k)}${L('.', '。')}</p><button class="btn" data-act="close-pop">${L('Got it', '知道了')}</button></div>`; };
   function drawTodo() {
@@ -1829,8 +1829,9 @@
     mk: { ready: () => mkReady() && !!mk.funds, sync: async () => { if (mkSee()) await mkSync(); }, buy: (id, n) => { mk.sum = n; return mkActs['mk-buy']({ id }); }, sell: (id, p) => { const was = mk.cut; mk.cut = p; return Promise.resolve(mkActs['mk-sell']({ id })).finally(() => { mk.cut = was; }); } },
     trade: (k, side, id, n, p) => { const from = s.cash, long = k === 't' && s.pos[id] && s.pos[id].qty > 0, won = k === 'fund' ? Math.round(fundWon(s.fund) * n / s.fund.v) : 0, r = k === 't' ? side === 'sell' ? E.close(s, id, n) : long ? E.buy(s, id, n) : E.short(s, id, n) : k === 'idx' ? side === 'sell' ? E.idxCut(s, p / 100) : E.idxAdd(s, n) : side === 'sell' ? E.fundTake(s, n) : E.fundPut(s, s.fund.mix, n); after(r, side === 'buy' ? L('Added', '已加仓') : ''); if (r.ok && side === 'sell') cashIn(k === 'fund' ? won : r.profit, from, s.cash); },
     closeAll: async on => { const from = s.cash; let won = 0; if (on.includes('stock')) { const r = E.closeAll(s); if (!r.ok) { after(r); return; } won += r.profit; cashQuiet = true; after(r); cashQuiet = false; } if (on.includes('fund') && s.fund) { won += fundWon(s.fund); E.fundTake(s, s.fund.v); } save(); draw(); if (on.includes('real')) return realClose(from, won); cashIn(won, from, s.cash); } });
-  const lotSheet = () => sitePage(lotto.html(), L('lottery', '彩票'));
-  const lotto = Lotto({ E, s: () => s, ready: () => mkReady() && SLOT < 2, gate: () => mkReady() && SLOT < 2 ? '' : `<p>${L('The pool is shared by real players, so sign in first. It belongs to life 1.', '奖池由所有真人玩家共用，请先登录。彩票属于人生 1。')}</p>`, call: (f, b) => cloud.market(f, b), save: () => save(), draw: only => only ? reopen() : draw(), show, toast, play: k => Sound.play(k), open: () => sheet.open && openSheet === lotSheet, quiet: () => Fund.busy || pop.open });
+  const lotHere = () => view === 'shop' && shopAt === 'aur';
+  const lotSheet = () => sitePage((lotHere() ? brandBar('AUR') : '') + lotto.html(), L('lottery', '彩票'));
+  const lotto = Lotto({ E, s: () => s, shop: () => lotHere(), ready: () => mkReady() && SLOT < 2, gate: () => mkReady() && SLOT < 2 ? '' : `<p>${L('The pool is shared by real players, so sign in first. It belongs to life 1.', '奖池由所有真人玩家共用，请先登录。彩票属于人生 1。')}</p>`, call: (f, b) => cloud.market(f, b), save: () => save(), draw: only => only ? reopen() : draw(), show, toast, play: k => Sound.play(k), open: () => sheet.open && openSheet === lotSheet, quiet: () => Fund.busy || pop.open });
   const here = Here({ told: () => { if (mk.lampMe === 'yes') lampGet(true); }, ready: () => chatOn && !!cloud && !!account.user && !!s, friends: () => SLOT < 2 && chatYes() && !!s.me && !!chat.code, call: b => cloud.chat('here', b), last: b => cloud.last('chat_here', b),
     draw: now => { if (chatOpen() && !chat.who || sheet.open && sheet.querySelector('.phone') && !Apps.on) { if (now || !sheet.querySelector('.hmenu')) chatDraw(); } else if (chatOpen()) { const e = sheet.querySelector('.hwho'); if (e) e.innerHTML = hereWho(); } } });
   const hereWho = () => here.light(chat.who) + here.name(chat.who);
@@ -2273,7 +2274,7 @@
   const toOut = (t, p) => p && p.loan ? Math.max(0, 1 - E.marginOut(p) / s.price[t]) : 1, nearOut = (t, p) => toOut(t, p) < .12; // how far the price can fall before the bank sells
   const outWord = (t, p) => L(`Falls ${Math.max(1, Math.round(toOut(t, p) * 100))}% more and the bank sells`, `再跌 ${Math.max(1, Math.round(toOut(t, p) * 100))}%，银行就会强制卖出`);
   function gears(t) {
-    const top = E.marginTop(s), g = E.grade(s), x = xOf(t); if (s.phase !== 'free') return '';
+    const top = E.marginTop(s), g = E.grade(s), x = xOf(t); if (!E.canLend(s)) return '';
     return `<div class="gears"><p><b>${L('Borrow from the bank', '融资：向银行借钱买')}</b><span>${L('Credit ', '信用评级 ')}${g}${top > 1 ? L(`, up to ${top}×`, `，最多 ${top} 倍`) : ''}</span></p>${bearBank()}${top > 1 ? `<div role="group">${[...E.T.margin.steps.filter(k => k <= Math.max(2, top)), ...(top > 2 ? [top] : [])].slice(top > 2 ? -6 : 0).map((k, i) => i || top <= 2 ? k : 1).map(k => `<button type="button" class="num" data-act="gear" data-t="${t}" data-k="${k}" aria-pressed="${k === x}" ${k > top ? 'disabled' : ''}>${k === 1 ? L('Own', '自己钱') : k + '×'}</button>`).join('')}</div>` : `<p class="soft">${L('The bank lends you nothing at this rating.', '这个评级银行不会借钱给你。')}</p>`}<p class="soft num lentline${x > 1 ? ' two' : ''}">${lentLine(t, 0)}</p></div>`;
   }
   const lentLine = (t, n) => { const x = xOf(t), l = lentOf(t, n), p = s.pos[t]; if (x === 1) return L('Gains and losses both get bigger.', '赚和亏都会放大。'); if (n < 1) return L(`Interest ${week3()} a week`, `利息每周 ${week3()}`); const q = { qty: n + (p ? p.qty : 0), loan: l + (p && p.loan || 0) }; return L(`The bank lends ${usd(l)}, ${week3()} a week. Sold by the bank under ${price(E.marginOut(q))}`, `银行借 ${usd(l)}，每周 ${week3()} 利息。跌破 ${price(E.marginOut(q))} 会被强制卖出`); };
@@ -2316,7 +2317,7 @@
   }
   const tradeSheet = t => () => {
     const h = head(`<span class="tkhead">${LOGOS()[t]}<span><b>${t}</b><small>${tr(C.stocks[t].name)}</small></span><i class="kd ${t}">${tr(C.stocks[t].kind)}</i></span>`, '') + (s.hist[t].length > 1 ? '' : `<div class="dayone num">${price(s.price[t])}</div>`);
-    const more = t === 'BRD' ? `<p class="supplier">${BRDLOGO}<span>${L('They run the cafe in town too. You can eat and work there', '街上的 BRD 茶餐厅也是它开的。可以去吃饭和上班')}</span></p>` : t === 'HOM' ? `<p class="supplier">${HOMLOGO}<span>${L('They run HOM Homes in town too. You can buy and sell homes there', '街上那家 HOM 地产也是他们开的。可以去买房卖房')}</span></p>` : t === 'GLM' ? `<button type="button" class="supplier" data-act="open-power">${GLMLOGO}<span>${s.power.on ? L('They power your home too. See your contract', '你家的电也是它供应的。看合约') : L('They can power your home. See the contract', '它可以供电给你家。看合约')}</span></button>` : '';
+    const more = t === 'BRD' ? `<p class="supplier">${BRDLOGO}<span>${L('They run the cafe in town too. You can eat and work there', '街上的 BRD 茶餐厅也是它开的。可以去吃饭和上班')}</span></p>` : t === 'HOM' ? `<p class="supplier">${HOMLOGO}<span>${L('They run HOM Homes in town too. You can buy and sell homes there', '街上那家 HOM 地产也是他们开的。可以去买房卖房')}</span></p>` : t === 'AUR' ? `<p class="supplier">${LOGOS().AUR}<span>${L('They run the AUR Lottery in town too', '街上的 AUR 彩票站也是他们开的')}</span></p>` : t === 'GLM' ? `<button type="button" class="supplier" data-act="open-power">${GLMLOGO}<span>${s.power.on ? L('They power your home too. See your contract', '你家的电也是它供应的。看合约') : L('They can power your home. See the contract', '它可以供电给你家。看合约')}</span></button>` : '';
     return h + `<div class="ixg"><div class="ixbet">${longRun(t)}${ticket(t)}${more}</div><div class="ixsee">${chart(t)}${gutLine(t)}</div></div>`;
   };
 
@@ -3101,7 +3102,7 @@
   const noEntry = to => { // why you cannot walk into this place now, or ''. The front doors and the portal ask the same
     if (to === 'exch' && !E.coOpen(s)) return L('Locked. The exchange is for people with more money.', '尚未解锁。身家够才能进交易所。');
     if (E.night(s) && SHUTS.includes(to)) return L('Closed for the night. Come back in the daytime.', '晚上关门了，明天白天再来。');
-    if (s.phase !== 'free' && ['glm', 'bank'].includes(to)) return L('Not for people in debt.', '不招待欠债的人。'); return ''; };
+    if (s.phase !== 'free' && ['glm', 'bank', 'aur'].includes(to)) return L('Not for people in debt.', '不招待欠债的人。'); return ''; };
   // Where it goes: [key, the building, the spot inside, name, what is there]
   const GATES = () => [
     ['home', homeSpot(), '', L('Home', '家'), s.home ? homeName(s.home) : L('Your room', '你的房间')],
@@ -3114,6 +3115,7 @@
     ['agent', 'agent', 'door', L('HOM Homes', 'HOM 地产'), L('Buy and sell homes', '买房卖房')],
     ...s.lets.filter(isLent).map(id => [id, id, 'door', homeName(id) + tenDot(id), Tenants.WHO[id].name + (E.tenNew(s, id) ? L(' wants to talk', ' 想跟你聊聊') : L(' lives here', ' 住在这里'))]),
     ['zap', 'zap', 'door', L('ZAP Cars', 'ZAP 车行'), L('Cars and motorcycles', '汽车和机车')],
+    ['aur', 'aur', 'door', L('AUR Lottery', 'AUR 彩票站'), L('One pool, one winner', '一个奖池，一个人全拿')],
     ['glm', 'glm', 'door', L('Glimmer Labs', '微光实验室'), L('Where the portal was made', '传送门就是这里做的')]];
   const gateHere = ([k, to]) => view === 'home' ? k === 'home' : view === 'shop' && (k === 'fund' ? shopAt === 'exch' && storey === 2 : k === 'hall' ? shopAt === 'exch' && storey === 3 : k === 'exch' ? shopAt === 'exch' && storey === 1 : k !== 'desk' && k !== 'home' && shopAt === to);
   const gatePanel = () => `<div class="gatepop"><button type="button" class="gatex" data-act="close-pop" aria-label="${L('Close', '关闭')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button><div class="gatehead">${Portal.picture()}<div><p class="who">${L('PORTAL', '传送门')}</p><h2>${L('Where to?', '要去哪里？')}</h2><p>${L('One step and you are there.', '走一步就到。')}</p></div></div><div class="gates">${GATES().map((g, i) => [g, (gateHere(g) || g[0] !== 'home' && noEntry(g[1]) ? 100 : 0) + i]).sort((a, b) => a[1] - b[1]).map(([g]) => { const [k, to, , name, sub] = g, why = k === 'home' ? '' : noEntry(to), here = gateHere(g); return `<button type="button" class="gateto" data-act="portal-go" data-to="${k}" ${why || here ? 'disabled' : ''}><i style='${Town.tile(to, E.night(s))}'></i><span><b>${name}</b><small>${here ? L('You are here', '你在这里') : why || sub}</small></span></button>`; }).join('')}</div><button class="btn line2" data-act="close-pop">${L('Stay here', '先不去')}</button></div>`;
@@ -3615,6 +3617,7 @@
       if (flat) return toast(L(`${flat.name}: ${usd(flat.price * 100)}. Buy it from the agent at HOM Homes to get in.`, `${homeName(flat.id)}：${usd(flat.price * 100)}。先去 HOM 地产找中介买了才能进。`));
       if (E.night(s) && SHUTS.includes(d.to)) return toast(L('Closed for the night. Come back in the daytime.', '晚上关门了。明天白天再来。'));
       if (d.to === 'glm' && s.phase !== 'free') return toast(L('Glimmer Labs sells only to people without debt. Clear it first.', '实验室不卖东西给欠钱的人。先还清债务。'));
+      if (d.to === 'aur' && s.phase !== 'free') return toast(L('The lottery is for people without debt. Clear it first.', '还清债务才能买彩票。'));
       if (d.to === 'bank' && s.phase !== 'free') return toast(L('The bank does not serve people in debt. Clear it first.', '银行不接待欠钱的人。先还清债务。'));
       shopAt = d.to; storey = 1; go('shop'); drawRoom(); inside().put('door'); if (shopAt === 'exch') exchHello(); if (shopAt === 'bank' && !s.job && !s.did.ivg && !s.did.coach) { s.did.coach = 5; save(); coach.start(); } else if (shopAt === 'bank' && s.job && !s.desk.best && !s.did.coach && !s.did.seat) { s.did.coach = 8; save(); coach.start(); }
     }),
@@ -3644,6 +3647,7 @@
     'todo': () => show({ html: todoPop() }),
     'to-bank': () => { pop.close(); s.did.coach = 5; save(); coach.start(); },
     'home-view': d => { viewing = d.id || null; openWith(agentSheet); },
+    'lot-way': () => { if (pop.open) pop.close(); if (sheet.open) sheet.close(); if (view !== 'map') { const from = view === 'shop' ? shopAt === 'intv' ? 'bank' : shopAt : homeSpot(); go('map'); drawRoom(); Town.put(from); } acts.visit({ to: 'aur' }); },
     'see-agent': () => { // in the shop: over to the desk. From anywhere else: the way there
       const there = view === 'shop' && shopAt === 'agent';
       pop.close(); sheet.close(); if (there) return acts['shop-use']({ to: 'b' });

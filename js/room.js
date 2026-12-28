@@ -576,6 +576,23 @@ const Shop = (function () {
       o += stand(4.6, 3.2, 2.9, 2.3) + `<g transform="translate(0 -5)">${put('sports', 6.25, 4.7, .86)}</g>`;
       return o + close();
     },
+    // The AUR lottery: the drum on the left, the ticket desk on the right
+    aur() {
+      let o = shell({ bg: '#2b0611', left: '#8d1637', right: '#a81f42', floor: '#e9d8b4', line: '#dcc698', tiles: true, trim: '#5a0d22', door: '#ffcf5a' });
+      const ball = (x, y, c, r = 8.5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x}" cy="${y}" r="${r * .52}" fill="#fff"/><circle cx="${x - r * .4}" cy="${y - r * .5}" r="${r * .2}" fill="#fff" opacity=".9"/>`, C5 = ['#e5484d', '#ffb92e', '#3f8fe0', '#2fae6b', '#a05be0'];
+      // last numbers on the left wall, the name on the right one
+      o += faceX(0, 7.1, 94, `<rect width="146" height="46" rx="3" fill="#3a0716"/><rect x="2.500" y="2.500" width="141" height="41" rx="2" fill="none" stroke="#ffcf5a" stroke-width="2"/>${C5.map((c, i) => ball(21 + i * 26, 23, c, 10)).join('')}`);
+      o += faceY(3.5, 0, 95, `<rect width="98" height="42" rx="3" fill="#ffcf5a"/><rect x="3" y="3" width="92" height="36" rx="2" fill="#4a0a1a"/><text x="49" y="31" ${FONT} font-size="28" fill="#ffcf5a">AUR</text>${Array.from({ length: 9 }, (_, i) => `<circle cx="${7 + i * 10.5}" cy="0" r="2.200" fill="#fff3c9"/><circle cx="${7 + i * 10.5}" cy="42" r="2.200" fill="#fff3c9"/>`).join('')}`);
+      // a red carpet from the door to the drum
+      o += poly([at(1.35, .3), at(2.5, .3), at(3.6, 3.7), at(2.5, 4.3)], '#c22a4a');
+      // the clerk behind a desk with gold bars under the glass
+      o += npc(6.3, .95, '#8d1637', '#2a1c18', '<path d="M-9 148l9 6 9-6v10l-9-5-9 5z" fill="#ffcf5a"/>', true);
+      o += shadow(4.8, 1.5, 3, 1.6) + box(4.8, 1.4, 0, 2.7, 1.3, 24, '#5a0d22') + faceY(4.8, 2.7, 22, `<rect x="4" y="2" width="56" height="15" fill="#fff3c9"/>${[0, 1, 2].map(i => `<path d="M${9 + i * 17} 15l3-7h9l3 7z" fill="#e0a21c"/><path d="M${12 + i * 17} 8h9l1 2.400h-11z" fill="#ffdf8a"/>`).join('')}`) + box(4.7, 1.3, 24, 2.9, 1.5, 3, '#ffcf5a') + flat(5, 1.9, .55, .7, '#fff', '', 27) + flat(5.1, 2, .35, .12, '#e5484d', '', 27) + flat(5.75, 1.9, .55, .7, '#fff', '', 27) + flat(5.85, 2, .35, .12, '#3f8fe0', '', 27);
+      // the drum on its stand
+      const [X, Y] = at(1.9, 5.3); o += shadow(.7, 4.2, 2.8, 2.6) + box(.8, 4.2, 0, 2.2, 2.2, 14, '#5a0d22') + box(.7, 4.1, 14, 2.4, 2.4, 4, '#ffcf5a');
+      const y0 = Y - 62; o += `<path d="M${X - 24} ${Y - 18}l9-14h30l9 14z" fill="#b9801a"/><path d="M${X - 15} ${Y - 32}h30l-3 5h-24z" fill="#ffdf8a"/><circle cx="${X}" cy="${y0}" r="39" fill="#dff3ff" opacity=".5"/>${[[-22, 16], [-8, 24], [9, 25], [23, 15], [-15, 3], [1, 9], [16, 2], [-24, -9], [-5, -11], [9, -16], [25, -11], [-13, -25]].map(([a, b], i) => ball(X + a, y0 + b, C5[i % 5], 8.5)).join('')}<circle cx="${X}" cy="${y0}" r="39" fill="none" stroke="#ffcf5a" stroke-width="4"/><path d="M${X - 27} ${y0 - 17}q9-15 25-16" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".9"/><path d="M${X + 39} ${y0}h9v-14" fill="none" stroke="#b9801a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${X + 48}" cy="${y0 - 17}" r="4.500" fill="#e5484d"/>`;
+      return o + plant(7.4, 6.8) + close();
+    },
     agent() {
       let o = shell({ bg: '#12423b', left: '#bfe0d6', right: '#e2f2ec', floor: '#c9b08c', line: '#b59a74', tiles: false, trim: '#1f7a6d', door: '#22314f' });
       const card = (x, y, c) => `<rect x="${x}" y="${y}" width="22" height="19" fill="#fff"/><rect x="${x + 2}" y="${y + 2}" width="18" height="9" fill="${c}"/><path d="M${x + 3} ${y + 15}h12" stroke="#c8303f" stroke-width="2.400"/>`;

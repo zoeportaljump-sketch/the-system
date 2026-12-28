@@ -52,8 +52,8 @@ const Town = (function () {
   // The dearer the home, the shorter the trip to work. The Peak comes with a car.
   // On foot you keep to the pavement and cross at the stripes. By car you take the road.
   const UP = 8.7, DOWN = 11.15, CROSS = [7.45, 10.35, 16.45, 19.35];
-  const FOOT = { peak: [7.6, 8.6], bank: [21.2, UP], cafe: [14.6, UP], sea: [24.4, UP], walkup: [5.9, DOWN], rent: [2.2, DOWN], agent: [21.4, DOWN], zap: [24.6, DOWN], exch: [16.45, 4.3], glm: [11.4, UP] };
-  const NODE = { peak: [5.35, 6.5, 20], bank: [21.2, 9.3], cafe: [14.6, 9.3], sea: [24.4, 9.3], walkup: [5.9, 10.5], rent: [2.2, 10.5], agent: [21.4, 10.5], zap: [24.6, 10.5], exch: [17.5, 4.6], glm: [11.4, 9.3] };
+  const FOOT = { peak: [7.6, 8.6], bank: [21.2, UP], cafe: [14.6, UP], sea: [24.4, UP], walkup: [5.9, DOWN], rent: [2.2, DOWN], agent: [21.4, DOWN], aur: [15.1, DOWN], zap: [24.6, DOWN], exch: [16.45, 4.3], glm: [11.4, UP] };
+  const NODE = { peak: [5.35, 6.5, 20], bank: [21.2, 9.3], cafe: [14.6, 9.3], sea: [24.4, 9.3], walkup: [5.9, 10.5], rent: [2.2, 10.5], agent: [21.4, 10.5], aur: [15.1, 10.5], zap: [24.6, 10.5], exch: [17.5, 4.6], glm: [11.4, 9.3] };
   let car = false; const PLACE = {}, place = () => { for (const k in NODE) PLACE[k] = at(...(car ? NODE : FOOT)[k]); }; place();
   const roadX = k => k === 'peak' ? 8.9 : NODE[k][0];
   // The road up is a U: one arm up the side of the hill, a round bend at the back, the other arm to the front of the house.
@@ -80,7 +80,7 @@ const Town = (function () {
   };
   scene.faster = WALK / DRIVE;
   const area = (x, y, w, d, h, low = 0) => { const l = at(x, y + d)[0], r = at(x + w, y)[0], t = at(x, y, h)[1], b = at(x + w, y + d, low)[1]; return [l, t, r - l, b - t]; };
-  const RECT = { peak: area(.7, .6, 4.4, 3.8, 52, 20), bank: area(19.2, 5, 3.4, 3, 50), cafe: area(13.3, 5.6, 2.6, 2.4, 34), sea: area(23, 5.3, 2.7, 2.6, 122, 20), walkup: area(4.6, 12.4, 2.5, 2.6, 38), rent: area(.9, 12.4, 2.6, 2.6, 48), agent: area(19.9, 12, 2.8, 2.6, 25), zap: area(23.3, 12, 2.5, 2.6, 25), exch: area(13.7, .8, 2.6, 2.6, 194, 40), glm: area(10.2, 4.8, 1.9, 2.9, 62) };
+  const RECT = { peak: area(.7, .6, 4.4, 3.8, 52, 20), bank: area(19.2, 5, 3.4, 3, 50), cafe: area(13.3, 5.6, 2.6, 2.4, 34), sea: area(23, 5.3, 2.7, 2.6, 122, 20), walkup: area(4.6, 12.4, 2.5, 2.6, 38), rent: area(.9, 12.4, 2.6, 2.6, 48), agent: area(19.9, 12, 2.8, 2.6, 25), aur: area(13.9, 11.9, 2.4, 2.2, 46), zap: area(23.3, 12, 2.5, 2.6, 25), exch: area(13.7, .8, 2.6, 2.6, 194, 40), glm: area(10.2, 4.8, 1.9, 2.9, 62) };
   // Drawn over the legs of the driver. leg = the rider's own leg, left out in the shop pictures
   const wheel = (x, r, hub = '#c9ccd6') => `<circle cx="${x}" cy="${205 - r}" r="${r}" fill="#15161c"/><circle cx="${x}" cy="${205 - r}" r="${r * .42}" fill="${hub}"/>`;
   const under = rx => `<ellipse cx="0" cy="205" rx="${rx}" ry="8" fill="#120c1c" opacity=".35"/>`;
@@ -159,14 +159,16 @@ const Town = (function () {
     const zapp = (x, y, dir) => { const [X, Y] = at(x, y); return `<g transform="translate(${X} ${Y}) scale(${dir} 1)"><path d="M-9 0h15l4-19h-5" fill="none" stroke="#7a3cf0" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="-10" cy="2" r="3.400" fill="#15161c"/><circle cx="8" cy="2" r="3.400" fill="#15161c"/><circle cx="8" cy="-13" r="1.800" fill="#d9ff3f"/></g>`; };
     const rider = (x, y, go, shirt, hair, time, wait) => { const [A, B] = at(0, 0), [X, Y] = at(go, 0); return `<g class="drive" style="--dx:${X - A}px;--dy:${Y - B}px;--t:${time}s;animation-delay:-${wait}s"><g transform="translate(0 -3)">${folk(x, y, shirt, hair, { size: .3, flip: go < 0 })}</g>${zapp(x, y, go < 0 ? -1 : 1)}</g>`; };
     o += rider(0, 9.55, 25, '#d9ff3f', '#2a1c18', 11, 5) + rider(25, 10.5, -25, '#7a3cf0', '#5a3420', 12, 9);
-    o += [16.1, 15.5, 14.9].map(x => zapp(x, 11.25, 1)).join('') + sign(14.5, 11.7, 12, 36, '#7a3cf0', '#d9ff3f', 'ZAP');
     // front row, kept low so that it never hides the road: the rented block at the far end, then the walk-up
     o += tower(.9, 12.4, 2.6, 2.6, 48, '#a49aa8', 9) + box(.8, 12.3, 48, 2.8, 2.8, 4, '#7d7484') + box(1.3, 12.8, 52, .8, .8, 9, '#8d8494') + faceX(3.5, 15, 48, '<rect x="36" y="30" width="11" height="18" fill="#74543f"/>') + tree(4, 15.5, .7);
     o += tower(4.6, 12.4, 2.5, 2.6, 38, '#d6b48a', 7) + box(4.5, 12.3, 38, 2.7, 2.8, 4, '#a8835c') + faceY(4.6, 15, 38, '<rect x="34" y="18" width="11" height="20" fill="#3b2a30"/><path d="M2 20h14" stroke="#c8303f" stroke-width="3"/>') + faceX(7.1, 15, 32, '<rect x="4" y="2" width="9" height="20" fill="#c8303f"/>');
     // park with a big wheel
-    o += flat(10.9, 12, 2.6, 1.7, '#5fb0d8', 'stroke="#f6efdc" stroke-width="3"') + tree(10.9, 14.6) + tree(12.3, 15.3, .8);
-    const [wx, wy] = at(14.6, 14.6, 46);
-    o += shadow(13.6, 14.4, 2.4, .8) + `<path d="M${wx - 16} ${wy + 48}L${wx} ${wy}l16 48" fill="none" stroke="#f6efdc" stroke-width="4"/><g transform="translate(${wx} ${wy})"><g class="wheel"><circle r="36" fill="none" stroke="#e0524a" stroke-width="4"/><path d="M-36 0h72M0-36v72M-25-25l50 50M25-25l-50 50" stroke="#f6efdc" stroke-width="2"/>${[0, 45, 90, 135, 180, 225, 270, 315].map((a, i) => `<circle cx="${(36 * Math.cos(a * Math.PI / 180)).toFixed(1)}" cy="${(36 * Math.sin(a * Math.PI / 180)).toFixed(1)}" r="6" fill="${['#ffc93b', '#4b86c9', '#58b983', '#e88f76'][i % 4]}"/>`).join('')}</g><circle r="6" fill="#f6efdc"/></g>`;
+    o += flat(10.9, 12, 2.6, 1.7, '#5fb0d8', 'stroke="#f6efdc" stroke-width="3"') + tree(10.9, 14.6) + tree(11.9, 15.4, .8);
+    { const [cx, cy] = at(15.05, 13, 32), ball = (x, y, c) => `<circle cx="${x}" cy="${y}" r="4.600" fill="${c}"/><circle cx="${x - 1.4}" cy="${y - 1.6}" r="1.300" fill="#fff" opacity=".8"/>`; // the AUR lottery: red and gold, with the drum of balls on the roof
+      o += shadow(13.9, 11.9, 2.9, 2.7) + box(13.9, 11.9, 0, 2.4, 2.2, 24, '#a81836') + box(13.8, 11.8, 24, 2.6, 2.4, 5, '#ffcf5a') + faceY(13.9, 14.1, 24, '<rect x="4" y="8" width="24" height="12" fill="#fff3c9"/><path d="M7 17l2-5h5l2 5zM17 17l2-5h5l2 5zM12 12l2-3h5l2 3z" fill="#e0a21c"/><rect x="33" y="6" width="11" height="18" fill="#4a0a1a"/><rect x="35" y="8" width="7" height="16" fill="#ffe39a" opacity=".55"/>') + faceX(16.3, 14.1, 24, '<rect x="5" y="8" width="34" height="11" fill="#ffe9b0"/><path d="M10 8v11M22 8v11M33 8v11" stroke="#a81836" stroke-width="2"/>');
+      o += `<path d="M${cx - 14} ${cy + 3}l5-9h18l5 9z" fill="#b9801a"/><circle cx="${cx}" cy="${cy - 18}" r="17" fill="#eaf7ff" opacity=".92"/>${ball(cx - 8, cy - 11, '#e5484d')}${ball(cx + 1, cy - 8, '#ffc93b')}${ball(cx + 9, cy - 12, '#3f8fe0')}${ball(cx - 4, cy - 19, '#2fae6b')}${ball(cx + 6, cy - 21, '#a05be0')}<circle cx="${cx}" cy="${cy - 18}" r="17" fill="none" stroke="#ffcf5a" stroke-width="2.600"/><path d="M${cx - 11} ${cy - 27}q5-6 11-6" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round"/>` + sign(14.05, 14.2, 39, 34, '#4a0a1a', '#ffcf5a', 'AUR'); }
+    const [wx, wy] = at(13.1, 14.9, 46);
+    o += shadow(12.1, 14.7, 2.4, .8) + `<path d="M${wx - 16} ${wy + 48}L${wx} ${wy}l16 48" fill="none" stroke="#f6efdc" stroke-width="4"/><g transform="translate(${wx} ${wy})"><g class="wheel"><circle r="36" fill="none" stroke="#e0524a" stroke-width="4"/><path d="M-36 0h72M0-36v72M-25-25l50 50M25-25l-50 50" stroke="#f6efdc" stroke-width="2"/>${[0, 45, 90, 135, 180, 225, 270, 315].map((a, i) => `<circle cx="${(36 * Math.cos(a * Math.PI / 180)).toFixed(1)}" cy="${(36 * Math.sin(a * Math.PI / 180)).toFixed(1)}" r="6" fill="${['#ffc93b', '#4b86c9', '#58b983', '#e88f76'][i % 4]}"/>`).join('')}</g><circle r="6" fill="#f6efdc"/></g>`;
     // property shop and a ball court
     o += shadow(19.9, 12, 3.2, 3) + box(19.9, 12, 0, 2.8, 2.6, 21, '#1f7a6d') + box(19.8, 11.9, 21, 3, 2.8, 4, '#f6efdc') + faceY(19.9, 14.6, 21, '<rect x="5" y="5" width="28" height="12" fill="#e7f3ff"/><path d="M8 8h5v6H8zM17 8h5v6h-5zM26 8h5v6h-5z" fill="#ffc93b"/><rect x="40" y="4" width="10" height="17" fill="#22314f"/>') + faceX(22.7, 14.6, 21, '<rect x="6" y="5" width="38" height="12" fill="#cfe2f5"/>');
     const [hx, hy] = at(21.3, 13.3, 25);
@@ -178,7 +180,7 @@ const Town = (function () {
     o += box(8.1, 16, -10, 1.6, 2.8, 8, '#9c7350') + `<g class="ferry">${box(10.5, 17.2, -8, 3, 1.1, 9, '#2f8a63') + box(10.9, 17.35, 1, 2.1, .8, 8, '#f6efdc') + box(11.6, 17.5, 9, .4, .4, 8, '#c8303f')}</g>`;
     if (night) { // darken everything, then light the lamps and the shop fronts
       o += '<rect width="920" height="600" fill="#0b0f2e" opacity=".42"/>';
-      for (const [x, y, r] of [[24.4, 8.4, 46], [21.4, 15, 44], [24.6, 15, 44], [21, 8.4, 36], [5.9, 15.2, 34], [14.6, 8.6, 50], [2.6, 3.6, 60]]) { const [X, Y] = at(x, y, y < 4 ? 30 : 14); o += `<ellipse cx="${X}" cy="${Y}" rx="${r}" ry="${r * .7}" fill="url(#t-glow)"/>`; }
+      for (const [x, y, r] of [[24.4, 8.4, 46], [21.4, 15, 44], [24.6, 15, 44], [15.1, 14.4, 40], [21, 8.4, 36], [5.9, 15.2, 34], [14.6, 8.6, 50], [2.6, 3.6, 60]]) { const [X, Y] = at(x, y, y < 4 ? 30 : 14); o += `<ellipse cx="${X}" cy="${Y}" rx="${r}" ry="${r * .7}" fill="url(#t-glow)"/>`; }
       for (const x of [1.2, 4.4, 7.4, 10.4, 13.4, 16.4, 19.4, 22.6, 25.4]) for (const y of [8.7, 11.1]) { const [X, Y] = at(x, y); o += `<ellipse cx="${X}" cy="${Y}" rx="24" ry="13" fill="url(#t-glow)"/><path d="M${X} ${Y}v-22" stroke="#1c1f3a" stroke-width="2.500"/><circle cx="${X}" cy="${Y - 23}" r="3" fill="#ffe9b0"/>`; }
     }
     return o + `<g class="who"><g transform="scale(.36) translate(0 -204)">${HERO}<g class="ride"><g class="flip"></g></g></g></g></svg>`;
@@ -198,7 +200,7 @@ const Town = (function () {
       el.innerHTML = World.html(art(night), CAM, RECT, 'visit'); scene.look();
       scene.put(first ? home : scene.at);
     }
-    World.label(el, words, locked, 'visit', [home, 'bank', 'cafe', 'agent', 'zap', 'glm', 'exch', ...lets]);
+    World.label(el, words, locked, 'visit', [home, 'bank', 'cafe', 'agent', 'aur', 'zap', 'glm', 'exch', ...lets]);
     el.classList.toggle('closed', !bankOpen); el.classList.toggle('driving', rides);
     if (ride) { fast = ride.faster; const g = el.querySelector('.ride .flip'); if (g.dataset.id !== ride.id) { g.dataset.id = ride.id; g.innerHTML = RIDES[ride.id]; } }
   };
