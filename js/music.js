@@ -9,7 +9,7 @@ const Music = (() => {
   /* What was playing when you left, and how far it was: the next visit begins with it, on the cover already, and goes on in the game until you go somewhere that has other music */
   const LAST = KEY + '-at'; let kept = '', carry = '', scene0 = null, ahead = {}; try { const v = JSON.parse(localStorage.getItem(LAST)); if (Array.isArray(v) && LONG[v[0]] && v[0] !== 'ceo') { kept = v[0]; if (v[1] >= 0 && v[1] < LONG[kept] - 18) place[kept] = v[1]; } } catch (e) { /* from the beginning */ }
   const wish = () => { if (!carry) return want(); if (scene0 === null) return carry; if (want() === scene0) return carry; carry = ''; scene0 = null; return want(); };
-  function keep() { const k = still ? '' : wish(); if (!k || k === 'ceo') return; const p = now && now.k === k ? at(now) % LONG[k] : place[k] || 0; try { localStorage.setItem(LAST, JSON.stringify([k, +p.toFixed(2)])); } catch (e) { /* not kept */ } }
+  function keep() { if (Opening.on) return; const k = still ? '' : wish(); if (!k || k === 'ceo') return; const p = now && now.k === k ? at(now) % LONG[k] : place[k] || 0; try { localStorage.setItem(LAST, JSON.stringify([k, +p.toFixed(2)])); } catch (e) { /* not kept */ } }
   const level = () => (vol / 50) ** 1.5; // 50 is the measured volume, 100 is 9 dB more
   const url = k => `music/${k}.mp3?v=${V}`, live = () => on && tapped && !document.hidden;
   const at = n => n.from + (ctx.currentTime - n.t0) % LONG[n.k]; // seconds into the piece
@@ -43,7 +43,7 @@ const Music = (() => {
   document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); look(); if (ctx && document.hidden) setTimeout(() => { if (document.hidden && ctx) ctx.suspend().catch(() => {}); }, 500); });
   setInterval(look, 400);
   return { // the cover of somebody who comes back: read the piece now, so that it is there with the first tap. Where the browser allows music without a tap, it begins at once
-    again() { carry = kept; scene0 = null; if (!on || !make()) return; const k = wish(); if (k && !ahead[k]) { ahead[k] = read(k); ahead[k].catch(() => { delete ahead[k]; }); } if (ctx.state === 'running') { tapped = true; look(); } },
+    again() { carry = ['croc', 'cafe', 'lab', 'club', 'shop'].includes(kept) ? kept : ''; /* the others follow from the run itself: story, day, night, desk. It may have come from another device */ scene0 = null; if (!on || !make()) return; const k = wish(); if (k && !ahead[k]) { ahead[k] = read(k); ahead[k].catch(() => { delete ahead[k]; }); } if (ctx.state === 'running') { tapped = true; look(); } },
     inside() { if (carry) scene0 = want(); }, // you are in: it goes on until the place asks for another piece
     from(f, c) { want = f; clock = c; }, sting, duck(ms) { if (!out) return; const t = ctx.currentTime; out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(level() * .22, t, .08); out.gain.setTargetAtTime(level(), t + ms / 1000, .5); }, /* quieter for a moment */ get vol() { return vol; }, set(v) { vol = Math.max(0, Math.min(100, v)); if (out) out.gain.setTargetAtTime(level(), ctx.currentTime, .05); try { localStorage.setItem(KEY + '-vol', String(vol)); } catch (e) { /* until reload */ } }, warm(k) { if (on) fetch(url(k)).catch(() => {}); if (ctx && live()) for (const j of ['win', 'great', 'lose']) load(j); }, flip() { on = !on; try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) { /* until reload */ } look(); }, get on() { return on; }, get now() { return now ? now.k : ''; } };
 })();
