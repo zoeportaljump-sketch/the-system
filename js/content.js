@@ -19,7 +19,7 @@ const SG_CONTENT = {
     BRD: { name: 'Breadwin Bakeries', kind: 'Steady', start: 2000 },
     ZAP: { name: 'Zapp Scooters', kind: 'Volatile', start: 1200 },
     GLM: { name: 'Glimmer Labs', kind: 'News-driven', start: 3000 },
-    HOM: { name: 'Brickwell Homes', kind: 'Pays every week', start: 4000 },
+    HOM: { name: 'Brickwell Homes', kind: 'For the long run', start: 4000 },
     AUR: { name: 'Aurora Gold', kind: 'Against the market', start: 2400 },
     THR: { name: 'THR', kind: 'Follows one post', start: 0 }
   },
@@ -1339,8 +1339,8 @@ const SG_CONTENT = {
   funds: [
     { id: 'bond', name: 'Bond ETF', text: 'Hardly moves. Pays well.', pays: 0.009, move: [0.0005, 0.003], week: [0.067, 0.008] },
     { id: 'reit', name: 'Property ETF', text: 'Flats and offices. Moves a little.', pays: 0.009, move: [0.001, 0.015], week: [0.07, 0.041] },
-    { id: 'index', name: 'Market ETF', text: 'Follows the market index, and grows a little on top.', pays: 0.004, grow: 0.004, week: [0.104, 0.094] },
-    { id: 'tech', name: 'Tech ETF', text: 'Half ZAP, half GLM. Grows fastest, no dividend, wild swings.', pays: 0, grow: 0.01, week: [0.197, 0.352] }
+    { id: 'index', name: 'Market ETF', text: 'Follows the market index, and grows a little on top.', pays: 0.004, grow: 0.004, week: [0.131, 0.094], weekBear: [0.009, 0.102] },
+    { id: 'tech', name: 'Tech ETF', text: 'Half ZAP, half GLM. Grows fastest, no dividend, wild swings.', pays: 0, grow: 0.01, week: [0.346, 0.427], weekBear: [-0.071, 0.378] }
   ],
   mixes: [
     { id: 'calm', name: 'Cautious', mix: [60, 30, 10, 0] },

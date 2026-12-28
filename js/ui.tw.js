@@ -1245,7 +1245,7 @@
   const settled = () => !!s.home && !s.mort; // nothing due on rent day
   const bill = () => s.mort ? L('Home loan', '繳房貸') : L('Rent', '房租');
   const payBill = () => s.mort ? L('The home loan', '繳房貸') : L('Rent', '付房租');
-  const incomeNow = () => s.lets.reduce((n, id) => n + E.fixed(s, E.letPay(s, id)), 0) + (s.fund ? E.fixed(s, E.fundPays(s.fund.mix, s.fund.v)) : 0); // what tonight really brings
+  const incomeNow = () => s.lets.reduce((n, id) => n + E.fixed(s, E.letPay(s, id)), 0) + (s.fund ? E.fixed(s, E.fundPays(s.fund.mix, s.fund.v, s)) : 0); // what tonight really brings
   const lets = () => s.lets.reduce((n, id) => n + E.letPay(s, id), 0); // rent coming in every day
   const missLine = () => s.mort && s.mort.missed ? L(` You missed ${s.mort.missed} of ${E.T.mortMiss} days in a row. At ${E.T.mortMiss} the bank sells the home.`, `你連續 ${s.mort.missed} 天沒繳房貸。到 ${E.T.mortMiss} 天，銀行就會收回房子。`) : '';
   // Chapter 1: how much of the debt is paid back, and next to it the two things that come every week. Never the rent under the debt.
@@ -1961,7 +1961,7 @@
   let fOpen = false, fWas = null; // the sliders of your own mix, and the mix before the last change
   const isMix = m => C.mixes.find(x => x.mix.join() === m.join());
   const three3 = v => Math.round(+(v / 100).toPrecision(3)) * 100;
-  const week = (m, n) => { const x = E.fundWeek(m); return { low: three3(n * x.low), mean: three3(n * x.mean), high: three3(n * x.high) }; };
+  const week = (m, n) => { const x = E.fundWeek(m, s); return { low: three3(n * x.low), mean: three3(n * x.mean), high: three3(n * x.high) }; };
   // The fork: today is one point on the left, one week later it opens up to the highest and down to the worst. All mixes share one ruler.
   function fork(all, now, n, H) {
     const pad = 16, lo = Math.min(0, ...all.map(m => m.w.low)), hi = Math.max(1, ...all.map(m => m.w.high)), y = v => pad + (hi - v) / (hi - lo) * (H - 2 * pad), p = v => y(v).toFixed(1), z = p(0), w = now.w;
@@ -1989,13 +1989,13 @@
     }
     const row = m => `<button type="button" data-act="fund-mix" data-k="${m.id}" aria-pressed="${m.on}" class="week"><b>${tr(m.name)}</b><span>${L('Worst, about', '最差約')}<b class="${cls(m.w.low)}">${signed(m.w.low)}</b></span><span>${L('Highest, about', '最高約')}<b class="up">${signed(m.w.high)}</b></span></button>`;
     return `<h3>${f ? L(`Your ${usd(n)}, one week from now`, `你的 ${usd(n)}，一個星期之後`) : L(`Put in ${usd(n)}, one week later`, `投入 ${usd(n)}，一個星期之後`)}</h3><div class="weeks num">${all.filter(m => m.id).map(row).join('')}</div>${fOpen || own ? '' : chart}
-      <p class="num">${L('Cash into your pocket every night: about ', '其中每晚發現金：約 ')}<b class="up">${usd(E.fundPays(fMix, n))}</b></p>`;
+      <p class="num">${L('Cash into your pocket every night: about ', '其中每晚發現金：約 ')}<b class="up">${usd(E.fundPays(fMix, n, s))}</b></p>`;
   }
   const fundWon = f => f.v - f.put + f.paid; // price change and dividends together
   function fundSheet() {
     const f = s.fund, same = f && f.mix.join() === fMix.join(), max = Math.max(0, Math.floor((s.cash - E.rentNow(s)) / 100) * 100);
     const take = (n, w) => `<button type="button" class="btn line2" data-act="fund-take" data-n="${n}">${w}<small class="num">${usd(n)}</small></button>`;
-    return head(L('Portfolio', '投資組合'), L('Cash ', '現金 ') + usd(s.cash)) + (f ? `<div class="terms num" style="--n:3"><span>${L('Worth now', '現在值')}<b>${usd(f.v)}</b></span><span>${L('Paid to you', '已配息')}<b class="up">+${usd(f.paid)}</b></span><span>${L('Total result', '總損益')}<b class="${cls(fundWon(f))}">${signed(fundWon(f))}</b></span></div><p class="soft" style="font-size:14px">${L('The total is the price change plus the cash paid to you.', '總損益 = 漲跌 + 已經發給你的現金。')}</p>` : `<p>${L('Your money goes into four ETFs. Every night they pay you cash. You can take the money out at any time.', '你的錢會分到四檔 ETF，每晚自動發現金給你。隨時可以拿出來。')}</p>`) + `
+    return head(L('Portfolio', '投資組合'), L('Cash ', '現金 ') + usd(s.cash)) + (E.fundBear(s) ? `<p class="bearpay"><span class="beast">${BEAST.bear}</span><span>${L('Bear market: the bond and property ETFs pay half.', '熊市：債券和房地產 ETF 配息減半。')}</span></p>` : '') + (f ? `<div class="terms num" style="--n:3"><span>${L('Worth now', '現在值')}<b>${usd(f.v)}</b></span><span>${L('Paid to you', '已配息')}<b class="up">+${usd(f.paid)}</b></span><span>${L('Total result', '總損益')}<b class="${cls(fundWon(f))}">${signed(fundWon(f))}</b></span></div><p class="soft" style="font-size:14px">${L('The total is the price change plus the cash paid to you.', '總損益 = 漲跌 + 已經發給你的現金。')}</p>` : `<p>${L('Your money goes into four ETFs. Every night they pay you cash. You can take the money out at any time.', '你的錢會分到四檔 ETF，每晚自動發現金給你。隨時可以拿出來。')}</p>`) + `
       <div class="duo"><div><div id="weeks">${fundPlot(cents(max, picked['fund-put']))}</div></div><div>
       <button type="button" class="btn line2" style="width:100%;margin-bottom:12px" data-act="fund-own" aria-expanded="${fOpen || !isMix(fMix)}">${fOpen || !isMix(fMix) ? L('Use a ready mix', '改回現成方案') : L('Change it myself', '自己改比例')}</button>
       ${fOpen || !isMix(fMix) ? `<div id="mine">${fundPlot(cents(max, picked['fund-put']), true)}</div><p class="soft" style="font-size:14px">${L('More of one takes from the biggest other one. The picture changes at once.', '多加一檔，就會自動從最多的那檔減。上面的圖馬上變。')}</p><div class="mixbar" aria-hidden="true">${fMix.map((w, i) => w ? `<i style="flex:${w};background:${FCOL[i]}"></i>` : '').join('')}</div>
@@ -2005,7 +2005,7 @@
       <p class="soft" style="font-size:14px">${L('Not a hard limit: about 1 week in 20 is even better, and 1 in 20 is even worse.', '不是上限：大約 20 個星期有 1 個會賺更多，有 1 個會更差。')}</p>
       ${f ? `<h3>${L('Take money out', '把錢拿出來')}</h3><div class="three two">${take(Math.ceil(f.v / 2), L('Half', '一半'))}${take(f.v, L('All', '全部'))}</div>` : ''}</div></div>`;
   }
-  const fundRow = () => s.fund ? `<button type="button" class="own" data-act="hold-open" data-k="fund"><span><b>${L('Portfolio', '投資組合')}</b><small class="soft">${L('Pays about ', '每天發約 ')}${usd(E.fixed(s, E.fundPays(s.fund.mix, s.fund.v)))}${L(' a day', '')}</small></span><span class="r"><b>${usd(s.fund.v)}</b><small class="${cls(fundWon(s.fund))}">${pct(s.fund.put || 1, (s.fund.put || 1) + fundWon(s.fund))}</small></span></button>`
+  const fundRow = () => s.fund ? `<button type="button" class="own" data-act="hold-open" data-k="fund"><span><b>${L('Portfolio', '投資組合')}</b><small class="soft">${L('Pays about ', '每天發約 ')}${usd(E.fixed(s, E.fundPays(s.fund.mix, s.fund.v, s)))}${L(' a day', '')}</small></span><span class="r"><b>${usd(s.fund.v)}</b><small class="${cls(fundWon(s.fund))}">${pct(s.fund.put || 1, (s.fund.put || 1) + fundWon(s.fund))}</small></span></button>`
     : E.fundOpen(s) ? `<button type="button" class="own" data-act="open-fund"><span><b>${L('Portfolio', '投資組合')}</b><small class="soft">${L('ETFs that pay you every night', '一籃子 ETF，每晚發錢給你')}</small></span><span class="r"><b>${L('Start', '開始')}</b></span></button>`
     : s.phase === 'free' ? `<p class="soft">${L(`Portfolio: opens when you are worth ${usd(E.T.fundAt)}.`, `投資組合：身家到 ${usd(E.T.fundAt)} 解鎖。`)}</p>` : '';
   let span = 30; // days shown in your own chart, and on the page of somebody else
@@ -2302,10 +2302,19 @@
     return h;
   }
   const LOGOS = () => ({ BRD: BRDLOGO, ZAP: ZAPLOGO, GLM: GLMLOGO, HOM: HOMLOGO, AUR: AURLOGO });
+  // HOM is for people who stay: every payout you wait for makes the next one bigger
+  function longRun(t) {
+    if (!E.T.payout[t]) return ''; const p = s.pos[t], long = p && p.qty > 0, k = long ? p.wk || 0 : 0, top = E.T.paySteps, rate = E.payRate(long ? p : null, t), n = E.payIn(s), first = E.payRate(null, t);
+    return `<div class="longrun"><p class="lrh"><b>${L('Good for the long run', '適合長期持有')}</b><span class="num">${long ? L(`You get ${p100(rate)} a week`, `你現在每週收 ${p100(rate)}`) : L(`From ${p100(first)} a week`, `每週配 ${p100(first)} 起`)}</span></p>
+      <div class="lrb num" aria-hidden="true">${Array.from({ length: top + 1 }, (_, i) => `<i class="${long && i <= k ? 'on' : ''}" style="--h:${(E.T.payout[t] + i * E.T.payStep) / (E.T.payout[t] + top * E.T.payStep) * 100}%"></i>`).join('')}</div><p class="lre num"><span>${p100(first)}</span><span>${L(`${top} weeks: `, `持有 ${top} 週：`)}${p100(first + top * E.T.payStep)}</span></p>
+      <p>${L('Every week you keep it, the payout grows by 0.2%. Sell all of it and it starts again.', '每多持有一週，配息加 0.2%。全部賣掉就重新計算。')}</p>
+      ${long ? `<p class="num"><b>${n ? L(`Next payout in ${n} ${n === 1 ? 'night' : 'nights'}`, `還有 ${n} 晚配息`) : L('Payout tonight', '今晚配息')}${L(', about ', '，大約 ')}<span class="up">+${usd(Math.floor(p.qty * s.price[t] * rate))}</span></b></p>` : ''}
+      <p class="soft">${L('From test runs: after 4 weeks, 1 in 4 had lost money. After 100 days, 1 in 12.', '模擬過很多次：持有 4 週，4 次有 1 次虧損。持有 100 天，12 次只有 1 次虧損。')}</p></div>`;
+  }
   const tradeSheet = t => () => {
     const h = head(`<span class="tkhead">${LOGOS()[t]}<span><b>${t}</b><small>${tr(C.stocks[t].name)}</small></span><i class="kd ${t}">${tr(C.stocks[t].kind)}</i></span>`, '') + (s.hist[t].length > 1 ? '' : `<div class="dayone num">${price(s.price[t])}</div>`);
     const more = t === 'BRD' ? `<p class="supplier">${BRDLOGO}<span>${L('They run the cafe in town too. You can eat and work there', '街上的 BRD 茶餐廳也是它開的。可以去吃飯和上班')}</span></p>` : t === 'HOM' ? `<p class="supplier">${HOMLOGO}<span>${L('They run HOM Homes in town too. You can buy and sell homes there', '街上那間 HOM 房屋也是他們開的。可以去買房賣房')}</span></p>` : t === 'GLM' ? `<button type="button" class="supplier" data-act="open-power">${GLMLOGO}<span>${s.power.on ? L('They power your home too. See your contract', '你家的電也是它供應的。看合約') : L('They can power your home. See the contract', '它可以供電給你家。看合約')}</span></button>` : '';
-    return h + `<div class="ixg"><div class="ixbet">${ticket(t)}${more}</div><div class="ixsee">${chart(t)}${gutLine(t)}</div></div>`;
+    return h + `<div class="ixg"><div class="ixbet">${longRun(t)}${ticket(t)}${more}</div><div class="ixsee">${chart(t)}${gutLine(t)}</div></div>`;
   };
 
   // What a level gives you. The first five are in content.js, the rest is worked out here.

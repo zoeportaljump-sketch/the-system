@@ -9,7 +9,7 @@ const Holding = X => { // X: { E, s, usd, price, tr, esc, pop, show, pct, dt, op
     const E = X.E, s = X.s(); if (!w) return null;
     if (w.k === 't') {
       const p = s.pos[w.id]; if (!p) return null; const q = Math.abs(p.qty), v = E.posValue(s, w.id), pr = s.price[w.id], long = p.qty > 0, no = E.shut(s) ? 'shut' : E.canTrade(s) ? X.tr(E.canTrade(s)) : '', most = E.maxAdd(s, w.id, long ? 1 : -1), nb = Math.max(most ? 1 : 0, Math.floor(most * w.pct / 100)), ns = Math.max(1, Math.round(q * w.pct / 100));
-      return { name: X.tr(X.E.C.stocks[w.id].name), tag: w.id, kind: `${int(q)} ${L(q === 1 ? 'share' : 'shares', '股', '股', '股')}${long ? '' : L(', short', '・沽空', '・放空', '・做空')} · ${X.price(pr)}`, v, cost: p.cost, no,
+      return { name: X.tr(X.E.C.stocks[w.id].name), tag: w.id, kind: `${int(q)} ${L(q === 1 ? 'share' : 'shares', '股', '股', '股')}${long ? '' : L(', short', '・沽空', '・放空', '・做空')} · ${X.price(pr)}${long && E.T.payout[w.id] ? ' · ' + L('pays ', '派息 ', '配息 ', '派息 ') + +(E.payRate(p, w.id) * 100).toFixed(1) + '%' : ''}`, v, cost: p.cost, no,
         buy: { off: most < 1 ? L('No cash or no room for one more share.', '現金或者上限唔夠買多一股。', '現金或上限不夠再買一股。', '现金或上限不够再买一股。') : '', n: nb, text: `${long ? L('Buy', '買入', '買進', '买入') : L('Short', '沽空', '放空', '做空')} ${int(nb)} ${L('shares', '股', '股', '股')}`, sub: '−' + usd(nb * pr) },
         sell: { n: ns, text: `${long ? L('Sell', '賣出', '賣出', '卖出') : L('Close', '平倉', '平倉', '平仓')} ${int(ns)} ${L('shares', '股', '股', '股')}`, sub: `+${usd(ns >= q ? v : Math.floor(v * ns / q))}` } };
     }
