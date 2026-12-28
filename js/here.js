@@ -29,5 +29,5 @@ const Here = X => { // X: what the game lends, see ui.js
   return { dot, word: k => NAME[k], chip, light, st, name: code => mood ? NAME[st(code)] : '', on: () => !!mood, quiet: () => mood === 'busy', count, sum: l => { const n = count(l); return !mood || !l.length ? '' : `<p class="hsum num">${n ? dot('on') : dot('off')}${n ? L(`${n} online`, `${n} 個朋友上線`, `${n} 位朋友在線`, `${n} 位朋友在线`) : L('No friends online', '未有朋友上線', '沒有朋友在線', '没有朋友在线')}</p>`; },
     sort: l => !mood ? l : [...l].map((f, i) => [f, (+f.unread ? 2 : 0) + (st(f.code) !== 'off' ? 1 : 0), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0]),
     hear: (ev, d) => { if (ev === 'here' && d.code) { of[d.code] = String(d.st); X.draw(); } else if (ev === 'mood' && NAME[d.mood] && !want && !busy) { mood = d.mood; X.draw(); } }, fresh: () => tell(),
-    acts: { 'here-menu': d => { menu = menu === d.k ? '' : d.k; X.draw(true); }, 'here-set': d => { mood = want = d.k; menu = ''; away = false; X.draw(true); tell(); } } };
+    acts: { 'here-menu': d => { menu = menu === d.k ? '' : d.k; X.draw(true); }, 'here-set': d => { mood = want = d.k; menu = ''; away = false; X.draw(true); tell().then(() => X.told && X.told()); } } };
 };
