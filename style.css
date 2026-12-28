@@ -1498,3 +1498,5 @@ button.boss { display: flex; align-items: center; max-width: 100%; min-height: 3
 .lampkey { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; } .lampkey li { padding: 10px 12px; background: rgba(255, 255, 255, .08); font-size: 16px; color: #b4b9ca; } .lampkey .ml-on { color: #4fe39a; } .lampkey .ml-idle { color: #ffcf5c; } .lampkey .ml-busy { color: #ff8f96; }
 @media (max-width: 479.98px) { .rkhero:has(.mkpin) .r small { display: block; } }
 :lang(en) button.boss b { margin-left: .3em; }
+/* The day trade button while the owner is in a session */
+.optlink.dhot { background: #2a1626; box-shadow: inset 0 0 0 2px #ff5145; } .dhot b { display: flex !important; align-items: center; flex-wrap: wrap; gap: 6px 12px; } .dhot .onair { font-size: 11px; }
