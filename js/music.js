@@ -2,9 +2,9 @@
    Every piece comes to an end, rests for a few seconds and starts again. Only the minute of a round is cut to the clock.
    Browsers allow music only after a tap. The switch is in Settings and this device remembers it. The sound button at the top mutes everything. */
 const Music = (() => {
-  const KEY = 'system-game-music', LONG = { home: 120.36841, story: 115, croc: 101.69565, night: 123.27025, desk: 109.92306, shop: 87.18181, cafe: 83.34481, lab: 85.51694, ceo: 60 }, FADE = 1.4, V = 1;
+  const KEY = 'system-game-music', LONG = { home: 120.36841, story: 115, croc: 101.69565, night: 123.27025, desk: 109.92306, shop: 87.18181, cafe: 83.34481, lab: 85.51694, club: 122.56522, ceo: 60 }, FADE = 1.4, V = 1;
   // How loud each file is played. Measured (LUFS), for headphones and for the small speaker of a phone, which has no bass: every piece ends near -25, half as loud as a song in a music app. The results are 3 louder
-  const GAIN = { home: 0.556, story: 0.481, croc: 0.414, night: 0.534, desk: 0.493, shop: 0.53, cafe: 0.444, lab: 0.484, ceo: 0.495, win: 0.389, great: 0.391, lose: 0.479 };
+  const GAIN = { home: 0.556, story: 0.481, croc: 0.414, night: 0.534, desk: 0.493, shop: 0.53, cafe: 0.444, lab: 0.484, club: 0.556, ceo: 0.495, win: 0.389, great: 0.391, lose: 0.479 };
   let vol = 50, out = null, on = true, ctx = null, now = null, want = () => '', clock = () => 0, asked = '', since = 0, tapped = false, still = null, last = 0; const box = {}, place = { story: 24 }; /* the melody comes in at 24: the opening film is short */ try { on = localStorage.getItem(KEY) !== '0'; const v = localStorage.getItem(KEY + '-vol'); if (v !== null && +v >= 0 && +v <= 100) vol = +v; } catch (e) { /* on */ }
   const level = () => (vol / 50) ** 1.5; // 50 is the measured volume, 100 is 9 dB more
   const url = k => `music/${k}.mp3?v=${V}`, live = () => on && tapped && Sound.on && !document.hidden;
