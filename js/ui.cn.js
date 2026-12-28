@@ -299,22 +299,22 @@
   }
   /* Two devices went on by themselves. Both runs are named after their device, the one played last is chosen, and nothing is deleted before the button below. */
   const devName = d => ({ 'Android tablet': L('Android tablet', 'Android 平板'), Windows: L('Windows PC', 'Windows 电脑'), Linux: L('Linux PC', 'Linux 电脑'), Other: '' })[d] ?? String(d || '');
-  let two = null;
+  let two = null, looked = () => {}; const online1 = new Promise(f => { looked = f; }); // online1: the online copy has been looked at, or you are asked about it
   const drawTwo = () => { const n = two.runs.find(x => x.k === two.k), o = two.runs.find(x => x.k !== two.k);
     pop.querySelector('.tworuns').innerHTML = two.runs.map(x => `<button type="button" role="radio" aria-checked="${x.k === two.k}" data-act="two-look" data-k="${x.k}"><i></i><span><b>${esc(x.name)}${x.k === 'mine' ? `<em>${L(' (this device)', '（这台设备）')}</em>` : ''}</b><span class="num">${L(`Day ${x.day}, `, `第 ${x.day} 天，`)}${usd(x.worth)}</span>${x.at ? `<small class="num">${L('Last played: ', '最后玩：')}${chatDay(x.at)} ${new Date(x.at).toTimeString().slice(0, 5)}</small>` : ''}</span></button>`).join('');
     pop.querySelector('.twogo').innerHTML = `${L(`Go on with ${esc(n.name)}`, `继续玩 ${esc(n.name)} 那局`)}<small class="num">${L(`Deletes: ${esc(o.name)}, day ${o.day}`, `会删除：${esc(o.name)}，第 ${o.day} 天`)}</small>`; };
-  const pickRun = (mine, online) => new Promise(done => { askDone = done; const me = devName(window.SG_DEV) || L('This device', '这台设备'), there = online.mach ? devName(online.mach.d) : '';
+  const pickRun = (mine, online) => new Promise(done => { askDone = done; looked(); const me = devName(window.SG_DEV) || L('This device', '这台设备'), there = online.mach ? devName(online.mach.d) : '';
     const runs = [{ ...mine, k: 'mine', name: me }, { ...online, k: 'online', name: !there ? L('Other device', '另一台设备') : there === me ? L(`Other ${there}`, `另一台 ${there}`) : there }].map(x => ({ ...x, at: x.mach ? x.mach.t : 0 }));
     const best = runs[0].at && runs[1].at ? runs[1].at > runs[0].at : online.day !== mine.day ? online.day > mine.day : online.worth > mine.worth;
     show({ html: `<p class="who">${L('YOUR TWO DEVICES DIFFER', '两台设备进度不同')}</p><h2>${L('Which run do you go on with?', '要继续哪一局？')}</h2><p>${L('You played on two devices separately, and only one run can stay. Both devices will use the one you choose. The other is deleted for good.', '你在两台设备各自玩过，只能留一局。选了的那局，两台设备都会用。另一局会永久删除。')}</p><div class="tworuns" role="radiogroup"></div><button type="button" class="btn twogo" data-act="pick-run"></button>`, run: () => { two = { runs, k: best ? 'online' : 'mine' }; drawTwo(); pop.querySelector('.tworuns [aria-checked="true"]').focus({ focusVisible: false }); }, closed: () => { askDone = null; done(null); } }); });
   function startAccount() {
-    drawAccount(); if (!canSave) { if (!TEST && ONLINE.url && /^http/.test(location.protocol)) { reader = OnlineCloud(ONLINE, localStorage, location.origin + location.pathname); loadBoard(true); } return; } // the other lives only look at the rich list
+    drawAccount(); if (!canSave) { looked(); if (!TEST && ONLINE.url && /^http/.test(location.protocol)) { reader = OnlineCloud(ONLINE, localStorage, location.origin + location.pathname); loadBoard(true); } return; } // the other lives only look at the rich list
     const net = OnlineCloud(window.ONLINE_TEST || ONLINE, localStorage, location.origin + location.pathname, SLOT); if (canSign) cloud = net; else reader = net;
     sync = AccountSync.create({ store: localStorage, cloud: net, ask: pickRun, now: Date.now, later: (f, ms) => setTimeout(f, ms), stopLater: t => clearTimeout(t),
       game: { key: KEY, others: [1, 2].filter(n => n !== SLOT).map(keyOf), info: t => { const g = E.parse(t || ''); return g ? { day: g.day, worth: E.worth(g), mach: g.mach, fresh: g.day === 1 && g.phase === 'play' && g.cash === E.T.startCash && !g.done.length } : null; }, same: (a, b) => { const x = E.parse(a), y = E.parse(b); return !!x && !!y && coreOf(x) === coreOf(y); } },
       onChange: a => { const was = mkReady(); online = { ...a }; if (canSign) account = online; if (a.lost) toast(L('Your sign-in ran out. Please sign in once more. Your progress is safe.', '登录已过期，请再登录一次。你的进度还在。')); if (!was && mkReady() && mkOpen()) mkSync(); drawAccount(); drawBoard(); if (a.state === 'saved') sendBoard(); if (sheet.open && openSheet && openSheet.of === acctSheet) draw(); },
-      onReplace: () => { leaving = true; try { if (read() === null) localStorage.removeItem(LOST); sessionStorage.removeItem(VIEW); } catch (e) { /* starts in the room */ } location.reload(); } });
-    net.back().then(ok => { if (ok === false) toast(L('The sign-in did not work. Try again.', '登录没有成功，再试一次。')); return sync.start(); }).then(() => { if (fromGoogle && !leaving && !s.me && E.playing(s)) { dropQueue(); if (pop.open) pop.close(); askMe(); askPower(); } askGoogle(); loadBoard(); chatLoad(true); peerSync(true); mkSync(false, true); bossAsk(); });
+      onReplace: () => { leaving = true; Opening.hold(); try { if (read() === null) localStorage.removeItem(LOST); sessionStorage.removeItem(VIEW); } catch (e) { /* starts in the room */ } location.reload(); } });
+    net.back().then(ok => { if (ok === false) toast(L('The sign-in did not work. Try again.', '登录没有成功，再试一次。')); return sync.start(); }).then(() => { looked(); if (fromGoogle && !leaving && !s.me && E.playing(s)) { dropQueue(); if (pop.open) pop.close(); if (Opening.on) intro(() => { askMe(); askPower(); }); else { askMe(); askPower(); } } askGoogle(); loadBoard(); chatLoad(true); peerSync(true); mkSync(false, true); bossAsk(); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sync.push(); else { sync.start(); loadBoard(); } });
     window.addEventListener('online', () => sync.push());
     // Played on the phone while this page stayed open: look for newer progress when you pause, and when you come back
@@ -348,7 +348,7 @@
     medals.push(...(all.length > 2 ? [[L(`${all.length} achievements`, `${all.length} 个成就`), L('You did these already. Tap the cup to see them.', '你之前已经做到了。按奖盃看。')]] : all.map(a => [tr(a.name), tr(a.text)]))); nextMedal();
   }
   function nextMedal() {
-    if (medalOn || !medals.length) return;
+    if (medalOn || !medals.length) return; if (Opening.on) { Opening.closed().then(() => setTimeout(nextMedal, 700)); return; }
     Sound.play('cup'); const [name, text] = medals.shift(), el = medalOn = document.createElement('div');
     el.className = 'medal'; el.setAttribute('role', 'status'); el.innerHTML = `${CUP}<div><small>${L('Achievement unlocked', '解锁成就')}</small><b>${esc(name)}</b><span>${esc(text)}</span></div>`;
     document.body.append(el); if (el.showPopover) { el.popover = 'manual'; el.showPopover(); }
@@ -383,7 +383,7 @@
   /* ---------- pop-up queue: one System window at a time ---------- */
   const queue = [];
   const closed = () => { const f = pop.closed; pop.closed = null; if (f) f(); }, dropQueue = () => { for (const x of queue.splice(0)) if (x.closed) x.closed(); }; // closed: what to do when a window goes away
-  function show(item) { queue.push(item); if (!pop.open) nextPop(); }
+  function show(item) { queue.push(item); if (!pop.open && !Opening.on) nextPop(); } // nothing opens over the cover: it waits until you are in
   function halt() { if (pop.stop) { pop.stop(); pop.stop = null; } }
   function nextPop() {
     const item = queue.shift();
@@ -1951,7 +1951,7 @@
   // The sound button: top right of the page, of the computer and of the trading desk
   const sndWord = () => Volume.word();
   // Which piece belongs where you are.
-  Music.from(() => Opening.on ? 'story' : Fund.busy || s && dt.sec() !== null ? 'ceo' : !s ? '' : view === 'shop' && shopKey() === 'exch0' ? 'croc' : view === 'shop' && shopAt === 'cafe' ? 'cafe' : view === 'shop' && shopAt === 'glm' ? 'lab' : view === 'shop' && shopKey() === 'exch3' ? 'club' : view === 'shop' && shopAt === 'zap' || sheet.open && openSheet && [wearSheet, beautySheet, rideSheet].includes(openSheet.of) ? 'shop' : s.phase === 'play' && (view === 'home' || view === 'pc') ? 'story' : s.desk.shift ? 'desk' : E.playing(s) && E.night(s) ? 'night' : 'home', () => Fund.busy ? Fund.sec : dt.sec() || 0); // day and night can be heard; a round has its own minute, for the CEO and for everybody who trades it
+  Music.from(() => Opening.story ? 'story' : Fund.busy || s && dt.sec() !== null ? 'ceo' : !s ? '' : view === 'shop' && shopKey() === 'exch0' ? 'croc' : view === 'shop' && shopAt === 'cafe' ? 'cafe' : view === 'shop' && shopAt === 'glm' ? 'lab' : view === 'shop' && shopKey() === 'exch3' ? 'club' : view === 'shop' && shopAt === 'zap' || sheet.open && openSheet && [wearSheet, beautySheet, rideSheet].includes(openSheet.of) ? 'shop' : s.phase === 'play' && (view === 'home' || view === 'pc') ? 'story' : s.desk.shift ? 'desk' : E.playing(s) && E.night(s) ? 'night' : 'home', () => Fund.busy ? Fund.sec : dt.sec() || 0); // day and night can be heard; a round has its own minute, for the CEO and for everybody who trades it
   const sndIcon = () => Volume.icon();
   const sndBtn = () => `<button type="button" class="snd" data-act="sound" title="${sndWord()}" aria-label="${sndWord()}">${sndIcon()}</button>`;
   const head = (title, sub, more = '') => `<div class="head"><div><h2>${title}</h2>${sub ? `<div class="soft num">${sub}</div>` : ''}</div>${more}<button type="button" autofocus class="x" data-act="close-sheet">${L('Close', '关闭')}</button></div>`;
@@ -2783,7 +2783,7 @@
   async function welcome() { // paid only after the online copy was looked at, so it never looks like a second run
     if (backBusy || document.hidden || !s) return; backBusy = true;
     try { if (sync) await sync.start(); } catch (e) { /* offline: this device's own time counts */ }
-    backBusy = false; if (leaving || document.hidden || (sync && sync.state === 'choose')) return;
+    if (Opening.on) { await Opening.closed(); await new Promise(f => setTimeout(f, 900)); } backBusy = false; if (leaving || document.hidden || (sync && sync.state === 'choose')) return;
     if (s.did.thrback !== undefined) { const v = s.did.thrback; delete s.did.thrback; toast(L(`THR has left the market. You got ${usd(v)} in cash for yours.`, `THR 已下架，你的 THR 用今天的价格换回现金：${usd(v)}`)); save(); }
     if (s.back > 0 && !s.did.back) { s.did.back = true; toast(L(`Abilities after level 15 are cheaper now. You get ${s.back} ability points back. Use them in Abilities.`, `15 级之后的能力变便宜了，退还 ${s.back} 点能力点给你，到“能力”使用。`)); }
     const r = E.comeBack(s, Date.now()); save(); if (!r) return;
@@ -3454,12 +3454,20 @@
       <p class="soft" style="font-size:14px">${L('The owner of the game can see this name. Once you sign in it is also public on the rich list (you can leave it). Do not use your real name.', '后台会看到你的游戏名。登录后，富豪榜会公开这个名字（可以退出）。请不要用真名。')}</p><button class="btn" data-act="save-me">${L('Done', '好了')}</button>${s.me ? `<button class="btn line2" data-act="close-pop">${L('Cancel', '取消')}</button>` : ''}` });
   }
   // A new player sees the film, gives a name, then follows the arrow. Somebody who has played before starts at once.
+  const nextUp = () => { if (!pop.open && !Opening.on) nextPop(); };
+  const coverLang = k => { try { localStorage.setItem('system-game-lang', k); } catch (e) { return; } leaving = true; Opening.hold(); location.reload(); };
+  // Coming back: the cover knows your name and your day. One tap flies you home, and what wants to be said waits until you are there
+  function homeCover(until) {
+    if (!Opening.first() || TEST) return false;
+    Opening.play({ langs: TONGUES.map(x => [x[0], { yue: '廣', tw: '繁', cn: '简', en: 'EN' }[x[0]]]), login: false, onLang: coverLang, onLogin() {}, gone: () => leaving, home: { name: s.me ? s.me.name : '', line: L(`Day ${s.day}`, `第 ${s.day} 天`) + ' · ' + (E.night(s) ? L('Night', '晚上') : L('Daytime', '白天')), wait: fromGoogle && !s.me && s.day === 1 && SLOT === 1 && E.playing(s), until }, done: () => { setTimeout(nextUp, 1100); coach.start(); } });
+    return true;
+  }
   function intro(then) {
     if (SLOT > 1) { s.did.clock = true; s.did.ivg = true; save(); } // life 2 and later: no story, no arrows. The beginner missions stay
     if (SLOT > 1 || s.me || !E.playing(s) || s.day > 1) { if (then) then(); return; }
-    Opening.play({ langs: TONGUES.map(x => [x[0], { yue: '廣', tw: '繁', cn: '简', en: 'EN' }[x[0]]]), login: canSave && !signedIn(),
-      onLang: k => { try { localStorage.setItem('system-game-lang', k); sessionStorage.setItem('system-game-hello', '1'); } catch (e) { return; } save(); leaving = true; location.reload(); },
-      onLogin: () => { Opening.stop(); acts['acct-in'](); }, done: () => { s.did.coach = 1; save(); draw(); clockCard(); if (then) then(); coach.start(); } });
+    Opening[Opening.on ? 'turn' : 'play']({ langs: TONGUES.map(x => [x[0], { yue: '廣', tw: '繁', cn: '简', en: 'EN' }[x[0]]]), login: canSave && !signedIn(),
+      onLang: k => { try { localStorage.setItem('system-game-lang', k); sessionStorage.setItem('system-game-hello', '1'); } catch (e) { return; } save(); leaving = true; Opening.hold(); location.reload(); },
+      onLogin: () => { acts['acct-in'](); }, done: () => { s.did.coach = 1; save(); draw(); clockCard(); if (then) then(); nextUp(); coach.start(); } });
   }
 
   /* ---------- taps ---------- */
@@ -3831,6 +3839,7 @@
     if (old && !newRunYet(s) && !(old.seed === s.seed && old.day > s.day)) { try { localStorage.removeItem(LOST); } catch (e) { /* later */ } }
     else if (old) { s = old; try { localStorage.removeItem(LOST); localStorage.removeItem(KEY + '-account'); } catch (e) { /* later */ } save(); }
   }
+  if (s && (s.me || s.day > 1 || fromGoogle)) homeCover(online1);
   if (s) medal(E.awards(s)); // what an old save already reached
   if (s) {
     lessons.due(); // notes what you know already
@@ -3854,4 +3863,5 @@
   let touched = Date.now();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) welcome(); });
   document.addEventListener('pointerdown', () => { const now = Date.now(); if (now - touched > E.T.offMin * 36e5) welcome(); touched = now; }, true); // left open and not touched counts as away too
+  const page = document.documentElement; page.className = 'booted'; setTimeout(() => page.classList.remove('booted'), 600); // everything is drawn: show it
 })();

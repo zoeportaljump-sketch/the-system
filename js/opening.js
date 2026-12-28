@@ -40,7 +40,7 @@ const Opening = (() => {
     L('His stall closed.\nLok ran away.', '檔嘢執咗。\n阿樂走咗佬。', '店倒了。\n阿樂跑了。', '店倒了。\n阿乐跑了。'),
     L('Now the $10,000\nis yours to pay.', '條 $10,000 債，\n變咗你嘅。', '這筆 $10,000 的債，\n變成你的了。', '这笔 $10,000 的债，\n变成你的了。'),
     L('Night Owl: "I will show you how.\nFirst, get a job."', '夜貓：「我教你還。\n先去搵份工。」', '夜貓：「我教你還。\n先去找份工作。」', '夜猫：“我教你还。\n先去找份工作。”')];
-  let box = null, cover = false, leaving = false, at = 0, timer = 0, back = false, from = null, slid = false, end = null, opt = {};
+  let box = null, cover = false, leaving = false, still = false, home = null, at = 0, timer = 0, back = false, from = null, slid = false, end = null, opt = {};
   const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   // The cover: one tap, because no browser plays music before it. So the story and its music begin together
   /* The cover: a picture of Candle City at sunrise (rendered for this game, icons/cover-*.webp). Two pictures lie on each other, the harbour without and with the candles,
@@ -54,10 +54,21 @@ const Opening = (() => {
     return `<div class="fcov" style="--r:${W}/${H}"><div class="fpic"><img src="${u(k + '0')}" width="${W}" height="${H}" alt=""><img class="frise2" src="${u(k)}" width="${W}" height="${H}" alt=""><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="fline" pathLength="100" d="${line}"/><path class="fline fpulse" pathLength="100" d="${line}"/></svg></div></div><div class="fshade fdeep"></div>
       <div class="ftop"><div class="flang">${opt.langs.map(([q, w]) => `<button type="button" data-film="lang" data-k="${q}" aria-pressed="${q === window.SG_LANG}">${w}</button>`).join('')}</div><button type="button" class="fsnd" data-film="sound" aria-label="${Volume.word()}">${Volume.icon()}</button></div>
       <div class="ftitle${window.SG_LANG === 'en' ? ' en' : ''}"><h1 aria-label="${L('Candle City', '燭城', '燭城', '烛城')}">${name}</h1></div>
-      <div class="fend"><p class="fgo2">${matchMedia('(hover: hover) and (pointer: fine)').matches ? L('Press any key', '撳任何掣開始', '按任意鍵開始', '按任意键开始') : L('Tap anywhere to begin', '撳任何位置開始', '點任何地方開始', '点任何地方开始')}</p>${opt.login ? `<button type="button" class="flog" data-film="login">${L('Played before? Sign in', '玩過？登入攞返進度', '玩過？登入取回進度', '玩过？登录取回进度')}</button>` : ''}</div>`;
+      <div class="fend${home ? ' fhome' : ''}">${home ? `<p class="fhi"><b>${esc(home.name || L('Welcome back', '歡迎返嚟', '歡迎回來', '欢迎回来'))}</b><span class="num">${home.wait ? L('Getting your progress', '攞緊你嘅進度', '正在取回進度', '正在取回进度') + '<i></i><i></i><i></i>' : esc(home.line)}</span></p>` : ''}${home && home.wait ? '' : `<p class="fgo2">${matchMedia('(hover: hover) and (pointer: fine)').matches ? home ? L('Press any key', '撳任何掣繼續', '按任意鍵繼續', '按任意键继续') : L('Press any key', '撳任何掣開始', '按任意鍵開始', '按任意键开始') : home ? L('Tap anywhere to go on', '撳任何位置繼續', '點任何地方繼續', '点任何地方继续') : L('Tap anywhere to begin', '撳任何位置開始', '點任何地方開始', '点任何地方开始')}</p>`}${opt.login ? `<button type="button" class="flog" data-film="login">${L('Played before? Sign in', '玩過？登入攞返進度', '玩過？登入取回進度', '玩过？登录取回进度')}</button>` : ''}</div>`;
   }
+  // The film of the cover begins when both pictures are there, not before: on a slow line it would run without them
+  function ripe(gate) { const go = () => gate.classList.add('ready'); Promise.race([Promise.all([...gate.querySelectorAll('img')].map(i => i.decode ? i.decode().catch(() => {}) : 0)), new Promise(f => setTimeout(f, 3500))]).then(go); }
+  /* Back to your own game: the same flight, but the game is behind the cover. It opens only when the online copy has been looked at (at most 2.5 seconds longer), so nothing changes under your eyes */
+  const wait = ms => new Promise(f => setTimeout(f, ms));
+  async function enter() {
+    if (leaving || home.wait) return; leaving = true; const gate = box.querySelector('.fgate'); mark('sg-in', '1'); mark('sg-glow', '1'); box.classList.add('thru'); gate.classList.add('out', 'hold'); gate.querySelectorAll('button').forEach(b => { b.disabled = true; });
+    await Promise.all([wait(matchMedia('(prefers-reduced-motion: reduce)').matches ? 150 : 1080), Promise.race([Promise.resolve(home.until).catch(() => {}), wait(3500)])]);
+    if (opt.gone && opt.gone()) return; // another copy is loading: stay in the light, the next page begins in it
+    mark('sg-glow', ''); box.classList.add('open'); await wait(520); home = null; over();
+  }
+  const mark = (k, v) => { try { if (v) sessionStorage.setItem(k, v); else sessionStorage.removeItem(k); } catch (e) { /* plain */ } }, seen = k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
   function paint() {
-    clearTimeout(timer); if (cover) { box.innerHTML = `<div class="fgate">${front(innerWidth > innerHeight)}</div>`; return; } const last = at === SCENES.length - 1, wide = innerWidth > innerHeight;
+    clearTimeout(timer); if (cover) { box.innerHTML = `<div class="fgate${still ? ' still' : ''}">${front(innerWidth > innerHeight)}</div>`; ripe(box.firstElementChild); return; } const last = at === SCENES.length - 1, wide = innerWidth > innerHeight;
     const html = `<div class="fshot"><svg viewBox="${wide ? '-140 6 640 400' : at === 1 ? '62 -150 240 640' : '60 -140 240 640'}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${SCENES[at]()}</svg></div><div class="fshade"></div>
       <div class="ftop">${at ? `<button type="button" class="fback" data-film="back" aria-label="${L('Back', '上一幕', '上一幕', '上一幕')}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>` : `<div class="flang">${opt.langs.map(([k, w]) => `<button type="button" data-film="lang" data-k="${k}" aria-pressed="${k === window.SG_LANG}">${w}</button>`).join('')}</div>`}<span class="fright"><button type="button" class="fsnd" data-film="sound" aria-label="${Volume.word()}">${Volume.icon()}</button><button type="button" data-film="skip">${L('Skip', '跳過', '跳過', '跳过')}</button></span></div>
       <div class="fend"><p role="status">${esc(WORDS()[at]).replace('\n', '<br>')}</p>${last ? `<button type="button" class="btn" data-film="next">${L('Start', '開始', '開始', '开始')}</button>` : `<div class="fdots" aria-hidden="true">${SCENES.map((_, i) => `<i class="${i <= at ? 'on' : ''}"></i>`).join('')}</div>`}${!at && opt.login ? `<button type="button" class="flog" data-film="login">${L('Played before? Sign in', '玩過？登入攞返進度', '玩過？登入取回進度', '玩过？登录取回进度')}</button>` : ''}</div>`;
@@ -66,14 +77,14 @@ const Opening = (() => {
     if (gate) { box.insertAdjacentHTML('afterbegin', html); gate.classList.add('out'); gate.setAttribute('aria-hidden', 'true'); gate.querySelectorAll('button').forEach(b => { b.disabled = true; }); setTimeout(() => gate.remove(), 1500); } else box.innerHTML = html;
     if (!last && !back) timer = setTimeout(() => go(1), gate ? 6300 : 5200); // whoever went back reads at their own speed
   }
-  function go(n) { if (cover) { if (n > 0) { cover = false; paint(); } return; } if (at + n >= SCENES.length) return stop(); if (at + n < 0) return; if (n < 0) back = true; at += n; paint(); }
+  function go(n) { if (leaving) return; if (cover && home) { if (n > 0) enter(); return; } if (cover) { if (n > 0) { mark('sg-in', '1'); cover = false; paint(); } return; } if (at + n >= SCENES.length) return stop(); if (at + n < 0) return; if (n < 0) back = true; at += n; paint(); }
   // The end: first dark, then the game wakes up behind it. Never two pictures through each other
   function stop() { clearTimeout(timer); if (!box || leaving) return; leaving = true; box.classList.add('bye'); setTimeout(over, 420); }
   function over() { const old = box; leaving = false; old.classList.add('gone'); old.setAttribute('aria-hidden', 'true'); setTimeout(() => old.remove(), 800); box = null; document.removeEventListener('keydown', key, true); document.body.classList.remove('filming'); const f = end; end = null; if (f) f(); }
   function key(e) { if (Volume.on) return; if (leaving) { e.preventDefault(); return e.stopPropagation(); } if (cover && !e.repeat && !e.isComposing && !['Tab', 'Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock'].includes(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('[data-film]')) return e.stopPropagation(); e.preventDefault(); e.stopPropagation(); return go(1); } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); stop(); } else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); go(-1); } else if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { if (e.target.closest && e.target.closest('[data-film]') && e.key !== 'ArrowRight') return e.stopPropagation(); e.preventDefault(); e.stopPropagation(); go(1); } else if (e.key !== 'Tab') e.stopPropagation(); }
   return {
     // o: { langs: [[code, word]], login: may sign in, onLang(code), onLogin(), done() }
-    play(o) { if (box) return; document.querySelectorAll('#film.bye').forEach(x => x.remove()); opt = o; end = o.done; at = 0; cover = true; Music.warm('story'); back = slid = false; from = null; box = document.createElement('div'); box.id = 'film'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', L('Opening story', '開場故事', '開場故事', '开场故事'));
+    play(o) { if (box) return; home = o.home || null; still = !!seen('sg-still'); mark('sg-still', ''); document.querySelectorAll('#film.bye').forEach(x => x.remove()); opt = o; end = o.done; at = 0; cover = true; Music.warm(home ? 'home' : 'story'); back = slid = false; from = null; box = document.createElement('div'); box.id = 'film'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', home ? 'Candle City' : L('Opening story', '開場故事', '開場故事', '开场故事'));
       // Slide like a story: to the left = next, to the right = the one before
       box.addEventListener('pointerdown', e => { from = e.isPrimary ? [e.clientX, e.clientY] : null; slid = false; });
       box.addEventListener('pointerup', e => { if (!from) return; const x = e.clientX - from[0], y = e.clientY - from[1]; from = null; if (Math.abs(x) < 40 || Math.abs(x) < Math.abs(y) * 1.3) return; slid = true; setTimeout(() => { slid = false; }, 350); if (x > 0) go(-1); else if (at < SCENES.length - 1) go(1); });
@@ -81,6 +92,11 @@ const Opening = (() => {
       box.addEventListener('pointercancel', () => { from = null; });
       box.addEventListener('click', e => { if (slid) { slid = false; return; } const b = e.target.closest('[data-film]'), k = b && b.dataset.film; if (k === 'sound') return Volume.open(b); if (k === 'skip') return stop(); if (k === 'back') return go(-1); if (k === 'lang') { clearTimeout(timer); return opt.onLang(b.dataset.k); } if (k === 'login') { clearTimeout(timer); return opt.onLogin(); } if (!b && at === SCENES.length - 1) return; go(1); });
       document.body.append(box); document.body.classList.add('filming'); document.addEventListener('keydown', key, true); paint(); },
-    get on() { return !!box; }, redraw() { if (box && !leaving) paint(); }, stop
+    get on() { return !!box; }, get story() { return !!box && !home; }, get flying() { return leaving; },
+    first() { return !seen('sg-in'); }, // the first page of this visit. A page that is loaded again only fades in
+    hold() { if (box && cover && !leaving) mark('sg-still', '1'); }, // the page is about to load again: the cover is then there at once, without its film
+    turn(o) { if (!box || leaving) return; opt = o; end = o.done; home = o.home || null; still = true; paint(); }, // other words on the same cover
+    closed() { return box ? new Promise(f => { const t = setInterval(() => { if (!box) { clearInterval(t); f(); } }, 120); }) : Promise.resolve(); },
+    redraw() { if (box && !leaving) paint(); }, stop
   };
 })();
