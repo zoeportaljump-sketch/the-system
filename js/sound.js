@@ -1,7 +1,8 @@
 /* Short sounds, made by the browser itself: no sound files. The button at the top right turns them off, and this device remembers it.
    A tap plays one sound only. While an action runs (begin ... end) everything it asks for is collected, and the most important one is played. */
 const Sound = (() => {
-  const KEY = 'system-game-sound', RANK = ['tap', 'pay', 'ok', 'coin', 'no', 'door', 'news', 'stamp', 'sleep', 'bad', 'good', 'win', 'cup', 'portal', 'down', 'up'];
+  const KEY = 'system-game-sound', RANK = ['tap', 'chok', 'pay', 'ok', 'coin', 'no', 'door', 'news', 'stamp', 'sleep', 'bad', 'good', 'win', 'cup', 'portal', 'odd', 'sad', 'dun', 'down', 'up'];
+  const TRIM = { chok: .62, dun: .6, sad: .66, odd: .85 }; // as loud as the other sounds
   let on = true, ctx = null, out = null, open = false, want = '', last = ''; try { on = localStorage.getItem(KEY) !== '0'; } catch (e) { /* on */ }
   function ready() { // browsers only allow sound after a tap
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return false;
@@ -18,6 +19,11 @@ const Sound = (() => {
     g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(loud, t + long * .3); g.gain.exponentialRampToValueAtTime(.0001, t + long); src.connect(f).connect(g).connect(out); src.start(t);
   }
   const PLAY = {
+    // The blind box: one wooden knock for every box the light jumps to (v: 0 at the start, 1 at the last one), then what is in it
+    chok: (v = 0) => { hiss(0, .03, .5 + v * .25, 1500 + v * 700); tone(0, 520 + v * 420, .055, .3 + v * .1, 'triangle', 300 + v * 240); },
+    dun: () => { [0, .15, .32].forEach((at, i) => { tone(at, 170, i === 2 ? .3 : .13, .42, 'sine', 62); hiss(at, .05, .22, 900); }); for (const f of [196, 294, 392]) { tone(0, f, .13, .13, 'triangle'); tone(.15, f, .13, .13, 'triangle'); } for (const f of [262, 392, 523, 659, 784]) tone(.32, f, 1, .13, 'triangle'); [1047, 1319, 1568, 2093].forEach((f, i) => tone(.5 + i * .07, f, .45, .06)); },
+    sad: () => { [0, .26, .56].forEach((at, i) => tone(at, 130, i === 2 ? .5 : .18, .34, 'sine', 48)); [[311, 370], [294, 349], [262, 311]].forEach((c, i) => { for (const f of c) tone([0, .26, .56][i], f, i === 2 ? 1.1 : .24, .17, 'triangle', i === 2 ? f * .84 : f); }); tone(.56, 131, 1.1, .16, 'triangle', 104); },
+    odd: () => { [0, .17, .36].forEach((at, i) => { const f = [294, 370, 466][i]; tone(at, 150, .14, .28, 'sine', 70); tone(at, f, i === 2 ? .9 : .15, .16, 'triangle', i === 2 ? f * 1.06 : f); tone(at, f * 1.26, i === 2 ? .9 : .15, .1, 'triangle', i === 2 ? f * 1.34 : f * 1.26); }); [1661, 1397, 1865].forEach((f, i) => tone(.6 + i * .11, f, .35, .05)); },
     tap: () => tone(0, 620, .05, .12, 'triangle', 480),
     ok: () => { tone(0, 523, .09, .16, 'triangle'); tone(.07, 784, .14, .16, 'triangle'); },
     no: () => { tone(0, 196, .12, .2, 'triangle', 165); tone(.12, 165, .16, .2, 'triangle', 131); },
@@ -35,9 +41,9 @@ const Sound = (() => {
     up: () => { [392, 523, 659, 784].forEach((f, i) => tone(i * .12, f, .2, .17, 'triangle')); for (const f of [523, 659, 784, 1047]) tone(.5, f, .8, .09, 'triangle'); },
     down: () => [330, 311, 294, 220].forEach((f, i) => tone(i * .17, f, i === 3 ? .6 : .2, .18, 'triangle'))
   };
-  function play(k) {
+  function play(k, v) {
     if (!PLAY[k]) return; if (open) { if (RANK.indexOf(k) > RANK.indexOf(want)) want = k; return; }
-    last = k; if (!on || document.hidden) return; try { if (ready()) PLAY[k](); } catch (e) { /* the game goes on without sound */ }
+    last = k; if (!on || document.hidden) return; try { if (ready()) { out.gain.value = TRIM[k] || 1; PLAY[k](v); } } catch (e) { /* the game goes on without sound */ }
   }
   return { play, begin() { open = true; want = ''; }, end() { open = false; const k = want; want = ''; if (k) play(k); }, flip() { on = !on; try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) { /* until reload */ } }, get on() { return on; }, get last() { return last; }, names: Object.keys(PLAY) };
 })();

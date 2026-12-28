@@ -3178,10 +3178,11 @@
       <button type="button" class="btn" style="width:100%" data-act="lab-go" ${done || labRun || s.cash < fee || !E.playing(s) ? 'disabled' : ''}>${done ? L('Next box tomorrow', '聽日先有下一盒') : L(`Open one: ${usd(fee)}`, `開一盒：${usd(fee)}`)}</button>${!done && s.cash < fee ? `<p class="down">${tr('Not enough cash.')}</p>` : ''}
       <p class="soft num">${L(`What the question mark did so far: ${s.lab.length} of ${C.odd.length}`, `問號出過嘅嘢：${s.lab.length} / ${C.odd.length}`)}</p><p class="finds">${C.odd.map(v => `<span class="${s.lab.includes(v.id) ? 'got' : ''}">${s.lab.includes(v.id) ? tr(v.name) : '？'}</span>`).join('')}</p></div></div>`;
   };
+  const labSound = id => { Music.duck(1900); Sound.play(id === 'odd' ? 'odd' : ['sick', 'bill'].includes(id) ? 'sad' : 'dun'); };
   function labGo() {
     const r = E.tryLab(s); if (!r.ok) return toast(tr(r.msg));
-    labGot = r; save(); const end = C.lab.findIndex(v => v.id === r.id), ring = [0, 1, 2, 5, 8, 7, 6, 3, 4], stop = ring.indexOf(end) + 18; let n = 0; labRun = calm ? 0 : 1; draw(); if (calm) return;
-    const step = () => { const cells = sheet.querySelectorAll('.nine .cell'); if (!sheet.open || !cells.length) { labRun = 0; return draw(); } cells.forEach((c, i) => c.classList.toggle('on', i === ring[n % 9])); if (n++ === stop) return setTimeout(() => { labRun = 0; draw(); }, 450); setTimeout(step, 45 + Math.pow(n / stop, 4) * 260); };
+    labGot = r; save(); const end = C.lab.findIndex(v => v.id === r.id), ring = [0, 1, 2, 5, 8, 7, 6, 3, 4], stop = ring.indexOf(end) + 18; let n = 0; labRun = calm ? 0 : 1; draw(); const id = C.lab[end].id; if (calm) return labSound(id); Music.duck(4200);
+    const step = () => { const cells = sheet.querySelectorAll('.nine .cell'); if (!sheet.open || !cells.length) { labRun = 0; return draw(); } cells.forEach((c, i) => c.classList.toggle('on', i === ring[n % 9])); Sound.play('chok', n / stop); if (n++ === stop) return setTimeout(() => { labRun = 0; draw(); if (sheet.open) labSound(id); }, 450); setTimeout(step, 45 + Math.pow(n / stop, 4) * 260); };
     step();
   }
   // The phone in your own room at the bank. The detective from the first private office on, the accountant only on the chairman's phone.
