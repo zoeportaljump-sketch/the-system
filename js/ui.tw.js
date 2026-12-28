@@ -1949,10 +1949,10 @@
   sheet.addEventListener('click', e => { if (e.target === sheet) { const b = sheet.getBoundingClientRect(); if (e.clientY < b.top || e.clientX < b.left || e.clientX > b.right) sheet.close(); } });
   const cashLine = () => `<div class="hcash num">${L('Cash to trade', '可用現金')} <b>${usd(s.cash)}</b></div>`;
   // The sound button: top right of the page, of the computer and of the trading desk
-  const sndWord = () => Sound.on ? L('Turn all sound off', '關閉所有聲音') : L('Turn sound on', '打開聲音');
+  const sndWord = () => Volume.word();
   // Which piece belongs where you are.
   Music.from(() => Opening.on ? 'story' : Fund.busy || s && dt.sec() !== null ? 'ceo' : !s ? '' : view === 'shop' && shopKey() === 'exch0' ? 'croc' : view === 'shop' && shopAt === 'cafe' ? 'cafe' : view === 'shop' && shopAt === 'glm' ? 'lab' : view === 'shop' && shopKey() === 'exch3' ? 'club' : view === 'shop' && shopAt === 'zap' || sheet.open && openSheet && [wearSheet, beautySheet, rideSheet].includes(openSheet.of) ? 'shop' : s.phase === 'play' && (view === 'home' || view === 'pc') ? 'story' : s.desk.shift ? 'desk' : E.playing(s) && E.night(s) ? 'night' : 'home', () => Fund.busy ? Fund.sec : dt.sec() || 0); // day and night can be heard; a round has its own minute, for the CEO and for everybody who trades it
-  const sndIcon = () => `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 7.500h3.500L10 3.500v13l-4.500-4H2z" fill="currentColor"/><path d="${Sound.on ? 'M12.800 7.200a4 4 0 0 1 0 5.600M15 4.800a7.400 7.400 0 0 1 0 10.400' : 'M13 7.500l5 5M18 7.500l-5 5'}" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></svg>`;
+  const sndIcon = () => Volume.icon();
   const sndBtn = () => `<button type="button" class="snd" data-act="sound" title="${sndWord()}" aria-label="${sndWord()}">${sndIcon()}</button>`;
   const head = (title, sub, more = '') => `<div class="head"><div><h2>${title}</h2>${sub ? `<div class="soft num">${sub}</div>` : ''}</div>${more}<button type="button" autofocus class="x" data-act="close-sheet">${L('Close', '關閉')}</button></div>`;
 
@@ -3571,8 +3571,8 @@
     },
     'chart-sw': d => { if (!E.knows(s, d.k)) return toast(L(`Reach ${C.desk.ranks[E.TOOLAT[d.k]]} at the bank to learn this.`, `銀行升到「${tr(C.desk.ranks[E.TOOLAT[d.k]])}」就會用。`)); chartOn[d.k] = !chartOn[d.k]; try { localStorage.setItem('system-game-charts2', JSON.stringify(chartOn)); } catch (e) {} drew = chartOn[d.k] ? d.k : ''; draw(); drew = ''; },
     'browse-soon': d => openWith(() => { const [, url, title, text, art] = SOON[d.id](); return site(`<div class="soon"><svg viewBox="0 0 320 150" aria-hidden="true"><path d="M0 0h320v150H0z" fill="#2b2f3b"/><path d="M0 134h320v16H0z" fill="#1d2029"/>${art}<path d="M148 88v-9a12 12 0 0 1 24 0v9" fill="none" stroke="#fff" stroke-width="5"/><path d="M140 88h40v30h-40z" fill="#ffd93b"/><path d="M160 98v9" stroke="#15161c" stroke-width="5" stroke-linecap="round"/></svg><h2>${title}</h2><p class="soft">${text}</p></div>`, url); }),
-    'music': () => { Music.flip(); if (Music.on && !Sound.on) Sound.flip(); draw(); if (sheet.open) reopen(); },
-    'sound': () => { Sound.flip(); draw(); toast(Sound.on ? L('Sound is on', '音效已打開') : L('Sound is off', '音效已關掉')); },
+    'music': () => { Music.flip(); draw(); if (sheet.open) reopen(); },
+    'sound': (d, b) => Volume.open(b, () => { for (const x of document.querySelectorAll('.snd[data-act]')) x.innerHTML = sndIcon(); }),
     'dark': () => { // a white page turns black with the rest, and back. A colour you picked stays.
       dark = !dark; document.body.dataset.dark = +dark; try { localStorage.setItem('system-game-dark', +dark); } catch (e) { /* lasts until reload */ }
       E.tally(s, 'switch'); save();
