@@ -129,9 +129,9 @@ const Fund = (() => {
 
   /* ---------- the free test: three short sessions with 1, 2 and 3 sectors ---------- */
   /* Somebody deals in your own share while you trade: d = { k: dt | dts | call | put | buy, who, c, p } from the live line. A line under your price, and a mark on it */
-  const DEAL = { dt: L('bought intraday', '即日鮮買入', '當沖買進', '日内买入'), dts: L('sold intraday', '即日鮮賣出', '當沖賣出', '日内卖出'), call: L('bought a call', '買升期權', '買漲選擇權', '买涨期权'), put: L('bought a put', '買跌期權', '買跌選擇權', '买跌期权'), buy: L('bought shares', '買入股票', '買進股票', '买入股票') };
+  const DEAL = { dt: L('bought intraday', '即日鮮買入', '當沖買進', '日内买入'), dts: L('sold intraday', '即日鮮賣出', '當沖賣出', '日内卖出'), dsh: L('shorted intraday', '即日鮮沽空', '當沖放空', '日内做空'), dsc: L('closed a short', '即日鮮沽空平倉', '當沖放空平倉', '日内做空平仓'), call: L('bought a call', '買升期權', '買漲選擇權', '买涨期权'), put: L('bought a put', '買跌期權', '買跌選擇權', '买跌期权'), buy: L('bought shares', '買入股票', '買進股票', '买入股票') };
   function deal(d) {
-    const r = run, el = r && r.real && box ? $('#f-deals') : null; if (!el || !DEAL[d.k]) return; const up = d.k !== 'dts' && d.k !== 'put', e = document.createElement('p'), put = (tag, w, c = '') => { const x = document.createElement(tag); x.textContent = w; if (c) x.className = c; e.append(x); };
+    const r = run, el = r && r.real && box ? $('#f-deals') : null; if (!el || !DEAL[d.k]) return; const up = !['dts', 'put', 'dsh'].includes(d.k), e = document.createElement('p'), put = (tag, w, c = '') => { const x = document.createElement(tag); x.textContent = w; if (c) x.className = c; e.append(x); };
     e.className = up ? 'up' : 'down'; put('b', d.who || L('A player', '有玩家', '有玩家', '有玩家')); put('span', DEAL[d.k] + (d.p > 0 && d.k !== 'call' && d.k !== 'put' ? ' @ ' + cash(d.p / 100) : '')); put('strong', '$' + Math.round(d.c / 100).toLocaleString('en-US')); el.prepend(e); while (el.children.length > 5) el.lastChild.remove(); r.deals.push([r.co.length - 1, up]); snd('ok');
   }
   // How much of the hidden trend the player was on: far steadier than luck with the money
