@@ -1010,6 +1010,7 @@ const SG_YUE = (function () {
     add(e.text, y[0]);
     (e.choices || []).forEach((c, i) => { const z = y[i + 1] || []; add(c.label, z[0]); c.out.forEach((o, j) => add(o.text, z[j + 1])); });
   }
+  for (const x of (typeof SG_CUPS !== 'undefined' ? SG_CUPS : require('./cups.js')).list) { add(x.name, x.words.tw[0]); add(x.text, x.words.tw[1]); }
   return { map, Y };
 })();
 

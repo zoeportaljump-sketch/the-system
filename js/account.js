@@ -199,7 +199,7 @@ function OnlineCloud({ url, key }, store, home, life = 1) {
     async board() { return (await call('/rest/v1/rpc/top_board', { method: 'POST', body: {}, token: get() ? await token().catch(() => undefined) : undefined })) || []; },
     async join(name, worth, day) { await rest('rpc/join_board', { method: 'POST', body: { p_name: name, p_worth: worth, p_day: day } }); },
     async pages() { return (await call('/rest/v1/rpc/top_pages', { method: 'POST', body: {}, token: get() ? await token().catch(() => undefined) : undefined })) || []; }, // the page behind a name, see account/pages.sql
-    async share(page) { await (page ? rest('rpc/share_page', { method: 'POST', body: page }) : rest('rpc/hide_page', { method: 'POST', body: {} })); },
+    async share(page) { await (page ? rest('rpc/share_page', { method: 'POST', body: page }).catch(e => { if (!(page.p_cups > 31) || !e.status || e.status >= 500) throw e; return rest('rpc/share_page', { method: 'POST', body: { ...page, p_cups: 31 } }); }) /* a table that still thinks 31 is the most */ : rest('rpc/hide_page', { method: 'POST', body: {} })); },
     async look(line) { await rest('rpc/share_look', { method: 'POST', body: { p_look: line } }); }, // the picture on that page, see account/looks.sql
     async life(n) { await rest('rpc/share_life', { method: 'POST', body: { p_life: n } }); }, // which of the two lives is on the list, see account/lives-apart.sql
     async looks() { return (await call('/rest/v1/rpc/top_looks', { method: 'POST', body: {} })) || []; },
