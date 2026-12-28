@@ -42,6 +42,14 @@ const DayPage = X => { // X: what the game lends, the same as for js/optpage.js
       <p class="dhint num ${z.on && !late && !any ? 'hot' : ''}">${sh && z.on && !late ? L('It falls 1%, you win 1%. It rises 1%, you lose 1%. You lose at most what you put in', '跌 1% 賺 1%，升 1% 蝕 1%。最多蝕晒落嗰筆', '跌 1% 賺 1%，漲 1% 虧 1%。最多虧掉投入的錢', '跌 1% 赚 1%，涨 1% 亏 1%。最多亏掉投入的钱') : sh && late ? L('What you short now starts with the next session, at its opening price', '而家沽，由下個時段開市價開始計', '現在放空，從下個時段開盤價開始算', '现在做空，从下个时段开盘价开始算') : sh && z.soon ? L('Short now at the opening price', '而家沽，用開市價', '現在放空，用開盤價', '现在做空，用开盘价') : !z.on ? z.soon ? L('Buy now at the opening price', '而家買，用開市價', '現在買，用開盤價', '现在买，用开盘价') : L('A day has 3 sessions. After the last one, or 30 minutes without a session, all is sold.', '一日 3 個。最後一個時段完咗，或者 30 分鐘冇開市，就自動平倉。', '一天 3 個。最後一個時段結束，或 30 分鐘沒開盤，就自動平倉。', '一天 3 个。最后一个时段结束，或 30 分钟没开盘，就自动平仓。') : late ? L('What you buy now starts with the next session, at its opening price', '而家買，由下個時段開市價開始計', '現在買，從下個時段開盤價開始算', '现在买，从下个时段开盘价开始算') : any ? L('Buy and sell any time, at the price of this second', '隨時買賣，用即刻個價', '隨時買賣，用當下價格', '随时买卖，用当下价格') : L(`${left} s to buy at the price of this second`, `${left} 秒內買，用即刻個價`, `${left} 秒內買，用當下價格`, `${left} 秒内买，用当下价格`)}</p><p class="dhint dsee">${L('The CEO sees your name, the time and the amount', 'CEO 會見到你個名、幾時買同買幾多', 'CEO 會看到你的名字、買的時間和金額', 'CEO 会看到你的名字、买的时间和金额')}</p></div></div></div>`;
   }
 
+  /* A session is over and you had money in it: the tune of how it went, then quiet until the next one opens or you leave */
+  let round = null; const waits = () => { const z = X.isOpen(sheet) && now(); return !!z && !z.on; };
+  function beat() {
+    if (!X.isOpen(sheet)) { round = null; return; } const z = now(); if (!z) return; const l = own(st.id), net = l.reduce((a, o) => a + (o.pay === undefined ? value(o, z) : o.pay) - o.cost, 0);
+    if (z.on) { if (!round || round.id !== st.id) { round = { id: st.id, was: net, net, in: false }; } round.net = net; if (held(st.id).some(o => o.px) || l.length !== (round.n === undefined ? round.n = l.length : round.n)) round.in = true; }
+    else if (round) { const r = round, won = r.net - r.was; round = null; if (r.in && won) X.sting(won > 0 ? 'win' : 'lose', waits); }
+  }
+  setInterval(beat, 1000);
   const here = () => X.isOpen(sheet) || X.isOpen(pick), draw = () => { if (here() && !Stake.held) X.reopen(); };
   Stake.on('dt', v => { st.part = v; Stake.swap(X.root(), sheet(), ['.dgo']); }, () => draw());
   async function load() { if (!st.id) return; const id = st.id; try { const b = await X.cloud().market('dt_board', { p_fund: id }); if (id !== st.id) return; st.board = b; st.got = Date.now(); st.state = 'ok'; walk(b); } catch (e) { st.state = e.status === 404 && e.code !== 'PT404' ? 'soon' : 'down'; } draw(); }
@@ -69,7 +77,7 @@ const DayPage = X => { // X: what the game lends, the same as for js/optpage.js
   let asking = false;
   async function sync() { // asked together with the market
     if (asking || !all().length || !X.ready()) return; asking = true; try { for (const o of [...all()]) if (o.from) await cutPush(o); else if (!o.ok) await push(o); const ids = all().filter(o => o.ok && !o.from).map(o => o.id); if (ids.length) { const ends = {}; for (const x of await X.cloud().market('dt_mine', { p_ids: ids })) { const o = X.E.dtOf(X.s(), x.id); if (!o) continue; if (x.px !== null && !o.px) { o.px = +x.px; X.E.dealFill(X.s(), o.id, o.px); } if (x.pay !== null) { if (o.pay === undefined) X.E.dtSold(X.s(), o.id, +x.pay, { e: 1 }); } else o.now = +x.now; if (x.over) { const e = ends[o.shop + x.ses] || (ends[o.shop + x.ses] = { firm: o.firm, net: +x.net, bonus: +x.bonus, ids: [] }); e.ids.push(o.id); } }
-      for (const e of Object.values(ends)) { X.E.dtEnd(X.s(), e.ids, e.bonus); X.save(); X.play(e.net > 0 ? 'good' : 'bad'); X.show(result(esc(e.firm), e.net, e.bonus)); } X.save(); if (Object.keys(ends).length) X.after(); draw(); } } catch (e) { /* the next time */ } asking = false;
+      for (const e of Object.values(ends)) { X.E.dtEnd(X.s(), e.ids, e.bonus); X.save(); X.show(result(esc(e.firm), e.net, e.bonus)); X.sting(e.net > 0 ? 'win' : 'lose', () => X.popOpen('.dend') || waits()); } X.save(); if (Object.keys(ends).length) X.after(); draw(); } } catch (e) { /* the next time */ } asking = false;
   }
   setInterval(() => { if (document.visibilityState === 'visible' && here() && !st.busy) { load(); sync(); } }, 5000); setInterval(() => { if (here() && !st.busy && (X.live(st.id) || st.board && st.board.busy)) draw(); }, 1000);
   // Close everything in every fund: from the one button at home

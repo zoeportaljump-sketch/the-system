@@ -40,21 +40,26 @@ const Opening = (() => {
     L('His stall closed.\nLok ran away.', '檔嘢執咗。\n阿樂走咗佬。', '店倒了。\n阿樂跑了。', '店倒了。\n阿乐跑了。'),
     L('Now the $10,000\nis yours to pay.', '條 $10,000 債，\n變咗你嘅。', '這筆 $10,000 的債，\n變成你的了。', '这笔 $10,000 的债，\n变成你的了。'),
     L('Night Owl: "I will show you how.\nFirst, get a job."', '夜貓：「我教你還。\n先去搵份工。」', '夜貓：「我教你還。\n先去找份工作。」', '夜猫：“我教你还。\n先去找份工作。”')];
-  let box = null, at = 0, timer = 0, back = false, from = null, slid = false, end = null, opt = {};
+  let box = null, cover = false, at = 0, timer = 0, back = false, from = null, slid = false, end = null, opt = {};
   const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  // The cover: one tap, because no browser plays music before it. So the story and its music begin together
+  const front = wide => `<div class="fshot fcov"><svg viewBox="${wide ? '-140 6 640 400' : '60 -140 240 640'}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${sky('#14163a', '#5b4a8c', 9)}<circle cx="${wide ? 420 : 238}" cy="${wide ? 62 : -34}" r="26" fill="#f7edc4"/><g transform="translate(20 ${wide ? 108 : 34})" opacity=".45">${city('#2d2a5e', '#8d86c9')}</g><rect x="-400" y="${wide ? 300 : 236}" width="1200" height="800" fill="#1c1b40"/><g transform="translate(-30 ${wide ? 150 : 66})">${city('#1c1b40', '#ffd98a')}</g><rect x="-400" y="${wide ? 384 : 300}" width="1200" height="800" fill="#1c1b40"/></svg></div><div class="fshade"></div>
+      <div class="ftop"><div class="flang">${opt.langs.map(([k, w]) => `<button type="button" data-film="lang" data-k="${k}" aria-pressed="${k === window.SG_LANG}">${w}</button>`).join('')}</div></div>
+      <div class="fname"><h1>${L('CANDLE CITY', '藍籌大亨', '藍籌大亨', '蓝筹大亨')}</h1><p>${L('From a debt to a blue chip', '由孭債，做到藍籌', '從負債，做到藍籌', '从负债，做到蓝筹')}</p></div>
+      <div class="fend"><button type="button" class="btn" data-film="open">${L('Tap to begin', '撳一下開始', '點一下開始', '点一下开始')}</button>${opt.login ? `<button type="button" class="flog" data-film="login">${L('Played before? Sign in', '玩過？登入攞返進度', '玩過？登入取回進度', '玩过？登录取回进度')}</button>` : ''}</div>`;
   function paint() {
-    clearTimeout(timer); const last = at === SCENES.length - 1, wide = innerWidth > innerHeight;
+    clearTimeout(timer); if (cover) { box.innerHTML = front(innerWidth > innerHeight); return; } const last = at === SCENES.length - 1, wide = innerWidth > innerHeight;
     box.innerHTML = `<div class="fshot"><svg viewBox="${wide ? '-140 6 640 400' : at === 1 ? '62 -150 240 640' : '60 -140 240 640'}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${SCENES[at]()}</svg></div><div class="fshade"></div>
       <div class="ftop">${at ? `<button type="button" class="fback" data-film="back" aria-label="${L('Back', '上一幕', '上一幕', '上一幕')}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>` : `<div class="flang">${opt.langs.map(([k, w]) => `<button type="button" data-film="lang" data-k="${k}" aria-pressed="${k === window.SG_LANG}">${w}</button>`).join('')}</div>`}<button type="button" data-film="skip">${L('Skip', '跳過', '跳過', '跳过')}</button></div>
       <div class="fend"><p role="status">${esc(WORDS()[at]).replace('\n', '<br>')}</p>${last ? `<button type="button" class="btn" data-film="next">${L('Start', '開始', '開始', '开始')}</button>` : `<div class="fdots" aria-hidden="true">${SCENES.map((_, i) => `<i class="${i <= at ? 'on' : ''}"></i>`).join('')}</div>`}${!at && opt.login ? `<button type="button" class="flog" data-film="login">${L('Played before? Sign in', '玩過？登入攞返進度', '玩過？登入取回進度', '玩过？登录取回进度')}</button>` : ''}</div>`;
     if (!last && !back) timer = setTimeout(() => go(1), 5200); // whoever went back reads at their own speed
   }
-  function go(n) { if (at + n >= SCENES.length) return stop(); if (at + n < 0) return; if (n < 0) back = true; at += n; paint(); }
+  function go(n) { if (cover) { if (n > 0) { cover = false; paint(); } return; } if (at + n >= SCENES.length) return stop(); if (at + n < 0) return; if (n < 0) back = true; at += n; paint(); }
   function stop() { clearTimeout(timer); if (!box) return; box.remove(); box = null; document.removeEventListener('keydown', key, true); document.body.classList.remove('filming'); const f = end; end = null; if (f) f(); }
   function key(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); stop(); } else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); go(-1); } else if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { if (e.target.closest && e.target.closest('[data-film]') && e.key !== 'ArrowRight') return e.stopPropagation(); e.preventDefault(); e.stopPropagation(); go(1); } else if (e.key !== 'Tab') e.stopPropagation(); }
   return {
     // o: { langs: [[code, word]], login: may sign in, onLang(code), onLogin(), done() }
-    play(o) { if (box) return; opt = o; end = o.done; at = 0; back = slid = false; from = null; box = document.createElement('div'); box.id = 'film'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', L('Opening story', '開場故事', '開場故事', '开场故事'));
+    play(o) { if (box) return; opt = o; end = o.done; at = 0; cover = true; Music.warm('story'); back = slid = false; from = null; box = document.createElement('div'); box.id = 'film'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', L('Opening story', '開場故事', '開場故事', '开场故事'));
       // Slide like a story: to the left = next, to the right = the one before
       box.addEventListener('pointerdown', e => { from = e.isPrimary ? [e.clientX, e.clientY] : null; slid = false; });
       box.addEventListener('pointerup', e => { if (!from) return; const x = e.clientX - from[0], y = e.clientY - from[1]; from = null; if (Math.abs(x) < 40 || Math.abs(x) < Math.abs(y) * 1.3) return; slid = true; setTimeout(() => { slid = false; }, 350); if (x > 0) go(-1); else if (at < SCENES.length - 1) go(1); });
