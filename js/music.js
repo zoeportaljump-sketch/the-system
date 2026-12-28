@@ -3,7 +3,7 @@
    Browsers allow music only after a tap. The switch is in Settings and this device remembers it. The sound button at the top mutes everything. */
 const Music = (() => {
   const KEY = 'system-game-music', LONG = { home: 101.05263, story: 96, croc: 83.47825, night: 80, day: 87.27272, ceo: 60 }, LOUD = .42, FADE = 1.4, V = 1;
-  let on = true, ctx = null, now = null, want = () => '', asked = '', since = 0, tapped = false; const place = {}; try { on = localStorage.getItem(KEY) !== '0'; } catch (e) { /* on */ }
+  let on = true, ctx = null, now = null, want = () => '', asked = '', since = 0, tapped = false; const place = { story: 24 }; /* the melody comes in at 24: the opening film is short */ try { on = localStorage.getItem(KEY) !== '0'; } catch (e) { /* on */ }
   const url = k => `music/${k}.mp3?v=${V}`, live = () => on && tapped && Sound.on && !document.hidden;
   const at = n => n.from + (ctx.currentTime - n.t0) % LONG[n.k]; // seconds into the piece
   function fade(n, long = FADE) { if (!n || n.gone) return; n.gone = true; if (n.k !== 'ceo') place[n.k] = at(n) % LONG[n.k]; const t = ctx.currentTime; n.g.gain.cancelScheduledValues(t); n.g.gain.setValueAtTime(n.g.gain.value, t); n.g.gain.linearRampToValueAtTime(0, t + long); try { n.src.stop(t + long + .05); } catch (e) { /* over already */ } }
