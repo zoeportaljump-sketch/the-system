@@ -11,7 +11,7 @@
 <!-- Raise ?v= after a change, so browsers do not keep an old copy. -->
 <link rel="stylesheet" href="style.css?v=306">
 <script>/* The page is shown when it is drawn, never half of it. Until then: the sky of the cover, or its light, or the colour of the page */
-(function (h) { var c = 'cover'; try { if (sessionStorage.getItem('sg-in')) c = sessionStorage.getItem('sg-glow') ? 'glow' : localStorage.getItem('system-game-dark') === '1' ? 'night' : 'plain'; sessionStorage.removeItem('sg-glow'); } catch (e) { c = 'plain'; } h.className = 'boot b' + c; })(document.documentElement);</script>
+(function (h) { var c = 'cover'; try { var g = sessionStorage.getItem('sg-glow'); if (localStorage.getItem('system-game-sky') === 'dusk') c = 'dusk'; if (sessionStorage.getItem('sg-in')) c = g ? g === '2' ? 'dusk' : 'glow' : localStorage.getItem('system-game-dark') === '1' ? 'night' : 'plain'; sessionStorage.removeItem('sg-glow'); } catch (e) { c = 'plain'; } h.className = 'boot b' + c; })(document.documentElement);</script>
 </head>
 <body>
 <div id="app">

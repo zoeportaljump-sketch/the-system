@@ -3459,7 +3459,7 @@
   // Coming back: the cover knows your name and your day. One tap flies you home, and what wants to be said waits until you are there
   function homeCover(until) {
     if (!Opening.first() || TEST) return false;
-    Opening.play({ langs: TONGUES.map(x => [x[0], { yue: '廣', tw: '繁', cn: '简', en: 'EN' }[x[0]]]), login: false, onLang: coverLang, onLogin() {}, gone: () => leaving, home: { name: s.me ? s.me.name : '', line: L(`Day ${s.day}`, `第 ${s.day} 天`) + ' · ' + (E.night(s) ? L('Night', '晚上') : L('Daytime', '白天')), wait: fromGoogle && !s.me && s.day === 1 && SLOT === 1 && E.playing(s), until }, done: () => { setTimeout(nextUp, 1100); coach.start(); } });
+    Opening.play({ langs: TONGUES.map(x => [x[0], { yue: '廣', tw: '繁', cn: '简', en: 'EN' }[x[0]]]), login: false, onLang: coverLang, onLogin() {}, gone: () => leaving, home: { night: E.night(s), name: s.me ? s.me.name : '', line: L(`Day ${s.day}`, `第 ${s.day} 天`) + ' · ' + (E.night(s) ? L('Night', '晚上') : L('Daytime', '白天')), wait: fromGoogle && !s.me && s.day === 1 && SLOT === 1 && E.playing(s), until }, done: () => { setTimeout(nextUp, 1100); coach.start(); } });
     return true;
   }
   function intro(then) {
@@ -3480,10 +3480,15 @@
     missionPops(r.missions);
   }
   // The game changed to a new version while you were out: back to the same place, once. Closed by now: the street in front of it
-  window.SG_SCENE = () => { try { sessionStorage.setItem('system-game-scene', JSON.stringify([view, view === 'shop' ? shopAt === 'intv' ? 'bank' : shopAt : view === 'map' ? Town.at : '', storey, Date.now()])); } catch (e) { /* starts in the room */ } };
+  const PLACE = 'system-game-place' + SLOT, sceneNow = () => JSON.stringify([view, view === 'shop' ? shopAt === 'intv' ? 'bank' : shopAt : view === 'map' ? Town.at : '', storey, Date.now(), s.seed]);
+  window.SG_SCENE = () => { try { sessionStorage.setItem('system-game-scene', sceneNow()); } catch (e) { /* starts in the room */ } };
+  // And the place where you stopped playing is where the next visit begins, with the same music
+  const keepPlace = () => { if (!s || leaving || Opening.on || TEST) return; try { localStorage.setItem(PLACE, sceneNow()); localStorage.setItem('system-game-sky', E.night(s) ? 'dusk' : 'cover'); } catch (e) { /* starts in the room */ } };
+  addEventListener('pagehide', keepPlace); document.addEventListener('visibilitychange', () => { if (document.hidden) keepPlace(); }); setInterval(keepPlace, 5000);
   function backTo() {
     let x = null; try { x = JSON.parse(sessionStorage.getItem('system-game-scene')); sessionStorage.removeItem('system-game-scene'); } catch (e) { /* starts in the room */ }
-    if (!Array.isArray(x) || Date.now() - x[3] > 60000 || !E.playing(s)) return; const [v, to, n] = x;
+    if (!Array.isArray(x) || Date.now() - x[3] > 60000) { x = null; if (Opening.on) try { x = JSON.parse(localStorage.getItem(PLACE)); if (x && x[4] !== s.seed) x = null; } catch (e) { /* starts in the room */ } }
+    if (!Array.isArray(x) || !E.playing(s)) return; const [v, to, n] = x;
     try {
       if (v === 'shop' && SHOPS[to] && !noEntry(to)) { shopAt = to; storey = to === 'exch' && (n === 1 || E.floorOpen(s, n)) ? n : 1; go('shop'); drawRoom(); Town.put(to); inside().put('door'); }
       else if (v === 'map' || v === 'shop') { go('map'); drawRoom(); Town.put(Town.at === to || document.querySelector(`#town [data-to="${CSS.escape(String(to))}"]`) ? to : homeSpot()); }

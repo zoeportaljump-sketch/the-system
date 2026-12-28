@@ -1638,3 +1638,6 @@ html.boot body { opacity: 0; animation: bootin .4s 8s forwards; } html.bcover, h
 body.filming #toast { z-index: 95; }
 @media (prefers-reduced-motion: reduce) { #film .fgate.out.hold { opacity: 1; } html.booted body { animation: none; } }
 @media (max-height: 479.98px) { #film .fend.fhome { gap: 6px; bottom: calc(12px + env(safe-area-inset-bottom)); } #film .fhome .fgo2 { margin: 0; } #film .fhi :is(b, span) { display: inline; font-size: 17px; margin: 0 5px; } #film .fhi b { font-size: 19px; } }
+/* The same city by night */
+html.bdusk, html.bdusk body { background: #08162e; } #film .fnight .fcov { background: linear-gradient(#020a1c, #0c2547 45%, #274058 63%, #14203a 70%, #050d1e); } #film .fnight .fline:not(.fpulse) { stroke: #ffe9b8; opacity: .75; } #film .fnight .fdeep { background: linear-gradient(transparent, rgba(2, 7, 18, .85)); }
+#film.thrun { background: #0d2447; } #film.thrun .fgate.out .fcov::after { background: radial-gradient(circle at 46% 50%, #2a5583, #0d2447 65%); }
