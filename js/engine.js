@@ -346,7 +346,7 @@ const Engine = (function () {
   }
   function bigTake(s, ref, take) { const it = bigItem(s, ref); if (!it || !it.n) return no('Not now.'); if (take) it.a[it.f] = it.n; delete it.n; return yes({}); }
   function bigSell(s, l) { const own = [...new Set(l)].filter(i => s.big && s.big.bag[i]); if (!own.length) return no('You have none.'); const cash = own.reduce((n, i) => n + (s.big.bag[i].c || 0), 0); s.big.bag = s.big.bag.filter((_, i) => !own.includes(i)); s.cash += cash; s.big.out -= cash; note(s, 'lab', cash, undefined, 'g:af'); return yes({ cash, n: own.length }); }
-  function bigTest(s, k) { if (!s.big) return no('Not now.'); if (k === 'd') { s.big.left = Math.min(9999, s.big.left + 100); return yes({}); } if (/^c[1-9]$/.test(k)) { s.big.ch = +k[1]; delete s.big.all; return yes({}); } const n = { m: 1e8, b: 1e10, t: 1e11 }[k]; if (!n || s.cash + n > 4e15) return no('Not now.'); s.cash += n; s.big.was += n; note(s, 'other', n); return yes({}); } // only for trying things out
+  function bigTest(s, k) { if (!s.big) return no('Not now.'); if (k === 'job') { if (s.phase !== 'free') return no('Clear the debt first.'); s.desk.trial = null; s.desk.shift = null; if (s.job) s.desk.rank = (s.desk.rank + 1) % T.desk.length; else s.job = s.did.pass = true; s.desk.best = Math.max(s.desk.best, s.desk.rank); delete s.desk.lead; return yes({}); } if (k === 'day') { if (s.desk.shift) return no('Finish your shift at the bank first.'); s.today.worked = s.today.tired = s.today.eve = false; s.log.trades = 0; s.body.e = s.body.m = 100; return yes({}); } if (k === 'd') { s.big.left = Math.min(9999, s.big.left + 100); return yes({}); } if (/^c[1-9]$/.test(k)) { s.big.ch = +k[1]; delete s.big.all; return yes({}); } const n = { m: 1e8, b: 1e10, t: 1e11 }[k]; if (!n || s.cash + n > 4e15) return no('Not now.'); s.cash += n; s.big.was += n; note(s, 'other', n); return yes({}); } // only for trying things out
   // One tip a day at most, about a company nobody has said anything about yet
   function bigDay(s, today, taken) {
     const lv = BIG.lv[chapter(s)]; for (const k of Object.keys(s.skills)) s.skills[k] = lv;
@@ -356,7 +356,7 @@ const Engine = (function () {
   function bigNight(s, old) { const b = s.big, x = b.tip; b.left = Math.max(b.left, Math.min(BIG.keep, b.left + BIG.daily)); if (x) { const hit = (s.price[x.t] > old[x.t]) === x.up; b.last = { ...x, hit }; { const g = gearAll(s); if (!hit && g.sets.seer === 1 && rnd(s) < g.power.seer) b.miss = true; } } else delete b.last; }
   function bigSum(s) { const b = s.big, now = made(s); b.inc = [...b.inc, Math.max(0, now - b.was + b.out)].slice(-BIG.days); b.top = Math.max(b.top, Math.round(b.inc.reduce((a, c) => a + c, 0) / BIG.days)); b.was = now; b.out = 0; }
   function bigFix(b, int) { // from a save: what cannot be right is thrown away, the run goes on
-    const n = bigNew(), num = k => int(b[k], 0) ? b[k] : 0; if (!b || typeof b !== 'object') return n; const neu = AF.mend; if (int(b.ch, 1) && b.ch <= 9) n.ch = b.ch; if (int(b.red, 1) && b.red <= 5) n.red = b.red; if (int(b.left, 0) && b.left <= 9999) n.left = b.left;
+    const n = bigNew(), num = k => int(b[k], 0) ? b[k] : 0; if (!b || typeof b !== 'object') return n; const neu = AF.mend; if (int(b.ch, 1) && b.ch <= 9) n.ch = b.ch; if (int(b.red, 1) && b.red <= 5) n.red = b.red; if (int(b.left, 0) && b.left <= 9999) n.left = b.left; if (Array.isArray(b.duo) && b.duo.length === 2 && b.duo.every(x => int(x, 0))) n.duo = [...b.duo];
     const clean = it => { const o = { p: it.p, s: it.s, a: it.a.map(x => [x[0], x[1]]), c: int(it.c, 0) ? it.c : 0 }; if (it.k === 1) o.k = 1; if (int(it.f, 0) && it.a[it.f] && int(it.r, 1) && it.r < 200) { o.f = it.f; o.r = it.r; const q = Array.isArray(it.n) ? { ...o, a: o.a.map((x, i) => i === it.f ? it.n : x) } : null; if (q && AF.ok(q)) o.n = [it.n[0], it.n[1]]; } return o; };
     for (const [k, all] of [['want', WISH], ['main', WISH], ['auto', [0, 1, 2]]]) if (Array.isArray(b[k])) n[k] = [...new Set(b[k])].filter(x => all.includes(x));
     for (const p of AF.PARTS) if (b.on && AF.ok(neu(b.on[p]), p)) n.on[p] = clean(b.on[p]); n.bag = (Array.isArray(b.bag) ? b.bag : []).filter(x => AF.ok(neu(x))).slice(0, BIG.bag).map(clean);
@@ -1376,7 +1376,7 @@ const Engine = (function () {
     const got = s.fresh || []; delete s.fresh; return got;
   }
   function shiftMarks(s, x) { // after the last hour: 12 bets, all won or all lost?
-    const all = x.duel && x.duel.length === T.deskSlots ? x.duel.flatMap(v => v.pos[0].map((p, i) => p ? Math.sign(v.got[0][i]) : 0)) : [];
+    const all = x.duel && x.duel.length >= T.deskSlots ? x.duel.flatMap(v => v.pos[0].map((p, i) => p ? Math.sign(v.got[0][i]) : 0)) : [];
     if (all.length && all.every(v => v > 0)) mark(s, 'perfect');
     if (all.length && all.every(v => v < 0)) mark(s, 'wrong');
     if (x.pnl > 0 && x.field && deskPlace(x.pnl, x.field) === 1) mark(s, 'first');
@@ -1780,16 +1780,16 @@ const Engine = (function () {
   }
   const deskSum = c => c.rsi && c.rsi.v ? c.rsi.v * T.read.rsi : Object.keys(c).reduce((a, k) => a + c[k].v * T.read[k], 0); // what these tools add up to
   const deskChance = c => 1 / (1 + Math.exp(-deskSum(c))); // the chance to rise. The screen shows this number, and the price is really thrown with it
-  const deskSigns = (s, i) => { const all = deskRead(s.desk.shift, i); for (const k in all) if (k !== 'shape' && !knows(s, k)) delete all[k]; if (all.rsi && all.rsi.v) delete all.shape; return all; }; // the ones you have learned
+  const deskSigns = (s, i) => { const all = deskRead(s.desk.shift, i); const same = s.desk.shift.duo; for (const k in all) if (k !== 'shape' && !(same ? same.tools.includes(k) : knows(s, k))) delete all[k]; if (all.rsi && all.rsi.v) delete all.shape; return all; }; // the ones you have learned
   function deskTips(s) {
-    const x = s.desk.shift, who = shuffle(s, C.desk.sources.length); // everybody has a tip, one for each stock
+    const x = s.desk.shift, z = x.o || s, who = shuffle(z, C.desk.sources.length); // everybody has a tip, one for each stock
     x.p = x.mood.map((m, i) => { return deskChance(deskSigns(s, i)); }); // only the tools you know count, so what you read is what you get
-    x.z = x.mood.map(() => gauss(s));
+    x.z = x.mood.map(() => gauss(z));
     x.tips = x.mood.map((m, t) => {
-      const src = who[t], q = s.desk.right[src], c = x.p[t], yes = c * q, no = (1 - c) * (1 - q), up = rnd(s) < yes + no; // the tip knows a bit about the hour, so both stay true: the chart's chance and how often this person is right
+      const src = who[t], q = (x.duo ? x.duo.right : s.desk.right)[src], c = x.p[t], yes = c * q, no = (1 - c) * (1 - q), up = rnd(z) < yes + no; // the tip knows a bit about the hour, so both stay true: the chart's chance and how often this person is right
       x.p[t] = up ? yes / (yes + no) : c * (1 - q) / (1 - yes - no);
-      return { t, src, up, line: Math.floor(rnd(s) * C.desk.stocks[t].up.length) };
-    });
+      return { t, src, up, line: Math.floor(rnd(z) * C.desk.stocks[t].up.length) };
+    }); if (x.duo && x.duo.g && x.step) duoSee(s);
   }
   /* The day's ranking. 99 made-up players trade the same prices: some read the market well, some follow the last move,
      some believe one tip, the rest guess. They use their own dice, so they never change your prices. */
@@ -1833,13 +1833,42 @@ const Engine = (function () {
     if (why) return no(why);
     if (!s.job && !s.desk.trial) return no('Not now.');
     if (s.day < (s.ban || 0)) return no('The bank sent you home. Come back in a few days.');
-    const price = C.desk.stocks.map(x => Math.round(x.start * between(s, 0.9, 1.1)));
-    s.desk.shift = { step: 0, price, hist: price.map(x => [x]), mood: price.map(() => clamp(gauss(s), -1.5, 1.5)), pos: price.map(() => 0), pnl: 0, last: price.map(() => 0), p: [], z: [], tips: [] };
-    s.desk.shift.hist = price.map((x, i) => deskDraw(s, i, deskPast(s, x, s.desk.shift.mood[i]))); s.desk.shift.k = s.desk.shift.hist.map(h => pastBars(s, h));
-    if (canPlay(s, 'flash')) s.desk.shift.due = rnd(s) < T.flash ? Math.floor(rnd(s) * T.deskSlots) : -1;
-    deskTips(s);
+    const duo = s.big && s.job ? duoNew(s) : null, z = duo ? { rng: duo.seed } : s, price = C.desk.stocks.map(x => Math.round(x.start * between(z, 0.9, 1.1)));
+    s.desk.shift = { step: 0, price, hist: price.map(x => [x]), mood: price.map(() => clamp(gauss(z), -1.5, 1.5)), pos: price.map(() => 0), pnl: 0, last: price.map(() => 0), p: [], z: [], tips: [] };
+    if (duo) { s.desk.shift.duo = duo; s.desk.shift.o = z; s.desk.right = duo.right.slice(); }
+    s.desk.shift.hist = price.map((x, i) => deskDraw(z, i, deskPast(z, x, s.desk.shift.mood[i]))); s.desk.shift.k = s.desk.shift.hist.map(h => pastBars(z, h));
+    if (duo ? duo.f : canPlay(s, 'flash')) s.desk.shift.due = rnd(z) < T.flash ? Math.floor(rnd(z) * T.deskSlots) : -1;
+    if (duo && !duo.foe.line) { deskTips(s); duo.foe = duoBot(s, duo.foe); s.desk.shift.o = z; duoSee(s); return yes({}); }
+    deskTips(s); if (duo) duoSee(s);
     return yes({});
   }
+  /* ---------- the bank, 1 against 1 (only in the new version) ----------
+     Both play the same day: the whole market comes out of one number (seed), never out of what a player does. A day somebody played is therefore only { seed, r: his rank, f: with breaking news, tools: what he could read, right: how right the three were, line: his result after every hour, as a part of his bank money }.
+     shift.duo = that day, plus g: what your gear does here, and foe: { bot: the number of a computer player } or { n: name, look } of a real one, r, line. shift.o: the dice of the day. */
+  const DUO_BLUR = [.4, .32, .26, .2, .15, .1, .06]; // how badly a computer player reads the market, by rank
+  function duoGear(s) { const t = gearAll(s), v = AF.versus(t), g = {}; for (const k of ['win', 'loss', 'long', 'short', 'tip', 'right']) g[k] = Math.round(v[k] * 100) / 1e4; for (const k of ['gambler', 'owl', 'croc']) g[k] = Math.round(t.power[k] * 1e4) / 1e4; return g; }
+  const duoSlots = x => T.deskSlots + (x && x.duo && x.duo.g && x.duo.g.owl > 0 ? 1 : 0); // the night owl works one hour more
+  function duoNew(s) {
+    const r = s.desk.rank, k = Math.max(0, Math.min(topRank, r + Math.floor(rnd(s) * 3) - 1));
+    return { seed: Math.floor(rnd(s) * 4294967296), r, f: canPlay(s, 'flash'), tools: TOOLS.filter(k => knows(s, k)), right: s.desk.right.slice(), g: duoGear(s), foe: { bot: Math.floor(rnd(s) * 24), r: k } };
+  }
+  // A computer player goes through the same day, in a copy of the game. Only his results come back
+  function duoBot(s, foe) {
+    const c = JSON.parse(JSON.stringify(s)), x = c.desk.shift, size = deskSize(c), bets = [], own = { rng: (x.duo.seed ^ 0x5bd1e995) >>> 0 }, blur = DUO_BLUR[foe.r]; x.duo.g = null; x.duo.bot = true;
+    for (let n = 0; n < 12 && x.step < T.deskSlots; n++) {
+      if (x.flash && !x.flash.done) { flashPick(c, x.pos[x.flash.t] ? 'keep' : 'skip'); if (x.step > bets.length - 1) continue; }
+      const e = x.p.map((p, i) => deskChance(deskSigns(c, i)) - .5 + gauss(own) * blur), big = e.reduce((b, v, i) => Math.abs(v) > Math.abs(e[b]) ? i : b, 0), heavy = foe.r > 0 && Math.abs(e[big]) > .2; bets.push(e.map(v => Math.abs(v) < .05 ? 0 : Math.sign(v)));
+      e.forEach((v, i) => { x.pos[i] = Math.abs(v) < .05 ? 0 : Math.sign(v); }); x.size = e.map((v, i) => heavy ? i === big ? 4 : 1 : 2); deskNext(c);
+    }
+    return { ...foe, line: x.line.slice(0, T.deskSlots + 1).map(v => Math.round(v / size * 1e5) / 1e5), bets: bets.slice(0, T.deskSlots) };
+  }
+  // The gear that sees what comes works here too, a third as well: now and then you are told where one stock goes this hour
+  function duoSee(s) { const x = s.desk.shift, g = x.duo.g; delete x.see; if (!g || rnd(s) >= g.tip) return; const t = Math.floor(rnd(s) * x.p.length), right = .5 + g.right; x.see = { t, up: rnd(s) < .5, right: Math.round(right * 1e3) / 1e3 }; const up = duoPeek(s, t); if (up !== null) x.see.up = rnd(s) < right ? up : !up; else delete x.see; }
+  // Where a stock ends this hour, with the same dice, without throwing them
+  function duoPeek(s, t) { const c = JSON.parse(JSON.stringify(s)), x = c.desk.shift, was = x.price[t]; x.duo.g = null; x.duo.bot = true; x.pos = x.pos.map(() => 0); if (deskNext(c).flash) flashPick(c, 'skip'); return x.price[t] === was ? null : x.price[t] > was; }
+  // What one bet brings with your gear. Hour 3 is the last one, hour 4 the extra hour of the night owl
+  function duoEdge(x, dir, raw) { const g = x.duo && x.duo.g; if (!g || !raw) return raw; const v = raw > 0 ? raw * (1 + g.win + (dir > 0 ? g.long : g.short)) : raw * (1 - g.loss); return Math.round(v * (x.step === 3 ? 1 + g.gambler : x.step === 4 ? g.owl : 1)); }
+  const lead = (a, b) => Math.sign(Math.round(a * 1e4) - Math.round(b * 1e4)); // compared as the screen shows it, in hundredths of a per cent
   // Three people at the next desks bet on the same stocks: one follows the last move, one always buys, one believes the nephew.
   function matesBet(s) {
     const x = s.desk.shift, tip = x.tips.find(t => t.src === 2);
@@ -1875,10 +1904,10 @@ const Engine = (function () {
   const lineAt = (p, dir, v, take) => Math.round(p * (1 + dir * (take ? v : -v))); // the price where a line stands
   // Breaking news in the middle of an hour: the price has already jumped, and you decide about that one stock.
   function newsFlash(s) {
-    const x = s.desk.shift, held = x.pos.map((p, i) => p ? i : -1).filter(i => i >= 0), pool = held.length && rnd(s) < .7 ? held : x.pos.map((p, i) => i);
-    const t = pool[Math.floor(rnd(s) * pool.length)], up = rnd(s) < x.p[t], kind = Math.floor(rnd(s) * T.flashRight.length), jump = between(s, T.flashJump[0], T.flashJump[1]), was = x.price[t];
+    const x = s.desk.shift, z = x.o || s, held = x.pos.map((p, i) => p ? i : -1).filter(i => i >= 0), pool = !x.o && held.length && rnd(s) < .7 ? held : x.pos.map((p, i) => i);
+    const t = pool[Math.floor(rnd(z) * pool.length)], up = rnd(z) < x.p[t], kind = Math.floor(rnd(z) * T.flashRight.length), jump = between(z, T.flashJump[0], T.flashJump[1]), was = x.price[t];
     x.price[t] = Math.max(100, Math.round(up ? was * (1 + jump) : was / (1 + jump)));
-    x.flash = { t, up, kind, line: Math.floor(rnd(s) * 3), was, at: x.step, to: x.price[t], got: Math.round(deskStake(s, chipsOf(x, t)) * x.pos[t] * (x.price[t] - was) / was) || 0, done: false };
+    x.flash = { t, up, kind, line: Math.floor(rnd(z) * 3), was, at: x.step, to: x.price[t], got: Math.round(deskStake(s, chipsOf(x, t)) * x.pos[t] * (x.price[t] - was) / was) || 0, done: false };
     x.pnl += x.flash.got;
     return yes({ flash: true });
   }
@@ -1905,21 +1934,21 @@ const Engine = (function () {
     if (x.flash && !x.flash.done) return no('Answer the news first.');
     if (x.due === x.step && !x.flash) return newsFlash(s);
     const hot = x.flash && x.flash.at === x.step ? x.flash : null;
-    const part = deskPart(s), bets = matesBet(s), was = x.price.map((p, i) => hot && hot.t === i ? hot.was : p), wants = Array.from({ length: T.field }, (_, j) => fieldBets(s, j));
+    const z = x.o || s, part = deskPart(s), bets = matesBet(s), was = x.price.map((p, i) => hot && hot.t === i ? hot.was : p), wants = x.duo ? null : Array.from({ length: T.field }, (_, j) => fieldBets(s, j));
     x.hit = x.price.map(() => 0); x.out = x.price.map(() => null);
     const sum = hot ? -hot.got : 0; // the jump is already in today's result
     x.last = x.price.map((old, i) => {
       const go = hot && hot.t === i ? (hot.up ? T.flashRight[hot.kind] : 1 - T.flashRight[hot.kind]) : x.p[i];
-      const size = between(s, 0.01, 0.045), up = rnd(s) < go, now = Math.max(100, Math.round(up ? old * (1 + size) : old / (1 + size)));
+      const size = between(z, 0.01, 0.045), up = rnd(z) < go, now = Math.max(100, Math.round(up ? old * (1 + size) : old / (1 + size)));
       x.price[i] = now; x.hist[i].push(now);
       let move = x.pos[i] * (now - old) / old;
-      const dir = x.pos[i], stop = dir && x.stop ? x.stop[i] : 0, take = dir && x.take ? x.take[i] : 0, path = hourPath(s, old, now);
+      const dir = x.pos[i], stop = dir && x.stop ? x.stop[i] : 0, take = dir && x.take ? x.take[i] : 0, path = hourPath(z, old, now);
       const sl = stop ? lineAt(old, dir, stop) : 0, tp = take ? lineAt(old, dir, take, true) : 0;
       const at = stop || take ? path.findIndex((v, n) => n && ((sl && dir * (v - sl) <= 0) || (tp && dir * (v - tp) >= 0))) : -1;
       if (at > 0) { const lost = sl && dir * (path[at] - sl) <= 0; x.hit[i] = lost ? 1 : 2; move = lost ? -stop : take; }
       if (dir) x.out[i] = { dir, from: old, sl, tp, bar: at > 0 ? Math.min(T.bars - 1, Math.floor((at - 1) / T.ticks)) : -1 }; // for the picture afterwards
-      x.k[i].push(...pathBars(s, path));
-      return Math.round(deskStake(s, chipsOf(x, i)) * move) + (hot && hot.t === i ? hot.got : 0);
+      x.k[i].push(...pathBars(z, path));
+      return duoEdge(x, dir, Math.round(deskStake(s, chipsOf(x, i)) * move) + (hot && hot.t === i ? hot.got : 0));
     });
     x.pnl += x.last.reduce((a, b) => a + b, sum);
     if (hot) hot.went = x.price[hot.t] > hot.to === hot.up;
@@ -1927,18 +1956,20 @@ const Engine = (function () {
     x.score = C.desk.sources.map((c, i) => { const k = (x.score || [])[i] || [0, 0], y = x.told.filter(v => v.src === i && v.ok !== null); return [k[0] + y.filter(v => v.ok).length, k[1] + y.length]; });
     const got = bets.map(b => b.map((dir, i) => Math.round(part * dir * (x.price[i] - was[i]) / was[i]) || 0));
     x.mates = got.map((g, m) => g.reduce((a, b) => a + b, x.mates ? x.mates[m] : 0));
-    x.field = fieldHour(s, was, wants);
-    x.places = (x.places || []).concat(deskPct(x.pnl, x.field));
+    if (!x.duo) { x.field = fieldHour(s, was, wants);
+    x.places = (x.places || []).concat(deskPct(x.pnl, x.field)); }
     // Who bet what, and what it made: you first, then the three next desks. Kept until the shift ends.
     if (!x.step || x.duel) (x.duel = x.duel || []).push({ pos: [x.pos.slice(), ...bets], got: [x.last.map(v => v || 0), ...got], told: x.told, hit: x.hit.slice(), move: x.price.map((p, i) => Math.round((p - was[i]) / was[i] * 1e4)) });
     x.line = (x.line || [0]).concat(x.pnl); x.step++; x.pos = x.pos.map(() => 0); x.size = x.pos.map(() => 2); x.stop = x.pos.map(() => 0); x.take = x.pos.map(() => 0); // every hour starts with no bet
-    if (x.step >= T.deskSlots) shiftMarks(s, x);
+    if (x.duo && x.duo.bot) { if (x.step < T.deskSlots) deskTips(s); return yes({}); } // only trying out
+    if (x.duo && x.step === duoSlots(x) && x.duo.g && x.duo.g.croc) { x.croc = Math.round(deskSize(s) * .01 * x.duo.g.croc); x.pnl += x.croc; x.line[x.line.length - 1] = x.pnl; }
+    if (x.step >= duoSlots(x)) shiftMarks(s, x);
     if (s.desk.trial) {
       const v = trialPnl(s) + x.last.reduce((a, b) => a + b, 0), size = deskSize(s);
       s.desk.trial.line.push(v);
       if (v >= size * T.trialGoal || v <= -size * T.trialDrop) return yes({ done: endShift(s) });
     }
-    if (x.step >= T.deskSlots) return yes({ done: endShift(s) });
+    if (x.step >= duoSlots(x)) return yes({ done: endShift(s) });
     deskTips(s);
     return yes({});
   }
@@ -1946,6 +1977,14 @@ const Engine = (function () {
      at = the real time, written by stillHere, because the rules never look at a clock. */
   const deskNote = (d, k, x, most) => { d[k] = (d[k] || []).concat(x).slice(-most); };
   const notesOk = l => l === undefined || (Array.isArray(l) && l.length <= 40 && l.every(x => x && Number.isInteger(x.d) && Number.isInteger(x.r) && x.r >= 0 && x.r < T.desk.length && ['p', 'g', 'n', 'at'].every(k => x[k] === undefined || x[k] === null || Number.isSafeInteger(x[k]))));
+  // 1 against 1: the better result wins. Walking out before the end is a defeat
+  function duoEnd(s, r, x, size) {
+    const d = s.desk, foe = x.duo.foe, full = x.step >= duoSlots(x), me = x.pnl / size, his = foe.line[foe.line.length - 1], won = full ? lead(me, his) : -1, was = d.rank, from = d.lead || 0;
+    if (won) { const c = AF.climb(d.rank, from, won > 0, topRank); d.rank = c.rank; d.lead = c.lead; if (c.move) { d.pot = 0; d.places = []; } if (c.move > 0) { r.skills = d.rank > (d.best || 0) ? TOOLS.filter(k => TOOLAT[k] === d.rank) : []; d.best = Math.max(d.best || 0, d.rank); r.promoted = s.did.rank = true; } if (c.move < 0) r.demoted = true; }
+    d.warn = 0; d.profit += Math.max(0, x.pnl); d.recent = (d.recent || []).concat(x.pnl).slice(-5); r.rank = was; r.top = null; r.places = []; r.past = []; r.place = null;
+    r.vs = { foe, won, full, me, his, line: x.line.map(v => v / size), from, lead: d.lead || 0, croc: x.croc || 0, g: x.duo.g }; const w = s.big.duo || (s.big.duo = [0, 0]); if (won) w[won > 0 ? 0 : 1]++;
+    deskNote(d, 'shifts', { d: s.day, r: was, p: x.pnl, g: r.base + r.bonus, n: null }, 14); if (r.promoted || r.demoted) deskNote(d, 'moves', { d: s.day, r: d.rank, up: r.promoted }, 40);
+  }
   function endShift(s) { // the bank closes every position at today's price
     const d = s.desk, x = d.shift, size = deskSize(s); d.seen = s.day; // you were at work today
     if (x.pnl >= size * .02) s.did.desk = true;
@@ -1959,6 +1998,7 @@ const Engine = (function () {
     const r = { pnl: x.pnl, mates: x.mates || null, duel: x.duel || null, score: x.score || null, base, bonus, weak, demoted: false, promoted: false, size };
     if (d.rank === topRank) d.pot = Math.max(0, Math.min(T.deskTop, (d.pot || 0) + x.pnl)); // gone when you drop a rank
     s.cash += base + bonus; spend(s, 'work'); s.today.worked = true; d.shift = null;
+    if (x.duo) { duoEnd(s, r, x, size); r.missions = checkMissions(s); return r; }
     r.rank = d.rank; r.past = d.places || []; r.places = x.places || []; r.top = x.field ? deskTop(x.pnl, x.field, deskKeep(s), size) : null; if (r.top) { if (d.rank === topRank) r.top.pct = true; d.last = r.top; } // seen again before the next shift
     r.place = x.step >= T.deskSlots ? r.top.me.n : null; // only a full day can move you up
     d.profit += Math.max(0, x.pnl); if (r.place) d.places = r.past.concat(r.places[r.places.length - 1]).slice(-30);
@@ -2362,8 +2402,8 @@ const Engine = (function () {
     const d = s.desk; if (!s.job || d.trial || !d.rank || s.day <= (s.ban || 0)) { d.seen = s.day; return null; }
     if (d.seen === undefined || s.today.fund) d.seen = s.day; // a deputy keeps your desk while you run your fund
     if (s.day - d.seen < T.deskRest) return null;
-    if (d.rank === topRank && (d.warn || 0) + 1 < T.warnMost) { d.warn = (d.warn || 0) + 1; d.seen = s.day; return { warned: d.warn }; }
-    const strikes = d.rank === topRank ? T.warnMost : 0, size = deskSize(s); d.rank--; d.pot = 0; d.places = []; d.warn = 0; delete d.clean; d.seen = s.day; deskNote(d, 'moves', { d: s.day, r: d.rank, up: false, idle: true }, 40); return { rank: d.rank, size, strikes };
+    if (!s.big && d.rank === topRank && (d.warn || 0) + 1 < T.warnMost) { d.warn = (d.warn || 0) + 1; d.seen = s.day; return { warned: d.warn }; }
+    const strikes = d.rank === topRank ? T.warnMost : 0, size = deskSize(s); d.rank--; delete d.lead; d.pot = 0; d.places = []; d.warn = 0; delete d.clean; d.seen = s.day; deskNote(d, 'moves', { d: s.day, r: d.rank, up: false, idle: true }, 40); return { rank: d.rank, size, strikes };
   }
   // Days left to show up at the bank before you drop a rank, today included. 0 = nothing to say: you were there yesterday or today
   const workLeft = s => { const away = s.today.fund ? 0 : s.phase === 'free' && !!s.job && !s.desk.trial && !s.desk.shift && s.desk.rank > 0 && s.desk.seen !== undefined ? s.day - s.desk.seen : 0; return away < 2 ? 0 : Math.max(1, T.deskRest + 1 - away); };
@@ -2526,10 +2566,11 @@ const Engine = (function () {
   const cleanName = x => [...String(x || '').normalize('NFC').replace(/[\p{C}<>]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, NAME_MAX).join('').trim();
 
   // Returns a game, or null when the text is not a healthy save.
+  const duoOk = x => { const u = x.duo, pct = v => Number.isFinite(v) && Math.abs(v) < 10; return !!u && !!x.o && Number.isInteger(x.o.rng) && Number.isInteger(u.seed) && Array.isArray(u.tools) && Array.isArray(u.right) && u.right.length === C.desk.sources.length && !!u.g && Object.values(u.g).every(v => v >= 0 && v <= 1) && !!u.foe && Number.isInteger(u.foe.r) && u.foe.r >= 0 && u.foe.r <= topRank && Array.isArray(u.foe.line) && u.foe.line.length === T.deskSlots + 1 && u.foe.line.every(pct); };
   function deskOk(d, int) {
     const n = C.desk.stocks.length, x = d.shift, all = (a, f) => Array.isArray(a) && a.length === n && a.every(f);
-    return int(d.pot, 0, T.deskTop) && int(d.rank, 0, T.desk.length - 1) && int(d.best, d.rank, T.desk.length - 1) && int(d.profit, 0) && int(d.warn, 0, 2) && (d.clean === undefined || int(d.clean, 1, 2)) && int(d.back, 0) && (d.seen === undefined || int(d.seen, 0)) && (d.last === undefined || (!!d.last && Array.isArray(d.last.rows) && d.last.rows.length <= 10 && [...d.last.rows, d.last.me].every(v => v && int(v.n, 1, 100) && int(v.id, 0, 99) && Number.isSafeInteger(v.v)) && int(d.last.of, 1, 100) && int(d.last.size, 1) && Number.isSafeInteger(d.last.need) && (d.last.keep === null || (!!d.last.keep && int(d.last.keep.n, 1, 100) && Number.isSafeInteger(d.last.keep.v))))) && [d.places, d.recent].every(v => v === undefined || (Array.isArray(v) && v.length <= 30 && v.every(Number.isSafeInteger))) && (x === null || x.line === undefined || (Array.isArray(x.line) && x.line.length <= T.deskSlots + 1 && x.line.every(Number.isSafeInteger))) && Array.isArray(d.right) && d.right.length === C.desk.sources.length && d.right.every(v => v >= 0 && v <= 1) && (x === null || (
-      int(x.step, 0, T.deskSlots - 1) && Number.isSafeInteger(x.pnl) && (x.told === undefined || (Array.isArray(x.told) && x.told.every(v => v && int(v.t, 0, n - 1) && int(v.src, 0, C.desk.sources.length - 1)))) && (x.score === undefined || (Array.isArray(x.score) && x.score.length === C.desk.sources.length && x.score.every(v => Array.isArray(v) && int(v[1], 0) && int(v[0], 0, v[1])))) && (x.duel === undefined || (Array.isArray(x.duel) && x.duel.length === x.step && x.duel.every(v => v && (v.told === undefined || (Array.isArray(v.told) && v.told.every(k => k && int(k.t, 0, n - 1) && int(k.src, 0, C.desk.sources.length - 1)))) && (v.move === undefined || (Array.isArray(v.move) && v.move.length === n && v.move.every(Number.isSafeInteger))) && [[v.pos, k => [-1, 0, 1].includes(k)], [v.got, Number.isSafeInteger]].every(([a, good]) => Array.isArray(a) && a.length === 4 && a.every(b => Array.isArray(b) && b.length === n && b.every(good)))))) && (x.mates === undefined || (Array.isArray(x.mates) && x.mates.length === 3 && x.mates.every(Number.isSafeInteger))) && (x.field === undefined || (Array.isArray(x.field) && x.field.length === T.field && x.field.every(Number.isSafeInteger))) && (x.places === undefined || (Array.isArray(x.places) && x.places.length <= T.deskSlots && x.places.every(v => int(v, 1, T.field + 1)))) && all(x.price, v => int(v, 1)) && all(x.hist, h => Array.isArray(h) && (h.length === x.step + 1 || h.length === x.step + 1 + T.deskOld || h.length === x.step + 1 + T.deskPast) && h.every(v => int(v, 1))) && all(x.k, k => Array.isArray(k) && k.length > 0 && k.length <= T.deskPast + T.deskSlots * T.bars && k.every(c => Array.isArray(c) && c.length === 5 && c.every(v => int(v, 1)) && c[1] >= c[2])) && [x.stop, x.take, x.keep && [x.keep.stop || 0, x.keep.take || 0, 0]].every(a => a === undefined || all(a, v => typeof v === 'number' && v >= 0 && v <= T.stopMax)) && (x.out === undefined || all(x.out, o => o === null || (o && [-1, 1].includes(o.dir) && int(o.from, 1) && int(o.sl, 0) && int(o.tp, 0) && int(o.bar, -1, T.bars - 1)))) &&
+    return int(d.pot, 0, T.deskTop) && int(d.rank, 0, T.desk.length - 1) && int(d.best, d.rank, T.desk.length - 1) && int(d.profit, 0) && int(d.warn, 0, 2) && (d.clean === undefined || int(d.clean, 1, 2)) && int(d.back, 0) && (d.seen === undefined || int(d.seen, 0)) && (d.last === undefined || (!!d.last && Array.isArray(d.last.rows) && d.last.rows.length <= 10 && [...d.last.rows, d.last.me].every(v => v && int(v.n, 1, 100) && int(v.id, 0, 99) && Number.isSafeInteger(v.v)) && int(d.last.of, 1, 100) && int(d.last.size, 1) && Number.isSafeInteger(d.last.need) && (d.last.keep === null || (!!d.last.keep && int(d.last.keep.n, 1, 100) && Number.isSafeInteger(d.last.keep.v))))) && [d.places, d.recent].every(v => v === undefined || (Array.isArray(v) && v.length <= 30 && v.every(Number.isSafeInteger))) && (x === null || x.line === undefined || (Array.isArray(x.line) && x.line.length <= duoSlots(x) + 1 && x.line.every(Number.isSafeInteger))) && Array.isArray(d.right) && d.right.length === C.desk.sources.length && d.right.every(v => v >= 0 && v <= 1) && (x === null || (
+      int(x.step, 0, duoSlots(x) - 1) && (x.duo === undefined || duoOk(x)) && Number.isSafeInteger(x.pnl) && (x.told === undefined || (Array.isArray(x.told) && x.told.every(v => v && int(v.t, 0, n - 1) && int(v.src, 0, C.desk.sources.length - 1)))) && (x.score === undefined || (Array.isArray(x.score) && x.score.length === C.desk.sources.length && x.score.every(v => Array.isArray(v) && int(v[1], 0) && int(v[0], 0, v[1])))) && (x.duel === undefined || (Array.isArray(x.duel) && x.duel.length === x.step && x.duel.every(v => v && (v.told === undefined || (Array.isArray(v.told) && v.told.every(k => k && int(k.t, 0, n - 1) && int(k.src, 0, C.desk.sources.length - 1)))) && (v.move === undefined || (Array.isArray(v.move) && v.move.length === n && v.move.every(Number.isSafeInteger))) && [[v.pos, k => [-1, 0, 1].includes(k)], [v.got, Number.isSafeInteger]].every(([a, good]) => Array.isArray(a) && a.length === 4 && a.every(b => Array.isArray(b) && b.length === n && b.every(good)))))) && (x.mates === undefined || (Array.isArray(x.mates) && x.mates.length === 3 && x.mates.every(Number.isSafeInteger))) && (x.field === undefined || (Array.isArray(x.field) && x.field.length === T.field && x.field.every(Number.isSafeInteger))) && (x.places === undefined || (Array.isArray(x.places) && x.places.length <= T.deskSlots && x.places.every(v => int(v, 1, T.field + 1)))) && all(x.price, v => int(v, 1)) && all(x.hist, h => Array.isArray(h) && (h.length === x.step + 1 || h.length === x.step + 1 + T.deskOld || h.length === x.step + 1 + T.deskPast) && h.every(v => int(v, 1))) && all(x.k, k => Array.isArray(k) && k.length > 0 && k.length <= T.deskPast + T.deskSlots * T.bars && k.every(c => Array.isArray(c) && c.length === 5 && c.every(v => int(v, 1)) && c[1] >= c[2])) && [x.stop, x.take, x.keep && [x.keep.stop || 0, x.keep.take || 0, 0]].every(a => a === undefined || all(a, v => typeof v === 'number' && v >= 0 && v <= T.stopMax)) && (x.out === undefined || all(x.out, o => o === null || (o && [-1, 1].includes(o.dir) && int(o.from, 1) && int(o.sl, 0) && int(o.tp, 0) && int(o.bar, -1, T.bars - 1)))) &&
       all(x.mood, Number.isFinite) && all(x.z, Number.isFinite) && all(x.p, v => v >= 0 && v <= 1) && all(x.pos, v => [-1, 0, 1].includes(v)) && all(x.last, Number.isSafeInteger) &&
       (x.size === undefined || all(x.size, v => int(v, 1, T.chipMax + 2))) && x.pos.reduce((n, p, i) => n + chipsOf(x, i), 0) <= T.chips + 2 && (x.hit === undefined || all(x.hit, v => int(v, 0, 2))) && (x.due === undefined || int(x.due, -1, T.deskSlots - 1)) &&
       (x.flash === undefined || (x.flash && int(x.flash.t, 0, n - 1) && typeof x.flash.up === 'boolean' && typeof x.flash.done === 'boolean' && int(x.flash.kind, 0, T.flashRight.length - 1) && int(x.flash.line, 0, 2) && int(x.flash.was, 1) && int(x.flash.to, 1) && int(x.flash.at, 0, x.step) && (x.flash.done || x.flash.at === x.step) && Number.isSafeInteger(x.flash.got))) &&
@@ -2653,7 +2694,7 @@ const Engine = (function () {
   }
 
   return {
-    BIG, bigCh, bigReds, bigHit, bigMain, bigSubs, bigFree, bigWant, bigUp, bigWait, bigKeep, bigSet, bigRoll, bigTake, rollPrice, bigDraw, bigWear, bigSell, bigTest, bigPrice, bigOpen, gearAll, roomLeft, roomDay,
+    BIG, duoSlots, bigCh, bigReds, bigHit, bigMain, bigSubs, bigFree, bigWant, bigUp, bigWait, bigKeep, bigSet, bigRoll, bigTake, rollPrice, bigDraw, bigWear, bigSell, bigTest, bigPrice, bigOpen, gearAll, roomLeft, roomDay,
     T, TICKERS, COMPANIES, CORE, CALM, known3, climate, turnEyes, turnHint, C, market, cleanName, NAME_MAX,
     PHONE, phoneWaits, pickUp, CHAPRANK, poorTrial, hunger, level, traitLevel, foodNight, bodyOf, dayHours, riderDay, extra, sleepUp, big, setEye, coTalk, brdRank, cafePay, thrOpen, fitSave, deskKeep, topRank, deskShare, things, menu, feastOk, dishGains, HABITS, BODY, tired, dull, canDo, TOOLS, TOOLAT, knows, macd, rsi, vwap, deskRead, deskSigns, deskSum, deskChance, deskBoth, mustWork, workLeft, rideTimes, rideCost, deskShown, lineAt, known, canHome, hears, canLogin, readInside, comeBack, stillHere, statement, weekOf, readWire, wireSure, learned, signs, sway, analyst, taxBill, taxOn, taxed, powerBill, homeFee, powerList, powerSum, powerDue, powerTry, signPower, workPay, dayWage, traitNeed, hoursLeft, takesHour, eat: booked('food', eat, (s, id) => id), order: booked('food', order, (s, id) => id), awards, mark, tally, rideOf, ownRide, riding, rideFee, rideDue, rideOwe, rideTerms, rideRate, gift, firstPart, clearRide: booked('ride', clearRide, (s, id) => 'l:' + id), returnGift, rideBack, canWear, wearOf, hasWear, wearHue, useWear, dyeWear, buyWear: booked('wear', buyWear, (s, id) => id), buyRide: booked('ride', buyRide, (s, id) => id), rideFull, sellRide: booked('ride', sellRide, (s, id) => 's:' + id), fixRides: booked('ride', fixRides, () => 'fee'), useRide, RIDER, riderLeft, riderFree, riderPrice, riderPick, train, setAuto, chapter, allDone, fundOpen, fundWeek, fundPays, fundValue, fundPut: booked('fund', fundPut), fundTake: booked('fund', fundTake), fundMix, meet, hiding, index, busy, planRoom, deskPlace, deskOf, deskPct, deskTop, KINDS, letsValue, letRent, letPay, saveCut, mortRate, rideRate, senseGap, senseIn, idxCap, thrPart, talkLoan, talkBill, talkLet, refinance, dayPay, dayInterest, dueIn, short: booked('trade', short), shortOf: short0, moveHome: booked('home', moveHome), canStay, sellLet: booked('home', sellLet), canLet, buyLet: booked('home', buyLet),
     RULES, ruleSources, newGame, nextDay: booked('event', nextDay), choose: booked('event', choose, s => (eventOf(s) || {}).id), choiceState, eventOf, fill, scaleCash, eventCash, payRate, payIn, payOf, fundBear, canLend, marginTop, marginRate, marginOut, loans, idxValue, idxMax, idxFree, idxLine, idxOpen: booked('trade', idxOpen), idxClose: booked('trade', idxClose), idxAdd: booked('trade', idxAdd), idxCut: booked('trade', idxCut), idxMore, mark,
