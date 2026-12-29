@@ -1,7 +1,7 @@
 /* Made by tools/words.js. Do not edit. */ /* Screen code. Reads the game, draws it, sends taps to the engine. */
 (function () {
-  const E = Engine, C = E.C, TEST = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) && /[?&]test=bank\b/.test(location.search), LIVES = 5,
-    SLOT = (() => { try { const n = +localStorage.getItem('system-game-slot'); return n >= 1 && n <= LIVES ? n : 1; } catch (e) { return 1; } })(), keyOf = n => 'system-game-v1' + (n > 1 ? '-' + n : ''), // up to five lives, one save each
+  const E = Engine, C = E.C, TEST = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) && /[?&]test=bank\b/.test(location.search), LIVES = 5, LAB = 9, // LAB: the new version, only the owner of the game can start it. It lives on this device and touches no other life
+    SLOT = (() => { try { const n = +localStorage.getItem('system-game-slot'); return n >= 1 && n <= LIVES || n === LAB ? n : 1; } catch (e) { return 1; } })(), keyOf = n => 'system-game-v1' + (n > 1 ? '-' + n : ''), // up to five lives, one save each
     KEY = TEST ? 'system-game-test' : keyOf(SLOT); // ?test=bank: a second game on this computer, your own is never touched
   const LOST = KEY + '-lost'; // a save this page could not read is kept here
   const $ = id => document.getElementById(id);
@@ -549,6 +549,7 @@
   const livesSheet = () => { lookFar(); knowBoard(); return head(L('Your lives', '你的人生'), L('One account has two. Switch at any time.', '每个帐号有两个，随时可以切换。')) + Array.from({ length: LIVES }, (_, i) => i + 1).map(n => {
     const g = peekLife(n) || (far[n] ? E.parse(far[n]) : null), now = n === SLOT, ok = open('life' + n), join = n === 2 && !g && google && !signedIn(), listed = n <= 2 && otherRl !== null && heldBy() === n && g && g.me && g.me.show;
     return `<div class="skill life"><div><b>${L('Life ' + n, '人生 ' + n)}</b>${lockTag('life' + n)}${listed ? `<i class="onlist">${L('On the rich list', '榜上')}</i>` : ''}<div class="soft num" style="font-size:14px">${g ? `${g.me ? esc(g.me.name) + L(', ', '，') : ''}${L('day ' + g.day, '第 ' + g.day + ' 天')}${L(', ', '，')}${usd(E.worth(g))}` : !ok ? L('Not open', '尚未开放') : join ? L('Connect Google to start it.', '链接 Google 才能开始。') : L('Empty. Starts on day 1.', '空的，从第 1 天开始。')}</div></div>${now ? `<div class="lifeact"><b style="text-align:center">${L('Playing', '正在玩')}</b>${n <= 2 && !listed && ruOf() && otherRl !== null && board ? `<button type="button" class="btn line2 golist" data-act="board-ask">${L('Put on list', '上榜')}</button>` : ''}</div>` : join ? `<button type="button" class="btn" data-act="${canSave ? 'acct-in' : 'to-life'}" data-n="1">${canSave ? L('Connect', '链接') : L('Life 1', '人生 1')}</button>` : `<button type="button" class="btn${g ? '' : ' line2'}" data-act="to-life" data-n="${n}" ${ok || g ? '' : 'disabled'}>${g ? L('Switch', '切换') : L('Start', '开始')}</button>`}</div>`; }).join('')
+    + (boss.yes || SLOT === LAB ? `<div class="skill life"><div><b>${L('Test life', '测试人生')}</b><i class="onlist">${L('Only you', '只有你看到')}</i><div class="soft num" style="font-size:14px">${(g => g ? L(`day ${g.day}, ${usd(E.worth(g))}`, `第 ${g.day} 天，${usd(E.worth(g))}`) : L('The new version with gear. Starts on day 1.', '有装备的新版本，从第 1 天开始。'))(peekLife(LAB))}</div></div>${SLOT === LAB ? `<div class="lifeact"><b style="text-align:center">${L('Playing', '正在玩')}</b></div>` : `<button type="button" class="btn" data-act="to-lab">${L('Go', '前往')}</button>`}</div>` : '')
     + `<p class="soft" style="font-size:14px">${L('Google keeps life 1 and life 2. One life of each account can be on the rich list, life 1 unless you change it. Friends and the fund market follow life 1.', 'Google 会帮你存人生 1 和人生 2。富豪榜每个账户上一个人生，默认是人生 1。朋友和基金市场跟着人生 1。')}</p>`; };
 
   const homeSpot = () => s.home || 'rent', inside = () => shopAt === 'bank' ? Bank : shopAt === 'intv' ? Interview : shopAt === 'glm' ? Lab : Shop;
@@ -1366,7 +1367,7 @@
   const answerBtn = () => unanswered() ? `<button type="button" class="btn go" style="width:100%;margin-bottom:10px" data-act="answer">${L('Answer the Night Owl here', '在回复夜猫')}</button>` : '';
   function drawFeed() {
     const n = s.today.news;
-    let h = `<div class="sys"><div class="part"><p class="who">${L('NEWS, ', '新闻・')}${esc(tr(n.src))}</p><p class="big">${esc(tr(n.text))}</p>${C.stocks[n.t] ? `<p class="newsco"><b>${n.t}</b>${tr(C.stocks[n.t].name)}</p>` : ''}</div>` + eventPart();
+    let h = (s.big ? `<div class="gpnight">${gearpage.tipLine()}</div>` : '') + `<div class="sys"><div class="part"><p class="who">${L('NEWS, ', '新闻・')}${esc(tr(n.src))}</p><p class="big">${esc(tr(n.text))}</p>${C.stocks[n.t] ? `<p class="newsco"><b>${n.t}</b>${tr(C.stocks[n.t].name)}</p>` : ''}</div>` + eventPart();
     { const bad = s.cr.filter(x => x.d === s.day && worse(x.a, x.b)); if (bad.length) h += `<div class="part crfell"><p class="who">${L('CREDIT RATING', '信用评级')}</p><p class="num"><b>${bad[0].a} → ${bad[bad.length - 1].b}</b> ${bad.map(x => `${crWhy(x)} ${crPts(x)}`).join(L(', ', '、'))}</p></div>`; }
     if (unanswered()) h += `<button type="button" class="btn go fold" data-act="answer">${L('Answer the Night Owl', '回复夜猫')}</button>`;
     if (s.today.lock) h += `<div class="part"><p class="result">${tr('No trading today.')}</p></div>`;
@@ -1463,7 +1464,7 @@
     $('dark').innerHTML = dark ? '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4" fill="currentColor"/><path d="M10 1v3M10 16v3M1 10h3M16 10h3M3.600 3.600l2.100 2.100M14.300 14.300l2.100 2.100M3.600 16.400l2.100-2.100M14.300 5.700l2.100-2.100" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' : '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 12.500A7.500 7.500 0 0 1 7.500 3 7.500 7.500 0 1 0 17 12.500z" fill="currentColor"/></svg>';
     $('snd').title = sndWord(); $('snd').setAttribute('aria-label', sndWord()); $('snd').innerHTML = sndIcon();
     drawAccount(); drawBoard(); $('settings').textContent = L('Settings', '设置'); $('gear').title = L('Settings', '设置'); $('gear').setAttribute('aria-label', L('Settings', '设置')); $('gear').innerHTML = `<span class="wide">${L('Settings', '设置')}</span><svg class="slim" viewBox="0 0 48 48" aria-hidden="true">${ICON.gear}</svg>`;
-    $('skills').textContent = L('Abilities', '能力');
+    $('skills').textContent = s.big ? L('Gear', '装备') : L('Abilities', '能力');
     drawPhone();
     $('debt').textContent = barMarket() ? L('Market', '股市') : s.phase === 'free' && !s.debt ? L('Invest', '投资') : L('Debt', '还债'); $('debt').dataset.act = barMarket() ? 'mk-phone' : 'open-debt';
     drawStats(); drawRoom(); drawHold(); drawPerf(); drawFeed(); drawMarket(); drawMissions();
@@ -1866,6 +1867,7 @@
   const goldSheet = () => sitePage(gold.html(), L('gold', '金店')); gold.wire();
   const goldBtn = k => k === 'bear' && s.phase === 'free' ? `<button class="btn line2" data-act="lot-way">${L('Go to AUR Gold', '去 AUR 金店买黄金')}</button>` : ''; // in a bear market: the way to the shield
   const lotto = Lotto({ E, s: () => s, shop: () => lotHere(), ready: () => mkReady() && SLOT < 2, gate: () => mkReady() && SLOT < 2 ? '' : `<p>${L('The pool is shared by real players, so sign in first. It belongs to life 1.', '奖池由所有真人玩家共用，请先登录。彩票属于人生 1。')}</p>`, call: (f, b) => cloud.market(f, b), save: () => save(), draw: only => only ? reopen() : draw(), show, toast, play: k => Sound.play(k), open: () => sheet.open && openSheet === lotSheet, quiet: () => Fund.busy || pop.open });
+  const gearpage = Gearpage({ E, s: () => s, save: () => save(), draw: up => { draw(); if (up) sheet.scrollTop = 0; }, play: k => Sound.play(k), toast, usd, person: () => model(s.wear.on) });
   const here = Here({ told: () => { if (mk.lampMe === 'yes') lampGet(true); }, ready: () => chatOn && !!cloud && !!account.user && !!s, friends: () => SLOT < 2 && chatYes() && !!s.me && !!chat.code, call: b => cloud.chat('here', b), last: b => cloud.last('chat_here', b),
     draw: now => { if (chatOpen() && !chat.who || sheet.open && sheet.querySelector('.phone') && !Apps.on) { if (now || !sheet.querySelector('.hmenu')) chatDraw(); } else if (chatOpen()) { const e = sheet.querySelector('.hwho'); if (e) e.innerHTML = hereWho(); } } });
   const hereWho = () => here.light(chat.who) + here.name(chat.who);
@@ -2116,6 +2118,7 @@
   const gutCls = v => v > 50 ? 'up' : v < 50 ? 'down' : '';
   function gutLine(t, pro) { // the number is only the gut. What the chart adds is said in words, and only next to the lines
     const odds = E.instinct(s, t); if (odds === null) return rateLine(t);
+    if (s.big && s.big.tip && s.big.tip.t === t) return `<div class="gpnight">${gearpage.tipLine()}</div>`;
     if (s.today.sense && s.today.sense.t === t && (odds === 0 || odds === 100)) return `<p class="gut sixth"><b class="${gutCls(odds)}">${odds ? L(`Sixth sense: ${t} goes up tomorrow, 100% sure`, `第六感：${t} 明天一定涨，100% 准`) : L(`Sixth sense: ${t} goes down tomorrow, 100% sure`, `第六感：${t} 明天一定跌，100% 准`)}</b><small>${L('Sure about the way, not about how far.', '方向一定对，但是涨跌多少就不知道。')}</small></p>`;
     if (s.today.ball && s.today.ball.t === t) return ballLine();
     if (E.aideOn(s)) return `<p class="gut"><b class="${gutCls(odds)}">${L('Your assistant: ', '助手算过：')}${likely(odds)}</b><small>${L('All news and charts are in this number.', '已经算进所有新闻和图表。')}</small></p>`;
@@ -2807,7 +2810,7 @@
   const bracket = n => n < 0 ? `(${signed(-n).slice(1)})` : signed(n); // the way a bank writes a loss
   // Which one it was, in a few words. Ids are looked up here and never shown as they are
   const EVN = { hotel: ["Haunted hotel", "闹鬼酒店"], film: ["Film about a lift", "电梯电影"], horse: ["Racehorse", "买赛马"], judge: ["TV judge", "当电视评委"], yacht: ["Yacht club", "游艇俱乐部"], wing: ["Museum wing", "博物馆新馆"], double: ["A fund with your name", "抄你名字的基金"], nephews: ["Forty nephews", "四十个侄子"], diary: ["Stolen diary", "被偷的日记"], airline: ["Small airline", "小航空公司"], satellite: ["Satellite in a field", "卫星掉进田里"], bridge: ["City bridge", "盖桥收费"], exchange: ["Head of the exchange", "交易所主席"], rescue: ["A bank in trouble", "银行求救"], harbour: ["Half a harbour", "半个港口"], moon: ["Land on the moon", "月球土地"], noodle: ["Last noodle", "最后一包泡面"], cafe: ["Cafe needs cover", "茶餐厅代班"], tutor: ["Private lesson", "当家教"], phone: ["Cracked phone", "手机屏幕碎裂"], leak: ["Leaking ceiling", "天花板漏水"], loan: ["Friend borrowed money", "朋友借钱"], guru: ["Stock \"guru\"", "股市大师卖消息"], wallet: ["Found a wallet", "捡到钱包"], grandma: ["Money from Grandma", "外婆寄钱"], cat: ["Cat on the keyboard", "猫踩键盘"], exam: ["Finance exam", "金融考试"], vending: ["Vending machine", "售货机多掉一包"], group: ["Group project", "小组作业"], coin: ["Coin flip", "抛硬币"], gym: ["Gym fee", "健身房扣款"], protest: ["Protest", "实验室外抗议"], testride: ["Scooter test", "试骑滑板车"], queue: ["Bakery queue", "面包店排队"], couch: ["Stranger on the couch", "陌生人借宿"], jeans: ["Money in old jeans", "旧牛仔裤里有钱"], parcel: ["Parcel text message", "包裹短信"], collector: ["Debt collector", "讨债电话"], update: ["Brain update", "大脑更新"], busstop: ["Tomorrow's newspaper", "明天的报纸"], library: ["Library fine", "图书馆罚款"], follow: ["THR follows you", "THR 关注你"], reply: ["THR \"insider\"", "卖 THR 内幕"], party: ["Party upstairs", "楼上开派对"], power: ["Power cut", "停电"], host: ["Neighbour in the lift", "电梯里的邻居"], why: ["A question from the Night Owl", "夜猫问你"], lasthost: ["Old classmate", "老同学"], tooth: ["Dentist", "牙痛看牙医"], grant: ["Hardship grant", "困难补助金"], suit: ["Bank dinner", "银行晚宴"], tax: ["Tax office letter", "税务局来信"], teashop: ["Milk tea shop", "合伙开奶茶店"], gala: ["Charity dinner", "慈善晚宴"], painting: ["Art auction", "拍卖会买画"], startup: ["Student start-up", "学生创业"], slip: ["Injury claim", "摔倒索赔"], cover: ["Magazine cover", "杂志封面"], private: ["Private banker", "私人银行"], island: ["Small island", "买小岛"], club: ["Football club", "买球队"], copy: ["Copying your trades", "有人跟单"], ferry: ["Banker on the ferry", "船上的银行家"], surety: ["Loan guarantee", "帮人担保"], mule: ["Money through your account", "借账户转账"], oldcard: ["Old credit card", "旧信用卡债"], income: ["Income check", "银行查收入"], sofa: ["Sofa in 48 parts", "分期买沙发"], probe: ["Compliance visit", "合规部调查"] };
-  const GEARN = { clock: () => L('Time capsule', '时间胶囊'), ball: () => L('Crystal ball', '水晶球'), spray: () => L('Memory spray', '失忆喷雾'), portal: () => L('Portal door', '任意门') };
+  const GEARN = { af: () => L('Gear', '装备'), clock: () => L('Time capsule', '时间胶囊'), ball: () => L('Crystal ball', '水晶球'), spray: () => L('Memory spray', '失忆喷雾'), portal: () => L('Portal door', '任意门') };
   // Older lines kept only the price. A price that fits one level is sure, and between two sure ones the levels go up one by one
   function skillAt(b, k) {
     const l = s.book.filter(x => x.k === 'skill' && typeof x.y === 'string' && x.y.split(':')[0] === k), i = l.findIndex(x => x === b || x.d === b.d && x.n === b.n), fit = x => { const n = +x.y.split(':')[1]; if (n) return n; const a = Array.from({ length: E.T.skillMax }, (_, q) => q + 1).filter(q => E.skillCost({ skills: { [k]: q - 1 } }, k) === -x.n); return a.length === 1 ? a[0] : 0; }; if (i < 0) return fit(b);
@@ -3354,7 +3357,7 @@
     if (quit && quit.state !== 'on') h += `<p class="step ${quit.state === 'pass' ? 'up' : 'down'}"><b>${L('Bank test: ', '银行考试：')}${quit.state === 'pass' ? L('passed. You are hired.', '及格，录用你了。') : L('failed.', '不及格。')}</b> ${quit.state === 'late' ? L('The week is over.', '一个星期到了。') : ''}</p>`;
     if (r.shift && !r.shift.trial) h += `<p class="step num">${L('You left the bank early. Your pay: ', '银行的班你早退了。收到：')}<b class="up">+${usd(r.shift.base + r.shift.bonus)}</b></p>${r.shift.demoted ? dropBox(r.shift) : guardEnd(r.shift)}`;
     if (r.auto && (r.auto.ate.length || Object.keys(r.auto.did).length || r.auto.skip)) h += `<p class="step num">${L('Daily routine: ', '每日日常：')}${[...r.auto.ate.map(id => tr(foodOf(id).name)), ...Object.keys(r.auto.did).map(k => ({ pool: L('swim', '游泳'), piano: L('piano', '弹琴'), bath: L('bath', '泡澡') })[k] + ' ×' + r.auto.did[k])].join(L(', ', '、')) || L('nothing', '没做事')}${r.auto.cost ? ` <b class="down">-${usd(r.auto.cost)}</b>` : ''}${r.auto.skip ? `<br><small>${r.auto.skip === 'full' ? L('You were still full, so no meal.', '还很饱，没吃饭。') : L('Not enough cash for everything.', '现金不够，有些没做。')}</small>` : ''}</p>`;
-    if (s.today.sense) h += senseLine();
+    if (s.today.sense) h += senseLine(); if (s.big) h += `<div class="gpnight">${gearpage.tipLine()}</div>`;
     if (r.hungry) h += `<p class="step down">${foodWord()}${L('. Eat something.', '。吃点东西吧。')}</p>`;
     if (r.interest) h += `<p class="step down">${L(`Debt interest: +${usd(r.interest)}.`, `债务利息：+${usd(r.interest)}。`)}</p>`;
     if (r.mort) h += r.mort.lost ? `<p class="step down"><b>${L(`${r.mort.missed} days missed. The bank sold your home.`, `连续 ${r.mort.missed} 天没还。银行收回了你的房子。`)}</b> ${r.mort.back ? L(`After the loan you got ${usd(r.mort.back)}. `, `还清贷款之后，你拿回 ${usd(r.mort.back)}。`) : L('Nothing was left after the loan. ', '还清贷款之后，一块钱都不剩。')}${L('You are renting again.', '你又要租房子了。')}</p>`
@@ -3455,7 +3458,7 @@
     if (sheet.open) sheet.close();
     go('home');
     try { localStorage.removeItem(LOST); } catch (e) { /* nothing kept */ }
-    const { me, ach, wear } = s; s = TEST ? testGame() : E.newGame(freshSeed()); if (me) s.me = me; if (ach) s.ach = ach; if (wear) s.wear = wear; // the same person in the same clothes, a new run. Achievements stay
+    const { me, ach, wear } = s; s = TEST ? testGame() : E.newGame(freshSeed(), SLOT === LAB); if (me) s.me = me; if (ach) s.ach = ach; if (wear) s.wear = wear; // the same person in the same clothes, a new run. Achievements stay
     save(); draw(); window.scrollTo(0, 0); intro(() => { if (!s.me) askMe(); askPower(); });
   }
   /* ---------- who you are: a name and a look ---------- */
@@ -3530,7 +3533,8 @@
     'open-index': () => toPc(() => openWith(indexSheet)),
     'gear': d => { gearX = { t: d.t, x: +d.k }; reopen(); },
     'open-trade': d => toPc(() => openWith(tradeSheet(d.t))),
-    'open-skills': () => openWith(skillSheet),
+    'open-skills': () => { if (s.big) { gearpage.reset(); openWith(gearpage.sheet); } else openWith(skillSheet); }, gp: d => gearpage.act(d.k),
+    'to-lab': () => { if (!boss.yes || SLOT === LAB) return; save(); leaving = true; try { localStorage.setItem('system-game-slot', LAB); sessionStorage.removeItem(VIEW); } catch (e) { leaving = false; return; } location.reload(); },
     'open-invest': () => openWith(investSheet), 'open-debt': (d, b) => openWith(s.phase === 'free' && !s.debt && b.id === 'debt' ? investSheet : debtSheet),
     'plan-amount': d => { typed = d.n; $('plan-own').value = typed; planNotes(); },
     'road-lock': d => { typed = String(Math.round(+d.n / 100)); const n = typedMoney(), r = E.invest(E.parse(E.serialize(s)), 'deposit', n); if (r.ok) show({ html: planPaper(C.plans[0], n) }); else toast(r.msg); },
@@ -3877,7 +3881,7 @@
     if ((!fromGoogle || s.me) && !Opening.on) askPower(); coach.start();
   } else {
     if (TEST) { s = testGame(); save(); draw(); return toast(L('Test game: first day at the bank', '测试局：银行第一天上班')); }
-    s = E.newGame(freshSeed()); save(); draw(); intro(() => { askMe(); askPower(); });
+    s = E.newGame(freshSeed(), SLOT === LAB); save(); draw(); intro(() => { askMe(); askPower(); });
     if (raw) toast(L('Your save could not be read. A copy is kept. New run started.', '读不到你的存档，已经留下一份。暂时开新的一局。'));
   }
   // Opened from a "move your progress" link
