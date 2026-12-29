@@ -144,7 +144,7 @@ function Scene(boxId, PLACE, start, speed, { route, cam } = {}) {
   }
   function run(path, place, done) {
     trail = path;
-    const legs = path.slice(1).map((p, i) => Math.hypot(p[0] - path[i][0], p[1] - path[i][1]) * (p[2] || 1)), far = legs.reduce((a, b) => a + b, 0), ms = calm ? 0 : far * (typeof speed === 'function' ? speed() : speed) / (boxId === 'town' ? 1 : Scene.feet || 1); // your shoes, indoors only: the street is what a car is for
+    const legs = path.slice(1).map((p, i) => Math.hypot(p[0] - path[i][0], p[1] - path[i][1]) * (p[2] || 1)), far = legs.reduce((a, b) => a + b, 0), ms = calm ? 0 : far * (typeof speed === 'function' ? speed() : speed) / (box().classList.contains('driving') ? 1 : Scene.quick ? Scene.quick() : 1) / (boxId === 'town' ? 1 : Scene.feet || 1); // your shoes, indoors only: the street is what a car is for
     // Look where you are going, on every stretch of the way. The third number of a point makes that stretch slower (uphill).
     const look = i => { const dx = path[i + 1][0] - path[i][0]; if (Math.abs(dx) > 1) box().classList.toggle('left', dx < 0); };
     if (!ms) legs.forEach((l, i) => look(i)); else { let t = 0; legs.forEach((l, i) => { if (i) turns.push(setTimeout(look, t, i)); else look(0); t += l / far * ms; }); }

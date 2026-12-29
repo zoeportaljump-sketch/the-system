@@ -7,31 +7,39 @@ const Gear = (() => {
     tip: { per: 1, most: 80, w: 30 }, right: { per: .5, most: 40, w: 30 },
     win: { per: .5, most: 20, w: 20 }, loss: { per: .5, most: 20, w: 20 }, room: { per: 2, most: 100, w: 20 },
     zap: { per: 1, most: 40, w: 15 }, glm: { per: 1, most: 40, w: 15 }, brd: { per: 1, most: 40, w: 10 }, hom: { per: 1, most: 40, w: 10 }, aur: { per: 1, most: 40, w: 10 },
-    short: { per: 1, most: 40, w: 10 }, rent: { per: 2, most: 100, w: 10 }, tax: { per: 1, most: 40, w: 10 } };
+    long: { per: .8, most: 24, w: 15 }, short: { per: .8, most: 24, w: 15 }, idx: { per: 1, most: 40, w: 10 }, opt: { per: 1, most: 40, w: 10 }, lever: { per: 1, most: 40, w: 10 }, fund: { per: 3, most: 100, w: 10 }, walk: { per: 3, most: 60, w: 5 }, rent: { per: 2, most: 100, w: 10 }, tax: { per: 1, most: 40, w: 10 } };
   const OLD = { wage: 'brd', luck: 'zap', meal: 'glm', fee: 'hom', rest: 'aur' }; // the first test had these. Items from then get the new ones
-  const COMMON = Object.keys(AFFIX).slice(2), pool = p => [PARTS.indexOf(p) < 4 ? 'tip' : 'right', ...COMMON]; // twelve for every part
+  // Twelve for every part: the tip or how right it is, eight that every part can have, and three of its own
+  const COMMON = ['win', 'loss', 'long', 'short', 'zap', 'glm', 'rent', 'tax'], OWN = { hat: ['idx', 'opt', 'room'], top: ['fund', 'aur', 'room'], leg: ['lever', 'brd', 'room'], shoe: ['walk', 'brd', 'hom'], lh: ['brd', 'aur', 'room'], rh: ['idx', 'fund', 'hom'], le: ['lever', 'opt', 'brd'], re: ['fund', 'lever', 'aur'] };
+  const pool = p => [PARTS.indexOf(p) < 4 ? 'tip' : 'right', ...COMMON, ...OWN[p]];
+  // An item from an older version: names that are gone, or that this part can no longer have, become something it can
+  function mend(it) {
+    if (!it || !PARTS.includes(it.p) || !Array.isArray(it.a) || it.a.some(x => !Array.isArray(x))) return it; const all = pool(it.p);
+    it.a.forEach((x, i) => { if (!all.includes(x[0])) x[0] = OLD[x[0]] || x[0]; if (!all.includes(x[0]) && (Object.hasOwn(AFFIX, x[0]))) x[0] = [...OWN[it.p], ...all].find(k => !it.a.some((y, j) => j !== i && y[0] === k)); }); return it;
+  }
   // like: the affix this set asks for. pvp: works against real players, the others when you play alone. Two pieces give half, four give all
   const SETS = {
     gambler: { pvp: true, like: 'short' }, owl: { pvp: true, like: 'zap' }, croc: { pvp: true, like: 'glm' },
     seer: { like: 'aur', plus: { tip: 10 } }, landlord: { like: 'rent', plus: { rent: 20 } }, iron: { like: 'tax' } };
-  const ODDS = [[45, 1], [30, 3], [16, 5], [7.5, 7], [1.5, 9]], SUBS = [2, 3, 4], SHARE = { 2: 1 / 30, 3: 1 / 12, 4: 1 / 5 }; // SHARE: the price as a part of one day of income
+  // White, blue, purple, gold, red in per cent, for chapter 1 to 9: the further you are, the more gold and red
+  const ODDS = [[50, 30, 14, 5, 1], [46, 30, 15.5, 7, 1.5], [43, 29, 17, 9, 2], [39.5, 28, 18.5, 11, 3], [35, 28, 20, 13, 4], [31.5, 27, 21.5, 15, 5], [28, 26, 23, 17, 6], [24.5, 25, 24.5, 19, 7], [20, 25, 26, 21, 8]], SUBS = [2, 3, 4], SHARE = { 2: 1 / 30, 3: 1 / 12, 4: 1 / 5 }; // SHARE: the price as a part of one day of income
   const PVP = .35; // against a real player gear counts only this much, so that skill can beat it
   const tier = v => v > 8 ? 4 : v > 6 ? 3 : v > 4 ? 2 : v > 2 ? 1 : 0; // white, blue, purple, gold, blood red
 
-  function points(rnd) { let r = rnd() * 100; for (const [part, low] of ODDS) { if (r < part) return low + (rnd() < .5 ? 0 : 1); r -= part; } return 10; }
+  const odds = ch => ODDS[Math.max(1, Math.min(9, ch || 1)) - 1];
+  function points(rnd, ch) { let r = rnd() * 100; const o = odds(ch); for (let i = 0; i < 5; i++) { if (r < o[i]) return 2 * i + 1 + (rnd() < .5 ? 0 : 1); r -= o[i]; } return 10; }
   const pick = (rnd, l) => l[Math.floor(rnd() * l.length)];
   // The main one can be anything of the part. The others are all different, but one of them may be the same as the main one
-  function draw(rnd, p, set, subs) {
+  function draw(rnd, p, set, subs, ch) {
     if (!PARTS.includes(p) || !SETS[set] || !SUBS.includes(subs)) return null;
-    const all = pool(p), a = [[pick(rnd, all), points(rnd)]], left = [...all];
-    for (let i = 0; i < subs; i++) a.push([left.splice(Math.floor(rnd() * left.length), 1)[0], points(rnd)]);
+    const all = pool(p), a = [[pick(rnd, all), points(rnd, ch)]], left = [...all];
+    for (let i = 0; i < subs; i++) a.push([left.splice(Math.floor(rnd() * left.length), 1)[0], points(rnd, ch)]);
     return { p, s: set, a };
   }
   // One affix again, as in a new draw. The others stay, and the same one never comes twice among the subs
-  function again(rnd, it, i) { const no = i ? it.a.filter((_, j) => j && j !== i).map(x => x[0]) : []; return [pick(rnd, pool(it.p).filter(k => !no.includes(k))), points(rnd)]; }
-  const has = (it, want) => want.length > 0 && want.every(k => it.a.some(x => x[0] === k));
-  // How many items it takes on average until one has all k wanted affixes, with n subs
-  const comb = (a, b) => { if (b < 0 || b > a) return 0; let c = 1; for (let i = 0; i < b; i++) c = c * (a - i) / (i + 1); return c; }, tries = (k, n) => k < 1 || k > n + 1 ? Infinity : 1 / ((comb(12 - k, n - k) + k * comb(12 - k, n - k + 1) / 12) / comb(12, n));
+  const taken = (it, i) => i ? it.a.filter((_, j) => j && j !== i).map(x => x[0]) : [];
+  function again(rnd, it, i, ch) { const no = taken(it, i); return [pick(rnd, pool(it.p).filter(k => !no.includes(k))), points(rnd, ch)]; }
+  const count = (it, want) => want.filter(k => it.a.some(x => x[0] === k)).length, has = (it, want, need = want.length) => want.length > 0 && count(it, want) >= Math.max(1, Math.min(need, want.length)); // the same affix twice on one item counts once
   const weight = (k, set) => Math.max(AFFIX[k].w, SETS[set].like === k ? 20 : 0);
   const score = it => it ? it.a.reduce((n, [k, v]) => n + weight(k, it.s) * v, 0) : 0, best = it => Math.max(...it.a.map(x => x[1]));
   // From a save: anything that could not have been drawn is thrown away
@@ -61,6 +69,6 @@ const Gear = (() => {
     if (now <= -need) return { rank: Math.max(0, rank - 1), lead: 0, move: rank ? -1 : 0 };
     return { rank, lead: now, move: 0 };
   }
-  return { PARTS, AFFIX, SETS, ODDS, SUBS, SHARE, PVP, HARD, pool, tier, draw, again, has, tries, OLD, score, best, ok, total, versus, price, climb };
+  return { PARTS, AFFIX, SETS, ODDS, SUBS, SHARE, PVP, HARD, pool, tier, draw, again, taken, odds, mend, count, has, score, best, ok, total, versus, price, climb };
 })();
 if (typeof module !== 'undefined') module.exports = Gear;
