@@ -28,34 +28,39 @@ const Gear = (() => {
   const tier = v => v > 8 ? 4 : v > 6 ? 3 : v > 4 ? 2 : v > 2 ? 1 : 0; // white, blue, purple, gold, blood red
 
   const odds = ch => ODDS[Math.max(1, Math.min(9, ch || 1)) - 1];
-  function points(rnd, ch) { let r = rnd() * 100; const o = odds(ch); for (let i = 0; i < 5; i++) { if (r < o[i]) return 2 * i + 1 + (rnd() < .5 ? 0 : 1); r -= o[i]; } return 10; }
+// How good one affix comes out, 1 to 10: first the colour, then any tenth of a per cent inside it. Points times per is always a whole number of tenths
+  function points(rnd, ch, k) {
+    const o = odds(ch), per = AFFIX[k].per; let r = rnd() * 100, i = 0; while (i < 4 && r >= o[i]) r -= o[i++]; while (!o[i]) i--;
+    const lo = i ? Math.round(20 * i * per) + 1 : Math.round(10 * per), hi = Math.round(20 * (i + 1) * per); return Math.round((lo + Math.floor(rnd() * (hi - lo + 1))) / per * 1e3) / 1e4;
+  }
+  const eff = (k, v) => Math.round(v * AFFIX[k].per * 10) / 10; // what the points of an affix give, in per cent
   const pick = (rnd, l) => l[Math.floor(rnd() * l.length)];
   // The main one can be anything of the part. The others are all different, but one of them may be the same as the main one
   function draw(rnd, p, set, subs, ch) {
     if (!PARTS.includes(p) || !SETS[set] || !SUBS.includes(subs)) return null;
-    const all = pool(p), a = [[pick(rnd, all), points(rnd, ch)]], left = [...all];
-    for (let i = 0; i < subs; i++) a.push([left.splice(Math.floor(rnd() * left.length), 1)[0], points(rnd, ch)]);
+    const all = pool(p), roll = k => [k, points(rnd, ch, k)], a = [roll(pick(rnd, all))], left = [...all];
+    for (let i = 0; i < subs; i++) a.push(roll(left.splice(Math.floor(rnd() * left.length), 1)[0]));
     return { p, s: set, a };
   }
   // One affix again, as in a new draw. The others stay, and the same one never comes twice among the subs
   const taken = (it, i) => i ? it.a.filter((_, j) => j && j !== i).map(x => x[0]) : [];
-  function again(rnd, it, i, ch) { const no = taken(it, i); return [pick(rnd, pool(it.p).filter(k => !no.includes(k))), points(rnd, ch)]; }
+  function again(rnd, it, i, ch) { const no = taken(it, i), k = pick(rnd, pool(it.p).filter(k => !no.includes(k))); return [k, points(rnd, ch, k)]; }
   const count = (it, want) => want.filter(k => it.a.some(x => x[0] === k)).length, has = (it, want, need = want.length) => want.length > 0 && count(it, want) >= Math.max(1, Math.min(need, want.length)); // the same affix twice on one item counts once
   const weight = (k, set) => Math.max(AFFIX[k].w, SETS[set].like === k ? 20 : 0);
-  const score = it => it ? it.a.reduce((n, [k, v]) => n + weight(k, it.s) * v, 0) : 0, best = it => Math.max(...it.a.map(x => x[1]));
+  const score = it => it ? Math.round(it.a.reduce((n, [k, v]) => n + weight(k, it.s) * v, 0)) : 0, best = it => Math.max(...it.a.map(x => x[1]));
   // From a save: anything that could not have been drawn is thrown away
   function ok(it, p) {
     if (!it || typeof it !== 'object' || !PARTS.includes(it.p) || (p && it.p !== p) || !Object.hasOwn(SETS, it.s) || !Array.isArray(it.a) || !SUBS.includes(it.a.length - 1)) return false;
     const all = pool(it.p), subs = it.a.slice(1).map(x => x && x[0]);
-    return new Set(subs).size === subs.length && it.a.every(x => Array.isArray(x) && x.length === 2 && all.includes(x[0]) && Number.isInteger(x[1]) && x[1] >= 1 && x[1] <= 10);
+    return new Set(subs).size === subs.length && it.a.every(x => Array.isArray(x) && x.length === 2 && all.includes(x[0]) && typeof x[1] === 'number' && x[1] >= 1 && x[1] <= 10 && Math.abs(x[1] * AFFIX[x[0]].per * 10 - Math.round(x[1] * AFFIX[x[0]].per * 10)) < .01);
   }
   // Everything that is worn: what each affix adds up to in per cent, never over its end, and how much of each set works (0, .5 or 1)
   function total(worn) {
     const on = PARTS.map(p => worn && worn[p]).filter(Boolean), out = {}, n = {}, sets = {};
-    for (const it of on) { n[it.s] = (n[it.s] || 0) + 1; for (const [k, v] of it.a) out[k] = (out[k] || 0) + v * AFFIX[k].per; }
+    for (const it of on) { n[it.s] = (n[it.s] || 0) + 1; for (const [k, v] of it.a) out[k] = (out[k] || 0) + eff(k, v); }
     const sum = on.reduce((x, it) => x + score(it), 0), force = Math.min(1, sum / FULL), power = {}; // sets: how many pieces, 0, .5 or 1. power: that times the score, so good affixes count for every set, also in a battle
     for (const s of Object.keys(SETS)) { sets[s] = n[s] >= 4 ? 1 : n[s] >= 2 ? .5 : 0; power[s] = sets[s] * force; for (const [k, v] of Object.entries(SETS[s].plus || {})) if (sets[s]) out[k] = (out[k] || 0) + v * power[s]; }
-    for (const k of Object.keys(AFFIX)) out[k] = Math.min(AFFIX[k].most, out[k] || 0);
+    for (const k of Object.keys(AFFIX)) out[k] = Math.min(AFFIX[k].most, Math.round((out[k] || 0) * 100) / 100);
     return { is: out, sets, power, force, score: sum };
   }
   const versus = t => Object.fromEntries(Object.entries(t.is).map(([k, v]) => [k, v * PVP]));
@@ -71,6 +76,6 @@ const Gear = (() => {
     if (now <= -need) return { rank: Math.max(0, rank - 1), lead: 0, move: rank ? -1 : 0 };
     return { rank, lead: now, move: 0 };
   }
-  return { PARTS, AFFIX, SETS, FULL, ODDS, SUBS, SHARE, PVP, HARD, pool, tier, draw, again, taken, odds, mend, count, has, score, best, ok, total, versus, price, climb };
+  return { PARTS, AFFIX, SETS, FULL, ODDS, SUBS, SHARE, PVP, HARD, pool, tier, draw, again, taken, odds, mend, eff, count, has, score, best, ok, total, versus, price, climb };
 })();
 if (typeof module !== 'undefined') module.exports = Gear;
