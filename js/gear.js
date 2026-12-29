@@ -23,6 +23,7 @@ const Gear = (() => {
     seer: { like: 'aur', plus: { tip: 10 } }, landlord: { like: 'rent', plus: { rent: 20 } }, iron: { like: 'tax' } };
   // White, blue, purple, gold, red in per cent, for chapter 1 to 9: the shop odds of TFT for level 3 to 11 (sets 17 and 18), as the owner asked
   const ODDS = [[75, 25, 0, 0, 0], [55, 30, 15, 0, 0], [45, 33, 20, 2, 0], [30, 40, 25, 5, 0], [19, 30, 40, 10, 1], [15, 20, 32, 30, 3], [10, 17, 25, 33, 15], [5, 10, 20, 40, 25], [1, 2, 12, 50, 35]], SUBS = [2, 3, 4], SHARE = { 2: 1 / 1200, 3: 1 / 480, 4: 1 / 200 }; // SHARE: the price as a part of one day of income. Half a day buys a hundred of the best: gold and red come often, all wishes on one item stay rare (5 of 5: 1 in 1,220)
+  const FULL = 8000; // the score of all eight parts together that brings a set to its full strength. Half the score, half the effect
   const PVP = .35; // against a real player gear counts only this much, so that skill can beat it
   const tier = v => v > 8 ? 4 : v > 6 ? 3 : v > 4 ? 2 : v > 2 ? 1 : 0; // white, blue, purple, gold, blood red
 
@@ -52,9 +53,10 @@ const Gear = (() => {
   function total(worn) {
     const on = PARTS.map(p => worn && worn[p]).filter(Boolean), out = {}, n = {}, sets = {};
     for (const it of on) { n[it.s] = (n[it.s] || 0) + 1; for (const [k, v] of it.a) out[k] = (out[k] || 0) + v * AFFIX[k].per; }
-    for (const s of Object.keys(SETS)) { sets[s] = n[s] >= 4 ? 1 : n[s] >= 2 ? .5 : 0; for (const [k, v] of Object.entries(SETS[s].plus || {})) if (sets[s]) out[k] = (out[k] || 0) + v * sets[s]; }
+    const sum = on.reduce((x, it) => x + score(it), 0), force = Math.min(1, sum / FULL), power = {}; // sets: how many pieces, 0, .5 or 1. power: that times the score, so good affixes count for every set, also in a battle
+    for (const s of Object.keys(SETS)) { sets[s] = n[s] >= 4 ? 1 : n[s] >= 2 ? .5 : 0; power[s] = sets[s] * force; for (const [k, v] of Object.entries(SETS[s].plus || {})) if (sets[s]) out[k] = (out[k] || 0) + v * power[s]; }
     for (const k of Object.keys(AFFIX)) out[k] = Math.min(AFFIX[k].most, out[k] || 0);
-    return { is: out, sets, score: on.reduce((x, it) => x + score(it), 0) };
+    return { is: out, sets, power, force, score: sum };
   }
   const versus = t => Object.fromEntries(Object.entries(t.is).map(([k, v]) => [k, v * PVP]));
   // Two numbers that count, the rest zero, so a price is easy to read. least: what it costs at the very least, by chapter
@@ -69,6 +71,6 @@ const Gear = (() => {
     if (now <= -need) return { rank: Math.max(0, rank - 1), lead: 0, move: rank ? -1 : 0 };
     return { rank, lead: now, move: 0 };
   }
-  return { PARTS, AFFIX, SETS, ODDS, SUBS, SHARE, PVP, HARD, pool, tier, draw, again, taken, odds, mend, count, has, score, best, ok, total, versus, price, climb };
+  return { PARTS, AFFIX, SETS, FULL, ODDS, SUBS, SHARE, PVP, HARD, pool, tier, draw, again, taken, odds, mend, count, has, score, best, ok, total, versus, price, climb };
 })();
 if (typeof module !== 'undefined') module.exports = Gear;

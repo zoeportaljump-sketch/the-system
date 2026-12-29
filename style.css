@@ -1686,3 +1686,4 @@ html.bdusk, html.bdusk body { background: #08162e; } #film .fnight .fcov { backg
 .gpneed { grid-template-columns: repeat(5, 1fr); } .gpneed button:disabled { opacity: .35; } .gp .gpbig .gpgot { color: #ffd93b; font-weight: 700; }
 .gptools .wide { grid-column: 1 / -1; }
 .roomnote { margin: 8px 0; font-size: 14px; } .roomnote b { color: var(--ink, inherit); }
+.gpforce { padding: 10px 12px; background: #ffd93b14; } .gp .gpforce p { display: flex; justify-content: space-between; align-items: baseline; margin: 0 !important; } .gpforce b { font-size: 18px; color: #ffd93b; } .gpforce span { font-size: 14px; color: #c8cfdd; } .gpforce s { display: block; height: 7px; margin: 8px 0 6px; background: #ffffff1c; } .gpforce u { display: block; height: 7px; background: #ffd93b; } .gpforce small { font-size: 13px; }

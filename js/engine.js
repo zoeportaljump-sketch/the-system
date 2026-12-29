@@ -354,7 +354,7 @@ const Engine = (function () {
     const all = gearAll(s), sure = !!s.big.miss, can = known3(s).filter(x => !taken.includes(x)); delete s.big.miss; delete s.big.tip;
     if (can.length && rnd(s) < (sure ? 1 : all.is.tip / 100)) { const t = can[Math.floor(rnd(s) * can.length)], up = rnd(s) < .5, right = 50 + all.is.right; s.big.tip = { t, up, right }; today.p[t] = up ? right / 100 : 1 - right / 100; if (today.q) today.q[t] = .5; }
   }
-  function bigNight(s, old) { const b = s.big, x = b.tip; if (x) { const hit = (s.price[x.t] > old[x.t]) === x.up; b.last = { ...x, hit }; if (!hit && gearAll(s).sets.seer === 1) b.miss = true; } else delete b.last; }
+  function bigNight(s, old) { const b = s.big, x = b.tip; if (x) { const hit = (s.price[x.t] > old[x.t]) === x.up; b.last = { ...x, hit }; { const g = gearAll(s); if (!hit && g.sets.seer === 1 && rnd(s) < g.power.seer) b.miss = true; } } else delete b.last; }
   function bigSum(s) { const b = s.big, now = made(s); b.inc = [...b.inc, Math.max(0, now - b.was + b.out)].slice(-BIG.days); b.top = Math.max(b.top, Math.round(b.inc.reduce((a, c) => a + c, 0) / BIG.days)); b.was = now; b.out = 0; }
   function bigFix(b, int) { // from a save: what cannot be right is thrown away, the run goes on
     const n = bigNew(), num = k => int(b[k], 0) ? b[k] : 0; if (!b || typeof b !== 'object') return n; const neu = AF.mend; if (int(b.ch, 1) && b.ch <= 9) n.ch = b.ch; if (int(b.need, 1) && b.need <= 5) n.need = b.need;
@@ -796,8 +796,9 @@ const Engine = (function () {
   }
   // Gear: every deal that wins, wins more, and more again for a stock your gear likes. A deal that loses, loses less. The iron shirt looks after the first deal of the day
   function bigClose(s, t, got, short, put, lent) {
-    if (!s.big || !got) return 0; const all = gearAll(s), is = k => (all.is[k] || 0) / 100, first = !s.today.first, iron = all.sets.iron; s.today.first = true;
-    let more = got > 0 ? got * (is('win') + is(t.toLowerCase()) + is(short ? 'short' : 'long') + (lent ? is('lever') : 0)) : -got * is('loss'); if (first && iron && got < 0) more = Math.max(more, -got - put * (iron === 1 ? .1 : .2));
+    if (!s.big || !got) return 0; const all = gearAll(s), is = k => (all.is[k] || 0) / 100, first = !s.today.first, iron = all.sets.iron, limit = .3 - .2 * all.power.iron; // from 30% with bad gear to 10% with the best
+    s.today.first = true;
+    let more = got > 0 ? got * (is('win') + is(t.toLowerCase()) + is(short ? 'short' : 'long') + (lent ? is('lever') : 0)) : -got * is('loss'); if (first && iron && got < 0) more = Math.max(more, -got - put * limit);
     more = Math.floor(more); s.cash += more; return more;
   }
   function closeAll(s) { // every position at once
