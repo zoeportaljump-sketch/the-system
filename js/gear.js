@@ -21,8 +21,8 @@ const Gear = (() => {
   const SETS = {
     gambler: { pvp: true, like: 'short' }, owl: { pvp: true, like: 'zap' }, croc: { pvp: true, like: 'glm' },
     seer: { like: 'aur', plus: { tip: 10 } }, landlord: { like: 'rent', plus: { rent: 20 } }, iron: { like: 'tax' } };
-  // White, blue, purple, gold, red in per cent, for chapter 1 to 9: the further you are, the more gold and red
-  const ODDS = [[50, 30, 14, 5, 1], [46, 30, 15.5, 7, 1.5], [43, 29, 17, 9, 2], [39.5, 28, 18.5, 11, 3], [35, 28, 20, 13, 4], [31.5, 27, 21.5, 15, 5], [28, 26, 23, 17, 6], [24.5, 25, 24.5, 19, 7], [20, 25, 26, 21, 8]], SUBS = [2, 3, 4], SHARE = { 2: 1 / 30, 3: 1 / 12, 4: 1 / 5 }; // SHARE: the price as a part of one day of income
+  // White, blue, purple, gold, red in per cent, for chapter 1 to 9: the shop odds of TFT for level 3 to 11 (sets 17 and 18), as the owner asked
+  const ODDS = [[75, 25, 0, 0, 0], [55, 30, 15, 0, 0], [45, 33, 20, 2, 0], [30, 40, 25, 5, 0], [19, 30, 40, 10, 1], [15, 20, 32, 30, 3], [10, 17, 25, 33, 15], [5, 10, 20, 40, 25], [1, 2, 12, 50, 35]], SUBS = [2, 3, 4], SHARE = { 2: 1 / 1200, 3: 1 / 480, 4: 1 / 200 }; // SHARE: the price as a part of one day of income. Half a day buys a hundred of the best: gold and red come often, all wishes on one item stay rare (5 of 5: 1 in 1,220)
   const PVP = .35; // against a real player gear counts only this much, so that skill can beat it
   const tier = v => v > 8 ? 4 : v > 6 ? 3 : v > 4 ? 2 : v > 2 ? 1 : 0; // white, blue, purple, gold, blood red
 
