@@ -5,7 +5,7 @@ const Coach = X => {
   const box = document.createElement('div'); box.id = 'coach'; box.setAttribute('role', 'status');
   let shown = '', timer = 0, aim = null, wrong = 0;
   /* Nobody skips a part they never finished: while the arrow is up, only what it points at can be tapped (and the open sheet, and the settings at the top). Ten wrong taps in a row bring the Skip button, so a player can never get stuck. */
-  const DONE = 'system-game-taught', part = n => n < 5 ? 'a' : n === 5 ? 'b' : n === 8 ? 'c' : 'd', had = n => { try { return n === 7 || (localStorage.getItem(DONE) || '').includes(part(n)); } catch (e) { return false; } };
+  const DONE = 'system-game-taught' + (X.tag || ''), part = n => n === 10 ? 'e' : n < 5 ? 'a' : n === 5 ? 'b' : n === 8 ? 'c' : 'd', had = n => { try { return n === 7 || (localStorage.getItem(DONE) || '').includes(part(n)); } catch (e) { return false; } };
   const passed = n => { if (!had(n)) try { localStorage.setItem(DONE, (localStorage.getItem(DONE) || '') + part(n)); } catch (e) { /* shown again next time */ } };
   const fine = e => { const t = e.target; if (!aim || !box.isConnected || pop.open || wrong >= 10 || had(go()) || !t || !t.closest) return true; if (t.closest('#coach, #sheet, #pop, header, #toast, #film, #volbox')) return true; const a = aim.closest('[data-to]'), b = t.closest('[data-to]'); return aim.contains(t) || t.contains(aim) && t !== document.body && t !== document.documentElement && t.closest('button, a') !== null || !!a && !!b && a.dataset.to === b.dataset.to; };
   const hold = e => { if (fine(e)) return; e.preventDefault(); e.stopImmediatePropagation(); if (++wrong >= 10) shown = ''; box.classList.remove('nudge'); void box.offsetWidth; box.classList.add('nudge'); };
@@ -20,6 +20,7 @@ const Coach = X => {
       else if (sheet.open) { s.did.ph = 1; X.save(); return null; }
       else return ['#phone', L('You have a phone now', '你有部電話喇', '你有手機了', '你有手机了'), L('Food, homes, messages', '叫外賣、睇樓、收訊息', '叫外送、看房、收訊息', '叫外卖、看房、收消息'), 1];
     }
+    if (n === 10) return gear(s);
     if (n === 9) { passed(9); delete s.did.coach; X.save(); return null; }
     if (n === 7) { // the bank app has just opened: shown on the computer, never in the way elsewhere
       if (s.did.app || !E.canLogin(s)) { delete s.did.coach; X.save(); return null; }
@@ -41,6 +42,16 @@ const Coach = X => {
     if (n === 3) return [...(open ? shut : home || (v === 'pc' ? ['#web .wout', L('Leave the computer', '離開電腦', '離開電腦', '离开电脑'), ''] : ['[data-act="use-bed"]', L('Tap the bed', '撳「瞓覺」', '按「睡覺」', '按“睡觉”'), L('On to the next day', '去下一日', '到下一天', '到下一天')])), 3];
     return open || v !== 'home' ? null : ['#daily', L('3 missions every day', '每日有 3 個任務', '每天有 3 個任務', '每天有 3 个任务'), L('Do them, get paid', '做完就有獎金', '完成就有獎金', '完成就有奖金'), 4];
   }
+  // Gear, on day 2: open it, get the first item for free, wear it, and what it does
+  function gear(s) {
+    const v = X.view(), page = document.querySelector('#sheet .gp'), at = page && page.dataset.at, back = ['#sheet .x', L('Close this', '撳「關閉」', '按「關閉」', '按“关闭”'), '', 1];
+    if (sheet.open && !page) return back; if (!sheet.open) return s.did.gear && Object.keys(s.big.on).length ? ['#skills', L('Open your gear', '睇返你嘅裝備', '看看你的裝備', '看看你的装备'), '', 4] : v === 'pc' ? null : ['#skills', L('New: gear', '新嘢：裝備', '新功能：裝備', '新功能：装备'), L('Makes you stronger. Your first one is free', '令你變強，第一件免費', '讓你變強，第一件免費', '让你变强，第一件免费'), 1];
+    if (at === 'one' || at === 'see') return ['.gp [data-k="wear"]', L('Wear it', '著住佢', '穿上它', '穿上它'), L('A higher score is better', '評分愈高愈好', '評分越高越好', '评分越高越好'), 3];
+    if (at === 'home' && Object.keys(s.big.on).length) return ['.gp .gppair', L('This gives you stock tips', '呢兩個會俾你股票貼士', '這兩個會給你股票貼士', '这两个会给你股票贴士'), L('Hats, shirts, trousers and shoes: how often. Hands and ears: how right', '帽衫褲鞋：幾時有貼士。手同耳：準唔準', '帽衣褲鞋：多常有貼士。手和耳：準不準', '帽衣裤鞋：多常有贴士。手和耳：准不准'), 4];
+    if (at === 'home') return ['.gp .gpfoot .btn:not(.line2)', L('Go to the shop', '去 GLM 買', '去 GLM 買', '去 GLM 买'), '', 1];
+    if (at === 'shop') return ['.gp [data-k="buy:1"]', L('Buy one, for free', '免費買一件', '免費買一件', '免费买一件'), L('What it can do is luck', '每件有咩能力，靠抽', '每件有什麼能力，靠抽', '每件有什么能力，靠抽'), 2];
+    return ['.gp [data-k="home"] | #sheet .x', L('Go back', '返去', '返回', '返回'), '', 2];
+  }
   // Chapter 2: from your room to the first day of the bank test (5), and on the first day as staff: who to ask, and where you sit (8)
   function bank(s, E, n) {
     const v = X.view(), at = X.place(), open = sheet.open, shut = ['#sheet .x', L('Close this', '撳「關閉」', '按「關閉」', '按“关闭”'), '', 1], met = s.today.met;
@@ -60,15 +71,15 @@ const Coach = X => {
     const at = sheet.open ? sheet : document.body, key = x[0] + at.id, bar = document.getElementById('bar'), low = innerHeight - (sheet.open || !bar ? 0 : bar.offsetHeight);
     let r = el.getBoundingClientRect(); if (shown !== key && (r.top < 90 || r.bottom > low - 20)) { el.scrollIntoView({ block: 'center' }); r = el.getBoundingClientRect(); }
     if (box.parentNode !== at) at.append(box);
-    const pad = x[0] === '#daily' ? 4 : 8, l = Math.max(4, r.left - pad), t = r.top - pad, w = Math.min(innerWidth - 4, r.right + pad) - l, h = r.height + 2 * pad, mid = l + w / 2, up = t > 170, tw = Math.min(260, innerWidth - 24);
-    const html = `<div class="cring"></div><div class="ctip ${up ? 'above' : 'below'}"><b>${x[1]}</b>${x[2] ? `<small>${x[2]}</small>` : ''}${x[0] === '#daily' ? `<button type="button" data-coach="done">${L('Got it', '明白', '明白', '明白')}</button>` : ''}<svg viewBox="0 0 40 54" aria-hidden="true"><path d="M20 3v42M6 31l14 15 14-15" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="cfoot"><span aria-hidden="true">${(go() === 7 ? [] : [1, 2, 3, 4]).map(i => `<i class="${i <= x[3] ? 'on' : ''}"></i>`).join('')}</span>${had(go()) || wrong >= 10 ? `<button type="button" data-coach="skip">${go() === 7 ? L('Later', '陣間先', '等一下再看', '等一下再看') : L('Skip', '跳過教學', '跳過教學', '跳过教学')}</button>` : ''}</div>`;
+    const pad = x[0] === '#daily' || x[0] === '.gp .gppair' ? 4 : 8, l = Math.max(4, r.left - pad), t = r.top - pad, w = Math.min(innerWidth - 4, r.right + pad) - l, h = r.height + 2 * pad, mid = l + w / 2, up = t > 170, tw = Math.min(260, innerWidth - 24);
+    const html = `<div class="cring"></div><div class="ctip ${up ? 'above' : 'below'}"><b>${x[1]}</b>${x[2] ? `<small>${x[2]}</small>` : ''}${x[0] === '#daily' || x[0] === '.gp .gppair' ? `<button type="button" data-coach="done">${L('Got it', '明白', '明白', '明白')}</button>` : ''}<svg viewBox="0 0 40 54" aria-hidden="true"><path d="M20 3v42M6 31l14 15 14-15" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="cfoot"><span aria-hidden="true">${(go() === 7 ? [] : [1, 2, 3, 4]).map(i => `<i class="${i <= x[3] ? 'on' : ''}"></i>`).join('')}</span>${had(go()) || wrong >= 10 ? `<button type="button" data-coach="skip">${go() === 7 ? L('Later', '陣間先', '等一下再看', '等一下再看') : L('Skip', '跳過教學', '跳過教學', '跳过教学')}</button>` : ''}</div>`;
     if (shown !== key) { if (shown) wrong = 0; box.innerHTML = html; shown = key; }
     const st = box.style; st.setProperty('--l', l + 'px'); st.setProperty('--t', t + 'px'); st.setProperty('--w', w + 'px'); st.setProperty('--h', h + 'px'); st.setProperty('--tw', tw + 'px'); st.setProperty('--tl', Math.max(12, Math.min(innerWidth - tw - 12, mid - tw / 2)) + 'px'); st.setProperty('--ax', (mid - Math.max(12, Math.min(innerWidth - tw - 12, mid - tw / 2))) + 'px');
     box.classList.toggle('low', t + h > innerHeight - 150);
   }
   const s7 = () => { X.s().did.app = true; };
   const end = () => { const s = X.s(); if (s.did.coach >= 5) s.did.ivg = true; delete s.did.coach; s.did.taught = true; X.save(); box.remove(); shown = ''; stop(); };
-  box.addEventListener('click', e => { const b = e.target.closest('[data-coach]'); if (b) { e.stopPropagation(); if (b.dataset.coach === 'done') passed(1); if (go() === 7) s7(); end(); } });
+  box.addEventListener('click', e => { const b = e.target.closest('[data-coach]'); if (b) { e.stopPropagation(); if (b.dataset.coach === 'done') { passed(go() === 10 ? 10 : 1); if (go() < 5 && X.s().big && !Object.keys(X.s().big.on).length) { X.s().did.coach = 10; X.save(); shown = ''; return; } } if (go() === 7) s7(); end(); } });
   function stop() { clearInterval(timer); timer = 0; removeEventListener('scroll', draw, true); removeEventListener('resize', draw); }
   const skip = () => { const s = X.s(), n = go(); if (n === 7) s.did.app = true; if (n === 8) s.did.seat = true; if (s.did.ph === 0 || s.did.ph === 1) s.did.ph = true; s.did.ivg = true; delete s.did.coach; X.save(); }; // a later life has seen it all
   return { start(asked) { if (go() && X.old && !asked) return skip(); if (timer || !go()) return; timer = setInterval(() => (go() ? draw() : (box.remove(), stop())), 200); addEventListener('scroll', draw, true); addEventListener('resize', draw); }, get on() { return !!go(); }, passed };

@@ -1144,7 +1144,7 @@
   // Chapter 2 opens with this card, once.
   function clockCard() { // once, on the first day (and once for a run that began before the first chapter had day and night)
     if (!['play', 'free'].includes(s.phase) || s.did.clock) return;
-    s.did.clock = true; save(); if (SLOT > 1) return;
+    s.did.clock = true; save(); if (SLOT > 1 && SLOT !== LAB) return;
     const yes = t => `<p><i aria-hidden="true">✓</i>${t}</p>`, not = t => `<p class="no"><i aria-hidden="true">✕</i>${t}</p>`;
     show({ html: `<div class="halves"><section class="hday"><svg viewBox="0 0 112 112" aria-hidden="true"><circle cx="84" cy="26" r="17" fill="#fff3c4"/><path d="M8 100V52h96v48z" fill="#fff8e8"/><path d="M4 52l8-18h88l8 18z" fill="#e2433f"/><path d="M27 34h16l-3 18H22zM59 34h16l5 18H60z" fill="#fff"/><path d="M4 52a10 8 0 0 0 18 0 10 8 0 0 0 18 0 10 8 0 0 0 20 0 10 8 0 0 0 20 0 10 8 0 0 0 28 0z" fill="#c22f2c"/><path d="M16 66h40v22H16z" fill="#ffcf7a"/><path d="M68 66h24v34H68z" fill="#7a4a24"/><circle cx="87" cy="84" r="2" fill="#ffcf5a"/><path d="M28 88V78h14v6a5 5 0 0 1-5 4z" fill="#fff"/><path d="M42 80h4v5h-5" fill="none" stroke="#fff" stroke-width="2"/><path d="M32 74c-2-3 2-4 0-7M38 74c-2-3 2-4 0-7" stroke="#b5793a" stroke-width="1.6" fill="none"/></svg><div><h2>${L('Daytime', '日頭')}</h2>${yes(L('Work and get paid', '返工賺人工'))}${not(L('No trading', '買賣唔到股票'))}</div></section><section class="hnight"><svg viewBox="0 0 112 112" aria-hidden="true"><path d="M90 8a15 15 0 1 0 14 22A13 13 0 0 1 90 8z" fill="#ffe9a8"/><g fill="#fff" opacity=".8"><circle cx="16" cy="16" r="1.6"/><circle cx="44" cy="9" r="1.3"/><circle cx="62" cy="20" r="1.4"/></g><rect x="6" y="32" width="100" height="62" rx="6" fill="#0b0d1c" stroke="#5a62a8" stroke-width="3"/><path d="M44 94h24l4 10H40z" fill="#5a62a8"/><g stroke-width="2"><path d="M22 62v24M54 52v24M86 38v28" stroke="#39d98a"/><path d="M38 58v20M70 46v22" stroke="#ff6f7a"/></g><path d="M18 68h8v12h-8zM50 57h8v13h-8zM82 43h8v16h-8z" fill="#39d98a"/><path d="M34 62h8v10h-8zM66 51h8v10h-8z" fill="#ff6f7a"/></svg><div><h2>${L('Evening', '夜晚')}</h2>${yes(L('Trade shares at home', '返屋企買賣股票'))}${not(L('No work', '冇得返工'))}</div></section><footer><p>${L('After work it gets dark. Sleep, and it is the next day.', '返完工就天黑。瞓一覺就到第二日。')}</p><button class="btn" data-act="close-pop">${L('Got it', '明白')}</button></footer></div>` });
   }
@@ -2208,7 +2208,7 @@
   const capAt = (w, n) => { const g = { ...s, skills: { ...s.skills, nerve: n } }; return w === 'idx' ? E.idxCap(g) : E.capShare(g, w); };
   const capNext = w => { const now = capAt(w, s.skills.nerve); for (let n = s.skills.nerve + 1; n <= E.T.skillMax; n++) { const c = capAt(w, n); if (p100(c) !== p100(now)) return { now, c, n }; } return null; };
   const capWord = x => L(`At most ${p100(x.now)} of your worth, then ${p100(x.c)}`, `上限身家 ${p100(x.now)} → ${p100(x.c)}`);
-  const capUp = w => { const x = capNext(w); return x ? `<button type="button" class="capup num" data-act="cap-up" data-w="${w}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>${L(`Nerve: level ${x.n}`, `升膽量到 ${x.n} 級`)}</b><small>${capWord(x)}</small></span></button>` : ''; };
+  const capUp = w => { if (s.big) return ''; const x = capNext(w); return x ? `<button type="button" class="capup num" data-act="cap-up" data-w="${w}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>${L(`Nerve: level ${x.n}`, `升膽量到 ${x.n} 級`)}</b><small>${capWord(x)}</small></span></button>` : ''; };
   const capPop = w => { const x = capNext(w), cost = E.skillCost(s, 'nerve'), lv = s.skills.nerve; if (!x) return ''; return `<p class="who">${tr(C.skills.nerve.name)}</p><h2>${L(`Level ${lv} → ${lv + 1}?`, `${lv} 級升 ${lv + 1} 級？`)}</h2><p class="num">${capWord(x)}${x.n > lv + 1 ? L(` at level ${x.n}`, `（${x.n} 級）`) : ''}</p><button type="button" class="btn" data-act="cap-go" ${cost === null || s.cash < cost || !E.playing(s) ? 'disabled' : ''}>${L('Upgrade', '升級')} ${cost === null ? '' : bigUsd(cost)}${s.cash < cost ? `<small class="num">${L('You have ', '你有 ')}${usd(s.cash)}</small>` : ''}</button><button type="button" class="btn line2" data-act="go-skill" data-k="nerve">${L('See all abilities', '睇晒所有能力')}</button><button type="button" class="btn line2" data-act="close-pop">${L('Not now', '遲啲先')}</button>`; };
   // Under the bar: what stands in the way of more, and what to do about it
   function moreRoom(t, byCash) {
@@ -2339,7 +2339,7 @@
     if (p && p.qty < 0) h += `<div class="exits">${partBar(t)}<div class="two" style="margin-bottom:8px">${b('sell', Math.floor(have / 2), 'Close half', shares(Math.floor(have / 2)), 1)}${b('sell', have, 'Close all', gainNow, 1)}</div></div>`;
     const side = E.level(s, 'nerve') < E.T.shortLevel ? '' /* the button below */
       : !p ? '' : p.qty > 0 ? L(`Want to short ${t}? Sell all of it first. Owning and shorting the same stock cancel each other out.`, `想沽空 ${t}？先全部賣晒。同一隻股票又買又沽，盈虧會互相抵銷。`) : L(`Want to buy ${t}? Close your short first.`, `想買 ${t}？先全部平倉。`);
-    if (E.level(s, 'nerve') < E.T.shortLevel) h += `<button type="button" class="lockrow" data-act="go-skill" data-k="nerve"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.400"/></svg><span>${L(`Shorting: needs Nerve ${E.T.shortLevel}`, '沽空未開：要膽量 3 級')}</span><b>${L('Raise Nerve', '去升膽量')}</b></button>`;
+    if (s.big && E.level(s, 'nerve') < E.T.shortLevel) h += `<p class="soft" style="font-size:14px">${L('Shorting opens in chapter 2.', '沽空第 2 章自動解鎖。')}</p>`; else if (E.level(s, 'nerve') < E.T.shortLevel) h += `<button type="button" class="lockrow" data-act="go-skill" data-k="nerve"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.400"/></svg><span>${L(`Shorting: needs Nerve ${E.T.shortLevel}`, '沽空未開：要膽量 3 級')}</span><b>${L('Raise Nerve', '去升膽量')}</b></button>`;
     if (side) h += `<p class="soft" style="margin:6px 0 0;font-size:14px">${side}</p>`;
     if (E.level(s, 'nerve') >= E.T.shortLevel && (!p || p.qty < 0)) h += `<p class="soft" style="margin:6px 0 0;font-size:14px">${L(' A short can lose only what you put in.', '沽空最多蝕晒落咗嘅錢。')}</p>`;
     return h;
@@ -2726,7 +2726,7 @@
         <div class="tkt low"><button type="button" class="btn go" data-act="app-ticket" aria-expanded="${appOpen}">${appOpen ? L('Close the order box ▾', '收起落單 ▾') : key === 'IDX' ? L('Bet on the index', '買賣大市指數') : L(`Trade ${key}`, `買賣 ${key}`)}</button>${appOpen ? `<div class="tin">${key === 'IDX' ? idxBox() : ticket(key)}</div>` : ''}</div></section>
       ${E.night(s) ? '' : `<section class="panel awork${home ? '' : ' lockd'}"><h3>${L('Work from home', '喺屋企開工')}<span class="num">${home ? usd(E.deskSize(s)) : ''}</span></h3>${!home ? `<p class="soft">${LOCK} ${L(`Opens at ${next}`, `升到「${next}」解鎖`)}</p>` : `<p>${L('The same shift as at the bank, without the walk.', '同喺銀行返工一樣，唔使行過去。')}</p>${callList()}${why ? `<p class="hint"><b>${tr(why)}</b></p>${answerBtn()}` : ''}<button type="button" class="btn line2" data-act="desk-start" ${why ? 'disabled' : ''}>${L('Start the shift', '開工')}<small class="num">+${usd(E.deskBase(s))}</small></button>`}</section>`}</div></div>`;
   }
-  const lessons = Lessons({ old: SLOT > 1, E, en: () => lang === 'en', show, pop, play: k => Sound.play(k), save: () => save(), s: () => s });
+  const lessons = Lessons({ old: SLOT > 1 && SLOT !== LAB, E, en: () => lang === 'en', show, pop, play: k => Sound.play(k), save: () => save(), s: () => s });
   const tests = TestPages({ s: () => s, E, C, usd, signed, cls, tr, hours: HOURS, en: () => lang === 'en', answer: () => answerBtn(), chart: (x, i, n) => deskChart(x, i, n) });
   const jobSheet = () => {
     if (s.desk.trial && s.desk.shift) return tests.board(); if (s.desk.shift) return deskBoard();
@@ -3481,8 +3481,8 @@
     return true;
   }
   function intro(then) {
-    if (SLOT > 1) { s.did.clock = true; s.did.ivg = true; save(); } // life 2 and later: no story, no arrows. The beginner missions stay
-    if (SLOT > 1 || s.me || !E.playing(s) || s.day > 1) { if (then) then(); return; }
+    if (SLOT > 1 && SLOT !== LAB) { s.did.clock = true; s.did.ivg = true; save(); } // life 2 and later: no story, no arrows. The beginner missions stay
+    if (SLOT > 1 && SLOT !== LAB || s.me || !E.playing(s) || s.day > 1) { if (then) then(); return; }
     Opening[Opening.on ? 'turn' : 'play']({ langs: TONGUES.map(x => [x[0], { yue: '廣', tw: '繁', cn: '简', en: 'EN' }[x[0]]]), login: canSave && !signedIn(),
       onLang: k => { try { localStorage.setItem('system-game-lang', k); sessionStorage.setItem('system-game-hello', '1'); } catch (e) { return; } save(); leaving = true; Opening.hold(); location.reload(); },
       onLogin: () => { acts['acct-in'](); }, done: () => { s.did.coach = 1; save(); draw(); clockCard(); if (then) then(); nextUp(); coach.start(); } });
@@ -3512,7 +3512,7 @@
       else if (v === 'map' || v === 'shop') { go('map'); drawRoom(); Town.put(Town.at === to || document.querySelector(`#town [data-to="${CSS.escape(String(to))}"]`) ? to : homeSpot()); }
     } catch (e) { go('home'); drawRoom(); Room.put('mid'); }
   }
-  const coach = Coach({ old: SLOT > 1, s: () => s, place: () => shopAt, E, home: () => homeSpot(), view: () => view, save: () => save(), en: () => lang === 'en', busy: () => Room.busy || !!document.querySelector('#room.sleep') });
+  const coach = Coach({ old: SLOT > 1 && SLOT !== LAB, tag: SLOT === LAB ? '-lab' : '', s: () => s, place: () => shopAt, E, home: () => homeSpot(), view: () => view, save: () => save(), en: () => lang === 'en', busy: () => Room.busy || !!document.querySelector('#room.sleep') });
   function goHome() { const from = view === 'pc' ? 'pc' : 'door'; go('home'); drawRoom(); Room.put(from); Room.walk('mid'); news(); }
   // Daytime in chapter 2: nothing can be traded at home, so nobody ends the day by accident.
   const shutBox = () => `<div class="shutbox"><p class="who">${L('MARKET CLOSED', '美股未開市')}</p><p>${s.phase === 'free' ? L('It opens in the evening. The bank and the cafe are open now.', '夜晚先開。而家銀行同茶餐廳開緊門。') : L('It opens in the evening. By day you can work at the cafe.', '夜晚先開。日頭可以去茶餐廳返工。')}</p><button type="button" class="btn go" data-act="to-evening">${L('Wait until evening', '等到夜晚')}<small>${L('Only the cafe stays open', '淨係茶餐廳仲開')}</small></button></div>`;
@@ -3534,6 +3534,8 @@
     'gear': d => { gearX = { t: d.t, x: +d.k }; reopen(); },
     'open-trade': d => toPc(() => openWith(tradeSheet(d.t))),
     'open-skills': () => { if (s.big) { gearpage.reset(); openWith(gearpage.sheet); } else openWith(skillSheet); }, gp: d => gearpage.act(d.k),
+    'lab-new': () => show({ html: `<h2>${L('Start the test life over?', '測試人生由頭玩過？')}</h2><p>${L('Money and gear of the test life are gone. Life 1 and life 2 stay.', '測試人生嘅錢同裝備會冇晒。人生 1 同人生 2 冇影響。')}</p><button type="button" class="btn" data-act="lab-new-yes">${L('Start over', '由頭玩過')}</button><button type="button" class="btn line2" data-act="close-pop">${L('Cancel', '取消')}</button>` }),
+    'lab-new-yes': () => { if (SLOT !== LAB) return; leaving = true; try { for (const k of [KEY, 'system-game-taught-lab', PLACE]) localStorage.removeItem(k); for (const k of ['sg-in', VIEW, 'system-game-scene']) sessionStorage.removeItem(k); } catch (e) { /* the reload starts it anyway */ } location.reload(); },
     'to-lab': () => { if (!boss.yes || SLOT === LAB) return; save(); leaving = true; try { localStorage.setItem('system-game-slot', LAB); sessionStorage.removeItem(VIEW); } catch (e) { leaving = false; return; } location.reload(); },
     'open-invest': () => openWith(investSheet), 'open-debt': (d, b) => openWith(s.phase === 'free' && !s.debt && b.id === 'debt' ? investSheet : debtSheet),
     'plan-amount': d => { typed = d.n; $('plan-own').value = typed; planNotes(); },
@@ -3777,7 +3779,7 @@
     },
     'set-eye': d => after(E.setEye(s, d.t)),
     'cap-up': d => { if (capNext(d.w)) show({ html: capPop(d.w) }); }, 'cap-go': () => { pop.close(); acts.upgrade({ k: 'nerve' }); },
-    'go-skill': d => { if (pop.open) pop.close(); openWith(skillSheet); const el = [...sheet.querySelectorAll('.skill')].find(x => x.querySelector(`[data-act="upgrade"][data-k="${d.k}"]`)); if (el) el.scrollIntoView({ block: 'center' }); },
+    'go-skill': d => { if (pop.open) pop.close(); if (s.big) return acts['open-skills'](); openWith(skillSheet); const el = [...sheet.querySelectorAll('.skill')].find(x => x.querySelector(`[data-act="upgrade"][data-k="${d.k}"]`)); if (el) el.scrollIntoView({ block: 'center' }); },
     'due-pay': () => { pop.close(); acts['open-debt'](); }, 'due-off': () => { s.did.nodue = true; save(); pop.close(); },
     'upgrade': d => { const old = d.k === 'instinct' && !s.skills.instinct ? Object.fromEntries(E.known3(s).map(t => [t, E.analyst(s, t)])) : null, r = E.upgrade(s, d.k), v = s.skills[d.k], name = tr(C.skills[d.k].name); after(r, milestone(v) ? '' : L(`${name}: level ${v}`, `${name}升到 ${v} 級`)); if (r.ok && old) noMoreAnalysts(old); else if (r.ok && milestone(v)) levelUp(name, v, whatOf(d.k, v)); if (r.ok) shortOpen(d.k, v); },
     'ten-say': d => tenSaid(d.id, +d.i), 'ten-up': d => { const r = E.upFree(s, d.k), v = s.skills[d.k], name = tr(C.skills[d.k].name); after(r, r.ok && !milestone(v) ? L(`${name}: level ${v}`, `${name}升到 ${v} 級`) : ''); if (r.ok && milestone(v)) levelUp(name, v, whatOf(d.k, v)); if (r.ok) shortOpen(d.k, v); },

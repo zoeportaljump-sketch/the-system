@@ -314,12 +314,13 @@ const Engine = (function () {
   const bigNew = () => ({ on: {}, bag: [], inc: [], top: 0, was: 0, out: 0 }), gearAll = s => AF.total(s.big ? s.big.on : null), af = (s, k) => s.big ? gearAll(s).is[k] / 100 : 0;
   const roomLeft = (s, t) => !s.big ? Infinity : Math.max(0, Math.floor(BIG.room[t] * (1 + af(s, 'room'))) - ((s.today.got || {})[t] || 0)), roomUse = (s, t, n) => { if (s.big) { const g = s.today.got || (s.today.got = {}); g[t] = (g[t] || 0) + n; } };
   const bigIncome = s => { const l = s.big.inc, now = l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0; return Math.round(Math.max(now, s.big.top / 2)); }; // a bad week makes gear cheaper, but never less than half
-  const bigPrice = (s, subs) => AF.price(bigIncome(s), subs, BIG.least[subs]), bigOpen = (s, subs) => !!s.big && (s.big.all || chapter(s) >= BIG.from[subs]);
+  const bigFree = (s, subs, n = 1) => !!s.big && subs === 2 && n === 1 && !s.did.gear; // the very first item is a present, so everybody learns how gear works
+  const bigPrice = (s, subs, n) => bigFree(s, subs, n) ? 0 : AF.price(bigIncome(s), subs, BIG.least[subs]), bigOpen = (s, subs) => !!s.big && (s.big.all || chapter(s) >= BIG.from[subs]);
   function bigDraw(s, p, set, subs, n = 1) {
     if (!s.big || !playing(s) || !AF.PARTS.includes(p) || !AF.SETS[set] || !AF.SUBS.includes(subs) || ![1, 10].includes(n)) return no('Not now.');
     if (!bigOpen(s, subs)) return no('Not open yet.'); if (s.big.bag.length + n > BIG.bag) return no('Your bag is full.');
-    const cost = bigPrice(s, subs) * n; if (s.cash < cost) return no('Not enough cash.');
-    s.cash -= cost; s.big.out += cost; note(s, 'lab', -cost, undefined, 'g:af');
+    const cost = bigPrice(s, subs, n) * n; if (s.cash < cost) return no('Not enough cash.');
+    s.did.gear = true; s.cash -= cost; s.big.out += cost; note(s, 'lab', -cost, undefined, 'g:af');
     const got = Array.from({ length: n }, () => Object.assign(AF.draw(() => rnd(s), p, set, subs), { c: Math.round(cost / n * BIG.back) })); s.big.bag.push(...got); // c: what the shop gives back for it
     return yes({ cost, got: got.map((_, i) => s.big.bag.length - n + i) });
   }
@@ -2627,7 +2628,7 @@ const Engine = (function () {
   }
 
   return {
-    BIG, bigDraw, bigWear, bigSell, bigTest, bigPrice, bigOpen, gearAll, roomLeft,
+    BIG, bigFree, bigDraw, bigWear, bigSell, bigTest, bigPrice, bigOpen, gearAll, roomLeft,
     T, TICKERS, COMPANIES, CORE, CALM, known3, climate, turnEyes, turnHint, C, market, cleanName, NAME_MAX,
     PHONE, phoneWaits, pickUp, CHAPRANK, poorTrial, hunger, level, traitLevel, foodNight, bodyOf, dayHours, riderDay, extra, sleepUp, big, setEye, coTalk, brdRank, cafePay, thrOpen, fitSave, deskKeep, topRank, deskShare, things, menu, feastOk, dishGains, HABITS, BODY, tired, dull, canDo, TOOLS, TOOLAT, knows, macd, rsi, vwap, deskRead, deskSigns, deskSum, deskChance, deskBoth, mustWork, workLeft, rideTimes, rideCost, deskShown, lineAt, known, canHome, hears, canLogin, readInside, comeBack, stillHere, statement, weekOf, readWire, wireSure, learned, signs, sway, analyst, taxBill, taxOn, taxed, powerBill, homeFee, powerList, powerSum, powerDue, powerTry, signPower, workPay, dayWage, traitNeed, hoursLeft, takesHour, eat: booked('food', eat, (s, id) => id), order: booked('food', order, (s, id) => id), awards, mark, tally, rideOf, ownRide, riding, rideFee, rideDue, rideOwe, rideTerms, rideRate, gift, firstPart, clearRide: booked('ride', clearRide, (s, id) => 'l:' + id), returnGift, rideBack, canWear, wearOf, hasWear, wearHue, useWear, dyeWear, buyWear: booked('wear', buyWear, (s, id) => id), buyRide: booked('ride', buyRide, (s, id) => id), rideFull, sellRide: booked('ride', sellRide, (s, id) => 's:' + id), fixRides: booked('ride', fixRides, () => 'fee'), useRide, RIDER, riderLeft, riderFree, riderPrice, riderPick, train, setAuto, chapter, allDone, fundOpen, fundWeek, fundPays, fundValue, fundPut: booked('fund', fundPut), fundTake: booked('fund', fundTake), fundMix, meet, hiding, index, busy, planRoom, deskPlace, deskOf, deskPct, deskTop, KINDS, letsValue, letRent, letPay, saveCut, mortRate, rideRate, senseGap, senseIn, idxCap, thrPart, talkLoan, talkBill, talkLet, refinance, dayPay, dayInterest, dueIn, short: booked('trade', short), shortOf: short0, moveHome: booked('home', moveHome), canStay, sellLet: booked('home', sellLet), canLet, buyLet: booked('home', buyLet),
     RULES, ruleSources, newGame, nextDay: booked('event', nextDay), choose: booked('event', choose, s => (eventOf(s) || {}).id), choiceState, eventOf, fill, scaleCash, eventCash, payRate, payIn, payOf, fundBear, canLend, marginTop, marginRate, marginOut, loans, idxValue, idxMax, idxFree, idxLine, idxOpen: booked('trade', idxOpen), idxClose: booked('trade', idxClose), idxAdd: booked('trade', idxAdd), idxCut: booked('trade', idxCut), idxMore, mark,
