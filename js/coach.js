@@ -47,7 +47,7 @@ const Coach = X => {
     const v = X.view(), page = document.querySelector('#sheet .gp'), at = page && page.dataset.at, back = ['#sheet .x', L('Close this', '撳「關閉」', '按「關閉」', '按“关闭”'), '', 1];
     if (sheet.open && !page) return back; if (!sheet.open) return s.did.gear && Object.keys(s.big.on).length ? ['#skills', L('Open your gear', '睇返你嘅裝備', '看看你的裝備', '看看你的装备'), '', 4] : v === 'pc' ? null : ['#skills', L('New: gear', '新嘢：裝備', '新功能：裝備', '新功能：装备'), L('Makes you stronger. Your first one is free', '令你變強，第一件免費', '讓你變強，第一件免費', '让你变强，第一件免费'), 1];
     if (at === 'one' || at === 'see') return ['.gp [data-k="wear"]', L('Wear it', '著住佢', '穿上它', '穿上它'), L('A higher score is better', '評分愈高愈好', '評分越高越好', '评分越高越好'), 3];
-    if (at === 'home' && Object.keys(s.big.on).length) return ['.gp .gppair', L('This gives you stock tips', '呢兩個會俾你股票貼士', '這兩個會給你股票貼士', '这两个会给你股票贴士'), L('Hats, shirts, trousers and shoes: how often. Hands and ears: how right', '帽衫褲鞋：幾時有貼士。手同耳：準唔準', '帽衣褲鞋：多常有貼士。手和耳：準不準', '帽衣裤鞋：多常有贴士。手和耳：准不准'), 4];
+    if (at === 'home' && Object.keys(s.big.on).length) return ['.gp .gppair', L('Know tonight before it happens', '預先知道股票今晚升定跌', '預先知道股票今晚漲還是跌', '预先知道股票今晚涨还是跌'), L('Left: the chance you are told, each morning. Right: how often it is true', '左邊：每朝話你知嘅機會。右邊：講中嘅機會', '左邊：每天早上告訴你的機會。右邊：說中的機會', '左边：每天早上告诉你的机会。右边：说中的机会'), 4];
     if (at === 'home') return ['.gp .gpfoot .btn:not(.line2)', L('Go to the shop', '去 GLM 買', '去 GLM 買', '去 GLM 买'), '', 1];
     if (at === 'shop') return ['.gp [data-k="buy:1"]', L('Buy one, for free', '免費買一件', '免費買一件', '免费买一件'), L('What it can do is luck', '每件有咩能力，靠抽', '每件有什麼能力，靠抽', '每件有什么能力，靠抽'), 2];
     return ['.gp [data-k="home"] | #sheet .x', L('Go back', '返去', '返回', '返回'), '', 2];

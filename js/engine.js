@@ -261,7 +261,7 @@ const Engine = (function () {
   const canDo = (s, thing) => Object.entries(BODY[thing] || {}).every(([k, n]) => s.body[k] + n >= 0);
   const think = s => { if (!s.today.mind) { s.today.mind = true; spend(s, 'trade'); } }; // the first deal of the day tires the head, the rest are free
   function spend(s, thing) { if (s.phase === 'free') for (const [k, n] of Object.entries(bodyOf(s, thing))) s.body[k] = Math.max(0, Math.min(100, s.body[k] + n)); }
-  const dayWage = (s, cents) => s.big && s.phase !== 'free' ? Math.round(cents * (1 + af(s, 'wage'))) : s.phase === 'free' ? Math.round(cents * (1 + af(s, 'wage')) * (1 + T.fitPay * over(traitLevel(s, 'fit')))) : cents; // strong people earn more a day
+  const dayWage = (s, cents) => s.big && s.phase !== 'free' ? Math.round(cents * 1) : s.phase === 'free' ? Math.round(cents * (1 + T.fitPay * over(traitLevel(s, 'fit')))) : cents; // strong people earn more a day
   const stake = (s, n) => dull(s) ? Math.floor(n * T.dullStake) : n; // the most you may put into one deal
   // Everything that comes in by itself or as a wage: work, rent, dividends and daily missions. Not what you win or lose on the market.
   // weak: how you were when the day ended, because the night gives energy back before the rent comes
@@ -279,7 +279,7 @@ const Engine = (function () {
   const fitSave = s => s.phase === 'free' ? Math.min(T.fitMost, T.fitSave * five(traitLevel(s, 'fit')) + T.fitMore * over(traitLevel(s, 'fit'))) : 0;
   const eased = (s, k, by, most) => Math.min(most, Math.floor(by * over(s.skills[k]))) + Math.floor(slow(s.skills[k], 25, by / 5)), more = (s, k) => T.easy.more.filter(n => s.skills[k] >= n).length, extra = (s, k) => s.skills[k] >= T.easy.extra;
   const foodNight = s => T.foodNight - 2 * five(traitLevel(s, 'fit')) - eased(s, 'tongue', T.easy.food, T.easy.most[2]);
-  const bodyOf = (s, thing) => { const b = BODY[thing] || {}; if (s.big) { const k = 1 - af(s, 'rest'), c = v => v < 0 ? Math.round(v * k) : v, o = { ...b }; for (const x of ['e', 'm']) if (o[x]) o[x] = c(o[x]); return o; } return thing === 'trade' ? { ...b, m: b.m + eased(s, 'instinct', T.easy.trade, T.easy.most[0]) } : thing === 'work' ? { ...b, e: b.e + eased(s, 'nerve', T.easy.work, T.easy.most[1]) } : b; };
+  const bodyOf = (s, thing) => { const b = BODY[thing] || {}; return thing === 'trade' ? { ...b, m: b.m + eased(s, 'instinct', T.easy.trade, T.easy.most[0]) } : thing === 'work' ? { ...b, e: b.e + eased(s, 'nerve', T.easy.work, T.easy.most[1]) } : b; };
   const sleepUp = (s, k) => T.sleepBack + T.easy.rest * (k === 'm' ? [35, 80].filter(n => s.skills.instinct >= n).length : s.skills.nerve >= 35 ? 1 : 0); // what a night gives back
   const dayHours = s => T.dayHours + more(s, 'nerve'), riderDay = s => T.riderDay + more(s, 'tongue');
   const deskKeep = (s, rank = s.desk.rank) => rank ? Math.min(90, T.deskKeep[rank] + T.keepCalm * five(traitLevel(s, 'calm')) + Math.floor(T.calmMore * over(traitLevel(s, 'calm')))) : 0; // the last safe place, 0 = nothing to lose
@@ -310,36 +310,57 @@ const Engine = (function () {
   /* ---------- the new version, still being tested: only a run with s.big plays by these rules, every other save is untouched ----------
      s.big = { on: { part: item }, bag: [items], inc: what the last days brought in, top: the best average so far, was: what you had last night, out: spent on gear today, tip, miss, all }
      Abilities are gone here: what they opened comes with the chapter. */
-  const BIG = { bag: 40, days: 10, least: { 2: 2000, 3: 20000, 4: 200000 }, from: { 2: 1, 3: 3, 4: 6 }, back: .1, lv: [0, 0, 3, 5, 8, 10, 13, 16, 20, 20], room: { BRD: 1e8, ZAP: 1e8, GLM: 1e9, HOM: 1e10, AUR: 1e10, IDX: 1e10 } }; // room: how much of one stock there is to get in a day, in cents
+  const BIG = { rich: .015, many: 100, roll: 2, more: 1.5, bag: 40, days: 10, least: { 2: 2000, 3: 20000, 4: 200000 }, from: { 2: 1, 3: 3, 4: 6 }, back: .1, lv: [0, 0, 3, 5, 8, 10, 13, 16, 20, 20], room: { BRD: 1e8, ZAP: 1e8, GLM: 1e9, HOM: 1e10, AUR: 1e10, IDX: 1e10 } }; // room: how much of one stock there is to get in a day, in cents
   const bigNew = () => ({ on: {}, bag: [], inc: [], top: 0, was: 0, out: 0 }), gearAll = s => AF.total(s.big ? s.big.on : null), af = (s, k) => s.big ? gearAll(s).is[k] / 100 : 0;
   const roomLeft = (s, t) => !s.big ? Infinity : Math.max(0, Math.floor(BIG.room[t] * (1 + af(s, 'room'))) - ((s.today.got || {})[t] || 0)), roomUse = (s, t, n) => { if (s.big) { const g = s.today.got || (s.today.got = {}); g[t] = (g[t] || 0) + n; } };
-  const bigIncome = s => { const l = s.big.inc, now = l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0; return Math.round(Math.max(now, s.big.top / 2)); }; // a bad week makes gear cheaper, but never less than half
+  const bigIncome = s => { const l = s.big.inc, now = l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0; return Math.round(Math.max(now, s.big.top / 2, worth(s) * BIG.rich)); }; // a bad week makes gear cheaper, but never less than half, and never less than what fits what you own
   const bigFree = (s, subs, n = 1) => !!s.big && subs === 2 && n === 1 && !s.did.gear; // the very first item is a present, so everybody learns how gear works
   const bigPrice = (s, subs, n) => bigFree(s, subs, n) ? 0 : AF.price(bigIncome(s), subs, BIG.least[subs]), bigOpen = (s, subs) => !!s.big && (s.big.all || chapter(s) >= BIG.from[subs]);
+  // What the player looks for on this part. The chance of a tip and how right it is are one wish: each part can only carry one of the two
+  const bigWant = (s, p) => (s.big.want || []).map(k => k === 'tip' ? AF.pool(p)[0] : k);
+  const bigBeats = (s, a, b) => { const w = bigWant(s, a.p), x = AF.has(a, w), y = !!b && AF.has(b, w); return x === y ? AF.score(a) > AF.score(b) : x; }, bigUp = (s, it) => bigBeats(s, it, s.big.on[it.p]), bigWait = (s, p) => { let m = -1; s.big.bag.forEach((it, i) => { if (it.p === p && !it.k && bigUp(s, it) && (m < 0 || bigBeats(s, it, s.big.bag[m]))) m = i; }); return m; }; // one that has all wishes always beats one that has not, then the score decides. // the best one in the bag that waits for an answer
+  // n: 1, 10, or BIG.many: go on until one has all you look for. What you do not want is sold on the spot, but never the best one that beats what you wear
   function bigDraw(s, p, set, subs, n = 1) {
-    if (!s.big || !playing(s) || !AF.PARTS.includes(p) || !AF.SETS[set] || !AF.SUBS.includes(subs) || ![1, 10].includes(n)) return no('Not now.');
-    if (!bigOpen(s, subs)) return no('Not open yet.'); if (s.big.bag.length + n > BIG.bag) return no('Your bag is full.');
-    const cost = bigPrice(s, subs, n) * n; if (s.cash < cost) return no('Not enough cash.');
-    s.did.gear = true; s.cash -= cost; s.big.out += cost; note(s, 'lab', -cost, undefined, 'g:af');
-    const got = Array.from({ length: n }, () => Object.assign(AF.draw(() => rnd(s), p, set, subs), { c: Math.round(cost / n * BIG.back) })); s.big.bag.push(...got); // c: what the shop gives back for it
-    return yes({ cost, got: got.map((_, i) => s.big.bag.length - n + i) });
+    if (!s.big || !playing(s) || !AF.PARTS.includes(p) || !AF.SETS[set] || !AF.SUBS.includes(subs) || ![1, 10, BIG.many].includes(n)) return no('Not now.');
+    const until = n === BIG.many, want = bigWant(s, p); if (until && !want.length) return no('Not now.');
+    if (!bigOpen(s, subs)) return no('Not open yet.'); if (s.big.bag.length + (until ? 2 : n) > BIG.bag) return no('Your bag is full.');
+    const one = bigPrice(s, subs, n), free = bigFree(s, subs, n), auto = s.big.auto || []; if (s.cash < one * (until ? 1 : n)) return no('Not enough cash.');
+    const got = [], out = []; let made = 0, hit = 0;
+    while (made < n && s.cash >= one) { made++; s.cash -= one; const it = Object.assign(AF.draw(() => rnd(s), p, set, subs), { c: Math.round(one * BIG.back) }); if (AF.has(it, want)) { hit++; got.push(it); if (until) break; } else (!free && (until || auto.includes(AF.tier(it.a[0][1]))) ? out : got).push(it); }
+    const top = out.reduce((m, it) => !m || AF.score(it) > AF.score(m) ? it : m, null); if (top && bigUp(s, top) && !got.some(it => AF.score(it) >= AF.score(top))) { out.splice(out.indexOf(top), 1); got.push(top); }
+    const back = out.reduce((m, it) => m + it.c, 0), cost = one * made; s.cash += back; s.did.gear = true; s.big.out += cost - back; note(s, 'lab', back - cost, undefined, 'g:af'); s.big.bag.push(...got);
+    return yes({ cost, back, made, sold: out.length, hit, until, got: got.map((_, i) => s.big.bag.length - got.length + i) });
   }
-  function bigWear(s, i) { const it = s.big && s.big.bag[i]; if (!it) return no('Not now.'); const old = s.big.on[it.p]; s.big.on[it.p] = it; if (old) s.big.bag[i] = old; else s.big.bag.splice(i, 1); return yes({ old: !!old }); }
+  function bigWear(s, i) { const it = s.big && s.big.bag[i]; if (!it) return no('Not now.'); const old = s.big.on[it.p]; delete it.k; s.big.on[it.p] = it; if (old) s.big.bag[i] = { ...old, k: 1 }; else s.big.bag.splice(i, 1); return yes({ old: !!old }); }
+  const bigKeep = (s, i) => { const it = s.big && s.big.bag[i]; if (!it) return no('Not now.'); it.k = 1; return yes({}); };
+  function bigSet(s, k, v) { // the wishes and the colours that are sold by themselves: a tap switches one on or off
+    if (!s.big) return no('Not now.'); const l = [...(s.big[k] || [])]; if (k === 'want' ? !['tip', ...AF.pool('hat').slice(1)].includes(v) : k !== 'auto' || ![0, 1, 2].includes(v)) return no('Not now.');
+    if (l.includes(v)) l.splice(l.indexOf(v), 1); else { if (k === 'want' && l.length >= 5) return no('Not now.'); l.push(v); } s.big[k] = l; return yes({});
+  }
+  /* One affix of an item can be drawn again, as often as you like, but it is always the same one and every time costs more. The new one waits (n) until the player picks the old or the new. ref: a part that is worn, or a number in the bag */
+  const bigItem = (s, ref) => s.big ? typeof ref === 'number' ? s.big.bag[ref] : s.big.on[ref] : null, rollPrice = (s, it) => AF.price(Math.max(bigIncome(s), 1) * BIG.roll * BIG.more ** (it.r || 0), it.a.length - 1, Math.round(BIG.least[it.a.length - 1] * BIG.roll * BIG.more ** (it.r || 0)));
+  function bigRoll(s, ref, i) {
+    const it = bigItem(s, ref); if (!it || !playing(s) || !it.a[i] || it.n || (it.f !== undefined && it.f !== i)) return no('Not now.');
+    const cost = rollPrice(s, it); if (s.cash < cost) return no('Not enough cash.'); s.cash -= cost; s.big.out += cost; note(s, 'lab', -cost, undefined, 'g:af');
+    it.f = i; it.r = (it.r || 0) + 1; it.n = AF.again(() => rnd(s), it, i); return yes({ cost });
+  }
+  function bigTake(s, ref, take) { const it = bigItem(s, ref); if (!it || !it.n) return no('Not now.'); if (take) it.a[it.f] = it.n; delete it.n; return yes({}); }
   function bigSell(s, l) { const own = [...new Set(l)].filter(i => s.big && s.big.bag[i]); if (!own.length) return no('You have none.'); const cash = own.reduce((n, i) => n + (s.big.bag[i].c || 0), 0); s.big.bag = s.big.bag.filter((_, i) => !own.includes(i)); s.cash += cash; s.big.out -= cash; note(s, 'lab', cash, undefined, 'g:af'); return yes({ cash, n: own.length }); }
   function bigTest(s, k) { if (!s.big) return no('Not now.'); if (k === 'all') { s.big.all = !s.big.all; return yes({}); } const n = { m: 1e8, b: 1e10 }[k]; if (!n) return no('Not now.'); s.cash += n; s.big.was += n; note(s, 'other', n); return yes({}); } // only for trying things out
   // One tip a day at most, about a company nobody has said anything about yet
   function bigDay(s, today, taken) {
     const lv = BIG.lv[chapter(s)]; for (const k of Object.keys(s.skills)) s.skills[k] = lv;
-    const all = gearAll(s), sure = !!s.big.miss, can = known3(s).filter(x => !taken.includes(x)); delete s.big.miss; delete s.big.tip; delete s.big.found;
+    const all = gearAll(s), sure = !!s.big.miss, can = known3(s).filter(x => !taken.includes(x)); delete s.big.miss; delete s.big.tip;
     if (can.length && rnd(s) < (sure ? 1 : all.is.tip / 100)) { const t = can[Math.floor(rnd(s) * can.length)], up = rnd(s) < .5, right = 50 + all.is.right; s.big.tip = { t, up, right }; today.p[t] = up ? right / 100 : 1 - right / 100; if (today.q) today.q[t] = .5; }
-    if (rnd(s) < all.is.luck / 100) { const n = Math.max(1000, Math.round(bigIncome(s) * .1 / 100) * 100); s.big.found = n; s.cash += n; note(s, 'event', n); }
   }
   function bigNight(s, old) { const b = s.big, x = b.tip; if (x) { const hit = (s.price[x.t] > old[x.t]) === x.up; b.last = { ...x, hit }; if (!hit && gearAll(s).sets.seer === 1) b.miss = true; } else delete b.last; }
   function bigSum(s) { const b = s.big, now = made(s); b.inc = [...b.inc, Math.max(0, now - b.was + b.out)].slice(-BIG.days); b.top = Math.max(b.top, Math.round(b.inc.reduce((a, c) => a + c, 0) / BIG.days)); b.was = now; b.out = 0; }
   function bigFix(b, int) { // from a save: what cannot be right is thrown away, the run goes on
-    const n = bigNew(), num = k => int(b[k], 0) ? b[k] : 0; if (!b || typeof b !== 'object') return n; const clean = it => ({ p: it.p, s: it.s, a: it.a.map(x => [x[0], x[1]]), c: int(it.c, 0) ? it.c : 0 });
-    for (const p of AF.PARTS) if (b.on && AF.ok(b.on[p], p)) n.on[p] = clean(b.on[p]); n.bag = (Array.isArray(b.bag) ? b.bag : []).filter(x => AF.ok(x)).slice(0, BIG.bag).map(clean);
-    n.inc = (Array.isArray(b.inc) ? b.inc : []).filter(x => int(x, 0)).slice(-BIG.days); n.top = num('top'); n.was = num('was'); n.out = Number.isSafeInteger(b.out) ? b.out : 0; if (b.all === true) n.all = true; if (b.miss === true) n.miss = true; if (int(b.found, 1)) n.found = b.found;
+    const n = bigNew(), num = k => int(b[k], 0) ? b[k] : 0; if (!b || typeof b !== 'object') return n; const neu = it => { if (it && Array.isArray(it.a)) for (const x of it.a) if (Array.isArray(x) && Object.hasOwn(AF.OLD, x[0])) x[0] = AF.OLD[x[0]]; return it; };
+    const clean = it => { const o = { p: it.p, s: it.s, a: it.a.map(x => [x[0], x[1]]), c: int(it.c, 0) ? it.c : 0 }; if (it.k === 1) o.k = 1; if (int(it.f, 0) && it.a[it.f] && int(it.r, 1) && it.r < 200) { o.f = it.f; o.r = it.r; const q = Array.isArray(it.n) ? { ...o, a: o.a.map((x, i) => i === it.f ? it.n : x) } : null; if (q && AF.ok(q)) o.n = [it.n[0], it.n[1]]; } return o; };
+    for (const [k, all] of [['want', ['tip', ...AF.pool('hat').slice(1)]], ['auto', [0, 1, 2]]]) if (Array.isArray(b[k])) n[k] = [...new Set(b[k])].filter(x => all.includes(x)).slice(0, 5);
+    for (const p of AF.PARTS) if (b.on && AF.ok(neu(b.on[p]), p)) n.on[p] = clean(b.on[p]); n.bag = (Array.isArray(b.bag) ? b.bag : []).filter(x => AF.ok(neu(x))).slice(0, BIG.bag).map(clean);
+    n.inc = (Array.isArray(b.inc) ? b.inc : []).filter(x => int(x, 0)).slice(-BIG.days); n.top = num('top'); n.was = num('was'); n.out = Number.isSafeInteger(b.out) ? b.out : 0; if (b.all === true) n.all = true; if (b.miss === true) n.miss = true;
     for (const k of ['tip', 'last']) { const x = b[k]; if (x && COMPANIES.includes(x.t) && typeof x.up === 'boolean' && x.right >= 50 && x.right <= 90) n[k] = { t: x.t, up: x.up, right: x.right, ...(k === 'last' ? { hit: x.hit === true } : {}) }; } return n;
   }
 
@@ -769,19 +790,20 @@ const Engine = (function () {
     if (!p) return no('You have none.');
     const have = Math.abs(p.qty);
     if (!Number.isSafeInteger(n) || n < 1 || n > have) return no('You do not have that many.');
-    const dir = p.qty, put = n === have ? p.cost : Math.round(p.cost * n / have), got = settle(s, t, n); return yes({ profit: got + bigClose(s, got, dir < 0, put), missions: checkMissions(s) });
+    const dir = p.qty, put = n === have ? p.cost : Math.round(p.cost * n / have), got = settle(s, t, n); const plus = bigClose(s, t, got, dir < 0, put); return yes({ profit: got + plus, plus, missions: checkMissions(s) });
   }
-  // Gear: the first deal closed by hand each day wins a bit more or loses a bit less. A short that wins always gets its own bonus
-  function bigClose(s, got, short, put) {
-    if (!s.big || !got) return 0; let more = short && got > 0 ? got * af(s, 'short') : 0; if (!s.today.first) { s.today.first = true; more += got > 0 ? got * af(s, 'win') : -got * af(s, 'loss'); const iron = gearAll(s).sets.iron; if (iron) more = Math.max(more, -got - put * (iron === 1 ? .1 : .2)); }
+  // Gear: every deal that wins, wins more, and more again for a stock your gear likes. A deal that loses, loses less. The iron shirt looks after the first deal of the day
+  function bigClose(s, t, got, short, put) {
+    if (!s.big || !got) return 0; const all = gearAll(s), is = k => (all.is[k] || 0) / 100, first = !s.today.first, iron = all.sets.iron; s.today.first = true;
+    let more = got > 0 ? got * (is('win') + is(t.toLowerCase()) + (short ? is('short') : 0)) : -got * is('loss'); if (first && iron && got < 0) more = Math.max(more, -got - put * (iron === 1 ? .1 : .2));
     more = Math.floor(more); s.cash += more; return more;
   }
   function closeAll(s) { // every position at once
     const why = canTrade(s), own = TICKERS.filter(t => s.pos[t]);
     if (why) return no(why);
     if (!own.length && !s.idx) return no('You have none.');
-    const profit = own.reduce((a, t) => a + settle(s, t, Math.abs(s.pos[t].qty)), 0) + (s.idx ? idxEnd(s) : 0);
-    return yes({ profit, missions: checkMissions(s) });
+    let plus = 0; const profit = own.reduce((a, t) => { const { qty, cost } = s.pos[t], got = settle(s, t, Math.abs(qty)), more = bigClose(s, t, got, qty < 0, cost); plus += more; return a + got + more; }, 0) + (s.idx ? idxEnd(s) : 0);
+    return yes({ profit, plus, missions: checkMissions(s) });
   }
   const backFor = (s, t, n) => { // cash you get for closing n shares
     const have = Math.abs(s.pos[t].qty);
@@ -839,13 +861,13 @@ const Engine = (function () {
     if (s.phase !== 'free' || !x || !foodAt(s, x.at)) return no('Not now.');
     if (!sure && s.food > T.foodMax - 20) return no('You are full.');
     if (s.cash < x.price * 100) return no('Not enough cash.');
-    s.cash -= x.price * 100 - Math.floor(x.price * 100 * af(s, 'meal')); s.food = Math.min(T.foodMax, s.food + x.fill); fuel(s, x); s.log.ate = true; did(s, 'eat-' + id);
+    s.cash -= x.price * 100; s.food = Math.min(T.foodMax, s.food + x.fill); fuel(s, x); s.log.ate = true; did(s, 'eat-' + id);
     return yes({ fill: x.fill, price: x.price * 100, train: x.at === 'bar' ? train(s, 'bar') : null, gains: feast(s, x), missions: checkMissions(s) });
   }
   /* Food to your door, from any screen. It gives more energy and spirit than a meal you go out for, so it is worth its price when a bar is low.
      Two a day, and every sixth delivery is on the house. */
   const RIDER = C.food.filter(x => x.at === 'rider'), riderLeft = s => Math.max(0, riderDay(s) - ((s.today.did || {}).rider || 0)), riderFree = s => (s.tally.order || 0) % T.riderFree === T.riderFree - 1;
-  const riderPrice = (s, x) => riderFree(s) ? 0 : Math.round((1 - af(s, 'meal')) * x.price * Math.max(1, Math.sqrt(worth(s) / T.riderRich))) * 100;
+  const riderPrice = (s, x) => riderFree(s) ? 0 : Math.round(x.price * Math.max(1, Math.sqrt(worth(s) / T.riderRich))) * 100;
   const riderPick = s => { if (s.phase !== 'free' || !playing(s) || !riderLeft(s)) return null; const e = tired(s), m = dull(s), f = hunger(s) > 0, x = RIDER.find(x => x.id === (e && m ? (s.cash >= 20 * riderPrice(s, RIDER.find(z => z.id === 'wagyu')) ? 'wagyu' : 'shake') : e || f && !m ? 'chicken' : m ? 'sweet' : '')); if (!x) return null; const y = s.cash >= riderPrice(s, x) ? x : RIDER.find(z => z.id === (e ? 'chicken' : 'sweet')); return s.cash >= riderPrice(s, y) ? y : null; }; // what helps most right now, only when something is low
   function order(s, id, sure) {
     const x = RIDER.find(k => k.id === id);
@@ -881,7 +903,7 @@ const Engine = (function () {
   // The electricity itself is small. Tenants pay their own, so only the home you live in counts.
   const powerBill = (s, home = s.home) => Math.round((1 - talkBill(s)) * T.power[home] / 100) * 100;
   // Your own home also has a management fee. It follows your money: this is what keeps the rich from growing too fast. Rented rooms have none.
-  const homeFee = (s, home = s.home) => !T.feePart[home] ? 0 : Math.round((1 - talkBill(s)) * (1 - af(s, 'fee')) * Math.min(T.feeMost[home], Math.max(0, Math.floor(taxed(s) * T.feePart[home] / 100) * 100)) / 100) * 100;
+  const homeFee = (s, home = s.home) => !T.feePart[home] ? 0 : Math.round((1 - talkBill(s)) * Math.min(T.feeMost[home], Math.max(0, Math.floor(taxed(s) * T.feePart[home] / 100) * 100)) / 100) * 100;
   // Every contract runs a few days and is paid when you accept it, both parts together. The first one is free.
   const powerList = s => [{ id: 'power', due: powerBill(s) }, { id: 'fee', due: homeFee(s) }].filter(x => x.id === 'power' || s.home);
   const powerSum = s => powerList(s).reduce((n, x) => n + x.due, 0), powerDue = s => s.did.power ? powerSum(s) : 0;
@@ -2628,7 +2650,7 @@ const Engine = (function () {
   }
 
   return {
-    BIG, bigFree, bigDraw, bigWear, bigSell, bigTest, bigPrice, bigOpen, gearAll, roomLeft,
+    BIG, bigFree, bigWant, bigUp, bigWait, bigKeep, bigSet, bigRoll, bigTake, rollPrice, bigDraw, bigWear, bigSell, bigTest, bigPrice, bigOpen, gearAll, roomLeft,
     T, TICKERS, COMPANIES, CORE, CALM, known3, climate, turnEyes, turnHint, C, market, cleanName, NAME_MAX,
     PHONE, phoneWaits, pickUp, CHAPRANK, poorTrial, hunger, level, traitLevel, foodNight, bodyOf, dayHours, riderDay, extra, sleepUp, big, setEye, coTalk, brdRank, cafePay, thrOpen, fitSave, deskKeep, topRank, deskShare, things, menu, feastOk, dishGains, HABITS, BODY, tired, dull, canDo, TOOLS, TOOLAT, knows, macd, rsi, vwap, deskRead, deskSigns, deskSum, deskChance, deskBoth, mustWork, workLeft, rideTimes, rideCost, deskShown, lineAt, known, canHome, hears, canLogin, readInside, comeBack, stillHere, statement, weekOf, readWire, wireSure, learned, signs, sway, analyst, taxBill, taxOn, taxed, powerBill, homeFee, powerList, powerSum, powerDue, powerTry, signPower, workPay, dayWage, traitNeed, hoursLeft, takesHour, eat: booked('food', eat, (s, id) => id), order: booked('food', order, (s, id) => id), awards, mark, tally, rideOf, ownRide, riding, rideFee, rideDue, rideOwe, rideTerms, rideRate, gift, firstPart, clearRide: booked('ride', clearRide, (s, id) => 'l:' + id), returnGift, rideBack, canWear, wearOf, hasWear, wearHue, useWear, dyeWear, buyWear: booked('wear', buyWear, (s, id) => id), buyRide: booked('ride', buyRide, (s, id) => id), rideFull, sellRide: booked('ride', sellRide, (s, id) => 's:' + id), fixRides: booked('ride', fixRides, () => 'fee'), useRide, RIDER, riderLeft, riderFree, riderPrice, riderPick, train, setAuto, chapter, allDone, fundOpen, fundWeek, fundPays, fundValue, fundPut: booked('fund', fundPut), fundTake: booked('fund', fundTake), fundMix, meet, hiding, index, busy, planRoom, deskPlace, deskOf, deskPct, deskTop, KINDS, letsValue, letRent, letPay, saveCut, mortRate, rideRate, senseGap, senseIn, idxCap, thrPart, talkLoan, talkBill, talkLet, refinance, dayPay, dayInterest, dueIn, short: booked('trade', short), shortOf: short0, moveHome: booked('home', moveHome), canStay, sellLet: booked('home', sellLet), canLet, buyLet: booked('home', buyLet),
     RULES, ruleSources, newGame, nextDay: booked('event', nextDay), choose: booked('event', choose, s => (eventOf(s) || {}).id), choiceState, eventOf, fill, scaleCash, eventCash, payRate, payIn, payOf, fundBear, canLend, marginTop, marginRate, marginOut, loans, idxValue, idxMax, idxFree, idxLine, idxOpen: booked('trade', idxOpen), idxClose: booked('trade', idxClose), idxAdd: booked('trade', idxAdd), idxCut: booked('trade', idxCut), idxMore, mark,

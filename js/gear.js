@@ -2,17 +2,18 @@
    An item is { p: part, s: set, a: [[affix, points], ...] }. The first of a is the main one. Every random roll comes in from outside (rnd), as in engine.js. */
 const Gear = (() => {
   const PARTS = ['hat', 'top', 'leg', 'shoe', 'lh', 'rh', 'le', 're']; // the first four can carry the chance of a tip, the last four how right it is
-  // per: what one point gives, in per cent. most: where it ends, all parts and sets together. w: how much a point counts in the score, 20 and more is recommended
+  // per: what one point gives, in per cent. most: where it ends, all parts and sets together. w: how much a point counts in the score
   const AFFIX = {
     tip: { per: 1, most: 80, w: 30 }, right: { per: .5, most: 40, w: 30 },
-    win: { per: .2, most: 10, w: 20 }, loss: { per: .2, most: 10, w: 20 }, room: { per: 1, most: 50, w: 20 },
-    short: { per: .5, most: 20, w: 10 }, rent: { per: 1, most: 50, w: 10 }, luck: { per: .5, most: 20, w: 10 },
-    wage: { per: 1, most: 50, w: 5 }, tax: { per: .5, most: 25, w: 5 }, meal: { per: 1, most: 50, w: 5 }, fee: { per: 1, most: 50, w: 5 }, rest: { per: .5, most: 30, w: 5 } }; // about 50 points to the end. A good build has 25 after a week and 30 after a season, so there is always something left to hunt
+    win: { per: .5, most: 20, w: 20 }, loss: { per: .5, most: 20, w: 20 }, room: { per: 2, most: 100, w: 20 },
+    zap: { per: 1, most: 40, w: 15 }, glm: { per: 1, most: 40, w: 15 }, brd: { per: 1, most: 40, w: 10 }, hom: { per: 1, most: 40, w: 10 }, aur: { per: 1, most: 40, w: 10 },
+    short: { per: 1, most: 40, w: 10 }, rent: { per: 2, most: 100, w: 10 }, tax: { per: 1, most: 40, w: 10 } };
+  const OLD = { wage: 'brd', luck: 'zap', meal: 'glm', fee: 'hom', rest: 'aur' }; // the first test had these. Items from then get the new ones
   const COMMON = Object.keys(AFFIX).slice(2), pool = p => [PARTS.indexOf(p) < 4 ? 'tip' : 'right', ...COMMON]; // twelve for every part
   // like: the affix this set asks for. pvp: works against real players, the others when you play alone. Two pieces give half, four give all
   const SETS = {
-    gambler: { pvp: true, like: 'short' }, owl: { pvp: true, like: 'rest' }, croc: { pvp: true, like: 'luck' },
-    seer: { like: 'luck', plus: { tip: 10 } }, landlord: { like: 'rent', plus: { rent: 20 } }, iron: { like: 'tax' } };
+    gambler: { pvp: true, like: 'short' }, owl: { pvp: true, like: 'zap' }, croc: { pvp: true, like: 'glm' },
+    seer: { like: 'aur', plus: { tip: 10 } }, landlord: { like: 'rent', plus: { rent: 20 } }, iron: { like: 'tax' } };
   const ODDS = [[45, 1], [30, 3], [16, 5], [7.5, 7], [1.5, 9]], SUBS = [2, 3, 4], SHARE = { 2: 1 / 30, 3: 1 / 12, 4: 1 / 5 }; // SHARE: the price as a part of one day of income
   const PVP = .35; // against a real player gear counts only this much, so that skill can beat it
   const tier = v => v > 8 ? 4 : v > 6 ? 3 : v > 4 ? 2 : v > 2 ? 1 : 0; // white, blue, purple, gold, blood red
@@ -26,7 +27,12 @@ const Gear = (() => {
     for (let i = 0; i < subs; i++) a.push([left.splice(Math.floor(rnd() * left.length), 1)[0], points(rnd)]);
     return { p, s: set, a };
   }
-  const weight = (k, set) => Math.max(AFFIX[k].w, SETS[set].like === k ? 20 : 0), good = (k, set) => weight(k, set) >= 20;
+  // One affix again, as in a new draw. The others stay, and the same one never comes twice among the subs
+  function again(rnd, it, i) { const no = i ? it.a.filter((_, j) => j && j !== i).map(x => x[0]) : []; return [pick(rnd, pool(it.p).filter(k => !no.includes(k))), points(rnd)]; }
+  const has = (it, want) => want.length > 0 && want.every(k => it.a.some(x => x[0] === k));
+  // How many items it takes on average until one has all k wanted affixes, with n subs
+  const comb = (a, b) => { if (b < 0 || b > a) return 0; let c = 1; for (let i = 0; i < b; i++) c = c * (a - i) / (i + 1); return c; }, tries = (k, n) => k < 1 || k > n + 1 ? Infinity : 1 / ((comb(12 - k, n - k) + k * comb(12 - k, n - k + 1) / 12) / comb(12, n));
+  const weight = (k, set) => Math.max(AFFIX[k].w, SETS[set].like === k ? 20 : 0);
   const score = it => it ? it.a.reduce((n, [k, v]) => n + weight(k, it.s) * v, 0) : 0, best = it => Math.max(...it.a.map(x => x[1]));
   // From a save: anything that could not have been drawn is thrown away
   function ok(it, p) {
@@ -55,6 +61,6 @@ const Gear = (() => {
     if (now <= -need) return { rank: Math.max(0, rank - 1), lead: 0, move: rank ? -1 : 0 };
     return { rank, lead: now, move: 0 };
   }
-  return { PARTS, AFFIX, SETS, ODDS, SUBS, SHARE, PVP, HARD, pool, tier, draw, good, score, best, ok, total, versus, price, climb };
+  return { PARTS, AFFIX, SETS, ODDS, SUBS, SHARE, PVP, HARD, pool, tier, draw, again, has, tries, OLD, score, best, ok, total, versus, price, climb };
 })();
 if (typeof module !== 'undefined') module.exports = Gear;

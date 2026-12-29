@@ -1235,14 +1235,14 @@
 
   /* The moment you sell: the profit counts up and the cash runs to its new number. Never blocks a tap. */
   let cashQuiet = false; // several sales behind one button: one result at the end
-  function cashIn(profit, from, to) {
+  function cashIn(profit, from, to, plus) { // plus: what your gear added
     if (cashQuiet) return;
     if (profit) Sound.play(profit > 0 ? 'good' : 'bad');
     document.querySelectorAll('.cashin').forEach(x => x.remove());
     const el = document.createElement('div'), up = profit > 0;
     el.className = 'cashin num ' + (up ? 'win' : profit < 0 ? 'lose' : 'even');
     el.setAttribute('role', 'status');
-    el.innerHTML = `<small>${up ? L('REALISED PROFIT', '實現盈利') : profit < 0 ? L('REALISED LOSS', '實現虧損') : L('BROKE EVEN', '打和')}</small><b></b><span></span>` +
+    el.innerHTML = `<small>${up ? L('REALISED PROFIT', '實現盈利') : profit < 0 ? L('REALISED LOSS', '實現虧損') : L('BROKE EVEN', '⟪*⟫')}</small><b></b><span></span>${plus > 0 ? `<em>${L('Gear', '裝備')} +${usd(plus)}</em>` : ''}` +
       (up && !calm ? Array.from({ length: 12 }, (_, i) => `<i style="--dx:${Math.round(Math.cos(i / 12 * 6.283) * 150)}px;--dy:${Math.round(Math.sin(i / 12 * 6.283) * 80)}px" aria-hidden="true">$</i>`).join('') : '');
     const big = el.querySelector('b'), cash = el.querySelector('span');
     const put = k => { big.textContent = signed(Math.round(profit * k)); cash.textContent = L('Cash ', '現金 ') + usd(Math.round(from + (to - from) * k)); };
@@ -1859,7 +1859,7 @@
   // A tap on anything you hold: js/holding.js
   const hold = Holding({ E, s: () => s, usd: c => usd(c), price: c => price(c), tr: x => tr(x), esc: x => esc(x), pop, show, pct, dt, opt, fund: id => mkFind(id), real: () => realNow(), skip: () => acts['to-evening'](), page: (k, id) => k === 't' ? acts['open-trade']({ t: id }) : acts[{ idx: 'open-index', fund: 'open-fund', mk: 'who-fund', dt: 'dt-open', opt: 'opt-open' }[k]]({ id }),
     mk: { ready: () => mkReady() && !!mk.funds, sync: async () => { if (mkSee()) await mkSync(); }, buy: (id, n) => { mk.sum = n; return mkActs['mk-buy']({ id }); }, sell: (id, p) => { const was = mk.cut; mk.cut = p; return Promise.resolve(mkActs['mk-sell']({ id })).finally(() => { mk.cut = was; }); } },
-    trade: (k, side, id, n, p) => { const from = s.cash, long = k === 't' && s.pos[id] && s.pos[id].qty > 0, won = k === 'fund' ? Math.round(fundWon(s.fund) * n / s.fund.v) : 0, r = k === 't' ? side === 'sell' ? E.close(s, id, n) : long ? E.buy(s, id, n) : E.short(s, id, n) : k === 'idx' ? side === 'sell' ? E.idxCut(s, p / 100) : E.idxAdd(s, n) : side === 'sell' ? E.fundTake(s, n) : E.fundPut(s, s.fund.mix, n); after(r, side === 'buy' ? L('Added', '加咗') : ''); if (r.ok && side === 'sell') cashIn(k === 'fund' ? won : r.profit, from, s.cash); },
+    trade: (k, side, id, n, p) => { const from = s.cash, long = k === 't' && s.pos[id] && s.pos[id].qty > 0, won = k === 'fund' ? Math.round(fundWon(s.fund) * n / s.fund.v) : 0, r = k === 't' ? side === 'sell' ? E.close(s, id, n) : long ? E.buy(s, id, n) : E.short(s, id, n) : k === 'idx' ? side === 'sell' ? E.idxCut(s, p / 100) : E.idxAdd(s, n) : side === 'sell' ? E.fundTake(s, n) : E.fundPut(s, s.fund.mix, n); after(r, side === 'buy' ? L('Added', '加咗') : ''); if (r.ok && side === 'sell') cashIn(k === 'fund' ? won : r.profit, from, s.cash, r.plus); },
     closeAll: async on => { const from = s.cash; let won = 0; if (on.includes('stock')) { const r = E.closeAll(s); if (!r.ok) { after(r); return; } won += r.profit; cashQuiet = true; after(r); cashQuiet = false; } if (on.includes('fund') && s.fund) { won += fundWon(s.fund); E.fundTake(s, s.fund.v); } save(); draw(); if (on.includes('real')) return realClose(from, won); cashIn(won, from, s.cash); } });
   const lotHere = () => view === 'shop' && shopAt === 'aur';
   const lotSheet = () => sitePage((lotHere() ? brandBar('AUR') : '') + lotto.html(), L('lottery', '彩票'));
@@ -3764,8 +3764,8 @@
     'idx-close': () => { if (!atPc()) return; const from = s.cash, r = E.idxClose(s), to = s.cash; after(r); if (r.ok) cashIn(r.profit, from, to); },
     'close-all': () => { if (!atPc()) return; const own = E.TICKERS.filter(t => s.pos[t]).concat(s.idx ? 'IDX' : []), gain = paperGain();
       show({ html: `<p class="who">${L('CLOSE ALL', '全部平倉')}</p><h2>${L(own.length === 1 ? 'Close 1 position?' : `Close all ${own.length} positions?`, `平晒 ${own.length} 個倉？`)}</h2><p class="num">${own.map(t => t === 'IDX' ? L('Market index', '大市指數') : t).join(L(', ', '、'))}<br>${L('Cash back: ', '收返現金：')}<b>${usd(own.reduce((a, t) => a + (t === 'IDX' ? E.idxValue(s) : E.posValue(s, t)), 0))}</b><br>${L('Profit or loss: ', '盈虧：')}<b>${signed(gain)}</b></p><button class="btn" data-act="close-all-sure">${L('Close all', '全部平倉')}</button><button class="btn line2" data-act="close-pop">${L('Keep them', '唔平住')}</button>` }); },
-    'close-all-sure': () => { pop.close(); if (!atPc()) return; const from = s.cash, r = E.closeAll(s), to = s.cash; after(r); if (r.ok) cashIn(r.profit, from, to); },
-    'sell': d => { if (!atPc()) return; const from = s.cash, r = E.close(s, d.t, +d.n), to = s.cash; after(r); if (r.ok) cashIn(r.profit, from, to); },
+    'close-all-sure': () => { pop.close(); if (!atPc()) return; const from = s.cash, r = E.closeAll(s), to = s.cash; after(r); if (r.ok) cashIn(r.profit, from, to, r.plus); },
+    'sell': d => { if (!atPc()) return; const from = s.cash, r = E.close(s, d.t, +d.n), to = s.cash; after(r); if (r.ok) cashIn(r.profit, from, to, r.plus); },
     'more-all': (d, b) => { for (const k of b.previousElementSibling.querySelectorAll('.five > *')) k.classList.add('shown'); b.remove(); },
     'more-ten': (d, b) => { const x = b.previousElementSibling, box = x.matches('.ten') ? x : x.querySelector('.ten'), n = (+box.dataset.n || 10) + 10; box.dataset.n = n; [...box.children].forEach((k, i) => k.classList.toggle('shown', i < n)); const left = box.children.length - n; if (left > 0) b.textContent = b.textContent.replace(/\d+/, left); else b.remove(); },
     'part-step': (d, b) => { const x = b.closest('.sellbar'); setPart(x, sellN.n + +d.n); },
