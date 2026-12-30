@@ -18,7 +18,7 @@ const Duopage = X => { // X: { E, s, me: () => html, face: line => html, usd, ra
   }
   function bar(me, his, foe, low) {
     const d = foe ? near(me, his) : 1, w = foe ? Math.max(12, Math.min(88, 50 + (me - his) * 600)) : 50, sub = low || stake();
-    return `<div class="duo num"><div class="duobar">${mine()}<span class="duon"><small>${L('You', '你', '你', '你')}</small><b>${pct(me, d)}</b></span><i class="duovs">VS</i><span class="duon foe"><small>${foe ? X.esc(name(foe)) + tag(foe) : L('Who will it be?', '會係邊個？', '會是誰？', '会是谁？')}</small><b>${foe ? pct(his, d) : '?'}</b></span>${pic(foe, 'foe')}</div><div class="duocut" aria-hidden="true"><u style="width:${w}%"></u></div><div class="duosub"><span>${sub[0]}</span><span>${sub[1]}</span></div></div>`;
+    return `<div class="bout num"><div class="duobar">${mine()}<span class="duon"><small>${L('You', '你', '你', '你')}</small><b>${pct(me, d)}</b></span><i class="duovs">VS</i><span class="duon foe"><small>${foe ? X.esc(name(foe)) + tag(foe) : L('Who will it be?', '會係邊個？', '會是誰？', '会是谁？')}</small><b>${foe ? pct(his, d) : '?'}</b></span>${pic(foe, 'foe')}</div><div class="duocut" aria-hidden="true"><u style="width:${w}%"></u></div><div class="duosub"><span>${sub[0]}</span><span>${sub[1]}</span></div></div>`;
   }
   const live = x => { const f = x.duo.foe, n = Math.min(x.step, f.line.length - 1); return bar(x.pnl / E.deskSize(X.s()), f.line[n], f); };
   // Four dots around the middle: how far you are from a new rank or a lower one
