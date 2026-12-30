@@ -325,13 +325,15 @@ const Engine = (function () {
   const bigCan = (s, it) => { const m = bigMain(s, it.p), [n, of] = bigSubs(s, it), rest = it.m ? it.m + 1 - it.a.length : 0; return (!m.length || m.includes(it.a[0][0])) && of - n <= rest && (s.big.red || 0) - bigReds(it) <= rest; };
   const bigSubs = (s, it) => { const w = bigWant(s, it.p); return [AF.count({ a: it.a.slice(1) }, w), w.length]; }, bigHit = (s, it) => { if (it.m) return false; const m = bigMain(s, it.p), [n, of] = bigSubs(s, it); return m.length + of + (s.big.red || 0) > 0 && (!m.length || m.includes(it.a[0][0])) && n === of && bigReds(it) >= (s.big.red || 0); }, bigReds = it => it.a.filter(x => AF.tier(x[1]) === 4).length;
   const bigBeats = (s, a, b) => { if (a.m) return false; const x = bigHit(s, a), y = !!b && bigHit(s, b); return x === y ? AF.score(a) > AF.score(b) : x; }, bigUp = (s, it) => bigBeats(s, it, s.big.on[it.p]), bigWait = (s, p) => { let m = -1; s.big.bag.forEach((it, i) => { if (it.p === p && !it.k && bigUp(s, it) && (m < 0 || bigBeats(s, it, s.big.bag[m]))) m = i; }); return m; }; // one that has all wishes always beats one that has not, then the score decides. // the best one in the bag that waits for an answer
-  // n: 1 or 10. The shop has BIG.daily a day. The colours you do not want are sold on the spot, always: what you chose is what happens. Only the very first one, the present, is kept
+  // Bought and already hopeless: the main affix is not one of the wishes, or too few can still be red. A wish that no item of this kind could ever have does not count
+  const bigMiss = (s, it) => { const m = bigMain(s, it.p), red = s.big.red || 0; return m.length > 0 && !m.includes(it.a[0][0]) || red <= it.m + 1 && AF.odds(bigCh(s))[4] > 0 && red - bigReds(it) > it.m; };
+  // n: 1 or 10. The shop has BIG.daily a day. The colours you do not want, and what can no longer become what you want, are sold on the spot, always: what you chose is what happens. Only the very first one, the present, is kept
   function bigDraw(s, p, set, subs, n = 1) {
     if (!s.big || !playing(s) || !AF.PARTS.includes(p) || !AF.SETS[set] || !AF.SUBS.includes(subs) || ![1, 10].includes(n)) return no('Not now.');
     if (!bigOpen(s, subs)) return no('Not open yet.'); const one = bigBuy(s, subs, n), next = bigNext(s, subs, n), free = bigFree(s, subs, n), auto = s.big.auto || [];
     if (!free && s.big.left < n) return no('Sold out for today.'); if (s.big.bag.length + n > BIG.bag) return no('Your bag is full.'); if (s.cash < one * n) return no('Not enough cash.');
     const got = []; let hit = 0, back = 0; const cost = one * n; s.cash -= cost; if (!free) s.big.left -= n;
-    for (let i = 0; i < n; i++) { const it = Object.assign(AF.draw(() => rnd(s), p, set, subs, bigCh(s), true), { q: next, c: Math.round(one * BIG.back) }); if (!free && auto.includes(AF.tier(it.a[0][1]))) back += it.c; else { got.push(it); if (bigHit(s, it)) hit++; } }
+    for (let i = 0; i < n; i++) { const it = Object.assign(AF.draw(() => rnd(s), p, set, subs, bigCh(s), true), { q: next, c: Math.round(one * BIG.back) }); if (!free && (auto.includes(AF.tier(it.a[0][1])) || bigMiss(s, it))) back += it.c; else { got.push(it); if (bigHit(s, it)) hit++; } }
     s.cash += back; s.did.gear = true; s.big.out += cost - back; note(s, 'lab', back - cost, undefined, 'g:af'); s.big.bag.push(...got);
     return yes({ cost, back, made: n, sold: n - got.length, hit, got: got.map((_, i) => s.big.bag.length - got.length + i) });
   }
