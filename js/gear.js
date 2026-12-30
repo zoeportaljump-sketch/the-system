@@ -34,23 +34,24 @@ const Gear = (() => {
     const lo = i ? Math.round(20 * i * per) + 1 : Math.round(10 * per), hi = Math.round(20 * (i + 1) * per); return Math.round((lo + Math.floor(rnd() * (hi - lo + 1))) / per * 1e3) / 1e4;
   }
   const eff = (k, v) => Math.round(v * AFFIX[k].per * 10) / 10; // what the points of an affix give, in per cent
-  const pick = (rnd, l) => l[Math.floor(rnd() * l.length)];
+  const SIDE = ['tax', 'rent', 'brd', 'hom', 'aur', 'walk'];
+  function pick(rnd, l, set) { const side = k => SIDE.includes(k) && SETS[set].like !== k, n = l.filter(side).length, m = l.length - n, w = l.map(k => !m || !n ? 1 : side(k) ? m / n / 9 : 1); let x = rnd() * w.reduce((a, b) => a + b, 0), i = 0; while (i < l.length - 1 && x >= w[i]) x -= w[i++]; return l[i]; }
   // The main one can be anything of the part. The others are all different, but one of them may be the same as the main one
-  function draw(rnd, p, set, subs, ch) {
-    if (!PARTS.includes(p) || !SETS[set] || !SUBS.includes(subs)) return null;
-    const all = pool(p), roll = k => [k, points(rnd, ch, k)], a = [roll(pick(rnd, all))], left = [...all];
-    for (let i = 0; i < subs; i++) a.push(roll(left.splice(Math.floor(rnd() * left.length), 1)[0]));
-    return { p, s: set, a };
+  // shut: only the main one is open. m then says how many subs the item will have, and open() draws them one by one
+  function draw(rnd, p, set, subs, ch, shut) {
+    if (!PARTS.includes(p) || !SETS[set] || !SUBS.includes(subs)) return null; const k = pick(rnd, pool(p), set), it = { p, s: set, a: [[k, points(rnd, ch, k)]], m: subs };
+    if (!shut) while (it.m) open(rnd, it, ch); return it;
   }
+  function open(rnd, it, ch) { const no = it.a.slice(1).map(x => x[0]), k = pick(rnd, pool(it.p).filter(k => !no.includes(k)), it.s); it.a.push([k, points(rnd, ch, k)]); if (it.a.length > it.m) delete it.m; return it; }
   // One affix again, as in a new draw. The others stay, and the same one never comes twice among the subs
   const taken = (it, i) => i ? it.a.filter((_, j) => j && j !== i).map(x => x[0]) : [];
-  function again(rnd, it, i, ch) { const no = taken(it, i), k = pick(rnd, pool(it.p).filter(k => !no.includes(k))); return [k, points(rnd, ch, k)]; }
+  function again(rnd, it, i, ch) { const no = taken(it, i), k = pick(rnd, pool(it.p).filter(k => !no.includes(k)), it.s); return [k, points(rnd, ch, k)]; }
   const count = (it, want) => want.filter(k => it.a.some(x => x[0] === k)).length, has = (it, want, need = want.length) => want.length > 0 && count(it, want) >= Math.max(1, Math.min(need, want.length)); // the same affix twice on one item counts once
   const weight = (k, set) => Math.max(AFFIX[k].w, SETS[set].like === k ? 20 : 0);
   const score = it => it ? Math.round(it.a.reduce((n, [k, v]) => n + weight(k, it.s) * v, 0)) : 0, best = it => Math.max(...it.a.map(x => x[1]));
   // From a save: anything that could not have been drawn is thrown away
   function ok(it, p) {
-    if (!it || typeof it !== 'object' || !PARTS.includes(it.p) || (p && it.p !== p) || !Object.hasOwn(SETS, it.s) || !Array.isArray(it.a) || !SUBS.includes(it.a.length - 1)) return false;
+    if (!it || typeof it !== 'object' || !PARTS.includes(it.p) || (p && it.p !== p) || !Object.hasOwn(SETS, it.s) || !Array.isArray(it.a) || !(it.m === undefined ? SUBS.includes(it.a.length - 1) : SUBS.includes(it.m) && it.a.length >= 1 && it.a.length <= it.m)) return false;
     const all = pool(it.p), subs = it.a.slice(1).map(x => x && x[0]);
     return new Set(subs).size === subs.length && it.a.every(x => Array.isArray(x) && x.length === 2 && all.includes(x[0]) && typeof x[1] === 'number' && x[1] >= 1 && x[1] <= 10 && Math.abs(x[1] * AFFIX[x[0]].per * 10 - Math.round(x[1] * AFFIX[x[0]].per * 10)) < .01);
   }
@@ -76,6 +77,6 @@ const Gear = (() => {
     if (now <= -need) return { rank: Math.max(0, rank - 1), lead: 0, move: rank ? -1 : 0 };
     return { rank, lead: now, move: 0 };
   }
-  return { PARTS, AFFIX, SETS, FULL, ODDS, SUBS, SHARE, PVP, HARD, pool, tier, draw, again, taken, odds, mend, eff, count, has, score, best, ok, total, versus, price, climb };
+  return { PARTS, AFFIX, SETS, FULL, ODDS, SUBS, SHARE, PVP, HARD, pool, tier, draw, open, again, taken, odds, mend, eff, count, has, score, best, ok, total, versus, price, climb };
 })();
 if (typeof module !== 'undefined') module.exports = Gear;

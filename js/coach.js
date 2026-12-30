@@ -46,6 +46,7 @@ const Coach = X => {
   function gear(s) {
     const v = X.view(), page = document.querySelector('#sheet .gp'), at = page && page.dataset.at, back = ['#sheet .x', L('Close this', '撳「關閉」', '按「關閉」', '按“关闭”'), '', 1];
     if (sheet.open && !page) return back; if (!sheet.open) return s.did.gear && Object.keys(s.big.on).length ? ['#skills', L('Open your gear', '睇返你嘅裝備', '看看你的裝備', '看看你的装备'), '', 4] : v === 'pc' ? null : ['#skills', L('New: gear', '新嘢：裝備', '新功能：裝備', '新功能：装备'), L('Makes you stronger. Your first one is free', '令你變強，第一件免費', '讓你變強，第一件免費', '让你变强，第一件免费'), 1];
+    if ((at === 'one' || at === 'see') && page.querySelector('[data-k="open"]')) return ['.gp [data-k="open"]', L('Open an affix', '開詞條', '開詞條', '开词条'), L('One by one. Each is luck', '逐條開，每條都靠抽', '一條一條開，每條都靠抽', '一条一条开，每条都靠抽'), 3];
     if (at === 'one' || at === 'see') return ['.gp [data-k="wear"]', L('Wear it', '著住佢', '穿上它', '穿上它'), L('A higher score is better', '評分愈高愈好', '評分越高越好', '评分越高越好'), 3];
     if (at === 'home' && Object.keys(s.big.on).length) return ['.gp .gppair', L('Know tonight before it happens', '預先知道股票今晚升定跌', '預先知道股票今晚漲還是跌', '预先知道股票今晚涨还是跌'), L('Left: the chance you are told, each morning. Right: how often it is true', '左邊：每朝話你知嘅機會。右邊：講中嘅機會', '左邊：每天早上告訴你的機會。右邊：說中的機會', '左边：每天早上告诉你的机会。右边：说中的机会'), 4];
     if (at === 'home') return ['.gp .gpfoot .btn:not(.line2)', L('Go to the shop', '去 GLM 買', '去 GLM 買', '去 GLM 买'), '', 1];
