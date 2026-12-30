@@ -2208,7 +2208,8 @@ const Engine = (function () {
     const sure = s.today.inside; if (sure && sure.t === t && sure.read) return sure.up ? 100 : 0;
     if (s.today.sense && s.today.sense.t === t) return s.today.sense.up ? 100 : 0;
     if (seen(s, t)) return s.today.ball.up ? 100 : 0;
-    const wire = !!s.today.wire && s.today.wire.t === t && (s.today.wire.read || (aideOn(s) && canLogin(s))), eye = !!s.today.eye && s.today.eye.t === t, told = known(s, t) || wire || eye; if (s.big && !told) return s.big.tip && s.big.tip.t === t ? Math.round(100 * s.today.p[t]) : null;
+    // The new version: a headline has no number, you judge it yourself. Only the gear gives a chance
+    const wire = !!s.today.wire && s.today.wire.t === t && (s.today.wire.read || (aideOn(s) && canLogin(s))), eye = !!s.today.eye && s.today.eye.t === t, told = known(s, t) || wire || eye; if (s.big && (!told || !wire && !eye && s.today.news && s.today.news.t === t)) return s.big.tip && s.big.tip.t === t ? Math.round(100 * s.today.p[t]) : null;
     const base = aideOn(s) || told || !s.today.q ? s.today.p[t] : s.today.q[t]; // news and inside tips are bigger than any chart
     if (wire || eye) return Math.round(100 * clamp(base, 0.05, 0.95)); // the report has its number on it, so yours is the same one
     const v = clamp(base + s.today.z[t] * T.instinctNoise[lv], 0.05, 0.95);
