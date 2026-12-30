@@ -9,14 +9,11 @@ const Gear = (() => {
     zap: { per: 1, most: 40, w: 15 }, glm: { per: 1, most: 40, w: 15 }, brd: { per: 1, most: 40, w: 10 }, hom: { per: 1, most: 40, w: 10 }, aur: { per: 1, most: 40, w: 10 },
     long: { per: .8, most: 24, w: 15 }, short: { per: .8, most: 24, w: 15 }, idx: { per: 1, most: 40, w: 10 }, opt: { per: 1, most: 40, w: 10 }, lever: { per: 1, most: 40, w: 10 }, fund: { per: 3, most: 100, w: 10 }, walk: { per: 3, most: 60, w: 5 }, rent: { per: 2, most: 100, w: 10 }, tax: { per: 1, most: 40, w: 10 } };
   const OLD = { wage: 'brd', luck: 'zap', meal: 'glm', fee: 'hom', rest: 'aur' }; // the first test had these. Items from then get the new ones
-  // Twelve for every part: the tip or how right it is, eight that every part can have, and three of its own
-  const COMMON = ['win', 'loss', 'long', 'short', 'zap', 'glm', 'rent', 'tax'], OWN = { hat: ['idx', 'opt', 'room'], top: ['fund', 'aur', 'room'], leg: ['lever', 'brd', 'room'], shoe: ['walk', 'brd', 'hom'], lh: ['brd', 'aur', 'room'], rh: ['idx', 'fund', 'hom'], le: ['lever', 'opt', 'brd'], re: ['fund', 'lever', 'aur'] };
-  const pool = p => [PARTS.indexOf(p) < 4 ? 'tip' : 'right', ...COMMON, ...OWN[p]];
-  // An item from an older version: names that are gone, or that this part can no longer have, become something it can
-  function mend(it) {
-    if (!it || !PARTS.includes(it.p) || !Array.isArray(it.a) || it.a.some(x => !Array.isArray(x))) return it; const all = pool(it.p);
-    it.a.forEach((x, i) => { if (!all.includes(x[0])) x[0] = OLD[x[0]] || x[0]; if (!all.includes(x[0]) && (Object.hasOwn(AFFIX, x[0]))) x[0] = [...OWN[it.p], ...all].find(k => !it.a.some((y, j) => j !== i && y[0] === k)); }); return it;
-  }
+  // Two halves that share nothing: what is worn on the body is about buying, what is worn on hands and ears is about skill and safety. Shoes also have walk
+  const BODY = ['tip', 'win', 'long', 'zap', 'brd', 'hom', 'idx', 'room', 'rent'], LIMB = ['right', 'loss', 'short', 'glm', 'aur', 'opt', 'fund', 'lever', 'tax'];
+  const pool = p => PARTS.indexOf(p) > 3 ? LIMB : p === 'shoe' ? [...BODY, 'walk'] : BODY;
+  // An item from an older version: names that are gone become the new ones. What a part can no longer get stays on the items that have it
+  function mend(it) { if (it && Array.isArray(it.a)) for (const x of it.a) if (Array.isArray(x) && !Object.hasOwn(AFFIX, x[0])) x[0] = OLD[x[0]] || x[0]; return it; }
   // like: the affix this set asks for. pvp: works against real players, the others when you play alone. Two pieces give half, four give all
   const SETS = {
     gambler: { pvp: true, like: 'short' }, owl: { pvp: true, like: 'zap' }, croc: { pvp: true, like: 'glm' },
@@ -34,8 +31,8 @@ const Gear = (() => {
     const lo = i ? Math.round(20 * i * per) + 1 : Math.round(10 * per), hi = Math.round(20 * (i + 1) * per); return Math.round((lo + Math.floor(rnd() * (hi - lo + 1))) / per * 1e3) / 1e4;
   }
   const eff = (k, v) => Math.round(v * AFFIX[k].per * 10) / 10; // what the points of an affix give, in per cent
-  const SIDE = ['tax', 'rent', 'brd', 'hom', 'aur', 'walk'];
-  function pick(rnd, l, set) { const side = k => SIDE.includes(k) && SETS[set].like !== k, n = l.filter(side).length, m = l.length - n, w = l.map(k => !m || !n ? 1 : side(k) ? m / n / 9 : 1); let x = rnd() * w.reduce((a, b) => a + b, 0), i = 0; while (i < l.length - 1 && x >= w[i]) x -= w[i++]; return l[i]; }
+  const PER = { tip: 5, right: 5, win: 10, loss: 10, lever: 10, brd: 10, hom: 10, aur: 10, walk: 20, rent: 20, tax: 20 };
+  function pick(rnd, l, set) { const w = l.map(k => 1 / (SETS[set].like === k ? Math.min(7, PER[k] || 7) : PER[k] || 7)); let x = rnd() * w.reduce((a, b) => a + b, 0), i = 0; while (i < l.length - 1 && x >= w[i]) x -= w[i++]; return l[i]; }
   // The main one can be anything of the part. The others are all different, but one of them may be the same as the main one
   // shut: only the main one is open. m then says how many subs the item will have, and open() draws them one by one
   function draw(rnd, p, set, subs, ch, shut) {
@@ -52,8 +49,8 @@ const Gear = (() => {
   // From a save: anything that could not have been drawn is thrown away
   function ok(it, p) {
     if (!it || typeof it !== 'object' || !PARTS.includes(it.p) || (p && it.p !== p) || !Object.hasOwn(SETS, it.s) || !Array.isArray(it.a) || !(it.m === undefined ? SUBS.includes(it.a.length - 1) : SUBS.includes(it.m) && it.a.length >= 1 && it.a.length <= it.m)) return false;
-    const all = pool(it.p), subs = it.a.slice(1).map(x => x && x[0]);
-    return new Set(subs).size === subs.length && it.a.every(x => Array.isArray(x) && x.length === 2 && all.includes(x[0]) && typeof x[1] === 'number' && x[1] >= 1 && x[1] <= 10 && Math.abs(x[1] * AFFIX[x[0]].per * 10 - Math.round(x[1] * AFFIX[x[0]].per * 10)) < .01);
+    const subs = it.a.slice(1).map(x => x && x[0]);
+    return new Set(subs).size === subs.length && it.a.every(x => Array.isArray(x) && x.length === 2 && Object.hasOwn(AFFIX, x[0]) && typeof x[1] === 'number' && x[1] >= 1 && x[1] <= 10 && Math.abs(x[1] * AFFIX[x[0]].per * 10 - Math.round(x[1] * AFFIX[x[0]].per * 10)) < .01);
   }
   // Everything that is worn: what each affix adds up to in per cent, never over its end, and how much of each set works (0, .5 or 1)
   function total(worn) {
