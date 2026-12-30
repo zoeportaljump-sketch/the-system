@@ -2,12 +2,12 @@
    An item is { p: part, s: set, a: [[affix, points], ...] }. The first of a is the main one. Every random roll comes in from outside (rnd), as in engine.js. */
 const Gear = (() => {
   const PARTS = ['hat', 'top', 'leg', 'shoe', 'lh', 'rh', 'le', 're']; // the first four can carry the chance of a tip, the last four how right it is
-  // per: what one point gives, in per cent. most: where it ends, all parts and sets together. w: how much a point counts in the score
+  // per: what one point gives, in per cent. most: where it ends, all parts and sets together.
   const AFFIX = {
-    tip: { per: 1, most: 80, w: 30 }, right: { per: .5, most: 40, w: 30 },
-    win: { per: .5, most: 20, w: 20 }, loss: { per: .5, most: 20, w: 20 }, room: { per: 2, most: 100, w: 20 },
-    zap: { per: 1, most: 40, w: 15 }, glm: { per: 1, most: 40, w: 15 }, brd: { per: 1, most: 40, w: 10 }, hom: { per: 1, most: 40, w: 10 }, aur: { per: 1, most: 40, w: 10 },
-    long: { per: .8, most: 24, w: 15 }, short: { per: .8, most: 24, w: 15 }, idx: { per: 1, most: 40, w: 10 }, opt: { per: 1, most: 40, w: 10 }, lever: { per: 1, most: 40, w: 10 }, fund: { per: 3, most: 100, w: 10 }, walk: { per: 3, most: 60, w: 5 }, rent: { per: 2, most: 100, w: 10 }, tax: { per: 1, most: 40, w: 10 } };
+    tip: { per: 1, most: 80 }, right: { per: .5, most: 40 },
+    win: { per: .5, most: 20 }, loss: { per: .5, most: 20 }, room: { per: 2, most: 100 },
+    zap: { per: 1, most: 40 }, glm: { per: 1, most: 40 }, brd: { per: 1, most: 40 }, hom: { per: 1, most: 40 }, aur: { per: 1, most: 40 },
+    long: { per: .8, most: 24 }, short: { per: .8, most: 24 }, idx: { per: 1, most: 40 }, opt: { per: 1, most: 40 }, lever: { per: 1, most: 40 }, fund: { per: 3, most: 100 }, walk: { per: 3, most: 60 }, rent: { per: 2, most: 100 }, tax: { per: 1, most: 40 } };
   const OLD = { wage: 'brd', luck: 'zap', meal: 'glm', fee: 'hom', rest: 'aur' }; // the first test had these. Items from then get the new ones
   // Two halves that share nothing: what is worn on the body is about buying, what is worn on hands and ears is about skill and safety. Shoes also have walk
   const BODY = ['tip', 'win', 'long', 'zap', 'brd', 'hom', 'idx', 'room', 'rent'], LIMB = ['right', 'loss', 'short', 'glm', 'aur', 'opt', 'fund', 'lever', 'tax'];
@@ -44,8 +44,8 @@ const Gear = (() => {
   const taken = (it, i) => i ? it.a.filter((_, j) => j && j !== i).map(x => x[0]) : [];
   function again(rnd, it, i, ch) { const no = taken(it, i), k = pick(rnd, pool(it.p).filter(k => !no.includes(k)), it.s); return [k, points(rnd, ch, k)]; }
   const count = (it, want) => want.filter(k => it.a.some(x => x[0] === k)).length, has = (it, want, need = want.length) => want.length > 0 && count(it, want) >= Math.max(1, Math.min(need, want.length)); // the same affix twice on one item counts once
-  const weight = (k, set) => Math.max(AFFIX[k].w, SETS[set].like === k ? 20 : 0);
-  const score = it => it ? Math.round(it.a.reduce((n, [k, v]) => n + weight(k, it.s) * v, 0)) : 0, best = it => Math.max(...it.a.map(x => x[1]));
+  // How full the bars are, and nothing else: every affix counts the same, a perfect item has 1,000
+  const score = it => it ? Math.round(it.a.reduce((n, [k, v]) => n + 20 * v, 0)) : 0, best = it => Math.max(...it.a.map(x => x[1]));
   // From a save: anything that could not have been drawn is thrown away
   function ok(it, p) {
     if (!it || typeof it !== 'object' || !PARTS.includes(it.p) || (p && it.p !== p) || !Object.hasOwn(SETS, it.s) || !Array.isArray(it.a) || !(it.m === undefined ? SUBS.includes(it.a.length - 1) : SUBS.includes(it.m) && it.a.length >= 1 && it.a.length <= it.m)) return false;
