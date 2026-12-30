@@ -266,7 +266,8 @@ const Engine = (function () {
   // Everything that comes in by itself or as a wage: work, rent, dividends and daily missions. Not what you win or lose on the market.
   // weak: how you were when the day ended, because the night gives energy back before the rent comes
   const fixed = (s, n, weak = tired(s)) => weak ? Math.round(n * T.tiredPay) : n, workPay = (s, cents) => fixed(s, cents);
-  const level = (s, k) => Math.max(0, s.skills[k] - (hunger(s) === 2 ? 1 : 0) - (k === 'instinct' && dull(s) ? 1 : 0));
+  // In the new version abilities come with the chapter: being hungry or low never locks what is open
+  const level = (s, k) => s.big ? Math.max(s.skills[k], BIG.lv[chapter(s)]) : Math.max(0, s.skills[k] - (hunger(s) === 2 ? 1 : 0) - (k === 'instinct' && dull(s) ? 1 : 0));
   // Points a trait needs for level n. After level 5 it never ends: 60 more for level 6, 70 more for level 7, and so on.
   const traitNeed = n => n <= 0 ? 0 : n <= 5 ? T.traitAt[n - 1] : T.traitAt[4] + (n - 5) * 55 + (n - 5) * (n - 5) * 5;
   const traitLevel = (s, k) => { let n = 0; while (s.traits[k] >= traitNeed(n + 1)) n++; return n; };
