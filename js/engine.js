@@ -646,7 +646,7 @@ const Engine = (function () {
     for (let n = poor ? ((s.day > 1 || first) && T.newbie ? 3 : 0) : grown(s) ? 3 : 2; n > 0 && pool.length; n--) {
       const life = pool.filter(x => x.life), rest = pool.filter(x => !x.life), from = poor ? pool : n > 1 && life.length ? life : rest.length ? rest : pool;
       const d = first ? C.daily.find(x => x.id === first[s.daily.length]) : pick(dice, from.map(x => ({ x }))).x;
-      s.daily.push({ id: d.id, reward: Math.min(d.id === 'repay' ? repayGoal(s) : 1000000, Math.round(Math.max(poor ? d.reward * T.newbie : 0, dailyCash(s, d.reward)) * (1 + T.skillPay * big(s.skills.instinct)))), target: d.id === 'repay' ? repayGoal(s) : 0, done: false });
+      s.daily.push({ id: d.id, reward: Math.min(d.id === 'repay' ? repayGoal(s) : 1000000, Math.round(Math.max(poor ? d.reward * T.newbie : 0, dailyCash(s, d.reward)) * (1 + T.skillPay * big(s.skills.instinct)) * (1 + af(s, 'rent')))), target: d.id === 'repay' ? repayGoal(s) : 0, done: false });
       // Never ask for trading and for no trading on the same day.
       pool = pool.filter(x => x !== d && !(d.life && x.life === d.life) && !(d.id === 'guess' && x.id === 'predict') && !(d.id === 'predict' && x.id === 'guess') && !(d.id === 'calm' && TRADES.includes(x.id)) && !(x.id === 'calm' && TRADES.includes(d.id)));
     }
@@ -1629,7 +1629,7 @@ const Engine = (function () {
   const fundOpen = s => s.phase === 'free' && (!!s.did.fund || worth(s) >= T.fundAt);
   const mixOk = m => Array.isArray(m) && m.length === C.funds.length && m.every(v => Number.isSafeInteger(v) && v >= 0 && v % 10 === 0) && m.reduce((a, b) => a + b, 0) === 100;
   const fundBear = s => !!s && climate(s).k === 'bear', payOf = (x, s) => x.pays * (fundBear(s) ? T.bearPay[x.id] || 1 : 1);
-  const fundPays = (mix, v, s) => Math.round((s ? 1 + af(s, 'fund') : 1) * v * mix.reduce((n, w, i) => n + w / 100 * payOf(C.funds[i], s), 0)); // the dividend of one day
+  const fundPays = (mix, v, s) => Math.round((s ? 1 + af(s, 'fund') + af(s, 'rent') : 1) * v * mix.reduce((n, w, i) => n + w / 100 * payOf(C.funds[i], s), 0)); // the dividend of one day
   // What a week in this mix usually does, dividends included: 1 week in 20 is worse than low, 1 in 20 is better than high.
   function fundWeek(mix, s) {
     const w = mix.map(v => v / 100), bad = fundBear(s), wk = C.funds.map(x => bad && x.weekBear ? x.weekBear : bad && T.bearPay[x.id] ? [x.week[0] - 7 * x.pays * (1 - T.bearPay[x.id]), x.week[1]] : x.week), mean = w.reduce((n, v, i) => n + v * wk[i][0], 0);
