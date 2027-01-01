@@ -3487,7 +3487,7 @@
     const one = (k, w) => `<button type="button" class="look is-${k}" data-act="pick-look" data-k="${k}" aria-pressed="${k === look}"><svg viewBox="-34 98 68 114" aria-hidden="true">${HERO}</svg>${w}</button>`;
     show({ html: `<p class="who">${L('WHO ARE YOU', '你是谁')}</p><h2>${s.me ? L('Change your name or look', '改名或改造型') : L('What should I call you?', '我该怎么称呼你？')}</h2>
       <div class="looks">${one('m', L('Man', '男'))}${one('f', L('Woman', '女'))}</div>
-      <label for="me-name">${L(`Your name, ${E.NAME_MAX} letters at most`, `你的名字，最多 ${E.NAME_MAX} 个字`)}</label><input id="me-name" maxlength="24" autocomplete="off" enterkeyhint="done" value="${s.me ? esc(s.me.name) : ''}">
+      <label for="me-name">${L(`Your name, ${E.NAME_MAX} letters at most`, `你的名字，最多 ${E.NAME_MAX} 个字`)}</label><input id="me-name" maxlength="24" autocomplete="off" enterkeyhint="done" value="${s.me ? esc(s.me.name) : ''}">${BIGS ? Country.picker(s.me && s.me.cc) : ''}
       <p class="soft" style="font-size:14px">${BIGS ? L('The owner of the game can see this name. Once you sign in, other players see it on the lists too, and can play against recordings of your battles. You can hide yourself under the list. Do not use your real name.', '后台会看到你的游戏名。登录后，其他玩家在排行榜也会看到，也可以和你的对战录像打。排行榜下方可以隐藏自己。不要用真名。') : L('The owner of the game can see this name. Once you sign in it is also public on the rich list (you can leave it). Do not use your real name.', '后台会看到你的游戏名。登录后，富豪榜会公开这个名字（可以退出）。不要用真名。')}</p><button class="btn" data-act="save-me">${L('Done', '好了')}</button>${s.me ? `<button class="btn line2" data-act="close-pop">${L('Cancel', '取消')}</button>` : ''}` });
   }
   // A new player sees the film, gives a name, then follows the arrow. Somebody who has played before starts at once.
@@ -3823,7 +3823,9 @@
     'board-no': () => { s.me.show = false; save(); pop.close(); drawBoard(); },
     'board-leave': async () => { try { await rcOf().leave(); } catch (e) { return toast(L('No connection. Try again later.', '连不上网，晚点再试。')); } s.me.show = false; delete s.me.page; boardSent = ''; save(); await loadBoard(true); if (sheet.open) sheet.close(); toast(L('You are off it.', '退出了。')); },
     'pick-look': d => { look = d.k; for (const b of pop.querySelectorAll('.look')) b.setAttribute('aria-pressed', b.dataset.k === look); },
-    'save-me': () => { const name = E.cleanName($('me-name').value); if (!name) { $('me-name').focus(); return toast(L('Type a name first.', '先输入名字。')); } s.me = { ...s.me, name, look }; save(); draw(); pop.close(); sendLook(); },
+    'save-me': () => { const name = E.cleanName($('me-name').value); if (!name) { $('me-name').focus(); return toast(L('Type a name first.', '先输入名字。')); } s.me = { ...s.me, name, look, ...(BIGS && Country.picked ? { cc: Country.picked } : {}) }; save(); draw(); drawBoard(); pop.close(); sendLook(); if (SLOT === NEW) duels.tell(); },
+    'cc-pick': d => Country.pick(d.k), 'duo-who': d => { const h = bout.card(d.k); if (h) show({ html: h }); },
+    'cc-save': () => { if (!Country.picked) return toast(L('Choose a flag first.', '先选一个国旗。')); s.me = { ...s.me, cc: Country.picked }; save(); pop.close(); drawBoard(); if (SLOT === NEW) duels.tell(); },
     'take-code': () => { if (!arriving.me && s.me) arriving.me = s.me; s = arriving; save(); try { sessionStorage.removeItem(VIEW); } catch (e) { /* starts in the room */ } location.reload(); },
     'boss-phone': () => { boss.who = null; openWith(bossSheet); bossLoad(); loadBoard(true); },
     'boss-name': d => { const p = boss.all.find(p => p.g && p.g.me && p.g.me.name === d.n); if (!p) return toast(L('No online save under this name.', '找不到这个名字的在线存档。')); acts['boss-who']({ k: p.key }); },
@@ -3911,6 +3913,10 @@
   const arrive = () => { if (!/^#s=./.test(location.hash)) return; const c = location.hash; history.replaceState(null, '', location.pathname + location.search); dropQueue(); if (pop.open) pop.close(); fromCode(c).then(askLoad); };
   window.addEventListener('hashchange', arrive); arrive();
   startAccount();
+  // Real hours since the new server opened: what the lists of the computer players go by
+  const npcNow = () => E.npcHours(Math.max(0, (Date.now() - 1798830780000) / 36e5)); npcNow(); setInterval(npcNow, 60000);
+  // Somebody who started before there were flags
+  if (BIGS) setTimeout(function ask() { if (!s.me || s.me.cc || s.did.flag || !E.playing(s)) return; if (Opening.on || pop.open || sheet.open || document.hidden) return setTimeout(ask, 4000); s.did.flag = true; save(); show({ html: `<p class="who">${L('NEW', '新功能')}</p><h2>${L('Choose your flag', '选你的国旗')}</h2><p class="soft">${L('It stands next to your name on the lists and in every battle.', '排行榜和对战都会看到。')}</p>${Country.picker('')}<button type="button" class="btn" data-act="cc-save">${L('Done', '完成')}</button><button type="button" class="btn line2" data-act="close-pop">${L('Not now', '晚点再说')}</button>` }); }, 3000);
   // The new server opened: said once to everybody who has an older run. Nothing moves by itself
   const SAIDNEW = 'system-game-new-said';
   (() => { try { if (TEST || SLOT === NEW || !E.playing(s) || !s.me || localStorage.getItem(SAIDNEW)) return; localStorage.setItem(SAIDNEW, '1'); } catch (e) { return; }
