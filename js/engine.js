@@ -2075,7 +2075,7 @@ const Engine = (function () {
     d.warn = 0; delete d.lead; d.profit += Math.max(0, pay); d.recent = (d.recent || []).concat(x.pnl).slice(-5); r.rank = was; r.top = null; r.places = []; r.past = []; r.place = null;
     const size5 = v => Math.round(v / size * 1e5) / 1e5; r.rec = full && foe.bot !== undefined ? { r: x.duo.r, d: { seed: x.duo.seed, f: !!x.duo.f, tools: x.duo.tools, right: x.duo.right, line: x.line.map(size5), bets: (x.duel || []).map(h => h.pos[0]) } } : null; // for others to play against, see js/duels.js
     r.vs = { way: x.duo.way, foe, won, full, me, his, line: x.line.map(v => v / size), from, diff, net: d.net || 0, sh: shieldsOf(s), shield, croc: x.croc || 0, g: x.duo.g }; const w = s.big.duo || (s.big.duo = [0, 0]); if (won) w[won > 0 ? 0 : 1]++; vsNote(s, 'b', foe, full ? me : Math.min(me, his + diff / 1e4), his);
-    deskNote(d, 'shifts', { d: s.day, r: was, p: x.pnl, g: r.base + r.bonus, n: null }, 14); if (r.promoted || r.demoted) deskNote(d, 'moves', { d: s.day, r: d.rank, up: r.promoted }, 40);
+    deskNote(d, 'shifts', { d: s.day, r: was, p: x.pnl, g: r.base + r.bonus, n: null, v: s.big.log && s.big.log[0] ? [s.big.log[0].o, s.big.log[0].m, s.big.log[0].h] : undefined }, 30); if (r.promoted || r.demoted) deskNote(d, 'moves', { d: s.day, r: d.rank, up: r.promoted }, 40);
   }
   function endShift(s) { // the bank closes every position at today's price
     const d = s.desk, x = d.shift, size = deskSize(s); d.seen = s.day; // you were at work today

@@ -213,6 +213,15 @@ const Gearpage = X => { // X: { E, s, save, draw, play, toast, usd, person, clos
     if (!r.ok) X.toast(r.msg); X.draw(was !== v.at || up); place(); if (v.boom) { const box = document.querySelector('.gprows'); if (box) [...box.children].forEach((e, i) => { if (i >= v.fresh && !e.classList.contains('gplock')) { e.classList.add('gpnew'); e.style.animationDelay = (i - v.fresh) * .28 + 's'; } }); delete v.boom; delete v.fresh; }
   }
   // What somebody wears, in words: for the page of the owner
-  const wearing = on => G.PARTS.filter(p => on[p]).map(p => [PART[p], SET[on[p].s][0], G.score(on[p]), on[p].a.map(x => `${NAME[x[0]]} ${eff(x[0], G.eff(x[0], x[1]))}`).join(L(', ', '、', '、', '、'))]);
-  return { wearing, sheet, act, tipLine, reset: () => { v.at = 'home'; v.day = 'next'; v.sel = null; v.f.clear(); v.can = false; v.pop = null; } };
+  // Somebody else's gear, for the back office: the same figure, the same boxes, one item open below it. X.s() is that player for a moment
+  const see = (sel, facts) => {
+    const on = big().on, t = G.total(on), n = {}, rest = Object.keys(NAME).filter(k => t.is[k]), best = Object.keys(on).sort((a, b) => G.score(on[b]) - G.score(on[a]))[0], at = on[sel] ? sel : best; for (const it of Object.values(on)) n[it.s] = (n[it.s] || 0) + 1;
+    const slot = p => `<div>${box(p, on[p], p, on[p] ? `<i class="num">${G.score(on[p])}</i>` : '', p === at ? 'gpat' : '').replace('data-act="gp"', on[p] ? 'data-act="boss-item"' : 'disabled')}<small>${PART[p]}</small></div>`;
+    return `<div class="gp gpsee">${defs()}<div class="gpfacts num">${facts.map(([k, w, x, c = '']) => `<div><small>${k}</small><b class="${c}">${w}</b>${x ? `<span>${x}</span>` : ''}</div>`).join('')}</div><div class="gpdoll">${PLACE.map(slot).join('')}<div class="gpwho">${X.person()}</div></div>
+      <div class="gpforce num"><p><b>${L('Set strength', '套裝強度', '套裝強度', '套装强度')} ${num(t.force * 100)}%</b><span>${L('Total score', '總評分', '總評分', '总评分')} ${t.score.toLocaleString('en-US')} ÷ ${G.FULL.toLocaleString('en-US')}</span></p><s><u style="width:${t.force * 100}%"></u></s></div>
+      ${at ? card(on[at], PART[at]) : `<p class="gpnote">${L('Nothing worn yet.', '未著任何裝備。', '還沒穿任何裝備。', '还没穿任何装备。')}</p>`}
+      ${Object.entries(n).filter(([k]) => !at || k !== on[at].s).sort((a, b) => b[1] - a[1]).map(([k, c]) => `<div class="gpset${c >= 2 ? ' on' : ''}">${crest(k)}<b class="num">${SET[k][0]} ${L(`${c} worn`, `著咗 ${c} 件`, `穿了 ${c} 件`, `穿了 ${c} 件`)}</b>${steps(k, c, t.force)}</div>`).join('')}
+      ${rest.length ? `<div class="gpsum num">${rest.map(k => `<div><span>${NAME[k]}</span><b>${eff(k, t.is[k])}</b></div>`).join('')}</div>` : ''}</div>`;
+  };
+  return { see, sheet, act, tipLine, reset: () => { v.at = 'home'; v.day = 'next'; v.sel = null; v.f.clear(); v.can = false; v.pop = null; } };
 };

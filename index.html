@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/app-512.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/app-180.png">
 <!-- Raise ?v= after a change, so browsers do not keep an old copy. -->
-<link rel="stylesheet" href="style.css?v=362">
+<link rel="stylesheet" href="style.css?v=363">
 <script>/* The page is shown when it is drawn, never half of it. Until then: the sky of the cover, or its light, or the colour of the page */
 (function (h) { var c = 'cover'; try { var g = sessionStorage.getItem('sg-glow'); if (localStorage.getItem('system-game-sky') === 'dusk') c = 'dusk'; if (sessionStorage.getItem('sg-in')) c = g ? g === '2' ? 'dusk' : 'glow' : localStorage.getItem('system-game-dark') === '1' ? 'night' : 'plain'; sessionStorage.removeItem('sg-glow'); } catch (e) { c = 'plain'; } h.className = 'boot b' + c; })(document.documentElement);</script>
 </head>
@@ -60,56 +60,56 @@
   // Taiwan and mainland Chinese have their own copy of the two files with words
   var SG_LANG = /^zh|^yue/i.test(navigator.language || '') ? 'yue' : 'en'; try { SG_LANG = localStorage.getItem('system-game-lang') || SG_LANG; } catch (e) { /* Cantonese */ }
   if (!/^(yue|en|tw|cn)$/.test(SG_LANG)) SG_LANG = 'yue';
-  function words(f) { document.write('<script src="js/' + f + (/tw|cn/.test(SG_LANG) ? '.' + SG_LANG : '') + '.js?v=362"><\/script>'); }
+  function words(f) { document.write('<script src="js/' + f + (/tw|cn/.test(SG_LANG) ? '.' + SG_LANG : '') + '.js?v=363"><\/script>'); }
 </script>
-<script src="js/face.js?v=362"></script>
-<script src="js/country.js?v=362"></script>
-<script src="js/content.js?v=362"></script>
-<script src="js/cups.js?v=362"></script>
+<script src="js/face.js?v=363"></script>
+<script src="js/country.js?v=363"></script>
+<script src="js/content.js?v=363"></script>
+<script src="js/cups.js?v=363"></script>
 <script>words('yue');</script>
-<script src="js/gear.js?v=362"></script>
-<script src="js/engine.js?v=362"></script>
-<script src="js/sound.js?v=362"></script>
-<script src="js/music.js?v=362"></script>
-<script src="js/volume.js?v=362"></script>
-<script src="js/room.js?v=362"></script>
-<script src="js/world.js?v=362"></script>
-<script src="js/portrait.js?v=362"></script>
-<script src="js/account.js?v=362"></script>
-<script src="js/fund.js?v=362"></script>
-<script src="js/ranks.js?v=362"></script>
-<script src="js/portal.js?v=362"></script>
-<script src="js/apps.js?v=362"></script>
-<script src="js/kline.js?v=362"></script>
-<script src="js/intraday.js?v=362"></script>
-<script src="js/options.js?v=362"></script>
-<script src="js/optpage.js?v=362"></script>
-<script src="js/contract.js?v=362"></script>
-<script src="js/daypage.js?v=362"></script>
-<script src="js/live.js?v=362"></script>
-<script src="js/gold.js?v=362"></script>
-<script src="js/beauty.js?v=362"></script>
-<script src="js/lotto.js?v=362"></script>
-<script src="js/gearpage.js?v=362"></script>
-<script src="js/duopage.js?v=362"></script>
-<script src="js/holding.js?v=362"></script>
-<script src="js/here.js?v=362"></script>
-<script src="js/keys.js?v=362"></script>
-<script src="js/spots.js?v=362"></script>
-<script src="js/heads.js?v=362"></script>
-<script src="js/tenants.js?v=362"></script>
-<script src="js/opening.js?v=362"></script>
-<script src="js/interview.js?v=362"></script>
-<script src="js/lessons.js?v=362"></script>
-<script src="js/about.js?v=362"></script>
-<script src="js/screen.js?v=362"></script>
-<script src="js/coach.js?v=362"></script>
-<script src="js/duels.js?v=362"></script>
+<script src="js/gear.js?v=363"></script>
+<script src="js/engine.js?v=363"></script>
+<script src="js/sound.js?v=363"></script>
+<script src="js/music.js?v=363"></script>
+<script src="js/volume.js?v=363"></script>
+<script src="js/room.js?v=363"></script>
+<script src="js/world.js?v=363"></script>
+<script src="js/portrait.js?v=363"></script>
+<script src="js/account.js?v=363"></script>
+<script src="js/fund.js?v=363"></script>
+<script src="js/ranks.js?v=363"></script>
+<script src="js/portal.js?v=363"></script>
+<script src="js/apps.js?v=363"></script>
+<script src="js/kline.js?v=363"></script>
+<script src="js/intraday.js?v=363"></script>
+<script src="js/options.js?v=363"></script>
+<script src="js/optpage.js?v=363"></script>
+<script src="js/contract.js?v=363"></script>
+<script src="js/daypage.js?v=363"></script>
+<script src="js/live.js?v=363"></script>
+<script src="js/gold.js?v=363"></script>
+<script src="js/beauty.js?v=363"></script>
+<script src="js/lotto.js?v=363"></script>
+<script src="js/gearpage.js?v=363"></script>
+<script src="js/duopage.js?v=363"></script>
+<script src="js/holding.js?v=363"></script>
+<script src="js/here.js?v=363"></script>
+<script src="js/keys.js?v=363"></script>
+<script src="js/spots.js?v=363"></script>
+<script src="js/heads.js?v=363"></script>
+<script src="js/tenants.js?v=363"></script>
+<script src="js/opening.js?v=363"></script>
+<script src="js/interview.js?v=363"></script>
+<script src="js/lessons.js?v=363"></script>
+<script src="js/about.js?v=363"></script>
+<script src="js/screen.js?v=363"></script>
+<script src="js/coach.js?v=363"></script>
+<script src="js/duels.js?v=363"></script>
 <script>words('ui');</script>
-<script src="js/stats.js?v=362"></script>
-<script src="js/visits.js?v=362"></script>
-<script src="js/hours.js?v=362"></script>
-<script src="js/feedback.js?v=362"></script>
-<script src="js/fresh.js?v=362"></script>
+<script src="js/stats.js?v=363"></script>
+<script src="js/visits.js?v=363"></script>
+<script src="js/hours.js?v=363"></script>
+<script src="js/feedback.js?v=363"></script>
+<script src="js/fresh.js?v=363"></script>
 </body>
 </html>
