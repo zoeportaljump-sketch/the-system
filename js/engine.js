@@ -133,7 +133,7 @@ const Engine = (function () {
     traitAt: [5, 15, 35, 70, 120], traitDay: 3, // points for each level; one thing counts this many times a day
     fundAt: 10000000,      // worth that opens the portfolio, in cents ($100,000)
     fundMin: 100000,       // smallest amount to put in
-    bouts: 3, // battles in one day at the bank. The wage comes once, the bonus of each battle is that part of a full day's
+    bouts: 3, // battles in one day at the bank. The wage comes once, every battle pays its own bonus. What the head trader's money grows by is that part of a full day's
     deskSlots: 4, duoSec: 30,          // decisions in one shift
     bodyLow: 40, sleepBack: 30, sleepHungry: 15, tiredPay: 0.7, tiredHours: 2, dullStake: 0.5, // tried out on five ways to play: whoever looks after nothing is low after 3 to 5 days, one delivery a day at most keeps everybody going
     // 0 to 100, below 40 is low for all three. Hungry: a night gives only half back. Tired: two activities less, work pays 70%. No spirit: half the stake in one deal, Instinct -1
@@ -2086,8 +2086,8 @@ const Engine = (function () {
       spend(s, 'work'); s.today.worked = true; d.shift = null;
       return { pnl: x.pnl, mates: x.mates || null, duel: x.duel || null, score: x.score || null, places: x.places || [], base: 0, bonus: 0, demoted: false, promoted: false, trial: state === 'on' ? { state, line: d.trial.line, size } : endTrial(s, state), missions: checkMissions(s) };
     }
-    const again = !!x.duo && s.today.worked, pay = x.duo ? Math.round(x.pnl / size * bookSize(s) / T.bouts) : x.pnl, weak = tired(s), base = again ? 0 : workPay(s, dayWage(s, deskBase(s))), bonus = pay > 0 ? workPay(s, Math.round(pay * deskShare(s))) : 0;
-    const r = { pnl: x.pnl, mates: x.mates || null, duel: x.duel || null, score: x.score || null, base, bonus, weak, demoted: false, promoted: false, size };
+    const again = !!x.duo && s.today.worked, pay = x.duo ? Math.round(x.pnl / size * bookSize(s) / T.bouts) : x.pnl, weak = tired(s), base = again ? 0 : workPay(s, dayWage(s, deskBase(s))), flat = deskFlat(s), rate = x.duo ? (flat + (bookSize(s) - flat) / T.bouts) / size * deskShare(s) : 0, bonus = x.duo ? x.pnl > 0 ? workPay(s, Math.round(x.pnl * rate)) : 0 : pay > 0 ? workPay(s, Math.round(pay * deskShare(s))) : 0; // one battle pays your part of the whole rank's money. Only the head trader's grown money is shared out over the battles of a day
+    const r = { pnl: x.pnl, mates: x.mates || null, duel: x.duel || null, score: x.score || null, base, bonus, weak, rate, demoted: false, promoted: false, size };
     if (d.rank === topRank) d.pot = Math.max(0, Math.min(T.deskTop, (d.pot || 0) + pay)); // gone when you drop a rank
     s.cash += base + bonus; if (!again) spend(s, 'work'); s.today.worked = true; d.shift = null; if (x.duo) s.today.bouts = (Number.isInteger(s.today.bouts) ? s.today.bouts : 0) + 1;
     if (x.duo) { duoEnd(s, r, x, size, pay); r.missions = checkMissions(s); return r; }
