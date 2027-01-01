@@ -18,8 +18,8 @@ const Gear = (() => {
   const SETS = {
     gambler: { pvp: true, like: 'short' }, owl: { pvp: true, like: 'zap' }, croc: { pvp: true, like: 'glm' },
     seer: { like: 'aur', plus: { tip: 10 } }, landlord: { like: 'rent', plus: { rent: 20 } }, iron: { like: 'tax' } };
-  // White, blue, purple, gold, red in per cent, for chapter 1 to 9: the shop odds of TFT for level 3 to 11 (sets 17 and 18), as the owner asked
-  const ODDS = [[75, 25, 0, 0, 0], [55, 30, 15, 0, 0], [45, 33, 20, 2, 0], [30, 40, 25, 5, 0], [19, 30, 40, 10, 1], [15, 20, 32, 30, 3], [10, 17, 25, 33, 15], [5, 10, 20, 40, 25], [1, 2, 12, 50, 35]], SUBS = [2, 3, 4], SHARE = { 2: 1 / 120, 3: 1 / 48, 4: 1 / 20 }; // SHARE: the price as a part of one day of income. Half a day buys ten of the best
+  // White, blue, purple, gold, red in per cent, for chapter 1 to 9. Set so that a usual player ends each chapter about as good as the owner wants
+  const ODDS = [[52, 40, 8, 0, 0], [34, 47, 17, 2, 0], [4, 28, 46, 20, 2], [3, 26, 46, 22, 3], [1, 9, 39, 40, 11], [0, 0, 3, 27, 70], [0, 0, 2, 25, 73], [0, 0, 0, 16, 84], [0, 0, 0, 6, 94]], SUBS = [2, 3, 4], SHARE = { 2: 1 / 120, 3: 1 / 48, 4: 1 / 20 }; // SHARE: the price as a part of one day of income. Half a day buys ten of the best
   const FULL = 8000; // the score of all eight parts together that brings a set to its full strength. Half the score, half the effect
   const PVP = .35; // against a real player gear counts only this much, so that skill can beat it
   const tier = v => v > 8 ? 4 : v > 6 ? 3 : v > 4 ? 2 : v > 2 ? 1 : 0; // white, blue, purple, gold, blood red
