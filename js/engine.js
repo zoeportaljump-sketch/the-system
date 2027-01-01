@@ -1738,11 +1738,10 @@ const Engine = (function () {
   const deskShare = s => T.deskShare + T.deskTongue * five(level(s, 'tongue')) + T.skillShare * big(level(s, 'tongue')) + .01 * five(traitLevel(s, 'charm')) + T.charmMore * over(traitLevel(s, 'charm'));
   // How often each source is right today. One of the three is the one to listen to, and it is somebody else every day.
   // Research has the best chance to be that one. You only learn a number by finding the person in the bank.
-  const DUOTIP = .2; // what the three people know is worth only this much in the 1 against 1
   function dayRight(s) {
     const roll = i => rnd({ rng: (s.rng + 7919 * (i + 1)) >>> 0 }), k = roll(0), star = k < T.deskStar[0] ? 0 : k < T.deskStar[1] ? 1 : 2;
     const keep = T.tipKeep[s.desk.rank] || 1;
-    return C.desk.sources.map((x, i) => Math.round(100 * (0.5 + keep * (s.big && s.job ? DUOTIP : 1) * ((i === star ? 0.82 + roll(i + 1) * 0.1 : 0.3 + roll(i + 1) * 0.3) - 0.5))) / 100);
+    return C.desk.sources.map((x, i) => Math.round(100 * (0.5 + keep * ((i === star ? 0.82 + roll(i + 1) * 0.1 : 0.3 + roll(i + 1) * 0.3) - 0.5))) / 100);
   }
   // Where the printer guy and the nephew stand today: two different places out of SPOTS.
   const SPOTS = 6, hiding = s => { const a = (s.day * 5 + 2) % SPOTS, b = (a + 1 + s.day * 3 % (SPOTS - 1)) % SPOTS; return [a, b]; };
@@ -1808,7 +1807,7 @@ const Engine = (function () {
     const x = s.desk.shift, z = x.o || s, who = shuffle(z, C.desk.sources.length); // everybody has a tip, one for each stock
     x.p = x.mood.map((m, i) => x.duo && x.duo.way ? wayChance(s, i) : deskChance(deskSigns(s, i))); // only the tools you know count, so what you read is what you get
     x.z = x.mood.map(() => gauss(z));
-    x.tips = x.mood.map((m, t) => {
+    if (x.duo) x.tips = []; else x.tips = x.mood.map((m, t) => {
       const src = who[t], q = (x.duo ? x.duo.right : s.desk.right)[src], c = x.p[t], yes = c * q, no = (1 - c) * (1 - q), up = rnd(z) < yes + no; // the tip knows a bit about the hour, so both stay true: the chart's chance and how often this person is right
       x.p[t] = up ? yes / (yes + no) : c * (1 - q) / (1 - yes - no);
       return { t, src, up, line: Math.floor(rnd(z) * C.desk.stocks[t].up.length) };
@@ -1893,7 +1892,6 @@ const Engine = (function () {
   // The computer players on the bank's list: always the same 24, each with a net return that moves a little every day
   const duoBots = s => Array.from({ length: 24 }, (_, i) => { const top = AF.floorOf(topRank), at = top * 1.25 * Math.pow((i * 7 % 24) / 23, 1.15), total = Math.max(0, Math.round(at + Math.sin(s.day * .37 + i * 2.1) * 260 + (die(s.day, i, 3) - .5) * 300 + (i * 7 % 24 > 20 ? s.day * 4 : 0))); return { bot: i, total, r: AF.rankAt(total, topRank) }; });
   function duoNew(s) {
-    if (s.desk.right.some(v => v > .6 || v < .45)) s.desk.right = s.desk.right.map(v => Math.round(100 * (.5 + (v - .5) * DUOTIP)) / 100); // drawn before you had the job, or in an older version
     const r = s.desk.rank, me = netTotal(s), near = duoBots(s).filter(b => b.bot !== s.desk.foe && Math.abs(b.r - r) < 2).sort((a, b) => Math.abs(a.total - me) - Math.abs(b.total - me)).slice(0, 6), one = near[Math.floor(rnd(s) * near.length)]; s.desk.foe = one.bot;
     return { seed: Math.floor(rnd(s) * 4294967296), r, f: canPlay(s, 'flash'), tools: TOOLS.filter(k => knows(s, k)), right: s.desk.right.slice(), g: duoGear(s), foe: { bot: one.bot, r: one.r } };
   }

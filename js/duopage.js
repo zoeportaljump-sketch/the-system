@@ -45,7 +45,11 @@ const Duopage = X => { // X: { E, s, me: () => html, face: line => html, usd, ra
   const WAY = { '1': () => L('Kept going', '順勢', '順勢', '顺势'), '-1': () => L('Kept turning back', '升極就跌，跌極就升', '漲多就跌，跌多就漲', '涨多就跌，跌多就涨'), '0': () => L('No pattern', '亂行', '亂走', '乱走') };
   const ways = v => v.way ? `<div class="duodays"><h3>${L('What kind of day was it?', '今日係咩市？', '今天是什麼市？', '今天是什么市？')}</h3>${v.way.map((w, i) => `<p><b>${E.C.desk.stocks[i].t}</b><span>${WAY[w]()}</span></p>`).join('')}</div>` : '';
   const rise = () => `<p>${L(`Your net return carries on, and you have ${G.SHIELDS} new shields.`, `淨回報繼續計，仲有 ${G.SHIELDS} 個新護盾。`, `淨回報繼續算，還有 ${G.SHIELDS} 個新護盾。`, `净回报继续算，还有 ${G.SHIELDS} 个新护盾。`)}</p>`;
-  const who = () => L('Nobody knows much against a real opponent. One of them is a little better today.', '對戰嗰陣，佢哋都係估多過知。今日有一個準少少。', '對戰時，他們多半靠猜。今天有一個準一點。', '对战时，他们多半靠猜。今天有一个准一点。');
+  // The three at the bank know nothing about prices any more. They still talk
+  const CHAT = [[['"We measured the lift. It goes up. Sometimes."', '「我哋研究過部升降機。會升。間中。」', '「我們研究過電梯。會升。偶爾。」', '“我们研究过电梯。会升。偶尔。”'], ['"Nine reports today. Nobody read one."', '「今日出咗九份報告。冇人睇過一份。」', '「今天出了九份報告。沒有人看過一份。」', '“今天出了九份报告。没有人看过一份。”'], ['"Our best chart is the coffee chart."', '「我哋最準嗰張圖，係飲咖啡嗰張。」', '「我們最準的那張圖，是喝咖啡那張。」', '“我们最准的那张图，是喝咖啡那张。”']],
+    [['"The printer and I are not talking today."', '「我同部影印機今日冷戰。」', '「我和影印機今天在冷戰。」', '“我和复印机今天在冷战。”'], ['"Somebody copied his own face. Forty times."', '「有人影印自己塊面。影咗四十張。」', '「有人影印自己的臉。印了四十張。」', '“有人复印自己的脸。印了四十张。”'], ['"Paper tray two is haunted."', '「第二格紙盤有鬼。」', '「第二個紙匣有鬼。」', '“第二个纸盒有鬼。”']],
+    [['"My uncle asked what I do here. Good question."', '「阿叔問我喺度做咩。問得好。」', '「叔叔問我在這裡做什麼。問得好。」', '“叔叔问我在这里做什么。问得好。”'], ['"These glasses? So nobody sees me sleep."', '「戴黑超？費事人哋見到我瞓覺。」', '「戴墨鏡？免得別人看到我在睡。」', '“戴墨镜？免得别人看到我在睡。”'], ['"I am in a meeting. With lunch."', '「我開緊會。同個飯盒開。」', '「我在開會。跟便當開。」', '“我在开会。跟盒饭开。”']]];
+  const chat = i => CHAT[i].map(v => L(...v));
   // The tools only draw. What it means is up to you
   const TOOL = { ma: () => L('The orange line is the average price of the last hours.', '橙色線係最近幾個鐘嘅平均價。', '橙色線是最近幾小時的平均價。', '橙色线是最近几小时的平均价。'), vol: () => L('How many shares changed hands.', '有幾多人買賣。', '有多少人買賣。', '有多少人买卖。'), rsi: () => L('0 to 100. High: bought a lot. Low: sold a lot.', '0 至 100 分。高係好多人買，低係好多人賣。', '0 至 100 分。高是很多人買，低是很多人賣。', '0 至 100 分。高是很多人买，低是很多人卖。'), vwap: () => L('The average price everybody paid today.', '今日所有人嘅平均成交價。', '今天所有人的平均成交價。', '今天所有人的平均成交价。'), mood: () => L('How people feel today. Green: they like it. Red: they avoid it.', '今日大家嘅感覺。綠色睇好，紅色睇淡。', '今天大家的感覺。綠色看好，紅色看淡。', '今天大家的感觉。绿色看好，红色看淡。'), macd: () => L('The push behind the price, up or down.', '條價背後嘅力，向上定向下。', '價格背後的力，向上還是向下。', '价格背后的力，向上还是向下。') };
   const tool = k => TOOL[k]() + ' ' + L('Right on some days, wrong on others.', '有啲日子啱，有啲日子錯。', '有些日子對，有些日子錯。', '有些日子对，有些日子错。');
@@ -82,5 +86,5 @@ const Duopage = X => { // X: { E, s, me: () => html, face: line => html, usd, ra
   const broken = () => [L('BALL ROOM', '水晶球房', '水晶球房', '水晶球房'), L('"It cracked. It saw the rent for next year."', '「爆咗。佢睇到下年啲租金。」', '「裂了。它看到了明年的房租。」', '“裂了。它看到了明年的房租。”')];
   const full = () => L('Energy and spirit full', '體力精神全滿', '體力精神全滿', '体力精神全满');
   const why = r => L(`Why: you lost against ${name(r.vs.foe)}.`, `點解：你輸咗俾${name(r.vs.foe)}。`, `原因：你輸給了${name(r.vs.foe)}。`, `原因：你输给了${name(r.vs.foe)}。`);
-  return { part, rise, who, tool, rules, board, live, wait, road, end, endBar, bets, see, spy, client, jobs, agent, calls, noCalls, broken, full, why, stake, name };
+  return { part, rise, chat, tool, rules, board, live, wait, road, end, endBar, bets, see, spy, client, jobs, agent, calls, noCalls, broken, full, why, stake, name };
 };
