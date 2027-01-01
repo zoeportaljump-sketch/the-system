@@ -123,7 +123,7 @@
       const html = `${boardTabs()}<div class="list">${firmList()}<button type="button" class="quit all" data-act="phone-rich" hidden>${L('See all', '看全部')}</button></div>`; if (el.dataset.was === html && el.querySelector('.btabs')) return; el.dataset.was = html; el.innerHTML = html; fitBoard(); // the same as before: nothing to draw
       if (sheet.open && sheet.querySelector('.richapp')) { const y = sheet.scrollTop; sheet.innerHTML = openSheet(); sheet.scrollTop = y; } return;
     }
-    delete el.dataset.was; if (s.big) { el.innerHTML = `${boardTabs()}<div class="list">${boardTab() === 'bank' ? bout.board() : bout.exch()}${SLOT === NEW && ruOn() ? `<button type="button" class="quit" data-act="new-hide">${s.did.nolist ? L('Show me to other players', '讓其他玩家看到我') : L('Hide me from other players', '不讓其他玩家看到我')}</button>` : ''}<button type="button" class="quit all" data-act="phone-rich" hidden>${L('See all', '看全部')}</button></div>`; fitBoard(); if (sheet.open && sheet.querySelector('.richapp')) sheet.innerHTML = openSheet(); return; }
+    delete el.dataset.was; if (s.big) { el.innerHTML = `${boardTabs()}<div class="list">${boardTab() === 'bank' ? bout.board() : bout.exch()}${SLOT === NEW && ruOn() ? `<button type="button" class="quit" data-act="new-hide">${s.did.nolist ? L('Show me to other players', '讓其他玩家看到我') : L('Hide me from other players', '不讓其他玩家看到我')}</button>` : ''}<button type="button" class="quit all" data-act="phone-rich" hidden>${L('See all', '看全部')}</button></div>`; fitBoard(); if (sheet.open && sheet.querySelector('.richapp')) { const y = sheet.scrollTop; sheet.innerHTML = openSheet(); sheet.scrollTop = y; } return; }
     const on = ruOf() && s.me && s.me.show && board && board.some(r => r.me), real = board || [], cast = castNow(); onBoard = !!on;
     const rows = [...real, ...cast, ...(on ? [] : [{ worth: E.worth(s), name: s.me ? s.me.name : L('You', '你'), day: s.day, me: true, ghost: true }])].sort((a, b) => b.worth - a.worth);
     const others = real.filter(r => !r.me), last = others.length === 10 || others.length >= 100 ? others[others.length - 1].worth : -1; // the server sends 10 or 100 players at most, so below them your place is a guess
@@ -231,12 +231,12 @@
   }
   new MutationObserver(fitSheet).observe(sheet, { childList: true, subtree: true, attributes: true, attributeFilter: ['open', 'hidden'] }); addEventListener('resize', fitSheet);
   function fitBoard() {
-    const el = $('board'), li = [...el.querySelectorAll('li')], all = el.querySelector('.all'), box = el.querySelector('.list'); if (!box || !all) return;
+    const el = $('board'), li = [...el.querySelectorAll('li:not(.rkhead)')], heads = () => el.querySelectorAll('.rkhead').forEach(h => { let n = h.nextElementSibling; while (n && !n.classList.contains('rkhead') && n.hidden) n = n.nextElementSibling; h.hidden = !n || n.classList.contains('rkhead'); }), all = el.querySelector('.all'), box = el.querySelector('.list'); if (!box || !all) return;
     li.forEach(x => { x.hidden = false; }); all.hidden = true; if (!el.offsetHeight) return;
-    if (li.length > 11) { all.hidden = false; li.forEach((x, i) => { x.hidden = i > 9 && !x.classList.contains('mine'); }); } // the top ten and you, the rest is in the window
+    if (li.length > 11) { all.hidden = false; li.forEach((x, i) => { x.hidden = i > 9 && !x.classList.contains('mine'); }); } heads(); // the top ten and you, the rest is in the window
     if (!roomy.matches) return;
     const over = () => box.scrollHeight > box.clientHeight + 1; if (!over()) return; all.hidden = false;
-    for (let i = li.length - 1; i > 0 && over(); i--) if (!li[i].classList.contains('mine')) li[i].hidden = true;
+    for (let i = li.length - 1; i > 0 && over(); i--) if (!li[i].classList.contains('mine')) { li[i].hidden = true; heads(); }
   }
   new ResizeObserver(fitBoard).observe($('board'));
   // The same for money, news and missions: when there is no room, they get smaller step by step (class t1 to t5 on the box)
@@ -1438,15 +1438,15 @@
       if (m.id === 'w50') x = up(E.worth(s), 5000000);
       if (m.id === 'run5') x = L('Days in a row: ', '連續天數：') + of(s.stats.streak, 5);
       if (m.id === 'desk') x = L('Bank profit of ', '幫銀行賺 ') + usd(E.deskSize(s) * .02) + L(' in one shift', '，一班之內');
-      if (m.id === 'lab') x = L('Trader rank, or Market Instinct 3', '升職，或市場直覺 3 級');
-      if (m.id === 'chair') x = L(`Rank of ${C.desk.ranks[2]}, or Silver Tongue 3`, `升到「${tr(C.desk.ranks[2])}」，或口才 3 級`);
+      if (m.id === 'lab') x = s.big ? L('Trader rank, or chapter 2', '升職，或第 2 章') : L('Trader rank, or Market Instinct 3', '升職，或市場直覺 3 級');
+      if (m.id === 'chair') x = s.big ? L('From chapter 2', '第 2 章解鎖') : L(`Rank of ${C.desk.ranks[2]}, or Silver Tongue 3`, `升到「${tr(C.desk.ranks[2])}」，或口才 3 級`);
       if (m.id === 'rank') x = s.big && s.job ? bout.stake()[0].replace(/<\/?b>/g, '') : s.job ? L('End a bank day in the top 10 of 100', '銀行單日收盤排進前 10 名') : L('Work at the bank first', '要先進銀行工作');
       if (m.id === 'key') x = L('See the agent at HOM Homes: a down payment is enough', '去 HOM 房屋找仲介，付頭期款就行');
       if (m.id === 'free') x = s.mort ? L('Left: ', '還欠：') + usd(s.mort.loan) : L('Buy a home first', '要先買房');
       if (m.id === 'p100') x = L('Profit and loss: ', '損益：') + signed(s.stats.trading);
       if (m.id === 'streak') x = L('Days in a row: ', '連續天數：') + Math.min(3, s.stats.streak) + ' / 3';
       if (m.id === 'three') x = L('Owned now: ', '現在持有：') + E.TICKERS.filter(t => s.pos[t] && s.pos[t].qty > 0).length + ' / 3';
-      if (m.id === 'short') x = E.level(s, 'nerve') < 3 ? L('Needs Nerve 3', '要膽量 3 級') : L('Close a short for a gain', '平放空部位時有賺錢');
+      if (m.id === 'short') x = E.level(s, 'nerve') < 3 ? s.big ? L('Opens in chapter 2', '第 2 章解鎖') : L('Needs Nerve 3', '要膽量 3 級') : L('Close a short for a gain', '平放空部位時有賺錢');
       const c = s.co, how = { work: L('Daytime, at the cafe', '白天去茶餐廳'), first: L('Evening, on the computer at home', '晚上回家用電腦買'), meal: L('Phone, food', '電話按外送'), ride: L('The vehicle shop in town', '出門去車行'), idx: L('Market page: close it with a gain', '大盤那頁，有賺錢的時候平倉'), box: L('Glimmer Labs, the counter', '去微光實驗室的櫃台'), pal: L('Pick up the phone in your own office', '接起你自己辦公室的電話'),
         let: L('Move to a bigger home, keep the old one', '買一間大一點的，舊房子留著出租'), eye: L('Phone. You meet the detective at the cafe', '打電話。偵探要在茶餐廳認識'), fund: L(`Opens when you are worth ${usd(E.T.fundAt)}`, `身家 ${usd(E.T.fundAt)} 就開放`), aaa: L('Now: ', '現在：') + E.grade(s), top1: L('And end it with a profit', '還要有賺錢'), ball: L('Glimmer Labs, its own room', '微光實驗室，水晶球室'),
         cars: of(s.rides.own.length, 3), night: L('Best night so far: ', '最好的一晚：') + usd(Math.max(0, s.stats.best)), co1: L('At the exchange', '去交易所'), hag: L('When your company is listed', '公司上市之後'), gain: c ? up(c.took, c.put) : L('Start a company first', '要先開公司'), lets2: of(s.lets.length, 2), ach: of(Object.keys(s.ach || {}).length, 20), w500: up(E.worth(s), 5e10) };
@@ -2215,6 +2215,8 @@
   const capWord = x => L(`At most ${p100(x.now)} of your worth, then ${p100(x.c)}`, `上限身家 ${p100(x.now)} → ${p100(x.c)}`);
   const capUp = w => { if (s.big) return ''; const x = capNext(w); return x ? `<button type="button" class="capup num" data-act="cap-up" data-w="${w}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>${L(`Nerve: level ${x.n}`, `膽量升到 ${x.n} 級`)}</b><small>${capWord(x)}</small></span></button>` : ''; };
   const capPop = w => { const x = capNext(w), cost = E.skillCost(s, 'nerve'), lv = s.skills.nerve; if (!x) return ''; return `<p class="who">${tr(C.skills.nerve.name)}</p><h2>${L(`Level ${lv} → ${lv + 1}?`, `${lv} 級升 ${lv + 1} 級？`)}</h2><p class="num">${capWord(x)}${x.n > lv + 1 ? L(` at level ${x.n}`, `（${x.n} 級）`) : ''}</p><button type="button" class="btn" data-act="cap-go" ${cost === null || s.cash < cost || !E.playing(s) ? 'disabled' : ''}>${L('Upgrade', '升級')} ${cost === null ? '' : bigUsd(cost)}${s.cash < cost ? `<small class="num">${L('You have ', '你有 ')}${usd(s.cash)}</small>` : ''}</button><button type="button" class="btn line2" data-act="go-skill" data-k="nerve">${L('See all abilities', '看所有能力')}</button><button type="button" class="btn line2" data-act="close-pop">${L('Not now', '晚點再說')}</button>`; };
+  // The new version has no Nerve: how much one stock may take grows with the chapters. Says it in numbers, and when it grows
+  const capSay = w => { const now = capAt(w, E.level(s, 'nerve')); let c = E.bigCh(s) + 1; while (c < E.BIG.lv.length && p100(capAt(w, E.BIG.lv[c])) === p100(now)) c++; const more = c < E.BIG.lv.length ? p100(capAt(w, E.BIG.lv[c])) : ''; return L(`At most ${p100(now)} of your worth in one stock.${more ? ` From chapter ${c}: ${more}.` : ''}`, `一檔股票最多買身家 ${p100(now)}。${more ? `第 ${c} 章起 ${more}。` : ''}`); };
   // Under the bar: what stands in the way of more, and what to do about it
   function moreRoom(t, byCash) {
     if (byCash) { const l = worthList(E.worth(s)).filter(x => x[1] > 0 && x[2]).sort((a, b) => b[1] - a[1]).slice(0, 2); return (l.length ? `<p class="soft moreroom">${L('Sell to buy more: ', '賣掉就能買更多：')}${l.map(x => `${x[0]} <b class="num">${usd(x[1])}</b>`).join(L(', ', '、'))}</p>` : '') + capUp(t); }
@@ -2225,8 +2227,8 @@
     const p = s.pos[t], w = E.worth(s), pr = s.price[t], share = ofWorth;
     const all = Math.max(1, max, Math.floor(w / pr)), tight = max > 0 && max < all * .15, total = tight ? max : all, mx = act === 'buy' ? xOf(t) : 1, byCash = mx === 1 ? max === Math.floor(s.cash / pr) : max >= Math.floor(s.cash * mx / pr) - 2;
     const why = max < 1
-      ? (byCash ? L('Not enough cash for one share.', '現金不夠買一股。') : L('You are at your Nerve limit.', '已經到了膽量上限。'))
-      : byCash ? L('Grey: more than your cash.', '灰色：超出你的現金。') : tight ? L('The end of the bar is your Nerve limit.', '拉桿拉到底就是膽量上限。') : L('Grey: over your Nerve limit.', '灰色：超出膽量上限。');
+      ? (byCash ? L('Not enough cash for one share.', '現金不夠買一股。') : s.big ? capSay(t) : L('You are at your Nerve limit.', '已經到了膽量上限。'))
+      : byCash ? L('Grey: more than your cash.', '灰色：超出你的現金。') : s.big ? capSay(t) : tight ? L('The end of the bar is your Nerve limit.', '拉桿拉到底就是膽量上限。') : L('Grey: over your Nerve limit.', '灰色：超出膽量上限。');
     const held = p ? L(` You already have ${share(Math.abs(p.qty) * pr)} of your worth in ${t}.`, `你已經有 ${share(Math.abs(p.qty) * pr)} 身家在 ${t}。`) : '';
     const n = Math.min(1, max), dis = max < 1 ? 'disabled' : '';
     return `<div class="amount" data-t="${t}" data-act2="${act}" data-max="${max}" data-total="${total}" style="--at:${n / total};--ok:${max / total}">
@@ -2324,7 +2326,7 @@
   const lentLine = (t, n) => { const x = xOf(t), l = lentOf(t, n), p = s.pos[t]; if (x === 1) return L('Gains and losses both get bigger.', '賺和賠都會放大。'); if (n < 1) return L(`Interest ${week3()} a week`, `利息每週 ${week3()}`); const q = { qty: n + (p ? p.qty : 0), loan: l + (p && p.loan || 0) }; return L(`The bank lends ${usd(l)}, ${week3()} a week. Sold by the bank under ${price(E.marginOut(q))}`, `銀行借 ${usd(l)}，每週 ${week3()} 利息。跌破 ${price(E.marginOut(q))} 會被強制賣出`); };
   const owed = (t, p) => p && p.loan ? `${nearOut(t, p) ? `<p class="nearout"><b>${outWord(t, p)}</b></p>` : ''}<p class="owed num${nearOut(t, p) ? ' hot' : ''}"><span>${L('Borrowed', '借了')}<b>${usd(p.loan)}</b></span><span>${L('Interest a night', '每晚利息')}<b>${usd(Math.ceil(p.loan * E.marginRate(s) / 7))}</b></span><span>${L('Bank sells under', '跌破就強制賣出')}<b>${price(E.marginOut(p))}</b></span></p>` : '';
   // The new version: how much of this there is still to get today, and why no more
-  const roomNote = t => !s.big ? '' : `<p class="soft num roomnote">${L(`Left to buy today: <b>${usd(E.roomLeft(s, t))}</b>. ${usd(E.roomDay(s, t))} a day, ${usd(E.roomDay(s, t) * E.BIG.hold)} at most in your hands.`, `今天還能買 <b>${usd(E.roomLeft(s, t))}</b>。每天 ${usd(E.roomDay(s, t))}，最多持有 ${usd(E.roomDay(s, t) * E.BIG.hold)}。`)}</p>`;
+  const roomNote = t => !s.big || E.roomLeft(s, t) > E.worth(s) * 2 ? '' : `<p class="soft num roomnote">${L(`Left to buy today: <b>${usd(E.roomLeft(s, t))}</b>. ${usd(E.roomDay(s, t))} a day, ${usd(E.roomDay(s, t) * E.BIG.hold)} at most in your hands.`, `今天還能買 <b>${usd(E.roomLeft(s, t))}</b>。每天 ${usd(E.roomDay(s, t))}，最多持有 ${usd(E.roomDay(s, t) * E.BIG.hold)}。`)}</p>`;
   function ticket(t, brief) { // brief: the narrow box on the bank's page, one bar and short words
     const p = s.pos[t], why = E.canTrade(s), up = E.maxAdd(s, t, 1, xOf(t)), dn = E.maxAdd(s, t, -1), have = p ? Math.abs(p.qty) : 0;
     const b = (act, n, label, sub, line) => `<button type="button" class="btn ${line ? 'line2' : ''}" data-act="${act}" data-t="${t}" data-k="${label}" data-n="${n}" ${n < 1 ? 'disabled' : ''}>${L(label, BUTTONS[label])}<small class="num">${sub}</small></button>`;
@@ -3488,7 +3490,7 @@
     show({ html: `<p class="who">${L('WHO ARE YOU', '你是誰')}</p><h2>${s.me ? L('Change your name or look', '改名或改造型') : L('What should I call you?', '我該怎麼稱呼你？')}</h2>
       <div class="looks">${one('m', L('Man', '男'))}${one('f', L('Woman', '女'))}</div>
       <label for="me-name">${L(`Your name, ${E.NAME_MAX} letters at most`, `你的名字，最多 ${E.NAME_MAX} 個字`)}</label><input id="me-name" maxlength="24" autocomplete="off" enterkeyhint="done" value="${s.me ? esc(s.me.name) : ''}">${BIGS ? Country.picker(s.me && s.me.cc) : ''}
-      <p class="soft" style="font-size:14px">${BIGS ? L('The owner of the game can see this name. Once you sign in, other players see it on the lists too, and can play against recordings of your battles. You can hide yourself under the list. Do not use your real name.', '後台會看到你的遊戲名。登入後，其他玩家在排行榜也會看到，也可以和你的對戰錄影打。排行榜下方可以隱藏自己。不要用真名。') : L('The owner of the game can see this name. Once you sign in it is also public on the rich list (you can leave it). Do not use your real name.', '後台會看到你的遊戲名。登入後，富豪榜會公開這個名字（可以退出）。不要用真名。')}</p><button class="btn" data-act="save-me">${L('Done', '好了')}</button>${s.me ? `<button class="btn line2" data-act="close-pop">${L('Cancel', '取消')}</button>` : ''}` });
+      <p class="soft" style="font-size:14px">${BIGS ? L('The owner of the game can see this name. Once you sign in, other players see it on the lists too, with your flag and your last 10 battles, and can play against recordings of them. You can hide yourself under the list. Do not use your real name.', '後台會看到你的遊戲名。登入之後，其他玩家在排行榜會看到你的名字、國旗和最近 10 場戰績，也可以和你的對戰錄影打。排行榜下面可以隱藏自己。不要用真名。') : L('The owner of the game can see this name. Once you sign in it is also public on the rich list (you can leave it). Do not use your real name.', '後台會看到你的遊戲名。登入後，富豪榜會公開這個名字（可以退出）。不要用真名。')}</p><button class="btn" data-act="save-me">${L('Done', '好了')}</button>${s.me ? `<button class="btn line2" data-act="close-pop">${L('Cancel', '取消')}</button>` : ''}` });
   }
   // A new player sees the film, gives a name, then follows the arrow. Somebody who has played before starts at once.
   const nextUp = () => { if (!pop.open && !Opening.on) nextPop(); };
@@ -3824,7 +3826,7 @@
     'board-leave': async () => { try { await rcOf().leave(); } catch (e) { return toast(L('No connection. Try again later.', '連不上網路，晚點再試。')); } s.me.show = false; delete s.me.page; boardSent = ''; save(); await loadBoard(true); if (sheet.open) sheet.close(); toast(L('You are off it.', '退出了。')); },
     'pick-look': d => { look = d.k; for (const b of pop.querySelectorAll('.look')) b.setAttribute('aria-pressed', b.dataset.k === look); },
     'save-me': () => { const name = E.cleanName($('me-name').value); if (!name) { $('me-name').focus(); return toast(L('Type a name first.', '先輸入名字。')); } s.me = { ...s.me, name, look, ...(BIGS && Country.picked ? { cc: Country.picked } : {}) }; save(); draw(); drawBoard(); pop.close(); sendLook(); if (SLOT === NEW) duels.tell(); },
-    'cc-pick': d => Country.pick(d.k), 'duo-who': d => { const h = bout.card(d.k); if (h) show({ html: h }); },
+    'cc-pick': d => Country.pick(d.k), 'duo-who': d => { const h = bout.card(d.k); if (!h) return; if (pop.open && pop.querySelector('.whocard')) { pop.innerHTML = h; pop.scrollTop = 0; const b = pop.querySelector(':scope > .btn'); if (b) b.focus({ focusVisible: false, preventScroll: true }); } else show({ html: h }); },
     'cc-save': () => { if (!Country.picked) return toast(L('Choose a flag first.', '先選一個國旗。')); s.me = { ...s.me, cc: Country.picked }; save(); pop.close(); drawBoard(); if (SLOT === NEW) duels.tell(); },
     'take-code': () => { if (!arriving.me && s.me) arriving.me = s.me; s = arriving; save(); try { sessionStorage.removeItem(VIEW); } catch (e) { /* starts in the room */ } location.reload(); },
     'boss-phone': () => { boss.who = null; openWith(bossSheet); bossLoad(); loadBoard(true); },

@@ -16,7 +16,7 @@ const Holding = X => { // X: { E, s, usd, price, tr, esc, pop, show, pct, dt, op
     if (w.k === 'idx') {
       const x = s.idx; if (!x) return null; const v = E.idxValue(s), no = E.shut(s) ? 'shut' : E.canTrade(s) ? X.tr(E.canTrade(s)) : '', most = E.idxMore(s), nb = down100(most * w.pct / 100);
       return { name: L('Market index', '大市指數', '大盤指數', '大盘指数'), kind: (x.dir > 0 ? L('Bet up', '買升', '買漲', '买涨') : L('Bet down', '買跌', '買跌', '买跌')) + (x.lev > 1 ? ` ×${x.lev}` : ''), v, cost: x.stake, no,
-        buy: { off: x.lev > 1 ? L('This old bet cannot grow any more.', '呢個舊倉唔可以再加。', '這個舊倉不能再加。', '这个旧仓不能再加。') : nb < 1000 ? L('No cash, or at your Nerve limit.', '現金唔夠，或者到咗膽量上限。', '現金不夠，或已到膽量上限。', '现金不够，或已到胆量上限。') : '', n: nb, text: L('Put in ', '加碼 ', '加碼 ', '加仓 ') + usd(nb), sub: '' },
+        buy: { off: x.lev > 1 ? L('This old bet cannot grow any more.', '呢個舊倉唔可以再加。', '這個舊倉不能再加。', '这个旧仓不能再加。') : nb < 1000 ? L('No cash, or at your limit.', '現金唔夠，或者到咗上限。', '現金不夠，或到了上限。', '现金不够，或到了上限。') : '', n: nb, text: L('Put in ', '加碼 ', '加碼 ', '加仓 ') + usd(nb), sub: '' },
         sell: { n: w.pct, text: L('Close ', '平倉 ', '平倉 ', '平仓 ') + w.pct + '%', sub: '+' + usd(Math.floor(v * w.pct / 100)) } };
     }
     if (w.k === 'fund') {

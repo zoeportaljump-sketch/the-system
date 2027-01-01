@@ -988,7 +988,7 @@ const SG_YUE = (function () {
     'Zapp scooter': 'Zapp 電動滑板車', 'Delivery moped': '外送小綿羊', 'Second-hand small car': '二手小車', 'Street motorcycle': '街跑機車', 'Red sports car': '紅色跑車', 'Racing motorcycle': '賽道機車', 'Gold hypercar': '金色超跑',
     'By Zapp Scooters, the ZAP on your screen. The battery "gets warm".': 'Zapp 滑板車出品，就是你在買賣的那檔 ZAP。電池會「有點溫」。', 'Still smells of somebody else\'s lunch.': '還有一點別人午餐的味道。', 'One careful owner, then four others.': '第一手車主很愛惜，之後還有四手。', 'Loud enough to wake the landlord.': '吵到房東都醒。', 'No roof, two seats, no room for shopping.': '沒有車頂，兩個座位，放不下菜。', 'Built for a race track. You go to the cafe on it.': '為賽道而設計。你開去茶餐廳。', 'The bank was already close. Now it is closer.': '銀行本來就很近，現在更近。',
     'You already own this.': '你已經有這台。', 'Your worth must cover the price.': '總身家要夠車價，銀行才肯借。', 'Pay the maintenance first.': '先付清保養費。', 'One vehicle without a garage. Sell yours first.': '沒有車庫只能停一輛，先賣掉你的車。', 'You do not own this.': '你還沒有這台。', 'Nothing to pay.': '沒有東西要付。',
-    'Over your cash or your Nerve limit.': '超出現金或膽量上限。', 'You have none.': '你沒有開到。',
+    'Over your cash or your limit for one stock.': '超出現金，或超出一檔股票的上限。', 'You have none.': '你沒有開到。',
     'You do not have that many.': '你沒有那麼多。', 'Pick an amount.': '選一個金額。', 'That is more than you owe.': '比你欠的債多。',
     'Unknown ability.': '沒有這個能力。', 'Already at the top.': '已經升到頂。', 'Not now.': '現在不行。',
     'No clue in a creator post.': '自訂貼文沒有線索。', 'One scan per post.': '每篇只能掃描一次。', 'No such line.': '沒有這一行。',
