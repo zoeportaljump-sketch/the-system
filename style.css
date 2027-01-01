@@ -1778,3 +1778,4 @@ body :is(#board, .richapp) .duolist .rkhead { display: flex; justify-content: sp
 .duolist .rkhead b { white-space: nowrap; } .duolist .rkhead span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tgo:has([data-act="bout-off"]) { display: grid; grid-template-columns: minmax(96px, 1fr) minmax(0, 2.4fr); gap: 10px; align-items: stretch; } .tgo:has([data-act="bout-off"]) .btn { width: 100%; margin: 6px 0 10px; } .tgo [data-act="bout-off"] { background: transparent; color: #fff; border: 2px solid #8ea1b0; }
 .duosum .duocc { max-width: 104px; }
+.gpstep > span > span { min-width: 0; overflow-wrap: anywhere; } .gpstep em { display: block; margin-top: 2px; font-style: normal; font-size: 13px; color: #ffd93b; white-space: normal; } .gpstep .on b { color: #5dffab; font-size: inherit; }
