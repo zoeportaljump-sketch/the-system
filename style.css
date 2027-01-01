@@ -1774,3 +1774,5 @@ body :is(#board, .richapp) .duolist .rkhead { display: flex; justify-content: sp
 .gptiles > .gpnote { grid-column: 1 / -1; }
 .bosslog { background: #16181d; color: #fff; padding: 2px 0 12px; } .cashin em.ironback { display: block; color: #ffd63a; }
 .bosslog .up { color: #3fdc8c; } .bosslog .down { color: #ff7a86; }
+.duolist .rkhead[data-act] { cursor: pointer; } .duolist .rkhead .rkchip { flex: none; width: 46px; height: auto; margin: -4px 0; } body #board .duolist .rkhead .rkchip { width: 34px; } .duolist .rkhead b { flex: 1; } .whofacts .whotier { display: flex !important; align-items: center; gap: 6px; margin-top: 2px; } .whotier .rkchip { width: 30px; height: auto; }
+.duolist .rkhead b { white-space: nowrap; } .duolist .rkhead span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
