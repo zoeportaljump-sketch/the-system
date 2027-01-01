@@ -1760,3 +1760,5 @@ html.bdusk, html.bdusk body { background: #08162e; } #film .fnight .fcov { backg
 #pop .ccpick #me-cc::placeholder { color: #6b7080; -webkit-text-fill-color: #6b7080; }
 #pop .looks:has(~ .ccpick) svg { height: 84px; width: auto; }
 @media (max-height: 800px) { #pop .looks:has(~ .ccpick) svg { height: 52px; } #pop .looks ~ .ccpick .cclist { height: 92px; } }
+#coach .cfoot small { font-size: 15px; font-weight: 600; color: #fff; }
+.keepbox { margin: 12px 0; padding: 12px 14px; background: #ffd63a; color: #15161c; } .keepbox small { display: block; font-size: 15px; font-weight: 600; } .keepbox b { display: block; font-size: 22px; }

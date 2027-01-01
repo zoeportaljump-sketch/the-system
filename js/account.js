@@ -61,6 +61,7 @@ const AccountSync = (function () {
       if (!row) return my ? send(0) : (set('saved'), true);
       const their = game.info(row.data);
       if (!their) return fail(); // never overwrite an online save we cannot read
+      if (my && their.old && !my.old) return their.named && !my.named ? keepOnline(row) : send(row.rev);          // everybody began again: a copy from before that is over
       if (mine === row.data) { setMeta({ user: user.id, rev: row.rev, sent: mine, checked: now(), savedAt: now() }); set('saved'); return true; } // the same: nothing to load again
       if (!my) return keepOnline(row);
       const known = m.user === user.id;
