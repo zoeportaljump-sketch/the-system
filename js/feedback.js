@@ -46,7 +46,7 @@
     } finally { URL.revokeObjectURL(url); }
   }
   function info() {
-    let day = 0; try { const n = +store.get('system-game-slot'); day = +JSON.parse(store.get('system-game-v1' + (n > 1 && n <= 5 ? '-' + n : ''))).day || 0; } catch (e) { /* no game yet */ }
+    let day = 0; try { const n = +store.get('system-game-slot'); day = +JSON.parse(store.get('system-game-v1' + (n > 1 && n <= 6 ? '-' + n : ''))).day || 0; } catch (e) { /* no game yet */ }
     const ua = navigator.userAgent, v = document.querySelector('link[href*="?v="]');
     return { day, lang: LANG, on: /iPhone|iPad/.test(ua) ? 'iPhone' : /Android/.test(ua) ? 'Android' : matchMedia('(pointer: coarse)').matches ? 'Tablet' : 'Computer', screen: innerWidth + 'x' + innerHeight, v: v ? v.getAttribute('href').split('=')[1] : '' };
   }

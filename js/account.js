@@ -45,7 +45,7 @@ const AccountSync = (function () {
     }
     async function send(base) {
       const text = read(), info = text && game.info(text);
-      if (!info || text.length > MAX_SIZE) return fail();
+      if (!info || text.length > (cloud.most || MAX_SIZE)) return fail();
       const old = meta(), k = mark(text), tried = (old.user === user.id && old.tried) || [];
       setMeta({ ...old, ...(old.user === user.id ? { tried: tried.filter(x => x !== k).concat(k).slice(-6) } : {}) });
       const r = await cloud.save(text, base, info);
@@ -138,7 +138,7 @@ const AccountSync = (function () {
 
 /* The real online storage (Supabase), with plain web requests. The game never sees a Google password. */
 function OnlineCloud({ url, key }, store, home, life = 1) {
-  const TABLE = life === 2 ? 'saves2' : 'saves'; // life 2 has a table of its own, see account/life2.sql
+  const TABLE = life === 6 ? 'saves_new' : life === 2 ? 'saves2' : 'saves'; // life 2 has a table of its own, see account/life2.sql
   const SESSION = 'system-game-session', PROOF = 'system-game-proof';
   const b64 = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const get = () => { try { return JSON.parse(store.getItem(SESSION)); } catch (e) { return null; } };
@@ -169,6 +169,8 @@ function OnlineCloud({ url, key }, store, home, life = 1) {
   const rest = async (path, o = {}) => call('/rest/v1/' + path, { ...o, token: await token() });
   const mine = () => 'user_id=eq.' + get().id;
   return {
+    most: life === 6 ? 190000 : 0, // the new version carries a backpack
+    async fresh(fn, body) { return call('/rest/v1/rpc/' + fn, { method: 'POST', body, token: get() ? await token() : undefined }); }, // the new server, see account/new-server.sql
     async user() { const s = get(); return s ? { id: s.id, name: s.name } : null; }, // read from this browser, no traffic
     // Leaves for Google's own page
     async signIn() {
@@ -212,6 +214,6 @@ function OnlineCloud({ url, key }, store, home, life = 1) {
     async market(fn, body) { return rest('rpc/pm_' + fn, { method: 'POST', body }); }, // the funds of real players, see account/market.sql
     async admin(fn, body = {}) { return rest('rpc/admin_' + fn, { method: 'POST', body }); }, // the owner's page, see account/admin.sql
     async leave() { await rest('rpc/leave_board', { method: 'POST', body: {} }); },
-    async remove() { try { await rest('saves2?' + mine(), { method: 'DELETE', prefer: 'return=minimal' }); } catch (e) { if (e.status !== 404) throw e; } await rest('rpc/delete_me', { method: 'POST', body: {} }); store.removeItem(SESSION); }
+    async remove() { try { await rest('saves_new?' + mine(), { method: 'DELETE', prefer: 'return=minimal' }); } catch (e) { if (e.status !== 404) throw e; } try { await rest('saves2?' + mine(), { method: 'DELETE', prefer: 'return=minimal' }); } catch (e) { if (e.status !== 404) throw e; } await rest('rpc/delete_me', { method: 'POST', body: {} }); store.removeItem(SESSION); }
   };
 }

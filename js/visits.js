@@ -6,7 +6,7 @@
   const STATS = 'system-game-stats', OWN = 'system-game-visits', BOSS = 'system-game-owner', DAY = 86400;
   const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* not counted */ } };
   const off = () => { try { return localStorage.getItem('system-game-nostats') === '1' || localStorage.getItem(BOSS) === '1' || navigator.globalPrivacyControl === true || navigator.doNotTrack === '1'; } catch (e) { return true; } };
-  const slot = () => { const n = +get('system-game-slot'); return n > 1 && n <= 5 ? n : 1; }, saveKey = n => 'system-game-v1' + (n > 1 ? '-' + n : '');
+  const slot = () => { const n = +get('system-game-slot'); return n > 1 && n <= 6 ? n : 1; }, saveKey = n => 'system-game-v1' + (n > 1 ? '-' + n : '');
   let last = Date.now(), sent = '', dead = false;
   const life = () => { const all = get(OWN) || {}, k = slot(); return [all, all[k] = all[k] || { secs: 0, acts: [] }]; };
   const QUIET = /^(close|creator|span|nudge|pick-|skin|chart-sw|chat|acct|boss|wipe|save-me|plan-amount|leave-pc|web-home)/;
@@ -30,7 +30,7 @@
     const long = () => { const t = JSON.stringify(p); return t.length + (t.match(/[,:]/g) || []).length; }; while (p.src.length && long() > 1380) p.src.pop(); // the table takes 1,500 letters
     p.ver = window.SG_VER || 0;
     p.name = String(s.me.name).slice(0, 24); // signed: yes or no, so guests can be looked at apart
-    const body = JSON.stringify({ p_device: id, p_life: slot(), p }); if (body === sent) return; sent = body;
+    const body = JSON.stringify({ p_device: id, p_life: slot() === 6 ? 5 : slot(), p }); if (body === sent) return; sent = body;
     fetch(server.url + '/rest/v1/rpc/log_stop', { method: 'POST', body, keepalive: true, headers: { apikey: server.key, 'Content-Type': 'application/json' } }).then(r => { if (r.status === 404) dead = true; else if (!r.ok) sent = ''; }, () => { sent = ''; });
   }
   document.addEventListener('click', e => {
