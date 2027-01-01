@@ -23,11 +23,16 @@ const Duopage = X => { // X: { E, s, me: () => html, face: line => html, usd, ra
     return [rank === top() ? L(`Top rank: <b>${bp(n)}</b>`, `最高職級：<b>${bp(n)}</b>`, `最高職級：<b>${bp(n)}</b>`, `最高职级：<b>${bp(n)}</b>`) : L(`${left(rank, n)} more: <b>${next}</b>`, `再贏 ${left(rank, n)} 升 <b>${next}</b>`, `再贏 ${left(rank, n)} 升 <b>${next}</b>`, `再赢 ${left(rank, n)} 升 <b>${next}</b>`),
       !rank ? L('Lowest rank: no way down', '最低級，唔會再降', '最低級，不會再降', '最低级，不会再降') : guards(sh)];
   }
-  function bar(me, his, foe, low, clock) {
+  const slow = (foe, n) => !!foe && !!foe.live && !foe.over && foe.at < n; // somebody real who still thinks about this hour
+  function bar(me, his, foe, low, clock, think) {
     const d = foe ? near(me, his) : 1, w = foe ? Math.max(12, Math.min(88, 50 + (me - his) * 600)) : 50, sub = low || stake();
-    return `<div class="bout num"><div class="duobar">${mine()}<span class="duon"><small>${you()}</small><b>${pct(me, d)}</b></span>${clock === undefined ? '<i class="duovs">VS</i>' : `<i class="duoclock num${clock <= 10 ? ' low' : ''}" role="timer" style="--p:${clock / E.T.duoSec * 100}%">${clock}</i>`}<span class="duon foe"><small>${foe ? called(foe) : L('Who will it be?', '會係邊個？', '會是誰？', '会是谁？')}</small><b>${foe ? pct(his, d) : '?'}</b></span>${pic(foe, 'foe')}</div><div class="duocut" aria-hidden="true"><u style="width:${w}%"></u></div><div class="duosub"><span>${sub[0]}</span><span>${sub[1]}</span></div></div>`;
+    return `<div class="bout num"><div class="duobar">${mine()}<span class="duon"><small>${you()}</small><b>${pct(me, d)}</b></span>${clock === undefined ? '<i class="duovs">VS</i>' : `<i class="duoclock num${clock <= 10 ? ' low' : ''}" role="timer" style="--p:${clock / E.T.duoSec * 100}%">${clock}</i>`}<span class="duon foe"><small>${foe ? called(foe) : L('Who will it be?', '會係邊個？', '會是誰？', '会是谁？')}</small><b>${think ? '<i class="duothink"></i>' : foe ? pct(his, d) : '?'}</b></span>${pic(foe, 'foe')}</div><div class="duocut" aria-hidden="true"><u style="width:${w}%"></u></div><div class="duosub"><span>${sub[0]}</span><span>${sub[1]}</span></div></div>`;
   }
-  const live = x => { const f = x.duo.foe, n = Math.min(x.step, f.line.length - 1); return bar(x.pnl / E.deskSize(X.s()), f.line[n], f, undefined, x.duo.till && !(x.flash && !x.flash.done) ? Math.max(0, Math.ceil((x.duo.till - Date.now()) / 1000)) : undefined); };
+  const live = x => { const f = x.duo.foe, n = Math.min(x.step, f.line.length - 1); return bar(x.pnl / E.deskSize(X.s()), f.line[n], f, undefined,  x.duo.till && !(x.flash && !x.flash.done) ? Math.max(0, Math.ceil((x.duo.till - Date.now()) / 1000)) : undefined, slow(f, x.step)); };
+  // Looking for somebody real, and the moment he is found
+  const seek = (left, long) => `<div class="duoseek"><p class="who">${L('1 AGAINST 1', '1 對 1', '1 對 1', '1 对 1')}</p><h2>${L('Looking for a real player', '搵緊真人對手', '正在找真人對手', '正在找真人对手')}</h2><div class="duoseekr"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle class="on" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="${left / long * 100} 100" transform="rotate(-90 60 60)"/></svg><b class="num">${Math.ceil(left / 1000)}</b></div><button type="button" class="btn line2" data-act="seek-skip">${L('Do not wait', '唔等，即刻打', '不等了，馬上打', '不等了，马上打')}</button></div>`;
+  const found = c => `<div class="duoseek"><p class="who">${L('FOUND', '搵到喇', '找到了', '找到了')}</p><div class="duomeet">${mine()}<i class="duovs">VS</i>${pic({ n: c.n, look: c.look }, 'foe')}</div><h2>${called({ n: c.n, look: c.look })}</h2></div>`;
+  const hold = f => L(`Waiting for ${X.esc(name(f))} to finish`, `等緊 ${X.esc(name(f))} 收市`, `等 ${X.esc(name(f))} 收盤`, `等 ${X.esc(name(f))} 收盘`);
   const late = () => L('Time is up!', '時間到！', '時間到！', '时间到！');
   // How far to the next rank, and the shields
   function pips(rank, n, sh) {
@@ -47,10 +52,10 @@ const Duopage = X => { // X: { E, s, me: () => html, face: line => html, usd, ra
   }
   // During the battle: who is ahead, and by how much every half hour
   function race(x) {
-    const size = E.deskSize(X.s()), a = (x.line || [0]).map(v => v / size), b = x.duo.foe.line.slice(0, a.length), n = a.length - 1, d = Math.round(a[n] * 1e4) - Math.round(b[Math.min(n, b.length - 1)] * 1e4), c = v => v > 0 ? 'up' : v < 0 ? 'down' : '', h = X.hours();
-    const rows = a.slice(1).map((v, i) => [h[i], h[i + 1], v - a[i], b[i + 1] - b[i]]).reverse();
+    const size = E.deskSize(X.s()), a = (x.line || [0]).map(v => v / size), f = x.duo.foe, b = f.line.slice(0, Math.min(a.length, f.live && !f.over ? f.at + 1 : a.length)), n = a.length - 1, m = Math.min(n, b.length - 1), d = Math.round(a[m] * 1e4) - Math.round(b[m] * 1e4), c = v => v > 0 ? 'up' : v < 0 ? 'down' : '', h = X.hours();
+    const rows = a.slice(1).map((v, i) => [h[i], h[i + 1], v - a[i], i + 1 < b.length ? b[i + 1] - b[i] : null]).reverse();
     return `<section class="panel mb duorace num"><h3>${L('This battle', '今場走勢', '本場走勢', '本场走势')}<span class="${c(d)}">${!n ? L('Starts level', '未開始', '還沒開始', '还没开始') : d > 0 ? L(`You lead by ${bp(d).slice(1)}`, `領先 ${bp(d).slice(1)}`, `領先 ${bp(d).slice(1)}`, `领先 ${bp(d).slice(1)}`) : d < 0 ? L(`You trail by ${bp(d).slice(1)}`, `落後 ${bp(d).slice(1)}`, `落後 ${bp(d).slice(1)}`, `落后 ${bp(d).slice(1)}`) : L('Level', '打和', '平手', '平手')}</span></h3>${chart(a, b, x.duo.foe)}
-      ${n ? `<table><tr><th>${L('Half hour', '時段', '時段', '时段')}</th><th>${X.esc(myName())}</th><th>${X.esc(name(x.duo.foe))}</th><th>${L('Net', '淨回報', '淨回報', '净回报')}</th></tr>${rows.map(([f, to, me, his]) => { const z = Math.round(me * 1e4) - Math.round(his * 1e4); return `<tr><td>${f}–${to}</td><td>${pct(me, 2)}</td><td>${pct(his, 2)}</td><td class="${c(z)}"><b>${bp(z)}</b></td></tr>`; }).join('')}</table>` : ''}</section>`;
+      ${n ? `<table><tr><th>${L('Half hour', '時段', '時段', '时段')}</th><th>${X.esc(myName())}</th><th>${X.esc(name(x.duo.foe))}</th><th>${L('Net', '淨回報', '淨回報', '净回报')}</th></tr>${rows.map(([f, to, me, his]) => { if (his === null) return `<tr><td>${f}–${to}</td><td>${pct(me, 2)}</td><td>…</td><td>…</td></tr>`; const z = Math.round(me * 1e4) - Math.round(his * 1e4); return `<tr><td>${f}–${to}</td><td>${pct(me, 2)}</td><td>${pct(his, 2)}</td><td class="${c(z)}"><b>${bp(z)}</b></td></tr>`; }).join('')}</table>` : ''}</section>`;
   }
   // Before the battle: all bank battles so far as one line, with the next rank as a dashed one
   function past(l) {
@@ -142,5 +147,5 @@ const Duopage = X => { // X: { E, s, me: () => html, face: line => html, usd, ra
   const broken = () => [L('BALL ROOM', '水晶球房', '水晶球房', '水晶球房'), L('"It cracked. It saw the rent for next year."', '「爆咗。佢睇到下年啲租金。」', '「裂了。它看到了明年的房租。」', '“裂了。它看到了明年的房租。”')];
   const full = () => L('Energy and spirit full', '體力精神全滿', '體力精神全滿', '体力精神全满');
   const why = r => L(`Why: you lost against ${name(r.vs.foe)}.`, `點解：你輸咗俾${name(r.vs.foe)}。`, `原因：你輸給了${name(r.vs.foe)}。`, `原因：你输给了${name(r.vs.foe)}。`);
-  return { mine: () => { const l = byPx(people()), x = l.find(y => y.me); return x ? x.tier : 'new'; }, history, part, rise, late, card, exch, fundBot, fundFoe, tool, rules, board, live, wait, road, race, duels, end, endBar, bets, see, spy, client, jobs, agent, calls, noCalls, broken, full, why, stake, name };
+  return { mine: () => { const l = byPx(people()), x = l.find(y => y.me); return x ? x.tier : 'new'; }, history, part, rise, late, card, exch, fundBot, fundFoe, tool, rules, board, live, wait, road, race, seek, found, hold, duels, end, endBar, bets, see, spy, client, jobs, agent, calls, noCalls, broken, full, why, stake, name };
 };

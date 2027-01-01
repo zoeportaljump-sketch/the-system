@@ -17,6 +17,17 @@ const Duels = X => {
   async function put(kind, r, d) { if (!X.on || hidden() || !d) return; try { await call('duel_put', { p_kind: kind, p_r: r, p_data: { ...d, e: E.ERA } }); } catch (e) { /* this one is not kept */ } }
   async function tell() { const s = X.s(); if (!X.on || hidden() || !s.me) return; let b = { p_name: s.me.name, p_look: [X.look().replace(/~/g, ''), s.me.cc || '', ...(s.big && s.big.duo || [0, 0]), s.co && s.co.st === 'live' ? encodeURIComponent(s.co.name.replace(/~/g, '')) + '|' + (s.co.n || 0) : '', E.ERA].join('~'), p_worth: s.co && s.co.st === 'live' ? CODE + Math.round(100 * E.fundPx(s.co)) : 0, p_day: s.day, p_rank: s.job ? s.desk.rank : 0, p_net: s.job ? E.netTotal(s) : 0, p_job: !!s.job }, t = JSON.stringify(b = { ...b, p_look: b.p_look + '~' + E.vsLine(s, 596 - b.p_look.length).join('~') }); if (t === told || Date.now() - toldAt < 45000) return; toldAt = Date.now(); try { await call('new_tell', b); told = t; } catch (e) { /* next time */ } }
   async function board(now) { if (!X.on || !now && Date.now() - listAt < 120000) return false; listAt = Date.now(); try { const l = await call('new_board', {}); if (!Array.isArray(l)) return false; list = l.filter(x => x && typeof x.n === 'string' && Number.isInteger(x.r) && x.r >= 0 && x.r <= E.topRank && +String(x.look || '').split('~')[5] === E.ERA).map(x => ({ ...x, net: +x.net || 0, px: +x.worth > CODE && +x.worth < CODE + 1e9 ? +x.worth - CODE : 0 })).map(x => { const p = String(x.look).split('~'); return { ...x, look: p.slice(0, 6).join('~'), ...E.vsRead(p[6], p[7]) }; }); E.npcReal(Array.from({ length: E.NPCS }, (_, i) => list.filter(x => !x.me && x.vs[i]).reduce((a, x) => a.map((v, k) => v + x.vs[i][k]), [0, 0, 0, 0]))); return true; } catch (e) { return false; } }
+  /* Five seconds for somebody real. kind: 'b' or how many stocks, data: what he should know about you. done gives { id, seed, host, mine, his } or null */
+  let none = false; // the table is not there yet
+  const WAIT = 5000, can = () => X.on && !none && !!X.net() && !hidden() && !!X.s().me;
+  const who = () => { const s = X.s(); return { n: s.me.name.slice(0, 24), look: [X.look().replace(/~/g, ''), s.me.cc || '', ...(s.big && s.big.duo || [0, 0]), s.co && s.co.st === 'live' ? encodeURIComponent(s.co.name.replace(/~/g, '')) + '|' + (s.co.n || 0) : ''].join('~').slice(0, 600), e: E.ERA }; };
+  function seek(kind, data) {
+    const end = Date.now() + WAIT, mine = { ...who(), ...data }; let stop = false, wake = null;
+    const nap = ms => new Promise(f => { const t = setTimeout(f, ms); wake = () => { clearTimeout(t); f(); }; }), fit = m => m && m.his && m.his.e === E.ERA && typeof m.his.n === 'string' ? m : null;
+    const done = (async () => { let m = null; try { while (!m && !stop && Date.now() < end) { m = fit(await call('live_find', { p_kind: kind, p_data: mine })); if (!m) await nap(Math.min(1000, Math.max(0, end - Date.now()))); } if (!m) m = fit(await call('live_stop', {})); } catch (e) { if (e && e.status === 404) none = true; } return m; })();
+    return { left: () => Math.max(0, end - Date.now()), long: WAIT, skip: () => { stop = true; if (wake) wake(); }, done };
+  }
+  const go = (id, line) => call('live_go', { p_id: id, p_line: line }); // { l: his line, s: seconds since he was last here }
   async function leave() { told = ''; try { await call('new_leave', {}); } catch (e) { /* nothing was there */ } }
-  return { bank, fund, pull, put, tell, board, leave, hidden, get list() { return list || []; } };
+  return { can, seek, go, bank, fund, pull, put, tell, board, leave, hidden, get list() { return list || []; } };
 };
