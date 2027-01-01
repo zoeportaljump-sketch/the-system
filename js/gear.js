@@ -4,7 +4,7 @@ const Gear = (() => {
   const PARTS = ['hat', 'top', 'leg', 'shoe', 'lh', 'rh', 'le', 're']; // the first four can carry the chance of a tip, the last four how right it is
   // per: what one point gives, in per cent. most: where it ends, all parts and sets together.
   const AFFIX = {
-    tip: { per: 1, most: 80 }, right: { per: .5, most: 40 },
+    tip: { per: 1, most: 80 }, right: { per: .5, most: 39.9 },
     win: { per: .5, most: 20 }, loss: { per: .5, most: 20 }, room: { per: 2, most: 100 },
     zap: { per: 1, most: 40 }, glm: { per: 1, most: 40 }, brd: { per: 1, most: 40 }, hom: { per: 1, most: 40 }, aur: { per: 1, most: 40 },
     long: { per: .8, most: 24 }, short: { per: .8, most: 24 }, idx: { per: 1, most: 40 }, opt: { per: 1, most: 40 }, lever: { per: 1, most: 40 }, fund: { per: 3, most: 100 }, walk: { per: 3, most: 60 }, rent: { per: 2, most: 100 }, tax: { per: 1, most: 40 } };
