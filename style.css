@@ -1776,3 +1776,5 @@ body :is(#board, .richapp) .duolist .rkhead { display: flex; justify-content: sp
 .bosslog .up { color: #3fdc8c; } .bosslog .down { color: #ff7a86; }
 .duolist .rkhead[data-act] { cursor: pointer; } .duolist .rkhead .rkchip { flex: none; width: 46px; height: auto; margin: -4px 0; } body #board .duolist .rkhead .rkchip { width: 34px; } .duolist .rkhead b { flex: 1; } .whofacts .whotier { display: flex !important; align-items: center; gap: 6px; margin-top: 2px; } .whotier .rkchip { width: 30px; height: auto; }
 .duolist .rkhead b { white-space: nowrap; } .duolist .rkhead span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tgo:has([data-act="bout-off"]) { display: grid; grid-template-columns: minmax(96px, 1fr) minmax(0, 2.4fr); gap: 10px; align-items: stretch; } .tgo:has([data-act="bout-off"]) .btn { width: 100%; margin: 6px 0 10px; } .tgo [data-act="bout-off"] { background: transparent; color: #fff; border: 2px solid #8ea1b0; }
+.duosum .duocc { max-width: 104px; }
