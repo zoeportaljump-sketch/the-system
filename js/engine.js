@@ -1893,6 +1893,7 @@ const Engine = (function () {
   // The computer players on the bank's list: always the same 24, each with a net return that moves a little every day
   const duoBots = s => Array.from({ length: 24 }, (_, i) => { const top = AF.floorOf(topRank), at = top * 1.25 * Math.pow((i * 7 % 24) / 23, 1.15), total = Math.max(0, Math.round(at + Math.sin(s.day * .37 + i * 2.1) * 260 + (die(s.day, i, 3) - .5) * 300 + (i * 7 % 24 > 20 ? s.day * 4 : 0))); return { bot: i, total, r: AF.rankAt(total, topRank) }; });
   function duoNew(s) {
+    if (s.desk.right.some(v => v > .6 || v < .45)) s.desk.right = s.desk.right.map(v => Math.round(100 * (.5 + (v - .5) * DUOTIP)) / 100); // drawn before you had the job, or in an older version
     const r = s.desk.rank, me = netTotal(s), near = duoBots(s).filter(b => b.bot !== s.desk.foe && Math.abs(b.r - r) < 2).sort((a, b) => Math.abs(a.total - me) - Math.abs(b.total - me)).slice(0, 6), one = near[Math.floor(rnd(s) * near.length)]; s.desk.foe = one.bot;
     return { seed: Math.floor(rnd(s) * 4294967296), r, f: canPlay(s, 'flash'), tools: TOOLS.filter(k => knows(s, k)), right: s.desk.right.slice(), g: duoGear(s), foe: { bot: one.bot, r: one.r } };
   }
