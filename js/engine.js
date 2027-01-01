@@ -133,7 +133,7 @@ const Engine = (function () {
     traitAt: [5, 15, 35, 70, 120], traitDay: 3, // points for each level; one thing counts this many times a day
     fundAt: 10000000,      // worth that opens the portfolio, in cents ($100,000)
     fundMin: 100000,       // smallest amount to put in
-    deskSlots: 4,          // decisions in one shift
+    deskSlots: 4, duoSec: 30,          // decisions in one shift
     bodyLow: 40, sleepBack: 30, sleepHungry: 15, tiredPay: 0.7, tiredHours: 2, dullStake: 0.5, // tried out on five ways to play: whoever looks after nothing is low after 3 to 5 days, one delivery a day at most keeps everybody going
     // 0 to 100, below 40 is low for all three. Hungry: a night gives only half back. Tired: two activities less, work pays 70%. No spirit: half the stake in one deal, Instinct -1
     dayHours: 6, shiftHours: 4, // free hours in a day. A shift takes four, a swim, the piano or a bath takes one
@@ -1807,7 +1807,7 @@ const Engine = (function () {
     const x = s.desk.shift, z = x.o || s, who = shuffle(z, C.desk.sources.length); // everybody has a tip, one for each stock
     x.p = x.mood.map((m, i) => x.duo && x.duo.way ? wayChance(s, i) : deskChance(deskSigns(s, i))); // only the tools you know count, so what you read is what you get
     x.z = x.mood.map(() => gauss(z));
-    if (x.duo) x.tips = []; else x.tips = x.mood.map((m, t) => {
+    if (x.duo && x.duo.way) x.tips = []; else x.tips = x.mood.map((m, t) => {
       const src = who[t], q = (x.duo ? x.duo.right : s.desk.right)[src], c = x.p[t], yes = c * q, no = (1 - c) * (1 - q), up = rnd(z) < yes + no; // the tip knows a bit about the hour, so both stay true: the chart's chance and how often this person is right
       x.p[t] = up ? yes / (yes + no) : c * (1 - q) / (1 - yes - no);
       return { t, src, up, line: Math.floor(rnd(z) * C.desk.stocks[t].up.length) };
@@ -1852,6 +1852,7 @@ const Engine = (function () {
   }
   /* What kind of day a stock has, in the 1 against 1. Nobody is told: 1 = it keeps going the way it goes, -1 = it turns back every time, 0 = it goes anywhere.
      The same tools are right on the first, wrong on the second and worth nothing on the third. The candles before 9:30 already look like it. */
+  const HIDDEN = false; // true = the hard days of version 342: no arrows, no chances, no tips
   const wayDraw = z => { const k = rnd(z); return k < .38 ? 1 : k < .76 ? -1 : 0; };
   function wayPast(z, price, way) {
     const n = T.deskPast, v = [0]; if (way === 1) { const dir = rnd(z) < .5 ? -1 : 1, run = between(z, .0016, .0034); for (let i = 0; i < n; i++) v.push(v[i] + dir * run + gauss(z) * .0055); }
@@ -1868,10 +1869,10 @@ const Engine = (function () {
     if (why) return no(why);
     if (!s.job && !s.desk.trial) return no('Not now.');
     if (s.day < (s.ban || 0)) return no('The bank sent you home. Come back in a few days.');
-    const duo = s.big && s.job ? duoNew(s) : null, z = duo ? { rng: duo.seed } : s; if (duo) duo.way = C.desk.stocks.map(() => wayDraw(z)); const price = C.desk.stocks.map(x => Math.round(x.start * between(z, 0.9, 1.1)));
+    const duo = s.big && s.job ? duoNew(s) : null, z = duo ? { rng: duo.seed } : s; if (duo && HIDDEN) duo.way = C.desk.stocks.map(() => wayDraw(z)); const price = C.desk.stocks.map(x => Math.round(x.start * between(z, 0.9, 1.1)));
     s.desk.shift = { step: 0, price, hist: price.map(x => [x]), mood: price.map(() => clamp(gauss(z), -1.5, 1.5)), pos: price.map(() => 0), pnl: 0, last: price.map(() => 0), p: [], z: [], tips: [] };
     if (duo) { s.desk.shift.duo = duo; s.desk.shift.o = z; s.desk.right = duo.right.slice(); }
-    s.desk.shift.hist = price.map((x, i) => duo ? wayPast(z, x, duo.way[i]) : deskDraw(z, i, deskPast(z, x, s.desk.shift.mood[i]))); s.desk.shift.k = s.desk.shift.hist.map(h => pastBars(z, h));
+    s.desk.shift.hist = price.map((x, i) => duo && duo.way ? wayPast(z, x, duo.way[i]) : deskDraw(z, i, deskPast(z, x, s.desk.shift.mood[i]))); s.desk.shift.k = s.desk.shift.hist.map(h => pastBars(z, h));
     if (duo ? duo.f : canPlay(s, 'flash')) s.desk.shift.due = rnd(z) < T.flash ? Math.floor(rnd(z) * T.deskSlots) : -1;
     if (duo && !duo.foe.line) { deskTips(s); duo.foe = duoBot(s, duo.foe); s.desk.shift.o = z; duoSee(s); return yes({}); }
     deskTips(s); if (duo) duoSee(s);
@@ -2612,7 +2613,7 @@ const Engine = (function () {
   const cleanName = x => [...String(x || '').normalize('NFC').replace(/[\p{C}<>]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, NAME_MAX).join('').trim();
 
   // Returns a game, or null when the text is not a healthy save.
-  const duoOk = x => { const u = x.duo, pct = v => Number.isFinite(v) && Math.abs(v) < 10; return !!u && !!x.o && Number.isInteger(x.o.rng) && Number.isInteger(u.seed) && (u.way === undefined || (Array.isArray(u.way) && u.way.length === C.desk.stocks.length && u.way.every(v => [-1, 0, 1].includes(v)))) && Array.isArray(u.tools) && Array.isArray(u.right) && u.right.length === C.desk.sources.length && !!u.g && Object.values(u.g).every(v => v >= 0 && v <= 1) && !!u.foe && Number.isInteger(u.foe.r) && u.foe.r >= 0 && u.foe.r <= topRank && Array.isArray(u.foe.line) && u.foe.line.length === T.deskSlots + 1 && u.foe.line.every(pct); };
+  const duoOk = x => { const u = x.duo, pct = v => Number.isFinite(v) && Math.abs(v) < 10; return !!u && !!x.o && Number.isInteger(x.o.rng) && Number.isInteger(u.seed) && (u.at === undefined || Number.isInteger(u.at) && Number.isSafeInteger(u.till)) && (u.way === undefined || (Array.isArray(u.way) && u.way.length === C.desk.stocks.length && u.way.every(v => [-1, 0, 1].includes(v)))) && Array.isArray(u.tools) && Array.isArray(u.right) && u.right.length === C.desk.sources.length && !!u.g && Object.values(u.g).every(v => v >= 0 && v <= 1) && !!u.foe && Number.isInteger(u.foe.r) && u.foe.r >= 0 && u.foe.r <= topRank && Array.isArray(u.foe.line) && u.foe.line.length === T.deskSlots + 1 && u.foe.line.every(pct); };
   function deskOk(d, int) {
     const n = C.desk.stocks.length, x = d.shift, all = (a, f) => Array.isArray(a) && a.length === n && a.every(f);
     return (d.net === undefined || int(d.net, 0, 1e8)) && (d.sh === undefined || int(d.sh, 0, AF.SHIELDS)) && int(d.pot, 0, T.deskTop) && int(d.rank, 0, T.desk.length - 1) && int(d.best, d.rank, T.desk.length - 1) && int(d.profit, 0) && int(d.warn, 0, 2) && (d.clean === undefined || int(d.clean, 1, 2)) && int(d.back, 0) && (d.seen === undefined || int(d.seen, 0)) && (d.foe === undefined || int(d.foe, 0, 23)) && (d.last === undefined || (!!d.last && Array.isArray(d.last.rows) && d.last.rows.length <= 10 && [...d.last.rows, d.last.me].every(v => v && int(v.n, 1, 100) && int(v.id, 0, 99) && Number.isSafeInteger(v.v)) && int(d.last.of, 1, 100) && int(d.last.size, 1) && Number.isSafeInteger(d.last.need) && (d.last.keep === null || (!!d.last.keep && int(d.last.keep.n, 1, 100) && Number.isSafeInteger(d.last.keep.v))))) && [d.places, d.recent].every(v => v === undefined || (Array.isArray(v) && v.length <= 30 && v.every(Number.isSafeInteger))) && (x === null || x.line === undefined || (Array.isArray(x.line) && x.line.length <= duoSlots(x) + 1 && x.line.every(Number.isSafeInteger))) && Array.isArray(d.right) && d.right.length === C.desk.sources.length && d.right.every(v => v >= 0 && v <= 1) && (x === null || (
