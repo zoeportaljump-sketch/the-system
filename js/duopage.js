@@ -55,12 +55,13 @@ const Duopage = X => { // X: { E, s, me: () => html, face: line => html, usd, ra
     const s = X.s(), real = (X.real ? X.real() : []).filter(x => !x.me && x.job).map(x => ({ total: x.net, r: x.r, pic: pic({ n: X.esc(x.n), look: x.look }, 'sm'), who: X.esc(x.n), real: true })), rows = [...real, ...E.duoBots(s).map(b => ({ ...b, pic: pic({ bot: b.bot }, 'sm'), who: name({ bot: b.bot }) })), { me: true, total: s.job ? E.netTotal(s) : 0, r: s.job ? s.desk.rank : 0, pic: `<span class="duopic sm">${X.me()}</span>`, who: s.me ? X.esc(s.me.name) : L('You', '你', '你', '你') }].sort((a, b) => b.total - a.total || (b.me ? 1 : -1));
     return `<ol class="num firms duolist">${rows.map((x, i) => `<li class="${i < 3 ? `top${i + 1} ` : ''}${x.me ? 'mine' : ''}"><b>${i + 1}</b><i class="rkpic" aria-hidden="true">${x.pic}</i><span>${x.who}<small>${X.rank(x.r)}${x.me || x.real ? '' : ' · ' + L('Computer', '電腦', '電腦', '电脑')}</small></span><b>${bp(x.total, 1)}</b></li>`).join('')}</ol><p class="soft firmnote">${L('Ranked by total net return in the 1 against 1 at the bank.', '按銀行 1 對 1 嘅總淨回報排名。', '按銀行 1 對 1 的總淨回報排名。', '按银行 1 对 1 的总净回报排名。')}</p>`;
   }
-  // Who is rich on the new server
-  function rich() {
-    const s = X.s(), rows = [...X.real().filter(x => !x.me).map(x => ({ w: x.worth, day: x.day, pic: pic({ n: X.esc(x.n), look: x.look }, 'sm'), who: X.esc(x.n) })), { me: true, w: E.worth(s), day: s.day, pic: `<span class="duopic sm">${X.me()}</span>`, who: s.me ? X.esc(s.me.name) : L('You', '你', '你', '你') }].sort((a, b) => b.w - a.w);
-    return `<ol class="num firms duolist">${rows.map((x, i) => `<li class="${i < 3 ? `top${i + 1} ` : ''}${x.me ? 'mine' : ''}"><b>${i + 1}</b><i class="rkpic" aria-hidden="true">${x.pic}</i><span>${x.who}<small>${L(`Day ${x.day}`, `第 ${x.day} 日`, `第 ${x.day} 天`, `第 ${x.day} 天`)}</small></span><b>${X.usd(x.w)}</b></li>`).join('')}</ol><p class="soft firmnote">${L('Players of the new server who signed in.', '新伺服器登入咗嘅玩家。', '新伺服器已登入的玩家。', '新服务器已登录的玩家。')}</p>`;
+  // The exchange's list: by share price
+  function exch() {
+    const s = X.s(), c = s.co && s.co.st === 'live' ? s.co : null, rows = [...(X.real ? X.real() : []).filter(x => !x.me && x.px > 0).map(x => ({ px: x.px, pic: pic({ n: X.esc(x.n), look: x.look }, 'sm'), who: X.esc(x.n), sub: L('Player', '真人', '真人', '真人') })), ...E.fundBots(s).map(b => ({ px: b.px, pic: pic({ bot: b.bot }, 'sm'), who: name({ bot: b.bot }), sub: L('Computer', '電腦', '電腦', '电脑') })), ...(c ? [{ me: true, px: Math.round(100 * E.fundPx(c)), pic: `<span class="duopic sm">${X.me()}</span>`, who: s.me ? X.esc(s.me.name) : L('You', '你', '你', '你'), sub: X.esc(c.name) }] : [])].sort((a, b) => b.px - a.px || (b.me ? 1 : -1));
+    return `<ol class="num firms duolist">${rows.map((x, i) => `<li class="${i < 3 ? `top${i + 1} ` : ''}${x.me ? 'mine' : ''}"><b>${i + 1}</b><i class="rkpic" aria-hidden="true">${x.pic}</i><span>${x.who}<small>${x.sub}</small></span><b>$${(x.px / 100).toFixed(2)}</b></li>`).join('')}</ol><p class="soft firmnote">${c ? L('Ranked by share price. Win at the exchange and yours goes up.', '按股價排名。喺交易所贏，你隻股票就升。', '按股價排名。在交易所贏，你的股票就漲。', '按股价排名。在交易所赢，你的股票就涨。') : L('Ranked by share price. List your own company at the exchange to get on it.', '按股價排名。去交易所上市，開咗公司就有得排。', '按股價排名。去交易所上市，有公司就能上榜。', '按股价排名。去交易所上市，有公司就能上榜。')}</p>`;
   }
-  const fundFoe = c => ({ seed: c.seed, calm: c.calm, line: c.line, name: X.esc(c.n), pic: pic({ n: X.esc(c.n), look: c.look }, 'sm') });
+  const fundBot = b => ({ name: name({ bot: b.bot }) + tag({ bot: b.bot }), pic: pic({ bot: b.bot }, 'sm') });
+  const fundFoe = c => ({ real: true, seed: c.seed, calm: c.calm, line: c.line, name: X.esc(c.n) + tag({}), pic: pic({ n: X.esc(c.n), look: c.look }, 'sm') });
   // The end of the day: who won, both lines, and what it does to your rank
   function end(r) {
     const v = r.vs, now = X.s().desk.rank, w = v.won > 0 ? 'won' : v.won < 0 ? 'lost' : 'even';
@@ -88,5 +89,5 @@ const Duopage = X => { // X: { E, s, me: () => html, face: line => html, usd, ra
   const broken = () => [L('BALL ROOM', '水晶球房', '水晶球房', '水晶球房'), L('"It cracked. It saw the rent for next year."', '「爆咗。佢睇到下年啲租金。」', '「裂了。它看到了明年的房租。」', '“裂了。它看到了明年的房租。”')];
   const full = () => L('Energy and spirit full', '體力精神全滿', '體力精神全滿', '体力精神全满');
   const why = r => L(`Why: you lost against ${name(r.vs.foe)}.`, `點解：你輸咗俾${name(r.vs.foe)}。`, `原因：你輸給了${name(r.vs.foe)}。`, `原因：你输给了${name(r.vs.foe)}。`);
-  return { part, rise, late, rich, fundFoe, tool, rules, board, live, wait, road, end, endBar, bets, see, spy, client, jobs, agent, calls, noCalls, broken, full, why, stake, name };
+  return { part, rise, late, exch, fundBot, fundFoe, tool, rules, board, live, wait, road, end, endBar, bets, see, spy, client, jobs, agent, calls, noCalls, broken, full, why, stake, name };
 };
