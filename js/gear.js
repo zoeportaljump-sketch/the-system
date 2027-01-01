@@ -66,14 +66,16 @@ const Gear = (() => {
   const neat = c => { const k = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, c))) - 1); return Math.ceil(c / k) * k; };
   const price = (income, subs, least = 0) => neat(Math.max(least, income * SHARE[subs]));
 
-  /* The ladder of the bank, 1 against 1. Up to HARD one round decides. From there it takes two more wins than losses to go up, and two more losses than wins to go down. */
-  const HARD = 3;
-  function climb(rank, lead, won, top) {
-    const need = rank >= HARD ? 2 : 1, now = (rank >= HARD ? lead : 0) + (won ? 1 : -1);
-    if (now >= need) return { rank: Math.min(top, rank + 1), lead: 0, move: rank < top ? 1 : 0 };
-    if (now <= -need) return { rank: Math.max(0, rank - 1), lead: 0, move: rank ? -1 : 0 };
-    return { rank, lead: now, move: 0 };
+  /* The ladder of the bank, 1 against 1, in hundredths of a per cent. What counts is your return minus his. It adds up to GOALS, then you move up and take the rest with you.
+     At 0 a defeat takes a shield and nothing else. Without shields it takes you one rank down, just below the goal you had reached. The top rank has no end. */
+  const GOALS = [1000, 1200, 1500, 1800, 2200, 2600], SHIELDS = 3;
+  const floorOf = rank => GOALS.slice(0, rank).reduce((a, b) => a + b, 0), rankAt = (total, top) => { let r = 0; while (r < top && total >= floorOf(r + 1)) r++; return r; };
+  function ladder(rank, net, sh, diff, top) {
+    const now = net + diff;
+    if (diff < 0 && net === 0) return !rank ? { rank, net: 0, sh, move: 0 } : sh > 0 ? { rank, net: 0, sh: sh - 1, move: 0, hit: true } : { rank: rank - 1, net: Math.max(0, GOALS[rank - 1] + diff), sh: SHIELDS, move: -1 };
+    if (rank < top && now >= GOALS[rank]) return { rank: rank + 1, net: rank + 1 < top ? Math.min(now - GOALS[rank], GOALS[rank + 1] - 1) : now - GOALS[rank], sh: SHIELDS, move: 1 };
+    return { rank, net: Math.max(0, now), sh, move: 0 };
   }
-  return { PARTS, AFFIX, SETS, FULL, ODDS, SUBS, SHARE, PVP, HARD, pool, tier, draw, open, again, taken, odds, mend, eff, count, has, score, best, ok, total, versus, price, climb };
+  return { PARTS, AFFIX, SETS, FULL, ODDS, SUBS, SHARE, PVP, GOALS, SHIELDS, floorOf, rankAt, pool, tier, draw, open, again, taken, odds, mend, eff, count, has, score, best, ok, total, versus, price, ladder };
 })();
 if (typeof module !== 'undefined') module.exports = Gear;
