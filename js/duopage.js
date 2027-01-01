@@ -113,5 +113,5 @@ const Duopage = X => { // X: { E, s, me: () => html, face: line => html, usd, ra
   const broken = () => [L('BALL ROOM', '水晶球房', '水晶球房', '水晶球房'), L('"It cracked. It saw the rent for next year."', '「爆咗。佢睇到下年啲租金。」', '「裂了。它看到了明年的房租。」', '“裂了。它看到了明年的房租。”')];
   const full = () => L('Energy and spirit full', '體力精神全滿', '體力精神全滿', '体力精神全满');
   const why = r => L(`Why: you lost against ${name(r.vs.foe)}.`, `點解：你輸咗俾${name(r.vs.foe)}。`, `原因：你輸給了${name(r.vs.foe)}。`, `原因：你输给了${name(r.vs.foe)}。`);
-  return { part, rise, late, card, exch, fundBot, fundFoe, tool, rules, board, live, wait, road, end, endBar, bets, see, spy, client, jobs, agent, calls, noCalls, broken, full, why, stake, name };
+  return { history, part, rise, late, card, exch, fundBot, fundFoe, tool, rules, board, live, wait, road, end, endBar, bets, see, spy, client, jobs, agent, calls, noCalls, broken, full, why, stake, name };
 };

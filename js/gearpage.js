@@ -11,12 +11,12 @@ const Gearpage = X => { // X: { E, s, save, draw, play, toast, usd, person, clos
   const CUT = ['loss'], num = v => v.toFixed(1), // every number of the gear has one decimal
     eff = (k, v) => (CUT.includes(k) ? '−' : '+') + num(v) + '%';
   const SET = { gambler: [L('Gambler', '賭徒', '賭徒', '赌徒'), L('The last 10 seconds count double', '最後 10 秒雙倍', '最後 10 秒雙倍', '最后 10 秒双倍')], owl: [L('Night owl', '夜貓', '夜貓', '夜猫'), L('10 more seconds', '玩多 10 秒', '多玩 10 秒', '多玩 10 秒')], croc: [L('Crocodile', '大鱷', '大鱷', '大鳄'), L('Earns a bit more', '賺多過人', '賺得比人多', '赚得比人多')],
-    seer: [L('Seer', '神算', '神算', '神算'), L('See more', '預知多啲', '預知更多', '预知更多')], landlord: [L('Landlord', '收租佬', '包租公', '包租公'), L('Rent, dividends and missions +20%', '收租、派息、任務 +20%', '收租、派息、任務 +20%', '收租、派息、任务 +20%')], iron: [L('Iron shirt', '鐵布衫', '鐵布衫', '铁布衫'), L('Losses are limited', '蝕極有限', '虧損有限', '亏损有限')] };
+    seer: [L('Seer', '神算', '神算', '神算'), L('See more', '預知多啲', '預知更多', '预知更多')], landlord: [L('Landlord', '收租佬', '包租公', '包租公'), L('Rent, dividends and missions +20%', '收租、派息、任務 +20%', '收租、派息、任務 +20%', '收租、派息、任务 +20%')], iron: [L('Iron shirt', '鐵布衫', '鐵布衫', '铁布衫'), L('Part of your biggest loss comes back', '蝕得最多嗰單退返一部分', '虧最多的那筆退回一部分', '亏最多的那笔退回一部分')] };
   // What two pieces (m = .5) and four pieces (m = 1) of a set do. f: the strength of the sets now. Without f: at its best
-  const DOES = (k, m, f) => { const n = a => num(a * m * (f === undefined ? 1 : f)), up = f === undefined ? L('up to ', '最多 ', '最多 ', '最多 ') : '', lim = `${num(30 - 20 * m * (f === undefined ? 1 : f))}%`; return {
+  const DOES = (k, m, f) => { const n = a => num(a * m * (f === undefined ? 1 : f)), up = f === undefined ? L('up to ', '最多 ', '最多 ', '最多 ') : '', back = `${num(m * (5 + 10 * (f === undefined ? 1 : f)))}%`; return {
     seer: L(`See the future ${up}+${n(10)}%`, `預知升跌機會${up}+${n(10)}%`, `預知漲跌機會${up}+${n(10)}%`, `预知涨跌机会${up}+${n(10)}%`) + (m < 1 ? '' : L(`. Was it wrong, ${up}${n(100)}% to see again tomorrow`, `。講錯咗，聽日${up}${n(100)}% 機會再有`, `。說錯了，明天${up}${n(100)}% 機會再有`, `。说错了，明天${up}${n(100)}% 机会再有`)),
     landlord: L(`Daily missions, rent from your homes and portfolio dividends: ${up}+${n(20)}%`, `每日任務、出租屋收租、投資組合派息：${up}+${n(20)}%`, `每日任務、出租房收租、投資組合派息：${up}+${n(20)}%`, `每日任务、出租房收租、投资组合派息：${up}+${n(20)}%`),
-    iron: L(`The first deal of the day loses ${lim} at most`, `每日第一單，最多蝕 ${lim}`, `每天第一筆，最多虧 ${lim}`, `每天第一笔，最多亏 ${lim}`),
+    iron: L(`Your biggest loss of the day: ${up}${back} of it comes back`, `每日蝕得最多嗰單，退返${up}${back}`, `每天虧最多的那筆，退回${up}${back}`, `每天亏最多的那笔，退回${up}${back}`),
     gambler: L(`Bank battle: the last hour counts ${up}+${n(100)}%. Exchange: the last 10 seconds too`, `銀行對戰：最後時段賺蝕${up}+${n(100)}%。交易所：最後 10 秒一樣`, `銀行對戰：最後時段賺虧${up}+${n(100)}%。交易所：最後 10 秒一樣`, `银行对战：最后时段赚亏${up}+${n(100)}%。交易所：最后 10 秒一样`),
     owl: L(`Bank battle: one more hour, it counts ${up}${n(100)}%. Exchange: ${up}${n(10)} more seconds`, `銀行對戰：加時到 17:00，賺蝕計${up}${n(100)}%。交易所：加時${up}${n(10)} 秒`, `銀行對戰：加時到 17:00，賺虧算${up}${n(100)}%。交易所：加時${up}${n(10)} 秒`, `银行对战：加时到 17:00，赚亏算${up}${n(100)}%。交易所：加时${up}${n(10)} 秒`),
     croc: L(`Bank battle: ${up}+${n(1)}% at the end. Exchange: ${up}+${n(5)}% with 3 sectors, less with fewer`, `銀行對戰：收市再加${up}${n(1)}%。交易所：3 個板塊再加${up}${n(5)}%，少啲板塊就少啲`, `銀行對戰：收盤再加${up}${n(1)}%。交易所：3 個板塊再加${up}${n(5)}%，板塊越少加越少`, `银行对战：收盘再加${up}${n(1)}%。交易所：3 个板块再加${up}${n(5)}%，板块越少加越少`) }[k]; };
@@ -208,5 +208,7 @@ const Gearpage = X => { // X: { E, s, save, draw, play, toast, usd, person, clos
     else if (a === 't') { if (!X.lab) return; r = E.bigTest(s, b); if (r.ok) X.save(); }
     if (!r.ok) X.toast(r.msg); X.draw(was !== v.at || up); place(); if (v.boom) { const box = document.querySelector('.gprows'); if (box) [...box.children].forEach((e, i) => { if (i >= v.fresh && !e.classList.contains('gplock')) { e.classList.add('gpnew'); e.style.animationDelay = (i - v.fresh) * .28 + 's'; } }); delete v.boom; delete v.fresh; }
   }
-  return { sheet, act, tipLine, reset: () => { v.at = 'home'; v.day = 'next'; v.sel = null; v.f.clear(); v.can = false; v.pop = null; } };
+  // What somebody wears, in words: for the page of the owner
+  const wearing = on => G.PARTS.filter(p => on[p]).map(p => [PART[p], SET[on[p].s][0], G.score(on[p]), on[p].a.map(x => `${NAME[x[0]]} ${eff(x[0], G.eff(x[0], x[1]))}`).join(L(', ', '、', '、', '、'))]);
+  return { wearing, sheet, act, tipLine, reset: () => { v.at = 'home'; v.day = 'next'; v.sel = null; v.f.clear(); v.can = false; v.pop = null; } };
 };

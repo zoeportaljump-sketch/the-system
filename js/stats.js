@@ -2,7 +2,7 @@
    Sent: a random number for this browser, minutes, day, worth, chapter, home, how often each button was used, and which answer was picked.
    Never sent: your name, your email, your account. Turn it off on the privacy page. */
 (function () {
-  const ID = 'system-game-stats', OFF = 'system-game-nostats', KEY = 'system-game-v1' + (() => { try { const n = +localStorage.getItem('system-game-slot'); return n > 1 && n <= 6 ? '-' + n : ''; } catch (e) { return ''; } })(); // the life being played
+  const ID = 'system-game-stats', OFF = 'system-game-nostats', KEY = 'system-game-v1' + (() => { try { const n = +localStorage.getItem('system-game-slot') || (localStorage.getItem('system-game-v1') ? 1 : 6); return n > 1 && n <= 6 ? '-' + n : ''; } catch (e) { return ''; } })(); // the life being played
   const server = window.STATS_TEST || (/\.github\.io$/.test(location.hostname) && ONLINE.url ? ONLINE : null);
   const off = () => { try { return localStorage.getItem(OFF) === '1' || navigator.globalPrivacyControl === true || navigator.doNotTrack === '1'; } catch (e) { return true; } };
   if (!server || window.top !== window || !crypto.randomUUID) return;

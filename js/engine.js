@@ -809,21 +809,21 @@ const Engine = (function () {
     if (!p) return no('You have none.');
     const have = Math.abs(p.qty);
     if (!Number.isSafeInteger(n) || n < 1 || n > have) return no('You do not have that many.');
-    const lent = !!p.loan, dir = p.qty, put = n === have ? p.cost : Math.round(p.cost * n / have), got = settle(s, t, n); const plus = bigClose(s, t, got, dir < 0, put, lent); return yes({ profit: got + plus, plus, missions: checkMissions(s) });
+    const lent = !!p.loan, dir = p.qty, put = n === have ? p.cost : Math.round(p.cost * n / have), got = settle(s, t, n); const plus = bigClose(s, t, got, dir < 0, put, lent); return yes({ profit: got + plus, plus, iron: s.big ? ironBack : 0, missions: checkMissions(s) });
   }
-  // Gear: every deal that wins, wins more, and more again for a stock your gear likes. A deal that loses, loses less. The iron shirt looks after the first deal of the day
-  function bigClose(s, t, got, short, put, lent) {
-    if (!s.big || !got) return 0; const all = gearAll(s), is = k => (all.is[k] || 0) / 100, first = !s.today.first, iron = all.sets.iron, limit = .3 - .2 * all.power.iron; // from 30% with bad gear to 10% with the best
-    s.today.first = true;
-    let more = got > 0 ? got * (is('win') + is(t.toLowerCase()) + is(short ? 'short' : 'long') + (lent ? is('lever') : 0)) : -got * is('loss'); if (first && iron && got < 0) more = Math.max(more, -got - put * limit);
+  // Gear: every deal that wins, wins more, and more again for a stock your gear likes. A deal that loses, loses less. The iron shirt looks after the biggest loss of the day
+  let ironBack = 0; function bigClose(s, t, got, short, put, lent) {
+    if (!s.big || !got) return 0; const all = gearAll(s), is = k => (all.is[k] || 0) / 100, iron = all.sets.iron; ironBack = 0;
+    let more = got > 0 ? got * (is('win') + is(t.toLowerCase()) + is(short ? 'short' : 'long') + (lent ? is('lever') : 0)) : -got * is('loss'); // The iron shirt gives back a part of the biggest loss of the day: 5% with bad gear to 15% with the best, half of it with two pieces
+    if (iron && got < 0) { const due = Math.floor(-got * (.05 * iron + .1 * all.power.iron)), had = Number.isSafeInteger(s.today.iron) ? s.today.iron : 0; if (due > had) { ironBack = due - had; s.today.iron = due; more += ironBack; } }
     more = Math.floor(more); s.cash += more; return more;
   }
   function closeAll(s) { // every position at once
     const why = canTrade(s), own = TICKERS.filter(t => s.pos[t]);
     if (why) return no(why);
     if (!own.length && !s.idx) return no('You have none.');
-    let plus = 0; const profit = own.reduce((a, t) => { const { qty, cost, loan } = s.pos[t], got = settle(s, t, Math.abs(qty)), more = bigClose(s, t, got, qty < 0, cost, !!loan); plus += more; return a + got + more; }, 0) + (s.idx ? idxPlus(s) : 0);
-    return yes({ profit, plus, missions: checkMissions(s) });
+    let plus = 0, iron = 0; const profit = own.reduce((a, t) => { const { qty, cost, loan } = s.pos[t], got = settle(s, t, Math.abs(qty)), more = bigClose(s, t, got, qty < 0, cost, !!loan); plus += more; if (s.big) iron += ironBack; return a + got + more; }, 0) + (s.idx ? idxPlus(s) : 0);
+    return yes({ profit, plus, iron, missions: checkMissions(s) });
   }
   const backFor = (s, t, n) => { // cash you get for closing n shares
     const have = Math.abs(s.pos[t].qty);

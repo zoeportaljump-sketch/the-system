@@ -6,7 +6,7 @@
   const STATS = 'system-game-stats', OWN = 'system-game-visits', BOSS = 'system-game-owner', DAY = 86400;
   const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* not counted */ } };
   const off = () => { try { return localStorage.getItem('system-game-nostats') === '1' || localStorage.getItem(BOSS) === '1' || navigator.globalPrivacyControl === true || navigator.doNotTrack === '1'; } catch (e) { return true; } };
-  const slot = () => { const n = +get('system-game-slot'); return n > 1 && n <= 6 ? n : 1; }, saveKey = n => 'system-game-v1' + (n > 1 ? '-' + n : '');
+  const slot = () => { const n = +get('system-game-slot') || (localStorage.getItem('system-game-v1') ? 1 : 6); return n > 1 && n <= 6 ? n : 1; }, saveKey = n => 'system-game-v1' + (n > 1 ? '-' + n : '');
   let last = Date.now(), sent = '', dead = false;
   const life = () => { const all = get(OWN) || {}, k = slot(); return [all, all[k] = all[k] || { secs: 0, acts: [] }]; };
   const QUIET = /^(close|creator|span|nudge|pick-|skin|chart-sw|chat|acct|boss|wipe|save-me|plan-amount|leave-pc|web-home)/;
