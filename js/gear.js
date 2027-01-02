@@ -61,6 +61,15 @@ const Gear = (() => {
     for (const k of Object.keys(AFFIX)) out[k] = Math.min(AFFIX[k].most, Math.round((out[k] || 0) * 100) / 100);
     return { is: out, sets, power, force, score: sum };
   }
+  /* What somebody wears as one short line, so that others can see it. Every item: one letter for the set and how many affixes, two for each affix. An empty part is a 0.
+     New affixes and sets go at the end of their lists, or lines from before read wrong. */
+  const ABC = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ', STEP = Object.entries(AFFIX).map(([k, a]) => [k, Math.round(a.per * 10), Math.round(a.per * 100)]), KIND = Object.keys(SETS);
+  const pack = on => PARTS.map(p => { const it = on && on[p]; return !it ? '0' : ABC[1 + KIND.indexOf(it.s) * 5 + it.a.length - 1] + it.a.map(([k, v]) => { let n = 0; for (const [q, lo, hi] of STEP) { if (q === k) { n += Math.round(v * lo) - lo; break; } n += hi - lo + 1; } return ABC[Math.floor(n / 62)] + ABC[n % 62]; }).join(''); }).join('');
+  function unpack(line) {
+    const t = String(line || ''), on = {}; let i = 0; if (!/^[0-9a-zA-Z]{8,96}$/.test(t)) return null;
+    for (const p of PARTS) { const h = ABC.indexOf(t[i++]); if (h < 0) return null; if (!h) continue; const it = { p, s: KIND[Math.floor((h - 1) / 5)], a: [] }; for (let j = 0; j <= (h - 1) % 5; j++, i += 2) { let n = ABC.indexOf(t[i]) * 62 + ABC.indexOf(t[i + 1]); for (const [k, lo, hi] of STEP) { if (n <= hi - lo) { it.a.push([k, Math.round((n + lo) / lo * 1e4) / 1e4]); break; } n -= hi - lo + 1; } } if (it.a.length < 3) it.m = 2; if (!ok(it, p)) return null; on[p] = it; }
+    return i === t.length ? on : null;
+  }
   const versus = t => Object.fromEntries(Object.entries(t.is).map(([k, v]) => [k, v * PVP]));
   // Two numbers that count, the rest zero, so a price is easy to read. least: what it costs at the very least, by chapter
   const neat = c => { const k = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, c))) - 1); return Math.ceil(c / k) * k; };
@@ -76,6 +85,6 @@ const Gear = (() => {
     if (rank < top && now >= GOALS[rank]) return { rank: rank + 1, net: rank + 1 < top ? Math.min(now - GOALS[rank], GOALS[rank + 1] - 1) : now - GOALS[rank], sh: SHIELDS, move: 1 };
     return { rank, net: Math.max(0, now), sh, move: 0 };
   }
-  return { PARTS, AFFIX, SETS, FULL, ODDS, SUBS, SHARE, PVP, GOALS, SHIELDS, floorOf, rankAt, pool, tier, draw, open, again, taken, odds, mend, eff, count, has, score, best, ok, total, versus, price, ladder };
+  return { PARTS, AFFIX, SETS, FULL, ODDS, SUBS, SHARE, PVP, GOALS, SHIELDS, floorOf, rankAt, pool, tier, draw, open, again, taken, odds, mend, eff, count, has, score, best, ok, total, versus, price, ladder, pack, unpack };
 })();
 if (typeof module !== 'undefined') module.exports = Gear;

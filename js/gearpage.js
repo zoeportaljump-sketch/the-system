@@ -47,7 +47,7 @@ const Gearpage = X => { // X: { E, s, save, draw, play, toast, usd, person, clos
     re: k => `<circle cx="32" cy="7" r="5" fill="url(#q${k}b)"/><path d="M32 12v8" stroke="url(#q${k}b)" stroke-width="2.500"/><path d="M32 17l19 19-19 26-19-26z" fill="url(#q${k}a)" stroke="url(#q${k}b)" stroke-width="2.200"/>` + (PAT[k] ? `<path d="M32 17l19 19-19 26-19-26z" fill="url(#q${k}p)" opacity=".45"/>` : '') + sign(k, 32, 37, 19, k === 'none' ? '' : LOOK[k][2])
   };
   let v = { f: new Set(), at: 'home', p: 'hat', set: 'seer', n: 2, l: [], i: -1, on: '' };
-  const big = () => X.s().big, worn = p => big().on[p], better = it => G.score(it) - G.score(worn(it.p));
+  let alt = null; const big = () => alt || X.s().big, worn = p => big().on[p], better = it => G.score(it) - G.score(worn(it.p));
   const defs = () => `<svg width="0" height="0" class="gpdefs" aria-hidden="true"><defs>${Object.entries(LOOK).map(([k, [a, b, c, d]]) => `<linearGradient id="q${k}a" x1="0" y1="0" x2=".5" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><linearGradient id="q${k}b" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${c}"/><stop offset="1" stop-color="${d}"/></linearGradient>${PAT[k] ? `<pattern id="q${k}p" width="${PAT[k][0]}" height="${PAT[k][1]}" patternUnits="userSpaceOnUse">${PAT[k][2]}</pattern>` : ''}`).join('')}</defs></svg>`;
   const art = (p, k) => `<svg viewBox="0 0 64 64" aria-hidden="true">${IC[p](k)}</svg>`, hue = it => col(it.a[0][1]); // the main affix gives the item its colour
   // One red gem for every red affix, so the tile says it all
@@ -224,5 +224,10 @@ const Gearpage = X => { // X: { E, s, save, draw, play, toast, usd, person, clos
       ${Object.entries(n).filter(([k]) => !at || k !== on[at].s).sort((a, b) => b[1] - a[1]).map(([k, c]) => `<div class="gpset${c >= 2 ? ' on' : ''}">${crest(k)}<b class="num">${SET[k][0]} ${L(`${c} worn`, `著咗 ${c} 件`, `穿了 ${c} 件`, `穿了 ${c} 件`)}</b>${steps(k, c, t.force)}</div>`).join('')}
       ${rest.length ? `<div class="gpsum num">${rest.map(k => `<div><span>${NAME[k]}</span><b>${eff(k, t.is[k])}</b></div>`).join('')}</div>` : ''}</div>`;
   };
-  return { see, sheet, act, tipLine, reset: () => { v.at = 'home'; v.day = 'next'; v.sel = null; v.f.clear(); v.can = false; v.pop = null; } };
+  // On somebody's page: the eight items in a row, the rating and the sets. Tap an item to read it
+  const panel = (on, sel, foot) => { alt = { on }; try {
+    const t = G.total(on), n = {}; for (const it of Object.values(on)) n[it.s] = (n[it.s] || 0) + 1; const at = on[sel] ? sel : '', kinds = Object.entries(n).filter(x => x[1] > 1).sort((a, b) => b[1] - a[1]), any = Object.keys(on).length;
+    return `<section class="gp gpsee gppub num">${defs()}<header><h3>${L('Gear', '裝備', '裝備', '装备')}</h3><p><small>${L('Score', '總評分', '總評分', '总评分')}</small><b>${t.score.toLocaleString('en-US')}</b></p></header>${any ? `<div class="gprow">${G.PARTS.map(p => `<div>${box(p, on[p], p, on[p] ? `<i class="num">${G.score(on[p])}</i>` : '', p === at ? 'gpat' : '').replace('data-act="gp"', on[p] ? 'data-act="duo-gear"' : 'disabled')}</div>`).join('')}</div>
+      ${kinds.length ? `<div class="gpkinds">${kinds.map(([k, c]) => `<span>${crest(k)}<b>${SET[k][0]}</b><i>${c >= 4 ? 4 : 2}/4</i></span>`).join('')}<em>${L('Strength', '強度', '強度', '强度')} ${num(t.force * 100)}%</em></div>` : ''}${at ? card(on[at], PART[at]) : ''}` : `<p class="gpnote">${L('Nothing worn yet.', '未著任何裝備。', '還沒穿任何裝備。', '还没穿任何装备。')}</p>`}${foot}</section>`; } finally { alt = null; } };
+  return { panel, see, sheet, act, tipLine, reset: () => { v.at = 'home'; v.day = 'next'; v.sel = null; v.f.clear(); v.can = false; v.pop = null; } };
 };
