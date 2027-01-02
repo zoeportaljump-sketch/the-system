@@ -224,10 +224,11 @@ const Gearpage = X => { // X: { E, s, save, draw, play, toast, usd, person, clos
       ${Object.entries(n).filter(([k]) => !at || k !== on[at].s).sort((a, b) => b[1] - a[1]).map(([k, c]) => `<div class="gpset${c >= 2 ? ' on' : ''}">${crest(k)}<b class="num">${SET[k][0]} ${L(`${c} worn`, `著咗 ${c} 件`, `穿了 ${c} 件`, `穿了 ${c} 件`)}</b>${steps(k, c, t.force)}</div>`).join('')}
       ${rest.length ? `<div class="gpsum num">${rest.map(k => `<div><span>${NAME[k]}</span><b>${eff(k, t.is[k])}</b></div>`).join('')}</div>` : ''}</div>`;
   };
-  // On somebody's page: the eight items in a row, the rating and the sets. Tap an item to read it
-  const panel = (on, sel, foot) => { alt = { on }; try {
-    const t = G.total(on), n = {}; for (const it of Object.values(on)) n[it.s] = (n[it.s] || 0) + 1; const at = on[sel] ? sel : '', kinds = Object.entries(n).filter(x => x[1] > 1).sort((a, b) => b[1] - a[1]), any = Object.keys(on).length;
-    return `<section class="gp gpsee gppub num">${defs()}<header><h3>${L('Gear', '裝備', '裝備', '装备')}</h3><p><small>${L('Score', '總評分', '總評分', '总评分')}</small><b>${t.score.toLocaleString('en-US')}</b></p></header>${any ? `<div class="gprow">${G.PARTS.map(p => `<div>${box(p, on[p], p, on[p] ? `<i class="num">${G.score(on[p])}</i>` : '', p === at ? 'gpat' : '').replace('data-act="gp"', on[p] ? 'data-act="duo-gear"' : 'disabled')}</div>`).join('')}</div>
-      ${kinds.length ? `<div class="gpkinds">${kinds.map(([k, c]) => `<span>${crest(k)}<b>${SET[k][0]}</b><i>${c >= 4 ? 4 : 2}/4</i></span>`).join('')}<em>${L('Strength', '強度', '強度', '强度')} ${num(t.force * 100)}%</em></div>` : ''}${at ? card(on[at], PART[at]) : ''}` : `<p class="gpnote">${L('Nothing worn yet.', '未著任何裝備。', '還沒穿任何裝備。', '还没穿任何装备。')}</p>`}${foot}</section>`; } finally { alt = null; } };
-  return { panel, see, sheet, act, tipLine, reset: () => { v.at = 'home'; v.day = 'next'; v.sel = null; v.f.clear(); v.can = false; v.pop = null; } };
+  // On somebody's page: the figure in the middle, four items on each side, the rating and the sets, as on your own gear page
+  const panel = (on, figure, foot) => { const t = G.total(on), n = {}; for (const it of Object.values(on)) n[it.s] = (n[it.s] || 0) + 1; const kinds = Object.entries(n).filter(x => x[1] > 1).sort((a, b) => b[1] - a[1]);
+    return `<section class="gp gpsee gppub num">${defs()}<header><h3>${L('Gear', '裝備', '裝備', '装备')}</h3><p><small>${L('Score', '總評分', '總評分', '总评分')}</small><b>${t.score.toLocaleString('en-US')}</b></p></header><div class="gpdoll">${PLACE.map(p => `<div>${box(p, on[p], p, on[p] ? `<i class="num">${G.score(on[p])}</i>` : '').replace('data-act="gp"', on[p] ? 'data-act="duo-gear"' : 'disabled')}</div>`).join('')}<div class="gpwho">${figure}</div></div>
+      ${kinds.length ? `<div class="gpkinds">${kinds.map(([k, c]) => `<span>${crest(k)}<b>${SET[k][0]}</b><i>${c >= 4 ? 4 : 2}/4</i></span>`).join('')}<em>${L('Strength', '強度', '強度', '强度')} ${num(t.force * 100)}%</em></div>` : ''}${foot}</section>`; };
+  // One of those items, opened
+  const item = (on, p) => { if (!on[p]) return ''; alt = { on }; try { return `<div class="gp gpone num">${defs()}${card(on[p], PART[p])}<button type="button" class="btn" data-act="close-pop">${L('Close', '關閉', '關閉', '关闭')}</button></div>`; } finally { alt = null; } };
+  return { panel, item, see, sheet, act, tipLine, reset: () => { v.at = 'home'; v.day = 'next'; v.sel = null; v.f.clear(); v.can = false; v.pop = null; } };
 };
