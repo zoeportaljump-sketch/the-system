@@ -18,19 +18,26 @@ const Duels = X => {
   async function put(kind, r, d) { if (!X.on || hidden() || !d) return; try { await call('duel_put', { p_kind: kind, p_r: r, p_data: { ...d, e: era() } }); } catch (e) { /* this one is not kept */ } }
   async function tell(now) { const s = X.s(); if (!X.on || hidden() || !s.me) return; let b = { p_name: s.me.name, p_look: [X.look().replace(/~/g, ''), s.me.cc || '', ...(s.big && s.big.duo || [0, 0]), s.co && s.co.st === 'live' ? encodeURIComponent(s.co.name.replace(/~/g, '')) + '|' + (s.co.n || 0) : '', era()].join('~'), p_worth: s.co && s.co.st === 'live' ? CODE + Math.round(100 * E.fundPx(s.co)) : 0, p_day: s.day, p_rank: s.job ? s.desk.rank : 0, p_net: s.job ? E.netTotal(s) : 0, p_job: !!s.job }, t = JSON.stringify(b = { ...b, p_look: b.p_look + '~' + E.vsLine(s, 476 - b.p_look.length).join('~') + '~' + X.life() + '~' + X.gear() }); if (t === told || now !== true && Date.now() - toldAt < 45000) return; toldAt = Date.now(); try { await call('new_tell', b); told = t; } catch (e) { /* next time */ } }
   async function board(now) { if (!X.on || !now && Date.now() - listAt < 120000) return false; listAt = Date.now(); try { const l = await call('new_board', {}); if (!Array.isArray(l)) return false; list = l.filter(x => x && typeof x.n === 'string' && Number.isInteger(x.r) && x.r >= 0 && x.r <= E.topRank && +String(x.look || '').split('~')[5] === era()).map(x => ({ ...x, net: +x.net || 0, px: +x.worth > CODE && +x.worth < CODE + 1e9 ? +x.worth - CODE : 0 })).map(x => { const p = String(x.look).split('~'); return { ...x, look: p.slice(0, 6).join('~'), ...E.vsRead(p[6], p[7]), life: p[8] || '', gear: p[9] || '' }; }); E.npcReal(Array.from({ length: E.NPCS }, (_, i) => list.filter(x => !x.me && x.vs[i]).reduce((a, x) => a.map((v, k) => v + x.vs[i][k]), [0, 0, 0, 0]))); return true; } catch (e) { return false; } }
-  /* Five seconds for somebody real. kind: 'b' or how many stocks, data: what he should know about you. done gives { id, seed, host, mine, his } or null */
+  /* Three to five seconds of looking. Somebody real who looks at the same moment comes first. done gives { hit, off }: hit = { id, seed, host, mine, his } or null, off: you stopped it */
   let none = false; // the table is not there yet
-  const WAIT = 5000, can = () => X.on && !none && !!X.net() && !hidden() && !!X.s().me;
+  const can = () => X.on && !none && !!X.net() && !hidden() && !!X.s().me;
   const who = () => { const s = X.s(); return { n: s.me.name.slice(0, 24), look: [X.look().replace(/~/g, ''), s.me.cc || '', ...(s.big && s.big.duo || [0, 0]), s.co && s.co.st === 'live' ? encodeURIComponent(s.co.name.replace(/~/g, '')) + '|' + (s.co.n || 0) : ''].join('~').slice(0, 600), e: era() }; };
   function seek(kind, data) {
-    const end = Date.now() + WAIT, mine = { ...who(), ...data }; let stop = false, wake = null;
+    const from = Date.now(), end = from + 3000 + Math.random() * 2000; let off = false, wake = null;
     const nap = ms => new Promise(f => { const t = setTimeout(f, ms); wake = () => { clearTimeout(t); f(); }; }), fit = m => m && m.his && m.his.e === era() && typeof m.his.n === 'string' ? m : null;
-    const done = (async () => { let m = null; try { while (!m && !stop && Date.now() < end) { m = fit(await call('live_find', { p_kind: kind, p_data: mine })); if (!m) await nap(Math.min(1000, Math.max(0, end - Date.now()))); } if (!m) m = fit(await call('live_stop', {})); } catch (e) { if (e && e.status === 404) none = true; } return m; })();
-    return { left: () => Math.max(0, end - Date.now()), long: WAIT, skip: () => { stop = true; if (wake) wake(); }, done };
+    const done = (async () => { let m = null, ask = can(); const mine = ask ? { ...who(), ...data } : null; try { while (ask && !m && !off && Date.now() < end) { m = fit(await call('live_find', { p_kind: kind, p_data: mine })); if (!m) await nap(Math.max(0, Math.min(1000, end - Date.now()))); } if (ask && !m) m = fit(await call('live_stop', {})); } catch (e) { if (e && e.status === 404) none = true; }
+      if (m && off) { agree(m, false); m = null; } while (!off && Date.now() < (m ? from + 1500 : end)) await nap(Math.max(10, (m ? from + 1500 : end) - Date.now())); return { hit: m, off }; })();
+    return { past: () => Date.now() - from, stop: () => { off = true; if (wake) wake(); }, done };
+  }
+  // Both have to say yes before a battle between two real players starts
+  async function agree(hit, yes) {
+    const say = l => go(hit.id, l).catch(() => null); if (!yes) { say({ no: 1 }); return false; }
+    for (const end = Date.now() + 14000; Date.now() < end;) { const a = await say({ acc: 1 }), d = a && a.l; if (d && d.no) return false; if (d && (d.acc || d.l)) return true; await new Promise(f => setTimeout(f, 700)); }
+    say({ no: 1 }); return false;
   }
   const go = (id, line) => call('live_go', { p_id: id, p_line: line }); // { l: his line, s: seconds since he was last here }
   // ok, asked or an error. yes: ask, or say yes to who asked you. Without it: no, or no longer
   const friend = async (id, yes) => { const r = await call('new_friend', { p_id: id, p_yes: yes }); await board(true); return r; };
   async function leave() { told = ''; try { await call('new_leave', {}); } catch (e) { /* nothing was there */ } }
-  return { friend, can, seek, go, bank, fund, pull, put, tell, board, leave, hidden, get list() { return list || []; } };
+  return { friend, can, seek, agree, go, bank, fund, pull, put, tell, board, leave, hidden, get list() { return list || []; } };
 };
