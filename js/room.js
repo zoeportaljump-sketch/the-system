@@ -91,7 +91,7 @@ const HERO = (() => {
   return h;
 })();
 // look: { face, band, sex }, see js/face.js. The same person with that face, drawn right into the picture
-const faced = (look, hat) => { const o = look && { ...look.face, band: look.band }; if (!look || Face.plain(o)) return HERO.replace(/<use class="face1"[^>]*>/g, ''); const x = Face.draw(o, hat, look.sex === 'f'); let h = HERO.replace('<use class="face1" href="#me-back"/>', () => x.back).replace(/<g class="face0">[\s\S]*?<\/g><use class="face1" href="#me-head"\/>/, () => x.head); const k = h.indexOf('<g class="rear">'); h = h.slice(0, k).replace(/<path class="lady"[^>]*>/g, '').replace(/<g class="lady">[\s\S]*?<\/g>/g, '') + h.slice(k); return h; };
+const faced = (look, hat) => { const o = look && { ...look.face, band: look.band, wig: look.wig }; if (!look || !look.wig && Face.plain(o)) return HERO.replace(/<use class="face1"[^>]*>/g, ''); const x = Face.draw(o, hat, look.sex === 'f'); let h = HERO.replace('<use class="face1" href="#me-back"/>', () => x.back).replace(/<g class="face0">[\s\S]*?<\/g><use class="face1" href="#me-head"\/>/, () => x.head); const k = h.indexOf('<g class="rear">'); h = h.slice(0, k).replace(/<path class="lady"[^>]*>/g, '').replace(/<g class="lady">[\s\S]*?<\/g>/g, '') + h.slice(k); return h; };
 const dressed = (on, look) => faced(look, on.find(x => ['cap', 'beanie', 'straw', 'topper'].includes(x))).replace(/<g class="wr ([^"]*)">([\s\S]*?)<\/g>/g, (all, ids, inner) => ids.split(' ').some(x => on.includes(x.slice(3))) ? `<g>${inner}</g>` : '');
 
 /* A person who can walk between places. walk(place, done); a second tap skips to the end. */
