@@ -611,8 +611,10 @@
       locked: Object.fromEntries(['walkup', 'sea', 'peak'].filter(x => x !== here && !isLent(x)).map(x => [x, deed]).concat(E.coOpen(s) ? [] : [['exch', LOCK + ' ' + L('Locked', '锁着')]], E.night(s) ? ['bank', ...(E.coOpen(s) ? ['exch'] : [])].map(x => [x, L('Closed', '关门了')]) : [])), home: here, lets: s.lets.filter(isLent), ride: E.riding(s), bankOpen: s.phase === 'free', night: E.night(s) });
     Room.draw({ words: { ...Object.fromEntries(Object.keys(THINGS).map(x => [x, THINGS[x]()[0]])), ...(s.power.on ? {} : { tv: L('TV: no power', '电视：没电') }), pc: s.power.on ? L('Computer', '电脑') + (appNew() ? L(' · New', ' · 新功能') : '') : L('Computer: no power', '电脑：没电'), bed: L('Sleep', '睡觉'), door: L('Go out', '出门'), out: L('← Leave', '← 离开电脑') },
       using: view === 'pc', car: C.rides.filter(v => s.rides.own.includes(v.id) || v.id === 'sports' && E.gift(s)).map(v => v.id).join(), nopower: !s.power.on, shut: E.shut(s), night: E.night(s), look: s.home ? lookOf(s.home) : s.phase === 'free' || s.phase === 'won' ? 1 : 0, alert: !!s.today.event && !s.today.event.done && E.playing(s), trend: s.eve ? E.made(s) - s.eve : 0 });
-    drawBox(); drawGate(); drawTodo();
+    drawBox(); drawGate(); drawTodo(); stir();
   }
+  // Safari does not start the movement in a picture that was drawn while hidden: the first time you went out, the cars stood still. Take it off the page for a moment and it starts.
+  const stir = () => { for (const v of document.querySelectorAll('#room > svg, #room .world > svg, #town .world > svg, #shop > svg, #shop .world > svg')) if (v.getAnimations && v.getClientRects().length && !v.getAnimations({ subtree: true }).length) { v.style.display = 'none'; v.getBoundingClientRect(); v.style.display = ''; } };
 
   // The hours left today, over the room
   function drawBox() {
