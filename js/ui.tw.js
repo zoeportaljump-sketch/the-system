@@ -2708,6 +2708,13 @@
     deskNew = !r.done && !r.flash; after(r.done ? { ok: true, missions: r.done.missions } : r); deskNew = false; sheet.scrollTop = 0;
   }
   /* Somebody real at the same moment. First five seconds of looking, then both send how far they are (js/duels.js, E.duoHear) */
+  // What the gear earned, on the card of the night: the money that is in already, and what waits in the stocks you hold
+  function buffBox(b) {
+    const name = { sell: L('Stocks and index you sold', '賣出股票和大盤'), iron: L('Iron shirt gave back', '鐵布衫退回'), opt: L('Options', '選擇權'), daily: L('Daily missions', '每日任務'), let: L('Rent from tenants', '收租'), fund: L('Portfolio dividends', '投資組合配息'), tax: L('Wealth tax saved', '省下富豪稅') };
+    const l = Object.keys(name).filter(k => b[k] > 0), sum = l.reduce((n, k) => n + b[k], 0), wait = E.gearWait(s), held = E.TICKERS.some(t => s.pos[t]) || !!s.idx, on = Object.keys(s.big.now).length;
+    if (!on && !sum) return s.big.bag.length ? `<div class="buffbox step"><p>${L('You wear no gear, so nothing was added. Put some on under Gear.', '你沒穿裝備，所以沒有加成。到「裝備」穿上吧。')}</p></div>` : '';
+    return `<div class="buffbox step num"><div class="bufftop"><span>${L('Your gear made you', '裝備幫你多賺')}</span><b>${sum ? '+' + usd(sum) : '$0'}</b></div>${l.map(k => `<div><span>${name[k]}</span><b>+${usd(b[k])}</b></div>`).join('')}${held && wait > 0 ? `<div class="buffwait"><span>${L('Sell what you hold now, and gear adds', '現在賣掉手上的持股，裝備會再加')}</span><b>+${usd(wait)}</b></div>` : ''}</div>`;
+  }
   let seeking = null, liveHold = false, liveBusy = false;
   const deskOpen = () => { shiftEnd = null; deskTab = 0; after(E.startShift(s)); liveGo(); };
   async function deskSeek() {
@@ -3403,6 +3410,7 @@
       <p class="soft step">${all > 0 ? L('You are worth more tonight.', '今晚身家增加了。') : all < 0 ? L('You are worth less tonight.', '今晚身家減少了。') : L('Not a cent moved.', '身家沒變。')}${flat ? L(' You held no stocks.', '你沒有持股。') : ''}</p>`;
     { const c = E.climate(s); h += `<p class="climline step ${c.k}"><span class="beast">${BEAST[c.k]}</span><b>${climWord(c.k)}</b></p>`; }
     if (r.sum && r.sum.parts.length > 1) h += `<div class="sumparts step num">${r.sum.parts.map(([k, n]) => `<span>${PART[k]}<b class="${cls(n)}">${signed(n)}</b></span>`).join('')}</div>`;
+    if (s.big) h += buffBox(r.buff || {});
     for (const t of r.closed) h += `<p class="step down">${L(t + ' jumped. Your short closed itself.', t + ' 大漲。你的放空部位被自動平倉。')}</p>`;
     for (const x of r.called || []) h += `<p class="step down">${L(`${x.t} fell too far. The bank sold your borrowed shares and you got ${usd(x.back)} back.`, `${x.t} 跌太多，銀行強制賣出你的融資股票，你收回 ${usd(x.back)}。`)}</p>`;
     for (const x of r.payout || []) h += `<p class="step num">${tr(C.stocks[x.t].name)}${L(' paid you ', '配息 ')}<b class="up">+${usd(x.n)}</b></p>`;
