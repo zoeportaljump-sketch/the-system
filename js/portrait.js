@@ -72,7 +72,8 @@ const Portrait = (() => {
     second: orbit(2, '#a8e4ff', '#4a8dff', 'II'), third: orbit(3, '#ffab80', '#ff4f6d', 'III')
   };
   // o: the ids in use and their colours. person: the drawing of the person. big frames of the top three need more room above, see .pf.top3
-  const draw = (o, person = '', cls = '') => { const u = 'pf' + (++uid), bg = BG[o.bg], ed = EDGE[o.edge], fr = FRAME[o.frame], part = (g, c, k, i) => `<svg viewBox="0 0 120 144" aria-hidden="true">${g(c, u + k, i)}</svg>`;
+  const sea = (id, kind) => { const m = /^s(\d+)(bg|edge|frame)$/.exec(id || ''); return m && m[2] === kind ? kind === 'edge' ? (c, u, i) => SeasonArt.edge(+m[1], u, i) : (c, u) => SeasonArt[kind](+m[1], u) : null; }; // the prizes of the seasons, js/season.js
+  const draw = (o, person = '', cls = '') => { const u = 'pf' + (++uid), bg = BG[o.bg] || sea(o.bg, 'bg'), ed = EDGE[o.edge] || sea(o.edge, 'edge'), fr = FRAME[o.frame] || sea(o.frame, 'frame'), part = (g, c, k, i) => `<svg viewBox="0 0 120 144" aria-hidden="true">${g(c, u + k, i)}</svg>`;
     return `<span class="pf ${cls}${fr ? ' framed' : ''}">${BACK[o.frame] ? part(BACK[o.frame], '', 'd') : ''}<span class="pfin">${bg ? part(bg, o.bgHue, 'a') : ''}${person}</span>${ed ? part(ed, o.edgeHue, 'b', fr ? 4 : 0) : ''}${fr ? part(fr, '', 'c') : ''}</span>`; };
   return { draw, has: { bg: id => !!BG[id], edge: id => !!EDGE[id], frame: id => !!FRAME[id] }, all: { bg: Object.keys(BG), edge: Object.keys(EDGE), frame: Object.keys(FRAME) } };
 })();

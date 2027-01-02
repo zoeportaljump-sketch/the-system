@@ -61,7 +61,7 @@ const AccountSync = (function () {
       if (!row) return my ? send(0) : (set('saved'), true);
       const their = game.info(row.data);
       if (!their) return fail(); // never overwrite an online save we cannot read
-      if (my && their.old && !my.old) return their.named && !my.named ? keepOnline(row) : send(row.rev);          // everybody began again: a copy from before that is over
+      if (my && their.old && !my.old) { if (their.named && !my.named) return keepOnline(row); if (game.over) game.over(row.data); return send(row.rev); }          // everybody began again: a copy from before that is over
       if (mine === row.data) { setMeta({ user: user.id, rev: row.rev, sent: mine, checked: now(), savedAt: now() }); set('saved'); return true; } // the same: nothing to load again
       if (!my) return keepOnline(row);
       const known = m.user === user.id;
@@ -71,6 +71,7 @@ const AccountSync = (function () {
       if (my.fresh) return keepOnline(row);                          // an untouched new run is not progress
       if (their.fresh) return send(row.rev);
       if (known && my.day === their.day && my.worth === their.worth) return send(row.rev); // the same moment of the same run
+      const late = game.later && game.later(mine, row.data); if (late) return late === 'online' ? keepOnline(row) : send(row.rev); // one run that only went on
       set('choose');
       const pick = await ask(my, their);
       if (pick === 'online') return keepOnline(row);
@@ -139,7 +140,7 @@ const AccountSync = (function () {
 
 /* The real online storage (Supabase), with plain web requests. The game never sees a Google password. */
 function OnlineCloud({ url, key }, store, home, life = 1) {
-  const TABLE = life === 6 ? 'saves_new' : life === 2 ? 'saves2' : 'saves'; // life 2 has a table of its own, see account/life2.sql
+  const TABLE = life > 10 ? 'saves_off' : life === 6 ? 'saves_new' : life === 2 ? 'saves2' : 'saves'; // life 2 has a table of its own, see account/life2.sql
   const SESSION = 'system-game-session', PROOF = 'system-game-proof';
   const b64 = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const get = () => { try { return JSON.parse(store.getItem(SESSION)); } catch (e) { return null; } };
@@ -168,9 +169,9 @@ function OnlineCloud({ url, key }, store, home, life = 1) {
     });
   }
   const rest = async (path, o = {}) => call('/rest/v1/' + path, { ...o, token: await token() });
-  const mine = () => 'user_id=eq.' + get().id;
+  const mine = () => 'user_id=eq.' + get().id + (life > 10 ? '&season=eq.' + (life - 10) : ''); // the character of a season that is over, see account/season-end.sql
   return {
-    most: life === 6 ? 190000 : 0, // the new version carries a backpack
+    most: life === 6 || life > 10 ? 190000 : 0, // the new version carries a backpack
     async fresh(fn, body) { return call('/rest/v1/rpc/' + fn, { method: 'POST', body, token: get() ? await token() : undefined }); }, // the new server, see account/new-server.sql
     async user() { const s = get(); return s ? { id: s.id, name: s.name } : null; }, // read from this browser, no traffic
     // Leaves for Google's own page
@@ -193,7 +194,7 @@ function OnlineCloud({ url, key }, store, home, life = 1) {
     async load() { const r = await rest(TABLE + '?select=data,rev&' + mine()); return r[0] || null; },
     // Only succeeds if nobody saved since baseRev. Otherwise the caller compares the two copies.
     async save(text, baseRev, info) {
-      const row = { data: text, day: info.day, rev: baseRev + 1 };
+      const row = { data: text, day: info.day, rev: baseRev + 1, ...(life > 10 && !baseRev ? { season: life - 10 } : {}) };
       if (!baseRev) { try { await rest(TABLE, { method: 'POST', body: row, prefer: 'return=minimal' }); return { rev: 1 }; } catch (e) { if (e.code === '23505') return { conflict: true }; throw e; } }
       const r = await rest(`${TABLE}?select=rev&${mine()}&rev=eq.${baseRev}`, { method: 'PATCH', body: row, prefer: 'return=representation' });
       return r.length ? { rev: row.rev } : { conflict: true };
